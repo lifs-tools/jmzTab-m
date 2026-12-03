@@ -229,7 +229,7 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
             Pattern p = Pattern.compile(regularExpression);
             for (int i = 0; i < elements.size(); i++) {
                 String element = elements.get(i);
-                if(!"null".equals(element)) {
+                if (element != null && !"null".equals(element)) {
                     Matcher m = p.matcher(element);
                     if (!m.matches()) {
                         errorList.add(new MZTabError(FormatErrorType.RegexMismatch,
