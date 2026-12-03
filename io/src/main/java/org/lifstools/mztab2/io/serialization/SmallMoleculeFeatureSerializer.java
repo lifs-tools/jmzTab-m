@@ -125,7 +125,7 @@ public class SmallMoleculeFeatureSerializer extends StdSerializer<SmallMoleculeF
                 jg, smallMoleculeFeature.
                     getRetentionTimeInSecondsEnd());
             Serializers.writeIndexedDoubles(
-                AbundanceColumn.Field.ABUNDANCE_ASSAY.toString(), jg,
+                AbundanceColumn.Field.ABUNDANCE_ASSAY.toString(), jg, sp,
                 Optional.ofNullable(smallMoleculeFeature.getAbundanceAssay()).
                     orElse(Collections.emptyList()));
             Serializers.
