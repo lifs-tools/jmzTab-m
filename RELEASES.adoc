@@ -85,6 +85,8 @@ gh release create release-1.0.8 -R lifs-tools/jmzTab-m --verify-tag --title "jmz
 
 === 1.0.9 (unreleased)
 
+. *Behaviour change:* the parser reads the null marker `null` of a nullable string cell as a missing value (`null` in the model), not as the string `"null"` (#288). This affects every string column of the summary, feature and evidence tables that is read as a single string, e.g. SMF and SME `adduct_ion`, SME `smiles`, `inchi`, `chemical_formula`, `chemical_name`, and the values of `opt_` columns. Before, `--toJson` wrote them as `"null"` (28,482 times in the JSON of the HUPO-PSI/mzTab-M examples), which JSON consumers and the JSON Schema read as a value. Code that compared these properties with `"null"` must check for `null` instead; the TSV written is unchanged. The `"no database"` convention in the metadata (`database[n]-prefix null`, `[,, "no database", null ]`) is not affected.
+
 === 1.0.8 2026-11-12
 
 . *Migration from 1.0.6:* 1.0.8 is the first release with the Maven `groupId` `org.lifs-tools`; up to 1.0.6 it was `de.isas.mztab` (1.0.7 was not released). The `artifactId`s are unchanged. The Java packages `de.isas.mztab2.*` are now `org.lifstools.mztab2.*`, and `de.isas.lipidomics.mztab2.validation.*` (bean validation in `jmztabm-api`) is now `org.lifstools.mztab2.validation.*`; `uk.ac.ebi.pride.jmztab2.*` is unchanged. 1.0.8 is published in the LIFS Tools Artifactory (https://m.lifs-tools.org/artifactory/lifs-libs-release-local/), not yet on Maven Central; later releases go through the Central Portal (see "Publishing a release").
