@@ -983,6 +983,15 @@
       ]
     },
     {
+      "type": "org.lifstools.mztab2.io.serialization.ProtocolSerializer",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "org.lifstools.mztab2.io.serialization.PublicationSerializer",
       "methods": [
         {
@@ -1046,6 +1055,15 @@
       ]
     },
     {
+      "type": "org.lifstools.mztab2.io.serialization.StringToParameterConverter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "org.lifstools.mztab2.io.serialization.StudyVariableGroupSerializer",
       "methods": [
         {
@@ -1056,6 +1074,24 @@
     },
     {
       "type": "org.lifstools.mztab2.io.serialization.StudyVariableSerializer",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.lifstools.mztab2.io.serialization.UriConverter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.lifstools.mztab2.io.serialization.UriSerializer",
       "methods": [
         {
           "name": "<init>",
