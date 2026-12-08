@@ -45,11 +45,10 @@ public final class VersionRule implements UpgradeRule {
             }
         }
         boolean move = firstMtd != null && firstMtd != version;
+        version.setText(text);
         if (move) {
-            doc.remove(version);
-            version = doc.insertBefore(firstMtd, text);
-        } else {
-            version.setText(text);
+            // the same line object, so that events of earlier rules anchored on it keep their line
+            doc.moveBefore(version, firstMtd);
         }
         events.add(new UpgradeEvent(LogicalErrorType.UpgradeVersion, version, old, TARGET_VERSION));
         if (move) {

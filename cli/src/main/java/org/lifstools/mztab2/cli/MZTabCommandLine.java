@@ -412,6 +412,10 @@ public class MZTabCommandLine {
         PrintStream outFile, MZTabErrorType.Level level, String checkSemanticOpt,
         boolean toJson, boolean fromJson) throws URISyntaxException, JAXBException, IllegalArgumentException, IOException {
         boolean errorsOrWarnings = false;
+        if (line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT) && !line.hasOption(UPGRADE_OPT)) {
+            LOGGER.error("--{} needs --{}", UPGRADE_ALLOW_WARNINGS_OPT, UPGRADE_OPT);
+            return true;
+        }
         if (line.hasOption(UPGRADE_OPT)) {
             if (!line.hasOption(checkOpt)) {
                 LOGGER.error("--{} needs the input file given with -{}", UPGRADE_OPT, checkOpt);
@@ -745,19 +749,21 @@ public class MZTabCommandLine {
             return true;
         }
         // every level is collected; -l only filters what is printed
-        List<String> printed = new ArrayList<>();
         for (MZTabError message : result.upgradeMessages()) {
             if (shown(message.getType().getLevel(), level)) {
-                printed.add(message.toString());
                 out.print(message);
             }
         }
-        // an input warning or a blocking message that an upgrade message quotes is not printed twice
-        for (List<ValidationMessage> messages : List.of(result.inputWarnings(), result.blockingMessages())) {
-            for (ValidationMessage message : messages) {
-                String text = message.getCode() != null ? message.getCode().strip() : message.toString();
-                if (shown(levelOf(message), level) && printed.stream().noneMatch(p -> p.contains(text))) {
-                    out.println(text);
+        // Once the output was validated, the upgrade messages quote each input warning
+        // (Warn-2084) and each blocking message (Error-2086), at a level that is shown
+        // whenever the quoted message is: they are not printed twice. Only the errors of
+        // an input that could not be read, before any output, are printed as they are.
+        if (result.outputMessages().isEmpty()) {
+            for (List<ValidationMessage> messages : List.of(result.inputWarnings(), result.blockingMessages())) {
+                for (ValidationMessage message : messages) {
+                    if (shown(levelOf(message), level)) {
+                        out.println(message.getCode() != null ? message.getCode().strip() : message.toString());
+                    }
                 }
             }
         }

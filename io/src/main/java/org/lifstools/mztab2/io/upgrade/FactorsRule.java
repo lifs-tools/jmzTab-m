@@ -66,7 +66,6 @@ public final class FactorsRule implements UpgradeRule {
 
     @Override
     public UpgradeFacts apply(UpgradeDocument doc, UpgradeFacts facts, List<UpgradeEvent> events) {
-        Map<Integer, Factors> byStudyVariable = new TreeMap<>();
         List<Factors> all = new ArrayList<>();
         for (Line line : doc.mtdMatching(FACTORS_KEY)) {
             Matcher m = FACTORS_KEY.matcher(line.cells()[1]);
@@ -77,7 +76,6 @@ public final class FactorsRule implements UpgradeRule {
             List<ExtendedParameter> params = isNull ? List.of() : parse(value);
             Factors f = new Factors(n, line, value, isNull, params);
             all.add(f);
-            byStudyVariable.merge(n, f, (a, b) -> a);
         }
         if (all.isEmpty()) {
             return facts;

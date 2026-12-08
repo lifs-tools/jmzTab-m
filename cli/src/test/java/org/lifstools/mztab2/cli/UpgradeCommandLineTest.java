@@ -177,6 +177,40 @@ public class UpgradeCommandLineTest {
         assertTrue(run.output.contains("[Error-2086]") && run.output.contains("already in the input"), run.output);
     }
 
+    // a mapping without rules: the semantic validation runs, and needs no vocabulary
+    private static final String MAPPING_WITHOUT_RULES = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        + "<CvMapping modelName=\"test\" modelURI=\"https://example.org/model\" modelVersion=\"2.0.0\">\n"
+        + "  <CvReferenceList><CvReference cvName=\"PSI-MS\" cvIdentifier=\"MS\"/></CvReferenceList>\n"
+        + "  <CvMappingRuleList/>\n"
+        + "</CvMapping>\n";
+
+    @Test
+    public void semanticUpgradeSucceedsOffline() throws Exception {
+        String in = resource("/metabolomics/lipidomics-example.mzTab");
+        Path mapping = Files.writeString(tempDir.resolve("mapping.xml"), MAPPING_WITHOUT_RULES);
+        Path cache = tempDir.resolve("cv-cache");
+        Path target = tempDir.resolve("upgraded.mzTab");
+
+        Run run = run("-c", in, "--upgrade", target.toString(), "-s", mapping.toString(),
+            "--cvOffline", "--cvCache", cache.toString());
+
+        assertFalse(run.failed, run.output);
+        assertTrue(Files.isRegularFile(target), run.output);
+        assertTrue(run.output.contains("[Info-2075]"), run.output);
+        assertFalse(run.output.contains("[Error-2086]"), run.output);
+        assertTrue(run.output.contains("Wrote mzTab-M 2.1 file to " + target.toAbsolutePath()), run.output);
+    }
+
+    @Test
+    public void allowWarningsWithoutUpgradeFails() throws Exception {
+        String in = resource("/metabolomics/lipidomics-example.mzTab");
+
+        Run run = run("-c", in, "--upgradeAllowWarnings");
+
+        assertTrue(run.failed, run.output);
+        assertTrue(run.output.contains("--upgradeAllowWarnings") && run.output.contains("--upgrade"), run.output);
+    }
+
     @Test
     public void missingMappingFileRefuses() throws Exception {
         String in = resource("/metabolomics/lipidomics-example.mzTab");

@@ -179,6 +179,25 @@ public final class UpgradeDocument {
      * @return the new line
      */
     public Line insertBefore(Line anchor, String text) {
+        Line line = new Line(text, "");
+        insertBefore(anchor, line);
+        return line;
+    }
+
+    /**
+     * Moves a line before the anchor, keeping the line object, so that what refers to
+     * it still finds it. The line is removed as by {@link #remove(Line)} and inserted as
+     * by {@link #insertBefore(Line, String)}, with the ending that gives it.
+     *
+     * @param line the line to move, a line of this document
+     * @param anchor a line of this document other than {@code line}
+     */
+    public void moveBefore(Line line, Line anchor) {
+        remove(line);
+        insertBefore(anchor, line);
+    }
+
+    private void insertBefore(Line anchor, Line line) {
         int idx = indexOf(anchor);
         String ending;
         if (idx > 0) {
@@ -186,9 +205,8 @@ public final class UpgradeDocument {
         } else {
             ending = anchor.ending().isEmpty() ? predominantEnding() : anchor.ending();
         }
-        Line line = new Line(text, ending);
+        line.setEnding(ending);
         lines.add(idx, line);
-        return line;
     }
 
     /**

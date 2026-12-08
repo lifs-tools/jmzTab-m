@@ -392,6 +392,28 @@ class MzTabUpgraderTest {
     }
 
     @Test
+    void trailingCellsOfAMovedVersionLineCiteItsLine() throws IOException {
+        // the version line is padded and not the first metadata line: R5 trims it, then R1 moves it
+        Path in = replace(copy(LIPIDOMICS_EXAMPLE),
+            "MTD\tmzTab-version\t2.0.0-M\nMTD\tmzTab-ID\tISAS-2018-1234\n",
+            "MTD\tmzTab-ID\tISAS-2018-1234\nMTD\tmzTab-version\t2.0.0-M\t\t\n");
+        Path out = dir.resolve("out.mzTab");
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        List<String> written = Files.readAllLines(out, StandardCharsets.UTF_8);
+        int version = written.indexOf("MTD\tmzTab-version\t2.1.0-M") + 1;
+        // behind the comment line of the fixture
+        assertEquals(2, version);
+        List<MZTabError> trailing = ofType(result, LogicalErrorType.UpgradeTrailingCells);
+        assertEquals(1, trailing.size(), describe(result));
+        assertEquals(version, trailing.get(0).getLineNumber(), describe(result));
+        assertEquals(version, ofType(result, LogicalErrorType.UpgradeVersion).get(0).getLineNumber());
+        assertEquals(version, ofType(result, LogicalErrorType.UpgradeVersionMoved).get(0).getLineNumber());
+    }
+
+    @Test
     void messagesCiteOutputLines() throws IOException {
         Path in = replace(copy(LIPIDOMICS_EXAMPLE), "MTD\tstudy_variable[1]-assay_refs\tassay[1]\n",
             "MTD\tstudy_variable[1]-assay_refs\tassay[1]\nMTD\tstudy_variable[1]-factors\t[, , treatment, none]\n");
