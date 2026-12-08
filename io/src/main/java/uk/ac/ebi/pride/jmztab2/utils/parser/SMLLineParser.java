@@ -222,26 +222,6 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
         return physicalPosition;
     }
 
-    protected void checkRegexMatches(MZTabErrorList errorList, int lineNumber,
-        String elementPropertyName,
-        String regularExpression, List<String> elements) {
-        if (!elements.isEmpty()) {
-            Pattern p = Pattern.compile(regularExpression);
-            for (int i = 0; i < elements.size(); i++) {
-                String element = elements.get(i);
-                if (element != null && !"null".equals(element)) {
-                    Matcher m = p.matcher(element);
-                    if (!m.matches()) {
-                        errorList.add(new MZTabError(FormatErrorType.RegexMismatch,
-                            lineNumber, elementPropertyName, element,
-                            "" + (i + 1), regularExpression).column(elementPropertyName));
-                    }
-                }
-            }
-        }
-
-    }
-
     protected void checkItemNumbers(MZTabErrorList errorList, int lineNumber,
         List<?> reference, String referencePropertyName,
         List<?> toCheck, String toCheckPropertyName) throws MZTabErrorOverflowException {
