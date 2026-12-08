@@ -259,6 +259,18 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
     }
 
     /**
+     * The null marker of a nullable cell is a missing value: returns Java
+     * <code>null</code> for "null", so that the model never holds the string
+     * "null" (#288). The writer writes <code>null</code> as "null" again.
+     *
+     * @param value the result of {@link #checkData(IMZTabColumn, String, boolean)}.
+     * @return the value, or <code>null</code> for the null marker.
+     */
+    protected static String nullMarkerToNull(String value) {
+        return MZTabConstants.NULL.equals(value) ? null : value;
+    }
+
+    /**
      * In the table-based sections (protein, peptide, and small molecule) there
      * MUST NOT be any empty cells. Some field not allow "null" value, for
      * example unit_id, accession and so on. In "Complete" file, in general
@@ -266,10 +278,10 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      *
      * @param column SHOULD NOT be set to null
      * @param target SHOULD NOT be empty.
-     * @return a {@link java.lang.String} object.
+     * @return the value, or <code>null</code> for the null marker.
      */
     protected String checkString(IMZTabColumn column, String target) {
-        return checkData(column, target, true);
+        return nullMarkerToNull(checkData(column, target, true));
     }
 
     /**
@@ -286,7 +298,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      */
     protected String checkString(IMZTabColumn column, String target,
             boolean allowNull) {
-        return checkData(column, target, allowNull);
+        return nullMarkerToNull(checkData(column, target, allowNull));
     }
 
     /**
@@ -640,7 +652,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @return a {@link java.lang.String} object.
      */
     protected String checkDescription(IMZTabColumn column, String description) {
-        return checkData(column, description, true);
+        return nullMarkerToNull(checkData(column, description, true));
     }
 
     /**
@@ -668,7 +680,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @return a {@link java.lang.String} object.
      */
     protected String checkSpecies(IMZTabColumn column, String species) {
-        return checkData(column, species, true);
+        return nullMarkerToNull(checkData(column, species, true));
     }
 
     /**
@@ -681,7 +693,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @return a {@link java.lang.String} object.
      */
     protected String checkDatabase(IMZTabColumn column, String database) {
-        return checkData(column, database, true);
+        return nullMarkerToNull(checkData(column, database, true));
     }
 
     /**
@@ -695,7 +707,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      */
     protected String checkDatabaseVersion(IMZTabColumn column,
             String databaseVersion) {
-        return checkData(column, databaseVersion, true);
+        return nullMarkerToNull(checkData(column, databaseVersion, true));
     }
 
     /**
@@ -881,7 +893,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @return a {@link java.lang.String} object.
      */
     protected String checkPre(IMZTabColumn column, String pre) {
-        return checkData(column, pre, true);
+        return nullMarkerToNull(checkData(column, pre, true));
     }
 
     /**
@@ -894,7 +906,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @return a {@link java.lang.String} object.
      */
     protected String checkPost(IMZTabColumn column, String post) {
-        return checkData(column, post, true);
+        return nullMarkerToNull(checkData(column, post, true));
     }
 
     /**
@@ -907,7 +919,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @return a {@link java.lang.String} object.
      */
     protected String checkStart(IMZTabColumn column, String start) {
-        return checkData(column, start, true);
+        return nullMarkerToNull(checkData(column, start, true));
     }
 
     /**
@@ -920,7 +932,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @return a {@link java.lang.String} object.
      */
     protected String checkEnd(IMZTabColumn column, String end) {
-        return checkData(column, end, true);
+        return nullMarkerToNull(checkData(column, end, true));
     }
 
     /**
@@ -1145,7 +1157,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      */
     protected String checkChemicalFormula(IMZTabColumn column,
             String chemical_formula) {
-        return checkData(column, chemical_formula, true);
+        return nullMarkerToNull(checkData(column, chemical_formula, true));
     }
 
     /**
