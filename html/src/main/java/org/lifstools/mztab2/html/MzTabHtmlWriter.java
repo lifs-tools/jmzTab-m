@@ -47,21 +47,22 @@ import org.lifstools.mztab2.model.ValidationMessage;
 public final class MzTabHtmlWriter {
 
     private static final String DEFAULT_TITLE = "mzTab-M report";
+    // blob: images are page-created (no network); Plotly's "Download plot as PNG" rasterises through one
     private static final String CSP_BASE = "default-src 'none'; script-src 'unsafe-inline'%s; "
-            + "style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+            + "style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'";
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** The version of the bundled Plotly.js, as written by the build from the installed npm package. */
+    static String plotlyVersion() {
+        return Resources.plotlyVersion();
+    }
 
     /**
      * Lazily loaded, validated resources. Plain memoizing accessors are used
      * instead of holder classes so that a missing resource surfaces as an
      * IllegalStateException naming it.
      */
-    /** The version of the bundled Plotly.js, as written by the build from the installed npm package. */
-    static String plotlyVersion() {
-        return Resources.plotlyVersion();
-    }
-
     private static final class Resources {
 
         private static Properties props;
@@ -167,6 +168,8 @@ public final class MzTabHtmlWriter {
         String viewerJs = Resources.viewerJs();
         String plotlyJs = mode == PlotlyMode.INLINE ? Resources.plotlyJs() : null;
         String plotlySri = mode == PlotlyMode.CDN ? Resources.plotlySri() : null;
+        String plotlyVersion = mode == PlotlyMode.NONE ? null : Resources.plotlyVersion();
+        String jmztabmVersion = Resources.jmztabmVersion();
 
         t.writeBefore(w, Slot.TITLE);
         w.write(escapeHtml(title(mzTab)));
@@ -177,7 +180,7 @@ public final class MzTabHtmlWriter {
         w.write(viewerCss);
         w.write("</style>");
         t.writeBefore(w, Slot.NOTICES);
-        w.write(notices(mode));
+        w.write(notices(mode, plotlyVersion));
         t.writeBefore(w, Slot.PLOTLY);
         switch (mode) {
             case INLINE -> {
@@ -185,14 +188,13 @@ public final class MzTabHtmlWriter {
                 w.write(plotlyJs);
                 w.write("</script>");
             }
-            case CDN -> w.write("<script src=\"https://cdn.plot.ly/plotly-cartesian-" + Resources.plotlyVersion()
+            case CDN -> w.write("<script src=\"https://cdn.plot.ly/plotly-cartesian-" + plotlyVersion
                     + ".min.js\" integrity=\"" + plotlySri + "\" crossorigin=\"anonymous\"></script>");
             case NONE -> {
             }
         }
         t.writeBefore(w, Slot.DATA);
-        w.flush();
-        writeData(w, mzTab, messages);
+        writeData(w, jmztabmVersion, mzTab, messages);
         t.writeBefore(w, Slot.VIEWER);
         w.write("<script>");
         w.write(viewerJs);
@@ -202,12 +204,14 @@ public final class MzTabHtmlWriter {
     }
 
     /**
-     * Writes the report to a file, replacing existing content.
+     * Writes the report to a file, replacing existing content. Missing
+     * parent directories are created.
      *
      * @param mzTab the model, or null for a messages-only report
      * @param messages the validation messages
      * @param file the target file
-     * @throws IOException on write failure
+     * @throws IOException on write failure, or if a parent directory cannot
+     * be created
      */
     public void write(MzTab mzTab, List<ValidationMessage> messages, Path file) throws IOException {
         Path parent = file.toAbsolutePath().getParent();
@@ -219,41 +223,41 @@ public final class MzTabHtmlWriter {
         }
     }
 
-    private void writeData(Writer w, MzTab mzTab, List<ValidationMessage> messages) throws IOException {
+    private void writeData(Writer w, String jmztabmVersion, MzTab mzTab, List<ValidationMessage> messages) throws IOException {
         // the mapper's factory already has MAPPER as codec; AUTO_CLOSE_TARGET is off so w stays open
         try (JsonGenerator g = MAPPER.getFactory().createGenerator(w)) {
             g.disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);
             g.setCharacterEscapes(new HtmlSafeCharacterEscapes());
             g.writeStartObject();
             g.writeObjectFieldStart("report_info");
-            g.writeStringField("jmztabm_version", Resources.jmztabmVersion());
+            g.writeStringField("jmztabm_version", jmztabmVersion);
             g.writeStringField("generated", options.clock().instant().truncatedTo(ChronoUnit.SECONDS).toString());
             if (options.sourceFileName() == null) {
                 g.writeNullField("source_file");
             } else {
                 g.writeStringField("source_file", options.sourceFileName());
-        }
-        String version = mzTab != null && mzTab.getMetadata() != null ? mzTab.getMetadata().getMzTabVersion() : null;
-        if (version == null) {
-            g.writeNullField("mztab_version");
-        } else {
-            g.writeStringField("mztab_version", version);
-        }
-        g.writeStringField("plotly", options.plotly().name());
-        g.writeEndObject();
-        if (mzTab == null) {
-            g.writeNullField("mztab");
-        } else {
-            g.writeObjectField("mztab", mzTab);
-        }
-        g.writeArrayFieldStart("messages");
-        if (messages != null) {
-            for (ValidationMessage m : messages) {
-                g.writeObject(m);
             }
-        }
-        g.writeEndArray();
-        g.writeEndObject();
+            String version = mzTab != null && mzTab.getMetadata() != null ? mzTab.getMetadata().getMzTabVersion() : null;
+            if (version == null) {
+                g.writeNullField("mztab_version");
+            } else {
+                g.writeStringField("mztab_version", version);
+            }
+            g.writeStringField("plotly", options.plotly().name());
+            g.writeEndObject();
+            if (mzTab == null) {
+                g.writeNullField("mztab");
+            } else {
+                g.writeObjectField("mztab", mzTab);
+            }
+            g.writeArrayFieldStart("messages");
+            if (messages != null) {
+                for (ValidationMessage m : messages) {
+                    g.writeObject(m);
+                }
+            }
+            g.writeEndArray();
+            g.writeEndObject();
         }
     }
 
@@ -277,8 +281,7 @@ public final class MzTabHtmlWriter {
         return String.format(CSP_BASE, mode == PlotlyMode.CDN ? " https://cdn.plot.ly" : "");
     }
 
-    private static String notices(PlotlyMode mode) {
-        String v = Resources.plotlyVersion();
+    private static String notices(PlotlyMode mode, String v) {
         return switch (mode) {
             case INLINE -> "<!-- Third-party notices: this report bundles Plotly.js (cartesian bundle) version " + v
                     + " (MIT license) and its d3 components (BSD-3-Clause/ISC). The license banner is at the start"

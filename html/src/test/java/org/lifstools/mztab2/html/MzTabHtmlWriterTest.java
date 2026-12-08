@@ -49,6 +49,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.ValidationMessage;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
@@ -206,8 +207,44 @@ public class MzTabHtmlWriterTest {
     @Test
     public void cspIsStrict() throws IOException {
         String csp = cspOf(render(null));
-        assertEquals("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
-                + "connect-src 'none'; base-uri 'none'; form-action 'none'", csp);
+        assertEquals("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                + "img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'", csp);
+    }
+
+    @Test
+    public void erroneousExampleFileGivesReportWithErrors() throws IOException {
+        // spec 5.8 with a real file: the viewer's error banner is driven by the "error" messages. On this
+        // branch a structural Error withholds the model, so this file gives a messages-only report; a
+        // model with errors comes from semantic validation (see the CLI's toHtmlFullReportWithErrors).
+        MzTabFileParser p = new MzTabFileParser(new File(EXAMPLES, "lipidomics-example-crosslink-error.mzTab"));
+        MZTabErrorList errors = p.parse(new PrintStream(new ByteArrayOutputStream()), MZTabErrorType.Level.Info);
+        List<ValidationMessage> msgs = MZTabErrorList.convertToValidationMessages(errors);
+        JsonNode data = MAPPER.readTree(extractData(
+                render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), p.getMZTabFile(), msgs)));
+        assertTrue(data.has("mztab"));
+        assertEquals(p.getMZTabFile() == null, data.get("mztab").isNull());
+        assertTrue(countErrors(data) > 0, data.get("messages").toString());
+    }
+
+    @Test
+    public void modelWithErrorMessagesGivesFullReport() throws IOException {
+        MzTab mz = lipidomics();
+        ValidationMessage error = new ValidationMessage().code("sample_disease_must").message("no disease")
+                .messageType(ValidationMessage.MessageTypeEnum.ERROR);
+        JsonNode data = MAPPER.readTree(extractData(
+                render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), mz, List.of(error))));
+        assertEquals(mz, MAPPER.treeToValue(data.get("mztab"), MzTab.class));
+        assertEquals(1, countErrors(data));
+    }
+
+    private static int countErrors(JsonNode data) {
+        int n = 0;
+        for (JsonNode m : data.get("messages")) {
+            if ("error".equals(m.path("message_type").asText())) {
+                n++;
+            }
+        }
+        return n;
     }
 
     @Test
