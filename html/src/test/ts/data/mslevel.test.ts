@@ -53,6 +53,14 @@ describe("smfMsLevel", () => {
     expect(smfMsLevel(modelWithLevels(["2"]), 1)).toBe(2);
     expect(smfMsLevel(modelWithLevels([" 3 "]), 1)).toBe(3);
   });
+  it("ignoresSmesWithoutLevel", () => {
+    expect(smfMsLevel(modelWithLevels(["2", undefined]), 1)).toBe(2);
+    expect(smfMsLevel(modelWithLevels(["2", "MS2"]), 1)).toBe(2);
+    expect(smfMsLevel(modelWithLevels(["1", undefined, "2"]), 1)).toBe("unknown");
+  });
+  it("msPrefixedValueIsUnparseable", () => {
+    expect(smfMsLevel(modelWithLevels(["MS2"]), 1)).toBe("unknown");
+  });
   it("unparseableOrMissingLevelIsUnknown", () => {
     expect(smfMsLevel(modelWithLevels(["x"]), 1)).toBe("unknown");
     expect(smfMsLevel(modelWithLevels([undefined]), 1)).toBe("unknown");

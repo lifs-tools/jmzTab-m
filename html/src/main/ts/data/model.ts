@@ -40,7 +40,9 @@ interface RefField {
  * Identity references, by the type of the object that owns the field. Derived from the
  * `$ref` properties of mzTab_m_openapi.yml (Metadata, MsRun, Assay, StudyVariable,
  * StudyVariableGroup, SpectraRef) that point at a class serialised with
- * @JsonIdentityInfo. "Metadata" lists the collections, whose elements may also be bare
+ * @JsonIdentityInfo. Contact, Publication, Software, CV, Database, SampleProcessing and
+ * Uri carry @JsonIdentityInfo too, but each occurs once (nothing points at them), so they
+ * need no resolution. "Metadata" lists the collections, whose elements may also be bare
  * ids when the full object already occurred earlier (e.g. inside a study variable group).
  * smf_id_refs / sme_id_refs are plain row ids and deliberately absent.
  */
@@ -121,6 +123,13 @@ const emptyMeta = (): ResolvedMetadata => ({
   instrument: [],
   contact: [],
   publication: [],
+  software: [],
+  cv: [],
+  database: [],
+  uri: [],
+  external_study_uri: [],
+  sample_processing: [],
+  derivatization_agent: [],
 });
 
 const SCALAR_NUM = [
@@ -146,7 +155,7 @@ function arr<T>(v: unknown): T[] {
 }
 
 function byId<T extends { id: number }>(items: T[]): T[] {
-  return items.filter((x) => typeof x === "object").sort((a, b) => a.id - b.id);
+  return items.filter((x) => typeof x === "object" && x !== null).sort((a, b) => a.id - b.id);
 }
 
 function checkLength(
@@ -201,7 +210,7 @@ export function buildModel(data: ReportData): ViewModel {
   for (const sme of smes) for (const sr of arr<Obj>(sme.spectra_ref)) resolve(sr, "SpectraRef", reg, seen2);
 
   model.meta = { ...emptyMeta(), ...(metadata as unknown as ResolvedMetadata) };
-  for (const k of ["assay", "study_variable", "study_variable_group", "ms_run", "sample", "instrument", "contact", "publication"]) {
+  for (const k of ["assay", "study_variable", "study_variable_group", "ms_run", "sample", "instrument", "contact", "publication", "software", "cv", "database", "uri", "external_study_uri", "sample_processing", "derivatization_agent"]) {
     model.meta[k] = arr(model.meta[k]);
   }
   model.assays = byId(model.meta.assay as Assay[]);
@@ -231,7 +240,7 @@ export function buildModel(data: ReportData): ViewModel {
   for (const [id, row] of model.sml) {
     const w: string[] = [];
     checkLength(w, "abundance_assay", row.abundance_assay, nA, "assays");
-    for (const col of ["abundance_study_variable", "abundance_variation_study_variable", "abundance_coeffvar_study_variable"]) {
+    for (const col of ["abundance_study_variable", "abundance_variation_study_variable"]) {
       checkLength(w, col, row[col], nS, "study variables");
     }
     if (w.length === 0 && allMissing(row.abundance_assay) && allMissing(row.abundance_study_variable)) {

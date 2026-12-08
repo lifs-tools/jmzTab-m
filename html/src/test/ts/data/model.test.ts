@@ -107,6 +107,29 @@ describe("buildModel", () => {
     }
   });
 
+  it("decodesOtherNumericColumns", () => {
+    const data = loadFixture("lipidomics-2.1.json");
+    const smf = data.mztab!.smallMoleculeFeature[0] as Record<string, unknown>;
+    smf.exp_mass_to_charge = "NaN";
+    smf.retention_time_in_seconds = "Infinity";
+    smf.retention_time_in_seconds_start = "-Infinity";
+    const sml = data.mztab!.smallMoleculeSummary[0] as Record<string, unknown>;
+    sml.theoretical_neutral_mass = ["NaN", 1.5];
+    const sme = data.mztab!.smallMoleculeEvidence[0] as Record<string, unknown>;
+    sme.id_confidence_measure = ["Infinity", 0.5];
+    sme.exp_mass_to_charge = "-Infinity";
+    const m = buildModel(data);
+    const f = m.smf.get(smf.smf_id as number)!;
+    expect(f.exp_mass_to_charge).toBeNaN();
+    expect(f.retention_time_in_seconds).toBe(Infinity);
+    expect(f.retention_time_in_seconds_start).toBe(-Infinity);
+    const s = m.sml.get(sml.sml_id as number)!;
+    expect(s.theoretical_neutral_mass).toEqual([NaN, 1.5]);
+    const e = m.sme.get(sme.sme_id as number)!;
+    expect(e.id_confidence_measure).toEqual([Infinity, 0.5]);
+    expect(e.exp_mass_to_charge).toBe(-Infinity);
+  });
+
   it("factors2_0", () => {
     const m = buildModel(loadFixture("factors-2.0.json"));
     expect(m.studyVariables[0].factors.length).toBeGreaterThan(0);
@@ -117,6 +140,7 @@ describe("buildModel", () => {
     const m = buildModel(loadFixture("minimal-2.0.json"));
     expect(m.hasModel).toBe(true);
     expect(m.meta.study_variable_group).toEqual([]);
+    expect(m.meta.software).toEqual(expect.any(Array));
     expect(m.studyVariables.length).toBeGreaterThan(0);
     // rows are absent altogether: all row maps are empty, not undefined
     expect(m.sml.size + m.smf.size + m.sme.size).toBe(0);

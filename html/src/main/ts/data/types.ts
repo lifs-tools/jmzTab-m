@@ -18,8 +18,10 @@ import type { Num } from "./decode";
 export interface ReportInfo {
   jmztabm_version: string;
   generated: string;
-  source_file: string;
-  mztab_version: string;
+  /** null when the report was not generated from a named file. */
+  source_file: string | null;
+  /** null when there is no model or no metadata. */
+  mztab_version: string | null;
   plotly: string;
 }
 
@@ -85,6 +87,15 @@ export interface StudyVariableGroup {
   [k: string]: unknown;
 }
 
+export interface Contact { id: number; name?: string | null; affiliation?: string | null; email?: string | null; orcid?: string | null }
+export interface PublicationItem { type?: string | null; accession?: string | null }
+export interface Publication { id: number; publicationItems?: PublicationItem[] }
+export interface Software { id: number; parameter?: Param | null; setting?: string[] }
+export interface Cv { id: number; label?: string | null; full_name?: string | null; version?: string | null; uri?: string | null }
+export interface Database { id: number; param?: Param | null; prefix?: string | null; version?: string | null; uri?: string | null }
+export interface UriItem { id: number; value?: string | null }
+export interface SampleProcessing { id: number; sampleProcessing?: Param[] }
+
 /** Metadata as read by buildModel (identity references are resolved in place). */
 export interface MetadataJson {
   [k: string]: unknown;
@@ -105,8 +116,15 @@ export interface ResolvedMetadata {
   ms_run: MsRun[];
   sample: Sample[];
   instrument: Instrument[];
-  contact: unknown[];
-  publication: unknown[];
+  contact: Contact[];
+  publication: Publication[];
+  software: Software[];
+  cv: Cv[];
+  database: Database[];
+  uri: UriItem[];
+  external_study_uri: UriItem[];
+  sample_processing: SampleProcessing[];
+  derivatization_agent: Param[];
 }
 
 export interface SpectraRef {
@@ -120,7 +138,6 @@ export interface SmlRow {
   abundance_assay: Num[];
   abundance_study_variable: Num[];
   abundance_variation_study_variable: Num[];
-  abundance_coeffvar_study_variable: Num[];
   [k: string]: unknown;
 }
 export interface SmfRow {
