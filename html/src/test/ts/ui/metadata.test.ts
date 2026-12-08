@@ -60,6 +60,8 @@ function minimalWithoutOptionalLists(): ReportData {
 }
 
 afterEach(() => {
+  // a replaced view's queued toggles are ignored, so none can leak into the next test
+  document.body.replaceChildren();
   resetMetadataCards();
   resetDetailRenderers();
   vi.restoreAllMocks();
@@ -102,6 +104,29 @@ describe("renderMetadata", () => {
     // the routed element's card opens even though it was never opened by hand
     expect((card(root, "Samples & design") as HTMLDetailsElement).open).toBe(true);
     resetMetadataCards();
+    root = render(loadFixture("lipidomics-2.1.json"));
+    expect(cards(root).map((c) => (c as HTMLDetailsElement).open)).toEqual(CARD_TITLES.map((_, k) => k === 0));
+  });
+
+  it("toggleOfAReplacedViewIsIgnored", async () => {
+    const old = card(render(loadFixture("lipidomics-2.1.json")), "Processing") as HTMLDetailsElement;
+    render(loadFixture("lipidomics-2.1.json"));
+    old.open = true;
+    old.dispatchEvent(new Event("toggle"));
+    await new Promise((r) => setTimeout(r));
+    expect((card(render(loadFixture("lipidomics-2.1.json")), "Processing") as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it("printShowsEveryCardThenRestores", async () => {
+    let root = render(loadFixture("lipidomics-2.1.json"));
+    window.dispatchEvent(new Event("beforeprint"));
+    expect(cards(root).every((c) => (c as HTMLDetailsElement).open)).toBe(true);
+    // the page keeps running during a print preview, so the opening toggles fire before afterprint
+    await new Promise((r) => setTimeout(r, 10));
+    window.dispatchEvent(new Event("afterprint"));
+    expect(cards(root).map((c) => (c as HTMLDetailsElement).open)).toEqual(CARD_TITLES.map((_, k) => k === 0));
+    // the real toggle events of both changes fire later and must not be remembered as the reader's
+    await new Promise((r) => setTimeout(r, 10));
     root = render(loadFixture("lipidomics-2.1.json"));
     expect(cards(root).map((c) => (c as HTMLDetailsElement).open)).toEqual(CARD_TITLES.map((_, k) => k === 0));
   });

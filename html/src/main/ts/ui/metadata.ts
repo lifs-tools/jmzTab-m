@@ -103,13 +103,33 @@ const paramGroup = (title: string, element: string, items: unknown) => group(tit
 
 /**
  * Open (true) or closed (false) cards, by title. The view is rebuilt on every route, so this keeps
- * the cards as the reader left them while they follow references. Unknown cards: only the first is open.
+ * each card as it was last shown while the reader follows references: opened or closed by the
+ * reader, opened by a link to an element in it, or by find-in-page. Unknown cards: only the first is open.
  */
 const cardOpen = new Map<string, boolean>();
+
+/** Cards opened only for printing, to close again after it. */
+let printOpened: HTMLDetailsElement[] = [];
+let printHooks = false;
 
 /** Forgets which cards were open or closed (for tests). */
 export function resetMetadataCards(): void {
   cardOpen.clear();
+}
+
+/** Prints every card of the Metadata view in full, without changing what the reader sees after. */
+function hookPrinting(): void {
+  if (printHooks || typeof window.addEventListener !== "function") return;
+  printHooks = true;
+  window.addEventListener("beforeprint", () => {
+    printOpened = Array.from(document.querySelectorAll<HTMLDetailsElement>(".metadata > details.card:not([open])"));
+    for (const d of printOpened) d.open = true;
+  });
+  // closing them again also records them closed, as their toggles fire after this
+  window.addEventListener("afterprint", () => {
+    for (const d of printOpened) d.open = false;
+    printOpened = [];
+  });
 }
 
 /** A collapsible card: collapsed, only its title (the summary) shows. */
@@ -276,6 +296,7 @@ function cards(m: ViewModel): HTMLDetailsElement[] {
 
 /** The Metadata view; with element and index, that element is highlighted and scrolled to. */
 export function renderMetadata(m: ViewModel, element?: string, index?: number): Node {
+  hookPrinting();
   const all = cards(m);
   const firstTitle = all[0]?.querySelector(":scope > summary > h2")?.textContent ?? "";
   if (all.length && !cardOpen.has(firstTitle)) all[0].open = true;
