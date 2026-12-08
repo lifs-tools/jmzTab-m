@@ -14,5 +14,6 @@
  * limitations under the License.
  */
 import "./style.css";
+import { mountApp } from "./ui/shell";
 
-console.info("jmzTab-m HTML report viewer started");
+mountApp(document.getElementById("app")!, JSON.parse(document.getElementById("mztab-data")!.textContent!));
