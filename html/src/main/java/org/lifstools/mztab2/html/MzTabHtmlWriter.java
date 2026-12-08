@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Properties;
+import org.lifstools.mztab2.html.ReportTemplate.Slot;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.ValidationMessage;
@@ -51,28 +52,75 @@ public final class MzTabHtmlWriter {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** Lazily loaded properties and resource hashes. */
+    /**
+     * Lazily loaded, validated resources. Plain memoizing accessors are used
+     * instead of holder classes so that a missing resource surfaces as an
+     * IllegalStateException naming it.
+     */
     private static final class Resources {
 
-        static final Properties PROPS = loadProps();
-        static final String PLOTLY_VERSION = PROPS.getProperty("plotly.version");
-        static final String JMZTABM_VERSION = PROPS.getProperty("version");
-        static final String PLOTLY_JS = ReportTemplate.readResource("plotly.min.js");
-        static final String VIEWER_JS = ReportTemplate.readResource("viewer.js");
-        static final String VIEWER_CSS = ReportTemplate.readResource("viewer.css");
-        static final String PLOTLY_SRI = sri(PLOTLY_JS);
+        private static Properties props;
+        private static String viewerJs;
+        private static String viewerCss;
+        private static String plotlyJs;
+        private static String plotlySri;
 
-        private static Properties loadProps() {
-            Properties p = new Properties();
-            try (InputStream in = MzTabHtmlWriter.class.getResourceAsStream("html-report.properties")) {
-                if (in == null) {
-                    throw new IllegalStateException("Missing html-report.properties");
+        static synchronized Properties props() {
+            if (props == null) {
+                Properties p = new Properties();
+                try (InputStream in = MzTabHtmlWriter.class.getResourceAsStream("html-report.properties")) {
+                    if (in == null) {
+                        throw new IllegalStateException("Missing classpath resource html-report.properties");
+                    }
+                    p.load(in);
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException("Cannot read html-report.properties", e);
                 }
-                p.load(in);
-            } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
+                props = p;
             }
-            return p;
+            return props;
+        }
+
+        static String plotlyVersion() {
+            return props().getProperty("plotly.version");
+        }
+
+        static String jmztabmVersion() {
+            return props().getProperty("version");
+        }
+
+        static synchronized String viewerJs() {
+            if (viewerJs == null) {
+                String js = ReportTemplate.readResource("viewer.js");
+                requireNoBreakout(js, "</script", "viewer.js");
+                viewerJs = js;
+            }
+            return viewerJs;
+        }
+
+        static synchronized String viewerCss() {
+            if (viewerCss == null) {
+                String css = ReportTemplate.readResource("viewer.css");
+                requireNoBreakout(css, "</style", "viewer.css");
+                viewerCss = css;
+            }
+            return viewerCss;
+        }
+
+        static synchronized String plotlyJs() {
+            if (plotlyJs == null) {
+                String js = ReportTemplate.readResource("plotly.min.js");
+                requireNoBreakout(js, "</script", "plotly.min.js");
+                plotlyJs = js;
+            }
+            return plotlyJs;
+        }
+
+        static synchronized String plotlySri() {
+            if (plotlySri == null) {
+                plotlySri = sri(plotlyJs());
+            }
+            return plotlySri;
         }
     }
 
@@ -105,43 +153,42 @@ public final class MzTabHtmlWriter {
         ReportTemplate t = ReportTemplate.get();
         PlotlyMode mode = options.plotly();
 
-        // Fail fast before writing anything.
-        if (mode == PlotlyMode.INLINE) {
-            requireNoBreakout(Resources.PLOTLY_JS, "</script", "plotly.min.js");
-        }
-        requireNoBreakout(Resources.VIEWER_JS, "</script", "viewer.js");
-        requireNoBreakout(Resources.VIEWER_CSS, "</style", "viewer.css");
+        // Resolve (and validate) all resources before writing anything.
+        String viewerCss = Resources.viewerCss();
+        String viewerJs = Resources.viewerJs();
+        String plotlyJs = mode == PlotlyMode.INLINE ? Resources.plotlyJs() : null;
+        String plotlySri = mode == PlotlyMode.CDN ? Resources.plotlySri() : null;
 
-        t.writePiece(w, 0);
+        t.writeBefore(w, Slot.TITLE);
         w.write(escapeHtml(title(mzTab)));
-        t.writePiece(w, 1);
+        t.writeBefore(w, Slot.CSP);
         w.write("<meta http-equiv=\"Content-Security-Policy\" content=\"" + csp(mode) + "\">");
-        t.writePiece(w, 2);
+        t.writeBefore(w, Slot.STYLE);
         w.write("<style>");
-        w.write(Resources.VIEWER_CSS);
+        w.write(viewerCss);
         w.write("</style>");
-        t.writePiece(w, 3);
-        w.write(notices());
-        t.writePiece(w, 4);
+        t.writeBefore(w, Slot.NOTICES);
+        w.write(notices(mode));
+        t.writeBefore(w, Slot.PLOTLY);
         switch (mode) {
             case INLINE -> {
                 w.write("<script>");
-                w.write(Resources.PLOTLY_JS);
+                w.write(plotlyJs);
                 w.write("</script>");
             }
-            case CDN -> w.write("<script src=\"https://cdn.plot.ly/plotly-cartesian-" + Resources.PLOTLY_VERSION
-                    + ".min.js\" integrity=\"" + Resources.PLOTLY_SRI + "\" crossorigin=\"anonymous\"></script>");
+            case CDN -> w.write("<script src=\"https://cdn.plot.ly/plotly-cartesian-" + Resources.plotlyVersion()
+                    + ".min.js\" integrity=\"" + plotlySri + "\" crossorigin=\"anonymous\"></script>");
             case NONE -> {
             }
         }
-        t.writePiece(w, 5);
+        t.writeBefore(w, Slot.DATA);
         w.flush();
         writeData(w, mzTab, messages);
-        t.writePiece(w, 6);
+        t.writeBefore(w, Slot.VIEWER);
         w.write("<script>");
-        w.write(Resources.VIEWER_JS);
+        w.write(viewerJs);
         w.write("</script>");
-        t.writePiece(w, 7);
+        t.writeTail(w);
         w.flush();
     }
 
@@ -160,18 +207,18 @@ public final class MzTabHtmlWriter {
     }
 
     private void writeData(Writer w, MzTab mzTab, List<ValidationMessage> messages) throws IOException {
-        JsonGenerator g = MAPPER.getFactory().createGenerator(w);
-        g.disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);
-        g.setCharacterEscapes(new HtmlSafeCharacterEscapes());
-        g.setCodec(MAPPER);
-        g.writeStartObject();
-        g.writeObjectFieldStart("report_info");
-        g.writeStringField("jmztabm_version", Resources.JMZTABM_VERSION);
-        g.writeStringField("generated", options.clock().instant().truncatedTo(ChronoUnit.SECONDS).toString());
-        if (options.sourceFileName() == null) {
-            g.writeNullField("source_file");
-        } else {
-            g.writeStringField("source_file", options.sourceFileName());
+        // the mapper's factory already has MAPPER as codec; AUTO_CLOSE_TARGET is off so w stays open
+        try (JsonGenerator g = MAPPER.getFactory().createGenerator(w)) {
+            g.disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);
+            g.setCharacterEscapes(new HtmlSafeCharacterEscapes());
+            g.writeStartObject();
+            g.writeObjectFieldStart("report_info");
+            g.writeStringField("jmztabm_version", Resources.jmztabmVersion());
+            g.writeStringField("generated", options.clock().instant().truncatedTo(ChronoUnit.SECONDS).toString());
+            if (options.sourceFileName() == null) {
+                g.writeNullField("source_file");
+            } else {
+                g.writeStringField("source_file", options.sourceFileName());
         }
         String version = mzTab != null && mzTab.getMetadata() != null ? mzTab.getMetadata().getMzTabVersion() : null;
         if (version == null) {
@@ -194,11 +241,11 @@ public final class MzTabHtmlWriter {
         }
         g.writeEndArray();
         g.writeEndObject();
-        g.close();
+        }
     }
 
     private String title(MzTab mzTab) {
-        if (options.title() != null) {
+        if (options.title() != null && !options.title().isBlank()) {
             return options.title();
         }
         Metadata md = mzTab == null ? null : mzTab.getMetadata();
@@ -217,10 +264,16 @@ public final class MzTabHtmlWriter {
         return String.format(CSP_BASE, mode == PlotlyMode.CDN ? " https://cdn.plot.ly" : "");
     }
 
-    private static String notices() {
-        return "<!-- Third-party notices: this report bundles Plotly.js (cartesian bundle) version "
-                + Resources.PLOTLY_VERSION + ", MIT license, which includes d3 components "
-                + "(BSD-3-Clause/ISC). See the /*! ... */ banner comment in the Plotly script for details. -->";
+    private static String notices(PlotlyMode mode) {
+        String v = Resources.plotlyVersion();
+        return switch (mode) {
+            case INLINE -> "<!-- Third-party notices: this report bundles Plotly.js (cartesian bundle) version " + v
+                    + " (MIT license) and its d3 components (BSD-3-Clause/ISC). The license banner is at the start"
+                    + " of the inlined Plotly script. -->";
+            case CDN -> "<!-- Third-party notices: this report loads Plotly.js (cartesian bundle) version " + v
+                    + " (MIT license) from cdn.plot.ly. -->";
+            case NONE -> "";
+        };
     }
 
     static String escapeHtml(String s) {

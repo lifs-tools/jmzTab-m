@@ -28,6 +28,13 @@ final class HtmlSafeCharacterEscapes extends CharacterEscapes {
 
     private static final long serialVersionUID = 1L;
 
+    // Pre-quoted SerializableString names/enum values are compile-time constants, not file-derived.
+    private static final SerializedString LT = new SerializedString("\\u003c");
+    private static final SerializedString GT = new SerializedString("\\u003e");
+    private static final SerializedString AMP = new SerializedString("\\u0026");
+    private static final SerializedString LS = new SerializedString("\\u2028");
+    private static final SerializedString PS = new SerializedString("\\u2029");
+
     private final int[] asciiEscapes;
 
     HtmlSafeCharacterEscapes() {
@@ -44,22 +51,13 @@ final class HtmlSafeCharacterEscapes extends CharacterEscapes {
 
     @Override
     public SerializableString getEscapeSequence(int ch) {
-        switch (ch) {
-            case '<':
-                return new SerializedString("\\u003c");
-            case '>':
-                return new SerializedString("\\u003e");
-            case '&':
-                return new SerializedString("\\u0026");
-            default:
-                break;
-        }
-        if (ch == 0x2028) {
-            return new SerializedString("\\u2028");
-        }
-        if (ch == 0x2029) {
-            return new SerializedString("\\u2029");
-        }
-        return null;
+        return switch (ch) {
+            case '<' -> LT;
+            case '>' -> GT;
+            case '&' -> AMP;
+            case 0x2028 -> LS;
+            case 0x2029 -> PS;
+            default -> null;
+        };
     }
 }
