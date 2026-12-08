@@ -20,12 +20,11 @@ import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.PathType;
-import com.networknt.schema.SchemaValidatorsConfig;
-import com.networknt.schema.SpecVersion;
-import com.networknt.schema.ValidationMessage;
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SchemaRegistryConfig;
+import com.networknt.schema.SpecificationVersion;
+import com.networknt.schema.path.PathType;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -143,14 +142,14 @@ public final class PreferredResources {
         if (root == null || root.isMissingNode()) {
             throw new InvalidResourcesException(source + ": is empty", null, "", null);
         }
-        List<ValidationMessage> problems = Schema.INSTANCE.validate(root).stream()
+        List<com.networknt.schema.Error> problems = ResourcesSchema.INSTANCE.validate(root).stream()
             .sorted(Comparator.comparing(m -> m.getInstanceLocation().toString()))
             .toList();
         if (!problems.isEmpty()) {
             String pointer = problems.get(0).getInstanceLocation().toString();
             String key = entryKeyOf(pointer);
             String texts = problems.stream()
-                .map(m -> location(m.getInstanceLocation().toString()) + ": " + m.getError())
+                .map(m -> location(m.getInstanceLocation().toString()) + ": " + m.getMessage())
                 .collect(Collectors.joining("; "));
             throw new InvalidResourcesException(source + ": " + (key == null ? "" : "entry " + key + ": ") + texts,
                 key, pointer, null);
@@ -299,20 +298,21 @@ public final class PreferredResources {
         return token.replace("~1", "/").replace("~0", "~");
     }
 
-    private static final class Schema {
+    private static final class ResourcesSchema {
 
-        static final JsonSchema INSTANCE = load();
+        static final Schema INSTANCE = load();
 
-        private static JsonSchema load() {
+        private static Schema load() {
             try (InputStream in = PreferredResources.class.getResourceAsStream(SCHEMA_RESOURCE)) {
                 if (in == null) {
                     throw new IllegalStateException("missing " + SCHEMA_RESOURCE);
                 }
-                SchemaValidatorsConfig config = SchemaValidatorsConfig.builder()
+                SchemaRegistryConfig config = SchemaRegistryConfig.builder()
                     .pathType(PathType.JSON_POINTER)
                     .locale(Locale.ENGLISH)
                     .build();
-                return JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(in, config);
+                return SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12,
+                    builder -> builder.schemaRegistryConfig(config)).getSchema(in);
             } catch (IOException e) {
                 throw new IllegalStateException("cannot read " + SCHEMA_RESOURCE, e);
             }
