@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
  */
 public final class UpgradeDocument {
 
-    private static final char BOM = '﻿';
+    private static final char BOM = '\uFEFF';
 
     private final List<Line> lines;
     private final boolean bom;

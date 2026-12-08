@@ -40,7 +40,7 @@ class UpgradeDocumentTest {
             "MTD\ta\tb\nMTD\tc\td\n",
             "MTD\ta\tb\r\nMTD\tc\td\r\n",
             "MTD\ta\tb\r\nMTD\tc\td\nCOM\tx\r\n",
-            "﻿MTD\ta\tb\nMTD\tc\td\n",
+            "\uFEFFMTD\ta\tb\nMTD\tc\td\n",
             "MTD\ta\tb\nMTD\tc\td",
             "",
             "\n\nMTD\ta\tb\n");
@@ -63,7 +63,7 @@ class UpgradeDocumentTest {
 
     @Test
     void bomIsDetectedAndNotPartOfText() throws IOException {
-        UpgradeDocument d = UpgradeDocument.read(file("b.mztab", "﻿MTD\ta\tb\n"));
+        UpgradeDocument d = UpgradeDocument.read(file("b.mztab", "\uFEFFMTD\ta\tb\n"));
         assertTrue(d.hasBom());
         assertEquals("MTD\ta\tb", d.lines().get(0).text());
         assertEquals("MTD", d.lines().get(0).prefix());

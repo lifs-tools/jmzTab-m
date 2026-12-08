@@ -137,6 +137,24 @@ class MzTabUpgraderTest {
     }
 
     @Test
+    void upgradesFileWithByteOrderMarkAndCrlf() throws IOException {
+        Path in = copy(LIPIDOMICS_EXAMPLE);
+        String content = Files.readString(in, StandardCharsets.UTF_8);
+        Files.writeString(in, "\uFEFF" + content.replace("\n", "\r\n"), StandardCharsets.UTF_8);
+        Path out = dir.resolve("out.mzTab");
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        byte[] written = Files.readAllBytes(out);
+        assertArrayEquals(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF}, java.util.Arrays.copyOf(written, 3));
+        String text = new String(written, StandardCharsets.UTF_8);
+        assertFalse(text.replace("\r\n", "").contains("\n"), "every line keeps its CRLF ending");
+        assertEquals(List.of(), errorsAndWarnings(out));
+        assertEquals("2.1.0-M", parse(out).getMZTabFile().getMetadata().getMzTabVersion());
+    }
+
+    @Test
     void xcmsBecomesMF() throws IOException {
         Path in = copy(XCMS_EXAMPLE);
         // the placeholder SML rows break #199's SML to SMF rule: an Error in the input
