@@ -40,7 +40,9 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Properties;
 import java.util.stream.Stream;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -340,5 +342,22 @@ public class MzTabHtmlWriterTest {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    @TempDir
+    Path writeDir;
+
+    @Test
+    void writeCreatesMissingParentDirectories() throws IOException {
+        Path file = writeDir.resolve("a").resolve("b").resolve("r.html");
+        new MzTabHtmlWriter().write(null, new ArrayList<>(), file);
+        assertTrue(Files.isRegularFile(file));
+    }
+
+    @Test
+    void writeFailsWhenParentIsARegularFile() throws IOException {
+        Path parent = Files.writeString(writeDir.resolve("plain"), "x");
+        assertThrows(IOException.class,
+                () -> new MzTabHtmlWriter().write(null, new ArrayList<>(), parent.resolve("r.html")));
     }
 }

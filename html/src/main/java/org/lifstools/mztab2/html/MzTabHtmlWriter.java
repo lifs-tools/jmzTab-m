@@ -201,6 +201,10 @@ public final class MzTabHtmlWriter {
      * @throws IOException on write failure
      */
     public void write(MzTab mzTab, List<ValidationMessage> messages, Path file) throws IOException {
+        Path parent = file.toAbsolutePath().getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
         try (OutputStream out = Files.newOutputStream(file)) {
             write(mzTab, messages, out);
         }

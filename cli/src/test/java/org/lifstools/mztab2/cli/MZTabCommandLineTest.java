@@ -487,6 +487,27 @@ public class MZTabCommandLineTest {
     }
 
     @Test
+    public void toHtmlCreatesMissingTargetDirectories() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path report = tempDir.resolve("new").resolve("dir").resolve("r.html");
+        Run without = run("-c", file.getAbsolutePath());
+        Run with = run("-c", file.getAbsolutePath(), "--toHtml", report.toString());
+
+        assertTrue(Files.isRegularFile(report), with.output());
+        assertEquals(without.failed(), with.failed());
+    }
+
+    @Test
+    public void toHtmlFailsWhenTheTargetCannotBeWritten() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path plain = Files.writeString(tempDir.resolve("plain"), "x");
+        Run run = run("-c", file.getAbsolutePath(), "--toHtml", plain.resolve("r.html").toString());
+
+        assertTrue(run.failed());
+        assertTrue(run.output().contains("while writing the HTML report"), run.output());
+    }
+
+    @Test
     public void toHtmlDefaultLocationIsWorkingDirectory() {
         assertEquals(new File("lipidomics-example.mzTab.html"),
             MZTabCommandLine.defaultHtmlFile(new File("/some/where/lipidomics-example.mzTab")));
