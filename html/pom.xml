@@ -124,6 +124,31 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>require-viewer-resources</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireFilesExist>
+                                    <files>
+                                        <file>${project.build.outputDirectory}/org/lifstools/mztab2/html/viewer.js</file>
+                                        <file>${project.build.outputDirectory}/org/lifstools/mztab2/html/plotly.min.js</file>
+                                        <file>${project.build.outputDirectory}/org/lifstools/mztab2/html/plotly-version.txt</file>
+                                    </files>
+                                    <message>The HTML viewer resources (viewer.js, plotly.min.js, plotly-version.txt) are missing from target/classes. They are built by npm, so build once without -Dskip.npm and -Dskip.installnodenpm; those flags only reuse an existing build.</message>
+                                </requireFilesExist>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>

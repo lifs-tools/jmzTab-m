@@ -18,9 +18,14 @@ package org.lifstools.mztab2.html;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -79,17 +84,24 @@ public class ResourcesTest {
         assertNotNull(version);
         assertFalse(version.isEmpty());
         assertFalse(version.startsWith("${"), "version was not filtered: " + version);
-        assertNotNull(props.getProperty("plotly.version"));
+        assertNull(props.getProperty("plotly.version"), "the Plotly version comes from plotly-version.txt");
     }
 
     @Test
     public void testPlotlyVersionMatchesBundledFile() throws IOException {
-        Properties props = new Properties();
-        try (InputStream in = getClass().getResourceAsStream(BASE + "html-report.properties")) {
-            props.load(in);
-        }
+        String version = read("plotly-version.txt").trim();
         String plotly = read("plotly.min.js");
-        assertTrue(plotly.contains("plotly.js (cartesian - minified) v" + props.getProperty("plotly.version") + "\n"),
-                "plotly.version does not match the bundled plotly.min.js header");
+        assertTrue(plotly.contains("plotly.js (cartesian - minified) v" + version + "\n"),
+                "plotly-version.txt does not match the bundled plotly.min.js header");
+    }
+
+    @Test
+    public void testPlotlyVersionIsInstalledPackageVersion() throws IOException {
+        Path pkg = Path.of(System.getProperty("basedir", "."), "node_modules/plotly.js-cartesian-dist-min/package.json");
+        String json = Files.readString(pkg);
+        Matcher m = Pattern.compile("\"version\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
+        assertTrue(m.find());
+        assertEquals(m.group(1), read("plotly-version.txt").trim());
+        assertEquals(m.group(1), MzTabHtmlWriter.plotlyVersion());
     }
 }
