@@ -269,11 +269,10 @@ components:
         mzTab-M files MUST have one Metadata (MTD) section and one Small Molecule (SML) Section. In practice, we expect that most files SHOULD also include one Small Molecule Feature (SMF) section, and one Small Molecule Evidence (SME) Section.
 
         Files lacking SMF and SME sections can only present summary data about quantified molecules, without any evidence trail for how those values were derived. It will be left to reading software to determine whether additional validation will be requested such that SMF and SME tables MUST be present.
+      # mzTab-M 2.1: the tables depend on the profile (M, M+S, M+F, M+F+E,
+      # M+S+F+E); the parser and MzTabValidator check them (#300)
       required:
         - metadata
-        - smallMoleculeSummary
-        - smallMoleculeFeature
-        - smallMoleculeEvidence
       properties:
         metadata:
           $ref: "#/components/schemas/Metadata"
@@ -295,7 +294,6 @@ components:
             All columns are MANDATORY except for “opt_” columns.
           type: array
           default: []
-          minItems: 1
           items:
             $ref: "#/components/schemas/SmallMoleculeSummary"
         smallMoleculeFeature:
@@ -406,22 +404,19 @@ components:
         MTD	mzTab-ID	MTBL1234
         MTD	title	Effects of Rapamycin on metabolite profile
         ...
+      # mzTab-M 2.1: quantification_method, database, the quantification
+      # units and id_confidence_measure depend on the profile; the parser and
+      # MzTabValidator check them by profile (#300)
       required:
         - prefix
-        - fileDescription
         - mzTab-version
         - mzTab-ID
-        - quantification_method
         - software
         - ms_run
         - assay
         - study_variable
         - study_variable_group
         - cv
-        - database
-        - small_molecule-quantification_unit
-        - small_molecule_feature-quantification_unit
-        - id_confidence_measure
       properties:
         prefix:
           type: string
