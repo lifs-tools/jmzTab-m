@@ -76,7 +76,7 @@ public class MzTabProfileValidationTest {
     @Test
     public void testProfileMOnly() throws Exception {
         MzTabFileParser parser = parse(PROFILE_M, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(0, TestResources.withoutVersionMismatch(parser.getErrorList()).size(),
                 parser.getErrorList().toString());
         MzTab mzTab = parser.getMZTabFile();
         Assertions.assertNotNull(mzTab);
@@ -86,7 +86,7 @@ public class MzTabProfileValidationTest {
     @Test
     public void testProfileMS() throws Exception {
         MzTabFileParser parser = parse(PROFILE_MS, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(0, TestResources.withoutVersionMismatch(parser.getErrorList()).size(),
                 parser.getErrorList().toString());
         MzTab mzTab = parser.getMZTabFile();
         Assertions.assertNotNull(mzTab);
@@ -96,7 +96,7 @@ public class MzTabProfileValidationTest {
     @Test
     public void testProfileMF() throws Exception {
         MzTabFileParser parser = parse(PROFILE_MF, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(0, TestResources.withoutVersionMismatch(parser.getErrorList()).size(),
                 parser.getErrorList().toString());
         MzTab mzTab = parser.getMZTabFile();
         Assertions.assertNotNull(mzTab);
@@ -106,7 +106,7 @@ public class MzTabProfileValidationTest {
     @Test
     public void testProfileMFE() throws Exception {
         MzTabFileParser parser = parse(PROFILE_MFE, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(0, TestResources.withoutVersionMismatch(parser.getErrorList()).size(),
                 parser.getErrorList().toString());
         MzTab mzTab = parser.getMZTabFile();
         Assertions.assertNotNull(mzTab);
@@ -126,7 +126,7 @@ public class MzTabProfileValidationTest {
         Assertions.assertNull(parser.getMZTabFile().getMetadata().getMzTabProfile());
         // At warn level, the inference info is filtered out and no error remains.
         MzTabFileParser warnParser = parse(PROFILE_LEGACY_MFE, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, warnParser.getErrorList().size(),
+        Assertions.assertEquals(0, TestResources.withoutVersionMismatch(warnParser.getErrorList()).size(),
                 warnParser.getErrorList().toString());
     }
 

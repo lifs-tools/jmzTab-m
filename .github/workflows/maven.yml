@@ -47,7 +47,7 @@ jobs:
         echo "RELEASE_VERSION=$VERSION" >> $GITHUB_ENV
         echo "version=$VERSION" >> $GITHUB_OUTPUT
     - name: Restore Maven cache
-      uses: skjolber/maven-cache-github-action@v3.1.2
+      uses: skjolber/maven-cache-github-action@v4.0.0
       with:
         step: restore
     - name: Build with Maven
@@ -87,7 +87,7 @@ jobs:
         path: cli/target/jmztabm-cli-*-bin.zip
         if-no-files-found: error
     - name: Save Maven cache
-      uses: skjolber/maven-cache-github-action@v3.1.2
+      uses: skjolber/maven-cache-github-action@v4.0.0
       with:
         step: save
 
@@ -119,14 +119,14 @@ jobs:
           distribution: 'graalvm-community'
           native-image-job-reports: 'true'
       - name: Restore Maven cache
-        uses: skjolber/maven-cache-github-action@v3.1.2
+        uses: skjolber/maven-cache-github-action@v4.0.0
         with:
           step: restore
       - name: Build native binary
         shell: bash
         run: ./mvnw -B -pl cli -am package -Pnative -DskipTests --file pom.xml
       - name: Save Maven cache
-        uses: skjolber/maven-cache-github-action@v3.1.2
+        uses: skjolber/maven-cache-github-action@v4.0.0
         with:
           step: save
       - name: Upload native binary
@@ -199,7 +199,7 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
       - name: Restore Maven cache
-        uses: skjolber/maven-cache-github-action@v3.1.2
+        uses: skjolber/maven-cache-github-action@v4.0.0
         with:
           step: restore
       - name: Verify with the network tests
