@@ -858,6 +858,31 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * be added to the error list.
      * @return a {@link java.util.List} object.
      */
+    /**
+     * Adds a {@link FormatErrorType#RegexMismatch} for each element that is
+     * not {@code null} and does not match the regular expression as a whole.
+     *
+     * @param errorList the error list to add to.
+     * @param lineNumber the line number.
+     * @param elementPropertyName the name of the checked property.
+     * @param regularExpression the regular expression.
+     * @param elements the elements to check.
+     */
+    protected void checkRegexMatches(MZTabErrorList errorList, int lineNumber,
+        String elementPropertyName,
+        String regularExpression, List<String> elements) {
+        Pattern p = Pattern.compile(regularExpression);
+        for (int i = 0; i < elements.size(); i++) {
+            String element = elements.get(i);
+            if (element != null && !NULL.equals(element)
+                && !p.matcher(element).matches()) {
+                errorList.add(new MZTabError(FormatErrorType.RegexMismatch,
+                    lineNumber, elementPropertyName, element,
+                    "" + (i + 1), regularExpression).column(elementPropertyName));
+            }
+        }
+    }
+
     protected List<SpectraRef> checkSpectraRef(MZTabParserContext context,
             IMZTabColumn column, String spectraRef, boolean allowNull) {
         String result_spectraRef = checkData(column, spectraRef, allowNull);

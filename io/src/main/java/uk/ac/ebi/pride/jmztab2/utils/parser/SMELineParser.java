@@ -15,6 +15,7 @@
  */
 package uk.ac.ebi.pride.jmztab2.utils.parser;
 
+import java.util.Collections;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.OptColumnMapping;
 import org.lifstools.mztab2.model.SmallMoleculeEvidence;
@@ -74,8 +75,13 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                     Stable stableColumn = SmallMoleculeEvidenceColumn.Stable.forName(columnName);
                     switch(stableColumn) {
                         case ADDUCT_ION:
-                            smallMoleculeEvidence.adductIon(checkString(column,
-                                target));
+                            String adductIon = checkString(column, target);
+                            // as in SML and SMF (#289)
+                            checkRegexMatches(errorList, lineNumber,
+                                SmallMoleculeEvidence.JSON_PROPERTY_ADDUCT_ION,
+                                MZTabConstants.REGEX_ADDUCT,
+                                Collections.singletonList(adductIon));
+                            smallMoleculeEvidence.adductIon(adductIon);
                             break;
                         case CHARGE:
                             smallMoleculeEvidence.charge(checkInteger(column,
