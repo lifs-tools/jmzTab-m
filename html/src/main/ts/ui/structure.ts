@@ -39,10 +39,13 @@ export function smilesList(v: unknown): string[] {
   return out;
 }
 
-const BOX_W = 320;
-const BOX_H = 240;
-/** On-screen bond width aimed for, in CSS px, however far the drawing is scaled down. */
-const BOND_PX = 1.3;
+/**
+ * A drawing wider than FIT_W px, or taller than FIT_H px, is shown scaled down in fit mode (the
+ * detail panel is roughly 500 to 600 px wide), so it gets an "Actual size" toggle. Fit mode never
+ * upscales: max-width is the natural viewBox width.
+ */
+const FIT_W = 480;
+const FIT_H = 320;
 
 interface Bounds {
   minX: number;
@@ -60,31 +63,76 @@ function boundsOf(drawer: unknown): Bounds | null {
   return [minX, minY, width, height].every(Number.isFinite) && width > 0 && height > 0 ? { minX, minY, width, height } : null;
 }
 
+interface Drawing {
+  svg: SVGSVGElement;
+  /** Natural size in px (the viewBox size), or null when the bounds were unusable. */
+  size: { w: number; h: number } | null;
+}
+
 /**
  * Draws the tree into a new svg. The library makes the viewBox square for an element target, which
- * wastes the box width on a wide molecule, so the viewBox is set to the drawing's own bounds (the
- * library's is kept when those are unusable). A long chain is scaled far down to fit the box, which
- * leaves its 1-unit bonds hairline thin, so a second pass thickens them to about BOND_PX on screen.
+ * wastes width on a wide molecule, so the viewBox is set to the drawing's own bounds (the library's
+ * is kept when those are unusable). Bond widths are fixed on screen by CSS (vector-effect).
  */
-function draw(tree: unknown): SVGSVGElement {
-  const theme = isDark() ? "dark" : "light";
-  const run = (bondThickness: number) => {
-    const svg = document.createElementNS(SVG_NS, "svg");
-    const drawer = new SmilesDrawer.SvgDrawer({ bondThickness });
-    drawer.draw(tree as never, svg, theme);
-    return { svg, b: boundsOf(drawer) };
-  };
-  let r = run(1);
-  if (r.b !== null) {
-    const scale = Math.min(BOX_W / r.b.width, BOX_H / r.b.height, 1);
-    const thickness = Math.min(8, Math.max(1, BOND_PX / scale));
-    if (thickness > 1) r = run(thickness);
-    if (r.b !== null) r.svg.setAttribute("viewBox", `${r.b.minX} ${r.b.minY} ${r.b.width} ${r.b.height}`);
+function draw(tree: unknown): Drawing {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  const drawer = new SmilesDrawer.SvgDrawer({});
+  drawer.draw(tree as never, svg, isDark() ? "dark" : "light");
+  const b = boundsOf(drawer);
+  if (b === null) return { svg, size: null };
+  svg.setAttribute("viewBox", `${b.minX} ${b.minY} ${b.width} ${b.height}`);
+  svg.setAttribute("preserveAspectRatio", "xMinYMin meet");
+  return { svg, size: { w: b.width, h: b.height } };
+}
+
+function sizeSvg(svg: SVGSVGElement, size: Drawing["size"], actual: boolean): void {
+  const st = svg.style;
+  if (actual && size !== null) {
+    st.width = `${size.w}px`;
+    st.height = `${size.h}px`;
+    st.maxWidth = "none";
+    st.maxHeight = "none";
+  } else {
+    st.width = "100%";
+    st.height = "";
+    st.maxWidth = size === null ? "" : `${Math.ceil(size.w)}px`;
+    st.maxHeight = `${FIT_H}px`;
   }
-  return r.svg;
 }
 
 const failure = () => el("p", { class: "hint structure-error" }, NOTE);
+
+/* WeakRef is ES2021; the build target and tsconfig lib are ES2020. Browsers that run the viewer have it; without it figures just do not follow a live scheme switch. */
+declare class WeakRef<T extends object> {
+  constructor(target: T);
+  deref(): T | undefined;
+}
+
+/** Redraws one figure's svg, keeping its size mode; never throws, keeps the old svg on failure. */
+const redrawers = new WeakMap<HTMLElement, () => void>();
+const figures = new Set<WeakRef<HTMLElement>>();
+let listening = false;
+
+function onSchemeChange(): void {
+  for (const ref of figures) {
+    const f = ref.deref();
+    if (f === undefined) figures.delete(ref);
+    else if (f.isConnected) redrawers.get(f)?.();
+  }
+}
+
+/** One module-level listener, registered with the first figure; a missing matchMedia is fine. */
+function listenForScheme(): void {
+  if (listening || typeof window.matchMedia !== "function") return;
+  try {
+    const mql = window.matchMedia("(prefers-color-scheme: dark)");
+    if (typeof mql?.addEventListener !== "function") return;
+    mql.addEventListener("change", onSchemeChange);
+    listening = true;
+  } catch {
+    /* no live switching */
+  }
+}
 
 /** A figure holding the drawing of one SMILES, or a note when it cannot be drawn. */
 export function structureFigure(smiles: string, caption: string | null): HTMLElement {
@@ -100,8 +148,36 @@ export function structureFigure(smiles: string, caption: string | null): HTMLEle
       },
     );
     if (tree === null) return failure();
-    const svg = draw(tree);
-    return el("figure", { class: "structure" }, svg, caption === null ? null : el("figcaption", {}, caption));
+    let drawing = draw(tree);
+    let actual = false;
+    sizeSvg(drawing.svg, drawing.size, actual);
+    const scroll = el("div", { class: "structure-scroll" }, drawing.svg);
+    const fig = el("figure", { class: "structure" }, scroll);
+    const { size } = drawing;
+    if (size !== null && (size.w > FIT_W || size.h > FIT_H)) {
+      const btn = el("button", { type: "button", class: "structure-size", "aria-pressed": "false" }, "Actual size");
+      btn.addEventListener("click", () => {
+        actual = !actual;
+        btn.setAttribute("aria-pressed", String(actual));
+        btn.textContent = actual ? "Fit" : "Actual size";
+        sizeSvg(drawing.svg, drawing.size, actual);
+      });
+      fig.appendChild(btn);
+    }
+    if (caption !== null) fig.appendChild(el("figcaption", {}, caption));
+    redrawers.set(fig, () => {
+      try {
+        const next = draw(tree);
+        sizeSvg(next.svg, next.size, actual);
+        scroll.replaceChild(next.svg, drawing.svg);
+        drawing = next;
+      } catch {
+        /* keep the old drawing */
+      }
+    });
+    if (typeof WeakRef === "function") figures.add(new WeakRef(fig));
+    listenForScheme();
+    return fig;
   } catch {
     return failure();
   }
