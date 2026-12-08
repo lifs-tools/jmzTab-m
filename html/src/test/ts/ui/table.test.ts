@@ -38,6 +38,104 @@ function many(n: number): R[] {
   return Array.from({ length: n }, (_, k) => ({ id: k + 1, v: k, s: k % 10 === 0 ? `xABCx${k}` : `row${k}` }));
 }
 
+interface L {
+  id: number;
+  lvl: string;
+}
+
+const LEVELS = ["error", "warn", "info"];
+const levelCols: Column<L>[] = [
+  { key: "id", label: "ID", value: (r) => r.id, numeric: true },
+  { key: "lvl", label: "Level", value: (r) => r.lvl, choices: LEVELS },
+];
+/** 10 rows: error for ids 1-5, warn for 6-8, info for 9-10. */
+const levelRows = (): L[] => Array.from({ length: 10 }, (_, k) => ({ id: k + 1, lvl: k < 5 ? "error" : k < 8 ? "warn" : "info" }));
+const dropdown = (t: PagedTable<L>) => t.element.querySelector<HTMLDetailsElement>('details.choice-filter[data-filter="lvl"]')!;
+const boxes = (t: PagedTable<L>) => Array.from(dropdown(t).querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+const ids = (t: PagedTable<L>) => Array.from(t.element.querySelectorAll("tbody tr[data-id]")).map((tr) => Number(tr.getAttribute("data-id")));
+function click(box: HTMLInputElement): void {
+  box.checked = !box.checked;
+  box.dispatchEvent(new Event("change"));
+}
+
+describe("PagedTable choice filter", () => {
+  it("offersEveryChoiceWithItsCount", () => {
+    const t = new PagedTable(levelRows(), levelCols, { rowId: (r) => r.id });
+    // a choice column has a dropdown instead of a text filter
+    expect(t.element.querySelector('input.filter[data-filter="lvl"]')).toBeNull();
+    expect(t.element.querySelector('input.filter[data-filter="id"]')).not.toBeNull();
+    expect(dropdown(t).open).toBe(false);
+    expect(dropdown(t).querySelector("summary")!.textContent).toBe("all");
+    expect(dropdown(t).querySelector("summary")!.getAttribute("aria-label")).toBe("Filter Level: all");
+    expect(boxes(t).map((b) => b.value)).toEqual(LEVELS);
+    expect(boxes(t).every((b) => !b.checked)).toBe(true);
+    expect(Array.from(dropdown(t).querySelectorAll("label")).map((l) => l.textContent!.trim())).toEqual(["error (5)", "warn (3)", "info (2)"]);
+  });
+
+  it("selectsSeveralChoices", () => {
+    const t = new PagedTable(levelRows(), levelCols, { rowId: (r) => r.id });
+    click(boxes(t)[1]);
+    expect(ids(t)).toEqual([6, 7, 8]);
+    click(boxes(t)[2]);
+    expect(ids(t)).toEqual([6, 7, 8, 9, 10]);
+    expect(dropdown(t).querySelector("summary")!.textContent).toBe("warn, info");
+    click(boxes(t)[1]);
+    click(boxes(t)[2]);
+    // nothing selected is no filter
+    expect(ids(t)).toHaveLength(10);
+    expect(dropdown(t).querySelector("summary")!.textContent).toBe("all");
+  });
+
+  it("combinesWithTextFiltersAndSurvivesSorting", () => {
+    const t = new PagedTable(levelRows(), levelCols, { rowId: (r) => r.id });
+    t.setChoiceFilter("lvl", ["error", "info"]);
+    expect(boxes(t).map((b) => b.checked)).toEqual([true, false, true]);
+    t.setFilter("id", "1");
+    expect(ids(t)).toEqual([1, 10]);
+    t.sortBy("id", "desc");
+    expect(ids(t)).toEqual([10, 1]);
+    expect(boxes(t).map((b) => b.checked)).toEqual([true, false, true]);
+    expect(dropdown(t).querySelector("summary")!.textContent).toBe("error, info");
+  });
+
+  it("revealClearsAChoiceFilterThatHidesTheRow", () => {
+    const t = new PagedTable(levelRows(), levelCols, { rowId: (r) => r.id });
+    t.setChoiceFilter("lvl", ["info"]);
+    t.reveal(2);
+    expect(ids(t)).toHaveLength(10);
+    expect(boxes(t).every((b) => !b.checked)).toBe(true);
+    expect(dropdown(t).querySelector("summary")!.textContent).toBe("all");
+  });
+
+  it("hidingTheColumnDropsItsChoiceFilter", () => {
+    const t = new PagedTable(levelRows(), levelCols, { rowId: (r) => r.id });
+    t.setChoiceFilter("lvl", ["warn"]);
+    const chooser = t.element.querySelector<HTMLInputElement>('.column-chooser input[data-col="lvl"]')!;
+    chooser.checked = false;
+    chooser.dispatchEvent(new Event("change"));
+    expect(ids(t)).toHaveLength(10);
+    chooser.checked = true;
+    chooser.dispatchEvent(new Event("change"));
+    expect(boxes(t).every((b) => !b.checked)).toBe(true);
+  });
+
+  it("escapeAndLeavingCloseTheDropdown", () => {
+    const t = new PagedTable(levelRows(), levelCols, { rowId: (r) => r.id });
+    document.body.replaceChildren(t.element);
+    const d = dropdown(t);
+    d.open = true;
+    boxes(t)[0].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(d.open).toBe(false);
+    expect(document.activeElement).toBe(d.querySelector("summary"));
+    d.open = true;
+    boxes(t)[0].dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: boxes(t)[1] }));
+    expect(d.open).toBe(true);
+    boxes(t)[0].dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }));
+    expect(d.open).toBe(false);
+    document.body.replaceChildren();
+  });
+});
+
 describe("PagedTable", () => {
   it("pagedTable", () => {
     const t = new PagedTable(many(250), cols, { pageSize: 100, rowId: (r) => r.id });
