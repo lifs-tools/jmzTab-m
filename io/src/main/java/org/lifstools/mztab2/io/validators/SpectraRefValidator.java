@@ -124,7 +124,8 @@ public class SpectraRefValidator implements FieldValidator<List<SpectraRef>> {
     protected Optional<MZTabError> validatePattern(Pattern pattern, String reference, int lineNumber, IMZTabColumn column, String field, MsRun run) {
         Matcher matcher = pattern.matcher(reference);
 
-        if (matcher.find()) {
+        // the whole reference, not only a part of it (#250)
+        if (matcher.matches()) {
             return Optional.empty();
         }
         return Optional.of(new MZTabError(
