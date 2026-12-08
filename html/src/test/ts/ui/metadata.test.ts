@@ -16,7 +16,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildModel, type ReportData } from "../../../main/ts/data/model";
 import { cvParam } from "../../../main/ts/ui/cv";
-import { renderMetadata } from "../../../main/ts/ui/metadata";
+import { renderMetadata, resetMetadataCards } from "../../../main/ts/ui/metadata";
 import { mountApp, resetDetailRenderers, setDetailRenderers } from "../../../main/ts/ui/shell";
 import { loadFixture } from "../data/fixtures";
 
@@ -30,7 +30,7 @@ function render(data: ReportData, element?: string, index?: number): HTMLElement
   return root;
 }
 
-const cards = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLElement>("section.card"));
+const cards = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLElement>(".metadata > .card"));
 const card = (root: HTMLElement, title: string) => cards(root).find((c) => c.querySelector("h2")!.textContent === title)!;
 
 /** minimal-2.0 without any optional metadata list (Review Focus 4, ruling R13). */
@@ -60,6 +60,7 @@ function minimalWithoutOptionalLists(): ReportData {
 }
 
 afterEach(() => {
+  resetMetadataCards();
   resetDetailRenderers();
   vi.restoreAllMocks();
 });
@@ -68,6 +69,41 @@ describe("renderMetadata", () => {
   it("cardOrderAndTitles", () => {
     const root = render(loadFixture("lipidomics-2.1.json"));
     expect(cards(root).map((c) => c.querySelector("h2")!.textContent)).toEqual(CARD_TITLES);
+  });
+
+  it("cardsCollapseToTheirTitleWithTheFirstOpen", () => {
+    const root = render(loadFixture("lipidomics-2.1.json"));
+    const all = cards(root);
+    expect(all.map((c) => c.tagName)).toEqual(CARD_TITLES.map(() => "DETAILS"));
+    // the title is the summary, so a collapsed card shows only its title
+    expect(all.map((c) => c.querySelector(":scope > summary > h2")?.textContent)).toEqual(CARD_TITLES);
+    expect(all.map((c) => (c as HTMLDetailsElement).open)).toEqual(CARD_TITLES.map((_, k) => k === 0));
+  });
+
+  it("anchorOpensItsCard", () => {
+    const root = render(loadFixture("lipidomics-2.1.json"), "ms_run", 1);
+    const target = root.querySelector<HTMLElement>("#mtd-ms_run-1")!;
+    expect(target.closest<HTMLDetailsElement>("details.card")!.open).toBe(true);
+    expect((card(root, "Study") as HTMLDetailsElement).open).toBe(true);
+    expect((card(root, "Processing") as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it("cardOpenStateKeptAcrossRenders", () => {
+    let root = render(loadFixture("lipidomics-2.1.json"));
+    const study = card(root, "Study") as HTMLDetailsElement;
+    const quant = card(root, "Quantification") as HTMLDetailsElement;
+    study.open = false;
+    study.dispatchEvent(new Event("toggle"));
+    quant.open = true;
+    quant.dispatchEvent(new Event("toggle"));
+    root = render(loadFixture("lipidomics-2.1.json"), "assay", 1);
+    expect((card(root, "Study") as HTMLDetailsElement).open).toBe(false);
+    expect((card(root, "Quantification") as HTMLDetailsElement).open).toBe(true);
+    // the routed element's card opens even though it was never opened by hand
+    expect((card(root, "Samples & design") as HTMLDetailsElement).open).toBe(true);
+    resetMetadataCards();
+    root = render(loadFixture("lipidomics-2.1.json"));
+    expect(cards(root).map((c) => (c as HTMLDetailsElement).open)).toEqual(CARD_TITLES.map((_, k) => k === 0));
   });
 
   it("minimalMetadataRenders", () => {

@@ -15,7 +15,7 @@
  */
 
 /*
- * The Metadata view: seven cards (spec §5.4). Every element with an id (or, for plain parameter
+ * The Metadata view: seven collapsible cards (spec §5.4), the first open. Every element with an id (or, for plain parameter
  * lists, its 1-based position) is a node with id="mtd-<element>-<id>", the target of the route
  * #/mtd/<element>/<id>. Every reference is an in-report link to its element's route.
  */
@@ -101,9 +101,27 @@ function group(title: string, element: string, items: unknown, rows: (item: Obj)
 /** A plain list of parameters (no ids): each one is anchored by its position. */
 const paramGroup = (title: string, element: string, items: unknown) => group(title, element, items, (p) => [["Parameter", param(p)]]);
 
-function card(title: string, ...parts: Array<Node | null>): HTMLElement {
+/**
+ * Open (true) or closed (false) cards, by title. The view is rebuilt on every route, so this keeps
+ * the cards as the reader left them while they follow references. Unknown cards: only the first is open.
+ */
+const cardOpen = new Map<string, boolean>();
+
+/** Forgets which cards were open or closed (for tests). */
+export function resetMetadataCards(): void {
+  cardOpen.clear();
+}
+
+/** A collapsible card: collapsed, only its title (the summary) shows. */
+function card(title: string, ...parts: Array<Node | null>): HTMLDetailsElement {
   const content = parts.filter((p): p is Node => p !== null);
-  return el("section", { class: "card" }, el("h2", {}, title), ...(content.length ? content : [el("p", { class: "empty" }, NOT_REPORTED)]));
+  const d = el("details", { class: "card" }, el("summary", {}, el("h2", {}, title)), ...(content.length ? content : [el("p", { class: "empty" }, NOT_REPORTED)]));
+  d.open = cardOpen.get(title) ?? false;
+  // toggle fires asynchronously, also for changes made here; a replaced view no longer counts
+  d.addEventListener("toggle", () => {
+    if (d.isConnected) cardOpen.set(title, d.open);
+  });
+  return d;
 }
 
 function colunits(meta: Obj): Node | null {
@@ -132,7 +150,7 @@ function groupsBySv(meta: Obj): Map<number, Obj[]> {
   return out;
 }
 
-function cards(m: ViewModel): HTMLElement[] {
+function cards(m: ViewModel): HTMLDetailsElement[] {
   const meta = m.meta as Obj;
   const svGroups = groupsBySv(meta);
   const groupLink = (g: Obj) => {
@@ -258,7 +276,10 @@ function cards(m: ViewModel): HTMLElement[] {
 
 /** The Metadata view; with element and index, that element is highlighted and scrolled to. */
 export function renderMetadata(m: ViewModel, element?: string, index?: number): Node {
-  const root = el("div", { class: "metadata" }, ...cards(m));
+  const all = cards(m);
+  const firstTitle = all[0]?.querySelector(":scope > summary > h2")?.textContent ?? "";
+  if (all.length && !cardOpen.has(firstTitle)) all[0].open = true;
+  const root = el("div", { class: "metadata" }, ...all);
   if (element === undefined || index === undefined) return root;
   const anchor = `mtd-${element}-${index}`;
   const target = Array.from(root.querySelectorAll<HTMLElement>(".mtd-item")).find((n) => n.getAttribute("id") === anchor);
@@ -266,6 +287,8 @@ export function renderMetadata(m: ViewModel, element?: string, index?: number): 
     root.prepend(el("p", { class: "hint" }, `${element}[${index}] is not in this file.`));
     return root;
   }
+  const holder = target.closest("details");
+  if (holder) holder.open = true;
   target.classList.add("highlight");
   target.setAttribute("aria-current", "true");
   // the caller attaches the view after this returns; scroll once it is in the document

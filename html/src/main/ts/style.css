@@ -216,6 +216,10 @@ table.data tbody td { overflow-wrap: anywhere; max-width: 28rem; }
 .overview-facts { display: flex; flex-wrap: wrap; gap: 0.5rem 3rem; margin-bottom: 1rem; }
 .card { border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.9rem 0.75rem; margin-bottom: 1rem; }
 .card > h2, .card > h3 { margin: 0.2rem 0 0.5rem; font-size: 1.05rem; }
+details.card { padding-bottom: 0.5rem; }
+details.card > summary { cursor: pointer; padding: 0.2rem 0; }
+details.card > summary > h2 { display: inline; margin: 0; font-size: 1.05rem; }
+details.card[open] > summary { margin-bottom: 0.5rem; }
 .card .empty { color: var(--fg-muted); font-style: italic; margin: 0.2rem 0; }
 .mtd-group > h3 { font-size: 0.95rem; margin: 0.6rem 0 0.3rem; color: var(--fg-muted); }
 .mtd-item { padding: 0.3rem 0.5rem; border-left: 3px solid transparent; scroll-margin-top: 1rem; }
