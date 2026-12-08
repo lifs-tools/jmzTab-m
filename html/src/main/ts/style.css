@@ -208,3 +208,27 @@ table.data tbody td { overflow-wrap: anywhere; max-width: 28rem; }
 .level-info { color: var(--info); }
 
 .placeholder h2 { margin-top: 0; }
+
+/* Overview and Metadata */
+.overview h2 { margin: 0.2rem 0 0.4rem; overflow-wrap: anywhere; }
+.overview .description { margin-top: 0; max-width: 60rem; }
+.overview-facts { display: flex; flex-wrap: wrap; gap: 0.5rem 3rem; margin-bottom: 1rem; }
+.card { border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.9rem 0.75rem; margin-bottom: 1rem; }
+.card > h2, .card > h3 { margin: 0.2rem 0 0.5rem; font-size: 1.05rem; }
+.card .empty { color: var(--fg-muted); font-style: italic; margin: 0.2rem 0; }
+.mtd-group > h3 { font-size: 0.95rem; margin: 0.6rem 0 0.3rem; color: var(--fg-muted); }
+.mtd-item { padding: 0.3rem 0.5rem; border-left: 3px solid transparent; scroll-margin-top: 1rem; }
+.mtd-item h4 { margin: 0 0 0.15rem; font-size: 0.9rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.mtd-item.highlight { border-left-color: var(--accent); background: var(--row-selected); }
+dl.fields, dl.counts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.15rem 1rem; margin: 0; }
+dl.fields dt, dl.counts dt { color: var(--fg-muted); }
+dl.fields dd, dl.counts dd { margin: 0; overflow-wrap: anywhere; }
+dl.counts dd { font-variant-numeric: tabular-nums; text-align: right; }
+ul.plain { margin: 0; padding-left: 1.1rem; }
+.cv-acc { color: var(--fg-muted); }
+table.design-matrix { width: auto; }
+table.design-matrix th.sv-group { text-align: center; border-bottom: 2px solid var(--border); }
+table.design-matrix td.member { text-align: center; }
+table.design-matrix tr.factors td, table.design-matrix tr.factors th { color: var(--fg-muted); font-size: 0.9em; }
+.plot { min-height: 2rem; }
+.plots-disabled { color: var(--fg-muted); font-style: italic; }
