@@ -351,6 +351,55 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType StudyVariableGroupDatatype = createError(Category.Logical, "StudyVariableGroupDatatype");
 
+    /**
+     * Constant <code>UpgradeVersionChanged</code>
+     */
+    public static final MZTabErrorType UpgradeVersionChanged = createInfo(Category.Logical, "UpgradeVersionChanged");
+    /**
+     * Constant <code>UpgradeVersionMoved</code>
+     */
+    public static final MZTabErrorType UpgradeVersionMoved = createInfo(Category.Logical, "UpgradeVersionMoved");
+    /**
+     * Constant <code>UpgradeProfileAdded</code>
+     */
+    public static final MZTabErrorType UpgradeProfileAdded = createInfo(Category.Logical, "UpgradeProfileAdded");
+    /**
+     * Constant <code>UpgradeFactorBecameGroup</code>
+     */
+    public static final MZTabErrorType UpgradeFactorBecameGroup = createInfo(Category.Logical, "UpgradeFactorBecameGroup");
+    /**
+     * Constant <code>UpgradeFactorsKeptAsComment</code>
+     */
+    public static final MZTabErrorType UpgradeFactorsKeptAsComment = createWarn(Category.Logical, "UpgradeFactorsKeptAsComment");
+    /**
+     * Constant <code>UpgradeFactorsNullKept</code>
+     */
+    public static final MZTabErrorType UpgradeFactorsNullKept = createInfo(Category.Logical, "UpgradeFactorsNullKept");
+    /**
+     * Constant <code>UpgradeGroupUndefinedAdded</code>
+     */
+    public static final MZTabErrorType UpgradeGroupUndefinedAdded = createInfo(Category.Logical, "UpgradeGroupUndefinedAdded");
+    /**
+     * Constant <code>UpgradeTrailingCellsRemoved</code>
+     */
+    public static final MZTabErrorType UpgradeTrailingCellsRemoved = createInfo(Category.Logical, "UpgradeTrailingCellsRemoved");
+    /**
+     * Constant <code>UpgradePlaceholderSmlRemoved</code>
+     */
+    public static final MZTabErrorType UpgradePlaceholderSmlRemoved = createInfo(Category.Logical, "UpgradePlaceholderSmlRemoved");
+    /**
+     * Constant <code>UpgradeAlreadyInInput</code>
+     */
+    public static final MZTabErrorType UpgradeAlreadyInInput = createWarn(Category.Logical, "UpgradeAlreadyInInput");
+    /**
+     * Constant <code>UpgradeNothingToDo</code>
+     */
+    public static final MZTabErrorType UpgradeNothingToDo = createInfo(Category.Logical, "UpgradeNothingToDo");
+    /**
+     * Constant <code>UpgradeNotUpgraded</code>
+     */
+    public static final MZTabErrorType UpgradeNotUpgraded = createError(Category.Logical, "UpgradeNotUpgraded");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -365,7 +414,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         StudyVariableFactorsRemoved,
         ReferenceBeforeDefinition, MzTabVersionMismatch,
         StudyVariableNameNotParameter,
-        DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype
+        DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype,
+        UpgradeVersionChanged, UpgradeVersionMoved, UpgradeProfileAdded, UpgradeFactorBecameGroup, UpgradeFactorsKeptAsComment, UpgradeFactorsNullKept, UpgradeGroupUndefinedAdded, UpgradeTrailingCellsRemoved, UpgradePlaceholderSmlRemoved, UpgradeAlreadyInInput, UpgradeNothingToDo, UpgradeNotUpgraded
     };
     
     public static MZTabErrorType[] getValues() {
