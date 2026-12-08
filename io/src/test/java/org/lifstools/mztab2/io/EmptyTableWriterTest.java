@@ -90,6 +90,29 @@ public class EmptyTableWriterTest {
         assertTrue(written.contains("\nSEH\t"), written);
     }
 
+    @Test
+    void nullTablesAreWrittenLikeEmptyTablesWithoutAProfile() throws IOException {
+        // the tables are optional in the model (#300)
+        MzTab mzTab = new MzTab().metadata(new Metadata().mzTabVersion("2.0.0-M").mzTabID("null")).
+            smallMoleculeSummary(null).smallMoleculeFeature(null).smallMoleculeEvidence(null);
+        String written = write(mzTab);
+        assertTrue(written.contains("\nSMH\t"), written);
+        assertTrue(written.contains("\nSFH\t"), written);
+        assertTrue(written.contains("\nSEH\t"), written);
+        assertFalse(written.contains("\nSML\t"), written);
+    }
+
+    @Test
+    void nullTablesAreLeftOutByProfile() throws IOException {
+        MzTab mzTab = new MzTab().metadata(new Metadata().mzTabVersion("2.1.0-M").
+            mzTabID("null").mzTabProfile(MzTabProfile.M_S)).
+            smallMoleculeSummary(null).smallMoleculeFeature(null).smallMoleculeEvidence(null);
+        String written = write(mzTab);
+        assertTrue(written.contains("\nSMH\t"), written);
+        assertFalse(written.contains("\nSFH\t"), written);
+        assertFalse(written.contains("\nSEH\t"), written);
+    }
+
     private static String write(MzTab mzTab) throws IOException {
         StringWriter writer = new StringWriter();
         new MzTabNonValidatingWriter().writeMzTab(mzTab, writer);

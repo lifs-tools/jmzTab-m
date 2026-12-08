@@ -402,7 +402,8 @@ public class MzTabWriterDefaults {
                 );
 
         Map<String, OptColumnMapping> optColumns = new LinkedHashMap<>();
-        mzTabFile.getSmallMoleculeFeature().
+        Optional.ofNullable(mzTabFile.getSmallMoleculeFeature()).
+                orElse(Collections.emptyList()).
                 forEach((SmallMoleculeFeature smf)
                         -> {
                     Optional.ofNullable(smf.getOpt()).
@@ -517,7 +518,8 @@ public class MzTabWriterDefaults {
                 getHeader(),
                 CsvSchema.ColumnType.NUMBER_OR_STRING);
         Map<String, OptColumnMapping> optColumns = new LinkedHashMap<>();
-        mzTabFile.getSmallMoleculeEvidence().
+        Optional.ofNullable(mzTabFile.getSmallMoleculeEvidence()).
+                orElse(Collections.emptyList()).
                 forEach((SmallMoleculeEvidence sme)
                         -> {
                     Optional.ofNullable(sme.getOpt()).

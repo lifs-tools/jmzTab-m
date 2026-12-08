@@ -52,15 +52,15 @@ public class MzTab {
   private Metadata metadata;
 
   public static final String JSON_PROPERTY_SMALL_MOLECULE_SUMMARY = "smallMoleculeSummary";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private List<@Valid SmallMoleculeSummary> smallMoleculeSummary = new ArrayList<>();
 
   public static final String JSON_PROPERTY_SMALL_MOLECULE_FEATURE = "smallMoleculeFeature";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private List<@Valid SmallMoleculeFeature> smallMoleculeFeature = new ArrayList<>();
 
   public static final String JSON_PROPERTY_SMALL_MOLECULE_EVIDENCE = "smallMoleculeEvidence";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private List<@Valid SmallMoleculeEvidence> smallMoleculeEvidence = new ArrayList<>();
 
   public static final String JSON_PROPERTY_COMMENT = "comment";
@@ -98,7 +98,7 @@ public class MzTab {
     this.metadata = metadata;
   }
 
-  public MzTab smallMoleculeSummary(@jakarta.annotation.Nonnull List<@Valid SmallMoleculeSummary> smallMoleculeSummary) {
+  public MzTab smallMoleculeSummary(@jakarta.annotation.Nullable List<@Valid SmallMoleculeSummary> smallMoleculeSummary) {
     
     this.smallMoleculeSummary = smallMoleculeSummary;
     return this;
@@ -116,11 +116,10 @@ public class MzTab {
    * The small molecule section is table-based. The small molecule section MUST always come after the metadata section. All table columns MUST be Tab separated. There MUST NOT be any empty cells; missing values MUST be reported using “null” for columns where Is Nullable &#x3D; “True”.  Each row of the small molecule section is intended to report one final result to be communicated in terms of a molecule that has been quantified. In many cases, this may be the molecule of biological interest, although in some cases, the final result could be a derivatized form as appropriate – although it is desirable for the database identifier(s) to reference to the biological (non-derivatized) form. In general, different adduct forms would generally be reported in the Small Molecule Feature section.  The order of columns MUST follow the order specified below.  All columns are MANDATORY except for “opt_” columns. 
    * @return smallMoleculeSummary
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
- @Size(min=1)
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_SUMMARY, required = true)
+
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_SUMMARY, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public List<@Valid SmallMoleculeSummary> getSmallMoleculeSummary() {
@@ -128,13 +127,13 @@ public class MzTab {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_SUMMARY, required = true)
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_SUMMARY, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setSmallMoleculeSummary(@jakarta.annotation.Nonnull List<@Valid SmallMoleculeSummary> smallMoleculeSummary) {
+  public void setSmallMoleculeSummary(@jakarta.annotation.Nullable List<@Valid SmallMoleculeSummary> smallMoleculeSummary) {
     this.smallMoleculeSummary = smallMoleculeSummary;
   }
 
-  public MzTab smallMoleculeFeature(@jakarta.annotation.Nonnull List<@Valid SmallMoleculeFeature> smallMoleculeFeature) {
+  public MzTab smallMoleculeFeature(@jakarta.annotation.Nullable List<@Valid SmallMoleculeFeature> smallMoleculeFeature) {
     
     this.smallMoleculeFeature = smallMoleculeFeature;
     return this;
@@ -152,11 +151,10 @@ public class MzTab {
    * The small molecule feature section is table-based, representing individual MS regions (generally considered to be the elution profile for all isotopomers formed from a single charge state of a molecule), that have been measured/quantified. However, for approaches that quantify individual isotopomers e.g. stable isotope labelling/flux studies, then each SMF row SHOULD represent a single isotopomer.  Different adducts or derivatives and different charge states of individual molecules should be reported as separate SMF rows.  The small molecule feature section MUST always come after the Small Molecule Table. All table columns MUST be Tab separated. There MUST NOT be any empty cells. Missing values MUST be reported using “null”.  The order of columns MUST follow the order specified below.  All columns are MANDATORY except for “opt_” columns. 
    * @return smallMoleculeFeature
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_FEATURE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_FEATURE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public List<@Valid SmallMoleculeFeature> getSmallMoleculeFeature() {
@@ -164,13 +162,13 @@ public class MzTab {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_FEATURE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_FEATURE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setSmallMoleculeFeature(@jakarta.annotation.Nonnull List<@Valid SmallMoleculeFeature> smallMoleculeFeature) {
+  public void setSmallMoleculeFeature(@jakarta.annotation.Nullable List<@Valid SmallMoleculeFeature> smallMoleculeFeature) {
     this.smallMoleculeFeature = smallMoleculeFeature;
   }
 
-  public MzTab smallMoleculeEvidence(@jakarta.annotation.Nonnull List<@Valid SmallMoleculeEvidence> smallMoleculeEvidence) {
+  public MzTab smallMoleculeEvidence(@jakarta.annotation.Nullable List<@Valid SmallMoleculeEvidence> smallMoleculeEvidence) {
     
     this.smallMoleculeEvidence = smallMoleculeEvidence;
     return this;
@@ -188,11 +186,10 @@ public class MzTab {
    * The small molecule evidence section is table-based, representing evidence for identifications of small molecules/features, from database search or any other process used to give putative identifications to molecules. In a typical case, each row represents one result from a single search or intepretation of a piece of evidence e.g. a database search with a fragmentation spectrum. Multiple results from a given input data item (e.g. one fragment spectrum) SHOULD share the same value under evidence_input_id.  The small molecule evidence section MUST always come after the Small Molecule Feature Table. All table columns MUST be Tab separated. There MUST NOT be any empty cells. Missing values MUST be reported using “null”.  The order of columns MUST follow the order specified below.  All columns are MANDATORY except for “opt_” columns. 
    * @return smallMoleculeEvidence
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_EVIDENCE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_EVIDENCE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public List<@Valid SmallMoleculeEvidence> getSmallMoleculeEvidence() {
@@ -200,9 +197,9 @@ public class MzTab {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_EVIDENCE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_EVIDENCE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setSmallMoleculeEvidence(@jakarta.annotation.Nonnull List<@Valid SmallMoleculeEvidence> smallMoleculeEvidence) {
+  public void setSmallMoleculeEvidence(@jakarta.annotation.Nullable List<@Valid SmallMoleculeEvidence> smallMoleculeEvidence) {
     this.smallMoleculeEvidence = smallMoleculeEvidence;
   }
 
