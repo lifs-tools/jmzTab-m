@@ -17,8 +17,9 @@ import type { MsLevel, ViewModel } from "./types";
 
 /**
  * MS level of an SMF, taken from the ms_level parameter value of the SMEs it links to.
- * Linked SMEs without a parseable level are ignored; the result is "unknown" when no
- * level is available or the linked SMEs disagree.
+ * Ruling R14: linked SMEs whose ms_level is missing or not a plain integer string (e.g.
+ * "MS2") are ignored. The level is the single value the remaining SMEs agree on; it is
+ * "unknown" when none is left or the remaining ones disagree.
  */
 export function smfMsLevel(m: ViewModel, smfId: number): MsLevel {
   const smf = m.smf.get(smfId);

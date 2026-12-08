@@ -25,3 +25,14 @@ Notes:
 - `minimal-2.0` has metadata only; it has no SML/SMF/SME rows.
 - The large-file fixture (`MouseLiver_negative.mzTab`) is not committed. Tests read it from
   `html/target/test-fixtures/mouseliver-2.1.json` (same wrapping, master CLI) and skip when absent.
+
+Regenerating the large fixture (from the repository root, after `./mvnw -B -q -pl cli -am package -DskipTests`):
+
+```sh
+mkdir -p html/target/test-fixtures && scratch=$(mktemp -d) && (cd "$scratch" &&
+  java -jar "$OLDPWD/cli/target/jmztabm-cli-2.1.0-SNAPSHOT.jar" \
+    -c "$OLDPWD/test-utils/src/main/resources/metabolomics/MouseLiver_negative.mzTab" --toJson)
+jq -c --slurpfile m "$scratch/MouseLiver_negative.mzTab.json" -n \
+  '{report_info:{jmztabm_version:"2.1.0-SNAPSHOT",generated:"2026-12-08T08:00:00Z",source_file:"MouseLiver_negative.mzTab",mztab_version:"2.0.0-M",plotly:"INLINE"},mztab:$m[0],messages:[]}' \
+  > html/target/test-fixtures/mouseliver-2.1.json
+```
