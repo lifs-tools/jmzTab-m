@@ -90,8 +90,8 @@ describe("structureFigure", () => {
     expect(svg.style.maxWidth.endsWith("px")).toBe(true);
     expect(svg.style.maxHeight).toBe("320px");
   });
-  it("offers no size toggle for a small drawing", () => {
-    expect(structureFigure("c1ccccc1", null).querySelector("button")).toBeNull();
+  it("hides the size toggle for a small drawing", () => {
+    expect(structureFigure("c1ccccc1", null).querySelector("button")!.hidden).toBe(true);
   });
   it("offers an accessible actual-size toggle for a wide drawing", () => {
     const f = structureFigure(CERAMIDE, null);
@@ -101,15 +101,106 @@ describe("structureFigure", () => {
     const { w, h } = vbSize(f.querySelector("svg")!);
     (btn as HTMLButtonElement).click();
     const svg = f.querySelector("svg")!;
-    expect(btn.textContent).toBe("Fit");
+    expect(btn.textContent).toBe("Actual size");
     expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(f.querySelector(".structure-scroll")!.getAttribute("tabindex")).toBe("0");
     expect(parseFloat(svg.style.width)).toBeCloseTo(w, 0);
     expect(parseFloat(svg.style.height)).toBeCloseTo(h, 0);
     expect(svg.style.maxWidth).toBe("none");
     expect(f.querySelector(".structure-scroll")).not.toBeNull();
     (btn as HTMLButtonElement).click();
     expect(btn.textContent).toBe("Actual size");
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(f.querySelector(".structure-scroll")!.hasAttribute("tabindex")).toBe(false);
     expect(f.querySelector("svg")!.style.width).toBe("100%");
+  });
+  it("puts the toggle above the scroller", () => {
+    const f = structureFigure(CERAMIDE, null);
+    expect(f.firstElementChild!.matches("button.structure-size")).toBe(true);
+    expect(f.firstElementChild!.nextElementSibling!.classList.contains("structure-scroll")).toBe(true);
+  });
+  describe("toggle follows the real scaling", () => {
+    let width = 0;
+    let callback: (() => void) | null = null;
+    beforeEach(() => {
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(cb: () => void) {
+            callback = cb;
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+    });
+    it("is hidden while the drawing fits 1:1 and shown once the panel is narrower", () => {
+      const f = structureFigure("CCCCCCCCCCCCCCCCCCCCCCCC(=O)O", null);
+      const svg = f.querySelector("svg")!;
+      const { w, h } = vbSize(svg);
+      expect(h).toBeLessThan(320);
+      const btn = f.querySelector("button")! as HTMLButtonElement;
+      width = Math.ceil(w) + 50;
+      callback!();
+      expect(btn.hidden).toBe(true);
+      width = Math.floor(w) - 100;
+      callback!();
+      expect(btn.hidden).toBe(false);
+      width = Math.ceil(w) + 50;
+      callback!();
+      expect(btn.hidden).toBe(true);
+    });
+    it("stays shown in actual-size mode so that Fit is reachable", () => {
+      const f = structureFigure("CCCCCCCCCCCCCCCCCCCCCCCC(=O)O", null);
+      const btn = f.querySelector("button")! as HTMLButtonElement;
+      width = 100;
+      callback!();
+      expect(btn.hidden).toBe(false);
+      btn.click();
+      width = 5000;
+      callback!();
+      expect(btn.hidden).toBe(false);
+    });
+    it("never throws from the observer when the constructor throws", () => {
+      vi.stubGlobal("ResizeObserver", () => {
+        throw new Error("boom");
+      });
+      expect(() => structureFigure(CERAMIDE, null)).not.toThrow();
+    });
+  });
+  it("gives the svg an accessible name, with the position when captioned", () => {
+    const svg = structureFigure("CCO", null).querySelector("svg")!;
+    expect(svg.getAttribute("role")).toBe("img");
+    expect(svg.getAttribute("aria-label")).toBe("2D structure drawn from SMILES");
+    expect(structureFigure("CCO", "2 of 3").querySelector("svg")!.getAttribute("aria-label")).toBe(
+      "2D structure drawn from SMILES, 2 of 3",
+    );
+  });
+  it("leaves no style element in the svg (SmilesDrawer's rules are scoped in style.css)", () => {
+    const f = structureFigure("CCO", null);
+    expect(f.querySelector("style")).toBeNull();
+    expect(f.querySelector("svg text.element, svg .element")).not.toBeNull();
+  });
+  it("does not draw a SMILES longer than 1000 characters", () => {
+    const LONG = "Structure not drawn: the SMILES is longer than 1000 characters.";
+    const spy = vi.spyOn(SmilesDrawer, "parse");
+    const n = structureFigure("C".repeat(1001), null);
+    expect(n.tagName).toBe("P");
+    expect(n.classList.contains("hint")).toBe(true);
+    expect(n.classList.contains("structure-error")).toBe(true);
+    expect(n.textContent).toBe(LONG);
+    expect(spy).not.toHaveBeenCalled();
+    expect(structureFigure("C".repeat(1000), null).tagName).toBe("FIGURE");
+  });
+  it("keeps the position label on a failure note", () => {
+    const n = structureFigure("C((C", "2 of 3");
+    expect(n.classList.contains("structure-error")).toBe(true);
+    expect(n.textContent).toBe(`2 of 3: ${NOTE}`);
+    expect(n.querySelector("span.structure-label")!.textContent).toBe("2 of 3: ");
+    expect(structureFigure("C".repeat(1001), "1 of 2").textContent).toBe(
+      "1 of 2: Structure not drawn: the SMILES is longer than 1000 characters.",
+    );
   });
   it("tightens the viewBox to the drawing, not a square", () => {
     const vb = (smiles: string) => {
@@ -185,6 +276,9 @@ describe("live theme switch", () => {
     expect(spy.mock.calls.map((c) => c[2])).toEqual(["light", "light", "dark"]);
     expect(shown.querySelectorAll("svg")).toHaveLength(1);
     expect(shown.querySelector("svg")).not.toBe(before);
+    // the redraw path also drops the library's document-global <style> and keeps the accessible name
+    expect(shown.querySelector("style")).toBeNull();
+    expect(shown.querySelector("svg")!.getAttribute("role")).toBe("img");
     expect(detached.querySelectorAll("svg")).toHaveLength(1);
     // registered once, however many figures
     structureFigure("CCC", null);

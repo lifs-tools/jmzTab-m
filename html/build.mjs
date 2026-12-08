@@ -67,3 +67,4 @@ copyFileSync(join(plotlyDir, "LICENSE"), join(out, "PLOTLY-LICENSE.txt"));
 writeFileSync(join(out, "SMILESDRAWER-LICENSE.txt"), sdLicense + "\n");
 writeFileSync(join(out, "CHROMA-LICENSE.txt"), chromaLicense + "\n");
 writeFileSync(join(out, "plotly-version.txt"), plotlyVersion + "\n");
+writeFileSync(join(out, "smilesdrawer-version.txt"), sdVersion + "\n");

@@ -58,6 +58,11 @@ public final class MzTabHtmlWriter {
         return Resources.plotlyVersion();
     }
 
+    /** The version of the bundled SmilesDrawer, as written by the build from the installed npm package. */
+    static String smilesDrawerVersion() {
+        return Resources.smilesDrawerVersion();
+    }
+
     /**
      * Lazily loaded, validated resources. Plain memoizing accessors are used
      * instead of holder classes so that a missing resource surfaces as an
@@ -71,6 +76,7 @@ public final class MzTabHtmlWriter {
         private static String plotlyJs;
         private static String plotlySri;
         private static String plotlyVersion;
+        private static String smilesDrawerVersion;
 
         static synchronized Properties props() {
             if (props == null) {
@@ -93,6 +99,13 @@ public final class MzTabHtmlWriter {
                 plotlyVersion = ReportTemplate.readResource("plotly-version.txt").trim();
             }
             return plotlyVersion;
+        }
+
+        static synchronized String smilesDrawerVersion() {
+            if (smilesDrawerVersion == null) {
+                smilesDrawerVersion = ReportTemplate.readResource("smilesdrawer-version.txt").trim();
+            }
+            return smilesDrawerVersion;
         }
 
         static String jmztabmVersion() {
@@ -169,6 +182,7 @@ public final class MzTabHtmlWriter {
         String plotlyJs = mode == PlotlyMode.INLINE ? Resources.plotlyJs() : null;
         String plotlySri = mode == PlotlyMode.CDN ? Resources.plotlySri() : null;
         String plotlyVersion = mode == PlotlyMode.NONE ? null : Resources.plotlyVersion();
+        String smilesDrawerVersion = Resources.smilesDrawerVersion();
         String jmztabmVersion = Resources.jmztabmVersion();
 
         t.writeBefore(w, Slot.TITLE);
@@ -180,7 +194,7 @@ public final class MzTabHtmlWriter {
         w.write(viewerCss);
         w.write("</style>");
         t.writeBefore(w, Slot.NOTICES);
-        w.write(notices(mode, plotlyVersion));
+        w.write(notices(mode, plotlyVersion, smilesDrawerVersion));
         t.writeBefore(w, Slot.PLOTLY);
         switch (mode) {
             case INLINE -> {
@@ -281,15 +295,20 @@ public final class MzTabHtmlWriter {
         return String.format(CSP_BASE, mode == PlotlyMode.CDN ? " https://cdn.plot.ly" : "");
     }
 
-    private static String notices(PlotlyMode mode, String v) {
-        return switch (mode) {
-            case INLINE -> "<!-- Third-party notices: this report bundles Plotly.js (cartesian bundle) version " + v
+    private static String notices(PlotlyMode mode, String plotlyVersion, String smilesDrawerVersion) {
+        String plotly = switch (mode) {
+            case INLINE -> " this report bundles Plotly.js (cartesian bundle) version " + plotlyVersion
                     + " (MIT license) and its d3 components (BSD-3-Clause/ISC). The license banner is at the start"
-                    + " of the inlined Plotly script. -->";
-            case CDN -> "<!-- Third-party notices: this report loads Plotly.js (cartesian bundle) version " + v
-                    + " (MIT license) from cdn.plot.ly. -->";
+                    + " of the inlined Plotly script.";
+            case CDN -> " this report loads Plotly.js (cartesian bundle) version " + plotlyVersion
+                    + " (MIT license) from cdn.plot.ly.";
             case NONE -> "";
         };
+        String bundled = " The viewer script bundles SmilesDrawer " + smilesDrawerVersion + " (MIT license) and chroma-js"
+                + " (BSD-3-Clause; its ColorBrewer colors are Apache-2.0); their license"
+                + " texts are in the banner at the start of that script.";
+        // a comment must not contain "--" followed by ">"; the version strings come from the build
+        return "<!-- Third-party notices:" + plotly.replace("-->", "-- >") + bundled.replace("-->", "-- >") + " -->";
     }
 
     static String escapeHtml(String s) {

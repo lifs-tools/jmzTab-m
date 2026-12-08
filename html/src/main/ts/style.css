@@ -262,6 +262,9 @@ ul.row-links { margin: 0; padding-left: 1.1rem; }
 .structure figure, figure.structure { margin: 0.3rem 0; max-width: 100%; min-width: 0; }
 .structure-scroll { max-width: 100%; overflow-x: auto; }
 .structure svg { display: block; background: transparent; }
+/* SmilesDrawer injects these two rules as a document-global <style> in each svg; the viewer removes that and scopes them here (same bodies as the library's defaults) */
+.structure svg .element { font: 11pt Arial, Helvetica, sans-serif; }
+.structure svg .sub { font: 3pt Arial, Helvetica, sans-serif; }
 /* bonds keep a fixed on-screen width however far the drawing is scaled */
 .structure svg line[stroke-width], .structure svg circle[stroke-width] { vector-effect: non-scaling-stroke; stroke-width: 1.3px; }
 .structure svg line[stroke-dasharray] { stroke-dasharray: 3 2; }

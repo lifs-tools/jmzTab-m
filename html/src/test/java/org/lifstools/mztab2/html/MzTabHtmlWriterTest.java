@@ -337,8 +337,18 @@ public class MzTabHtmlWriterTest {
                 .contains("this report bundles Plotly.js"));
         assertTrue(render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.CDN), null, List.of())
                 .contains("this report loads Plotly.js"));
-        assertFalse(render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), null, List.of())
-                .contains("Third-party notices"));
+        String none = render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), null, List.of());
+        assertFalse(none.contains("Plotly.js (cartesian bundle)"));
+        // SmilesDrawer and chroma-js are bundled in every mode
+        for (PlotlyMode mode : PlotlyMode.values()) {
+            String html = render(HtmlReportOptions.defaults().withPlotly(mode), null, List.of());
+            int start = html.indexOf("<!-- Third-party notices:");
+            assertTrue(start >= 0, "no notice for " + mode);
+            String notice = html.substring(start, html.indexOf("-->", start) + 3);
+            assertTrue(notice.contains("SmilesDrawer " + MzTabHtmlWriter.smilesDrawerVersion() + " (MIT license)"), mode.toString());
+            assertTrue(notice.contains("chroma-js (BSD-3-Clause; its ColorBrewer colors are Apache-2.0)"), mode.toString());
+            assertEquals(1, notice.split("-->", -1).length - 1, "only one --> in " + mode);
+        }
     }
 
     @Test
