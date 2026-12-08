@@ -45,3 +45,7 @@ ehthumbs.db
 
 # ── Test / coverage reports ───────────────────────────────────────────────────
 jacoco.exec
+
+# html module: local Node toolchain and npm packages
+html/.node/
+html/node_modules/

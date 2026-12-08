@@ -458,6 +458,11 @@
                 <version>${slf4j.version}</version>
             </dependency>
 
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>jmztabm-html</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- JSON processing: jackson. The BOM keeps all modules on matching versions
                  (jackson-annotations has no patch versions since 2.20). -->
             <dependency>
@@ -556,6 +561,7 @@
     <modules>
         <module>api</module>
         <module>io</module>
+        <module>html</module>
         <module>cli</module>
         <module>validation</module>
         <module>test-utils</module>
