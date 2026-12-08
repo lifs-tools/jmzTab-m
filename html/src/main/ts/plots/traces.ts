@@ -267,8 +267,12 @@ export function averageTraces(avg: AvgStick[], mode: "mean-sd" | "median-range",
   ];
 }
 
-/** One dashed vertical line per precursor, labelled "precursor m/z …". */
-export function precursorShapes(precursors: { mz: number }[]): Partial<Plotly.Shape>[] {
+/**
+ * One dashed vertical line per precursor, labelled "precursor m/z …" (compact: "prec. …", for
+ * small panels). The label is horizontal at the top end of the line and extends to its left, so
+ * it stays inside the plot area (callers keep the line off the right edge with x padding).
+ */
+export function precursorShapes(precursors: { mz: number }[], opts: { compact?: boolean } = {}): Partial<Plotly.Shape>[] {
   return precursors
     .filter((p) => isFiniteNum(p.mz))
     .map((p) => ({
@@ -280,7 +284,14 @@ export function precursorShapes(precursors: { mz: number }[]): Partial<Plotly.Sh
       y0: 0,
       y1: 1,
       line: { color: PRECURSOR_COLOUR, width: 1, dash: "dash" },
-      label: { text: `precursor m/z ${fmtMz(p.mz)}`, textposition: "end", font: { size: 10, color: PRECURSOR_COLOUR } },
+      label: {
+        text: opts.compact ? `prec. ${fmtMz(p.mz)}` : `precursor m/z ${fmtMz(p.mz)}`,
+        textposition: "end",
+        textangle: 0,
+        xanchor: "right",
+        yanchor: "top",
+        font: { size: 10, color: PRECURSOR_COLOUR },
+      },
     }));
 }
 

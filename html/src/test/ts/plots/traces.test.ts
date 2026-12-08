@@ -279,6 +279,19 @@ describe("precursorShapes", () => {
     expect(shapes[1].label!.text).toBe("precursor m/z 522.2500");
     expect(precursorShapes([])).toEqual([]);
   });
+
+  it("labelHorizontalInsidePlotLeftOfLine", () => {
+    for (const compact of [false, true]) {
+      const [s] = precursorShapes([{ mz: 650.6432 }], { compact });
+      expect(s.label!.textangle).toBe(0);
+      expect(s.label!.textposition).toBe("end");
+      expect(s.label!.xanchor).toBe("right");
+      expect(s.label!.yanchor).toBe("top");
+    }
+    expect(precursorShapes([{ mz: 650.6432 }])[0].label!.text).toBe("precursor m/z 650.6432");
+    expect(precursorShapes([{ mz: 650.6432 }], { compact: false })[0].label!.text).toBe("precursor m/z 650.6432");
+    expect(precursorShapes([{ mz: 650.6432 }], { compact: true })[0].label!.text).toBe("prec. 650.6432");
+  });
 });
 
 describe("assayAbundanceTraces", () => {
