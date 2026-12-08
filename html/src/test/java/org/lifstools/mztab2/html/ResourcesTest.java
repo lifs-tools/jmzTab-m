@@ -54,7 +54,7 @@ public class ResourcesTest {
     @Test
     public void testViewerResourcesOnClasspath() throws IOException {
         for (String name : Arrays.asList("viewer.js", "viewer.css", "plotly.min.js",
-                "PLOTLY-LICENSE.txt", "SMILESDRAWER-LICENSE.txt", "CHROMA-LICENSE.txt", "report-template.html", "html-report.properties")) {
+                "PLOTLY-LICENSE.txt", "smilesdrawer-version.txt", "SMILESDRAWER-LICENSE.txt", "CHROMA-LICENSE.txt", "report-template.html", "html-report.properties")) {
             assertNotNull(getClass().getResource(BASE + name), "missing classpath resource " + name);
         }
     }
@@ -102,6 +102,16 @@ public class ResourcesTest {
         String plotly = read("plotly.min.js");
         assertTrue(plotly.contains("plotly.js (cartesian - minified) v" + version + "\n"),
                 "plotly-version.txt does not match the bundled plotly.min.js header");
+    }
+
+    @Test
+    public void testSmilesDrawerVersionAndBanner() throws IOException {
+        String version = read("smilesdrawer-version.txt").trim();
+        assertFalse(version.isEmpty());
+        assertEquals(version, MzTabHtmlWriter.smilesDrawerVersion());
+        String viewer = read("viewer.js");
+        assertTrue(viewer.startsWith("/*! SmilesDrawer " + version), "viewer.js must start with the SmilesDrawer licence banner");
+        assertTrue(viewer.contains("Gregor Aisch"), "viewer.js must carry the chroma-js copyright line");
     }
 
     @Test

@@ -256,7 +256,7 @@ writer.write(mzTab, messages, Path.of("x.mzTab.html"));
 
 You can search by name, formula, id or mass (`mz:760.585±10ppm`), link to a view by its URL hash, and the report follows the light or dark setting of your browser or operating system. The file is self-contained: it makes no network request unless you use `--htmlPlotly cdn` or click an external link.
 
-The small molecule (SML) and evidence (SME) detail panels draw the 2D structure from the row's SMILES with the bundled SmilesDrawer (MIT); the InChI is shown as text only.
+The small molecule (SML) detail panel draws each SMILES of the row, and the evidence (SME) panel the SMILES of the evidence, as a 2D structure with the bundled SmilesDrawer (MIT); the InChI is shown as text only.
 
 Building the project needs Node.js only for this module; Maven installs it into `html/.node`. `-Dskip.npm -Dskip.installnodenpm` skips that and reuses an existing build of the viewer.
 

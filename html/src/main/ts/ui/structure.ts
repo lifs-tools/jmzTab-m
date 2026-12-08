@@ -25,7 +25,11 @@ import { hint, part } from "./detail-common";
 import { isDark } from "./plot";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+const LABEL = "2D structure drawn from SMILES";
 const NOTE = "Structure could not be drawn from this SMILES.";
+/** Layout is quadratic in the atom count; a 2000-atom chain freezes the tab for about a second. */
+const MAX_SMILES = 1000;
+const TOO_LONG = `Structure not drawn: the SMILES is longer than ${MAX_SMILES} characters.`;
 
 /** The present (non-null, non-"null", non-empty) strings of a string or an array, trimmed, in order. */
 export function smilesList(v: unknown): string[] {
@@ -40,9 +44,10 @@ export function smilesList(v: unknown): string[] {
 }
 
 /**
- * A drawing wider than FIT_W px, or taller than FIT_H px, is shown scaled down in fit mode (the
- * detail panel is roughly 500 to 600 px wide), so it gets an "Actual size" toggle. Fit mode never
- * upscales: max-width is the natural viewBox width.
+ * Fit mode never upscales (max-width is the natural viewBox width) and is at most FIT_H px tall. The
+ * "Actual size" toggle is shown only when fit mode really scales the drawing down: when it is
+ * wider than the figure (tracked with a ResizeObserver) or taller than FIT_H. Without a
+ * ResizeObserver, a drawing wider than FIT_W (about the detail panel's width) counts as scaled.
  */
 const FIT_W = 480;
 const FIT_H = 320;
@@ -54,7 +59,10 @@ interface Bounds {
   height: number;
 }
 
-/** The drawing's own (padded) bounds, or null when they are not usable. */
+/**
+ * The drawing's own (padded) bounds, or null when they are not usable. This reads SmilesDrawer's
+ * internal svgWrapper min/max fields; the viewBox-ratio test guards it on version bumps.
+ */
 function boundsOf(drawer: unknown): Bounds | null {
   const w = (drawer as { svgWrapper?: Record<string, unknown> }).svgWrapper;
   const { minX, maxX, minY, maxY } = (w ?? {}) as Record<string, number>;
@@ -74,10 +82,14 @@ interface Drawing {
  * wastes width on a wide molecule, so the viewBox is set to the drawing's own bounds (the library's
  * is kept when those are unusable). Bond widths are fixed on screen by CSS (vector-effect).
  */
-function draw(tree: unknown): Drawing {
+function draw(tree: unknown, caption: string | null): Drawing {
   const svg = document.createElementNS(SVG_NS, "svg");
   const drawer = new SmilesDrawer.SvgDrawer({});
   drawer.draw(tree as never, svg, isDark() ? "dark" : "light");
+  // the library injects a <style> whose .element/.sub rules would apply to the whole document; style.css scopes them
+  svg.querySelectorAll("style").forEach((s) => s.remove());
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", caption === null ? LABEL : `${LABEL}, ${caption}`);
   const b = boundsOf(drawer);
   if (b === null) return { svg, size: null };
   svg.setAttribute("viewBox", `${b.minX} ${b.minY} ${b.width} ${b.height}`);
@@ -100,7 +112,12 @@ function sizeSvg(svg: SVGSVGElement, size: Drawing["size"], actual: boolean): vo
   }
 }
 
-const failure = () => el("p", { class: "hint structure-error" }, NOTE);
+/** The note for a SMILES that is not drawn; with several SMILES it keeps its "k of n" position label. */
+function failure(text: string, caption: string | null): HTMLElement {
+  return caption === null
+    ? el("p", { class: "hint structure-error" }, text)
+    : el("p", { class: "hint structure-error" }, el("span", { class: "structure-label" }, `${caption}: `), el("span", {}, text));
+}
 
 /* WeakRef is ES2021; the build target and tsconfig lib are ES2020. Browsers that run the viewer have it; without it figures just do not follow a live scheme switch. */
 declare class WeakRef<T extends object> {
@@ -136,6 +153,7 @@ function listenForScheme(): void {
 
 /** A figure holding the drawing of one SMILES, or a note when it cannot be drawn. */
 export function structureFigure(smiles: string, caption: string | null): HTMLElement {
+  if (smiles.length > MAX_SMILES) return failure(TOO_LONG, caption);
   try {
     let tree: unknown = null;
     SmilesDrawer.parse(
@@ -147,27 +165,45 @@ export function structureFigure(smiles: string, caption: string | null): HTMLEle
         tree = null;
       },
     );
-    if (tree === null) return failure();
-    let drawing = draw(tree);
+    if (tree === null) return failure(NOTE, caption);
+    let drawing = draw(tree, caption);
     let actual = false;
     sizeSvg(drawing.svg, drawing.size, actual);
     const scroll = el("div", { class: "structure-scroll" }, drawing.svg);
-    const fig = el("figure", { class: "structure" }, scroll);
+    const fig = el("figure", { class: "structure" });
     const { size } = drawing;
-    if (size !== null && (size.w > FIT_W || size.h > FIT_H)) {
+    if (size !== null) {
+      // above the scroller, so that "Fit" stays reachable when an actual-size drawing is tall
       const btn = el("button", { type: "button", class: "structure-size", "aria-pressed": "false" }, "Actual size");
+      const update = (): void => {
+        const cur = drawing.size;
+        if (actual || cur === null) {
+          btn.hidden = false;
+        } else if (scroll.clientWidth > 0) {
+          btn.hidden = !(cur.w > scroll.clientWidth + 1 || cur.h > FIT_H);
+        }
+      };
+      btn.hidden = !(size.w > FIT_W || size.h > FIT_H);
       btn.addEventListener("click", () => {
         actual = !actual;
         btn.setAttribute("aria-pressed", String(actual));
-        btn.textContent = actual ? "Fit" : "Actual size";
+        if (actual) scroll.setAttribute("tabindex", "0");
+        else scroll.removeAttribute("tabindex");
         sizeSvg(drawing.svg, drawing.size, actual);
+        update();
       });
       fig.appendChild(btn);
+      try {
+        if (typeof ResizeObserver === "function") new ResizeObserver(update).observe(scroll);
+      } catch {
+        /* keep the static rule */
+      }
     }
+    fig.appendChild(scroll);
     if (caption !== null) fig.appendChild(el("figcaption", {}, caption));
     redrawers.set(fig, () => {
       try {
-        const next = draw(tree);
+        const next = draw(tree, caption);
         sizeSvg(next.svg, next.size, actual);
         scroll.replaceChild(next.svg, drawing.svg);
         drawing = next;
@@ -179,7 +215,7 @@ export function structureFigure(smiles: string, caption: string | null): HTMLEle
     listenForScheme();
     return fig;
   } catch {
-    return failure();
+    return failure(NOTE, caption);
   }
 }
 
