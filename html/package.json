@@ -1,0 +1,22 @@
+{
+  "name": "jmztabm-html-viewer",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "TypeScript viewer for the jmzTab-m self-contained HTML report",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "plotly.js-cartesian-dist-min": "4.3.1"
+  },
+  "devDependencies": {
+    "@types/plotly.js": "3.0.15",
+    "esbuild": "0.28.2",
+    "jsdom": "31.0.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
