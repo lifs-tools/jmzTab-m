@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.jsontype.TypeSerializer;
 import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import static org.lifstools.mztab2.io.serialization.Serializers.addLineWithProperty;
+import static org.lifstools.mztab2.io.serialization.Serializers.addSubElementExtendedParameters;
 import static org.lifstools.mztab2.io.serialization.Serializers.addSubElementStrings;
 import org.lifstools.mztab2.model.Assay;
 import org.lifstools.mztab2.model.Metadata;
@@ -122,6 +123,8 @@ public class AssaySerializer extends StdSerializer<Assay> {
                         }).
                         collect(Collectors.toList()), true);
             }
+            addSubElementExtendedParameters(jg, Section.Metadata.getPrefix(),
+                assay, Assay.JSON_PROPERTY_PARAMETERS, assay.getParameters());
 
         } else {
             log.debug(Assay.class.getSimpleName()+" is null!");

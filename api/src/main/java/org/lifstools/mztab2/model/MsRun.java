@@ -25,6 +25,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.lifstools.mztab2.model.ExtendedParameter;
 import org.lifstools.mztab2.model.Instrument;
 import org.lifstools.mztab2.model.Parameter;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
@@ -47,7 +48,8 @@ import org.hibernate.validator.constraints.*;
   MsRun.JSON_PROPERTY_SCAN_POLARITY,
   MsRun.JSON_PROPERTY_HASH,
   MsRun.JSON_PROPERTY_HASH_METHOD,
-  MsRun.JSON_PROPERTY_USI_IDENTIFIER
+  MsRun.JSON_PROPERTY_USI_IDENTIFIER,
+  MsRun.JSON_PROPERTY_PARAMETERS
 })
 @jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-04-29T15:34:38.183974+02:00[Europe/Berlin]", comments = "Generator version: 7.17.0")
 @com.fasterxml.jackson.annotation.JsonIdentityInfo(generator = com.fasterxml.jackson.annotation.ObjectIdGenerators.PropertyGenerator.class, property = "id", scope = MsRun.class)
@@ -95,6 +97,10 @@ public class MsRun {
   public static final String JSON_PROPERTY_USI_IDENTIFIER = "usi_identifier";
   @jakarta.annotation.Nullable
   private String usiIdentifier;
+
+  public static final String JSON_PROPERTY_PARAMETERS = "parameters";
+  @jakarta.annotation.Nullable
+  private List<@Valid ExtendedParameter> parameters = new ArrayList<>();
 
   public MsRun() {
   }
@@ -411,6 +417,41 @@ public class MsRun {
     this.usiIdentifier = usiIdentifier;
   }
 
+  public MsRun parameters(@jakarta.annotation.Nullable List<@Valid ExtendedParameter> parameters) {
+    
+    this.parameters = parameters;
+    return this;
+  }
+
+  public MsRun addParametersItem(ExtendedParameter parametersItem) {
+    if (this.parameters == null) {
+      this.parameters = new ArrayList<>();
+    }
+    this.parameters.add(parametersItem);
+    return this;
+  }
+
+  /**
+   * Additional parameters of the MS run. Added in mzTab-M 2.1.
+   * @return parameters
+   */
+  @jakarta.annotation.Nullable
+  @Valid
+
+  @JsonProperty(value = JSON_PROPERTY_PARAMETERS, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+
+  public List<@Valid ExtendedParameter> getParameters() {
+    return parameters;
+  }
+
+
+  @JsonProperty(value = JSON_PROPERTY_PARAMETERS, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  public void setParameters(@jakarta.annotation.Nullable List<@Valid ExtendedParameter> parameters) {
+    this.parameters = parameters;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -431,12 +472,13 @@ public class MsRun {
         Objects.equals(this.scanPolarity, msRun.scanPolarity) &&
         Objects.equals(this.hash, msRun.hash) &&
         Objects.equals(this.hashMethod, msRun.hashMethod) &&
-        Objects.equals(this.usiIdentifier, msRun.usiIdentifier);
+        Objects.equals(this.usiIdentifier, msRun.usiIdentifier) &&
+        Objects.equals(this.parameters, msRun.parameters);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, location, instrumentRef, format, idFormat, fragmentationMethod, scanPolarity, hash, hashMethod, usiIdentifier);
+    return Objects.hash(id, name, location, instrumentRef, format, idFormat, fragmentationMethod, scanPolarity, hash, hashMethod, usiIdentifier, parameters);
   }
 
   @Override
@@ -454,6 +496,7 @@ public class MsRun {
     sb.append("    hash: ").append(toIndentedString(hash)).append("\n");
     sb.append("    hashMethod: ").append(toIndentedString(hashMethod)).append("\n");
     sb.append("    usiIdentifier: ").append(toIndentedString(usiIdentifier)).append("\n");
+    sb.append("    parameters: ").append(toIndentedString(parameters)).append("\n");
     sb.append("}");
     return sb.toString();
   }

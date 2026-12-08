@@ -17,8 +17,7 @@ package org.lifstools.mztab2.io.serialization;
 
 import com.fasterxml.jackson.databind.util.StdConverter;
 import org.lifstools.mztab2.model.Parameter;
-import java.util.ArrayList;
-import java.util.List;
+import uk.ac.ebi.pride.jmztab2.model.MZTabStringUtils;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NULL;
 
 /**
@@ -26,102 +25,26 @@ import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NULL;
  * Parameter to String converter implementation for
  * {@link org.lifstools.mztab2.model.Parameter}.</p>
  *
+ * In case, the name of the param contains commas, quotes MUST be added to
+ * avoid problems with the parsing: [label, accession, "first part of the param
+ * name , second part of the name", value].
+ *
+ * For example: [MOD, MOD:00648, "N,O-diacetylated L-serine",]
+ *
+ * The value of an {@link org.lifstools.mztab2.model.ExtendedParameter} may be
+ * a nested parameter (mzTab-M 2.1), e.g. [MS, MS:1000031, instrument model,
+ * [MS, MS:1001911, Q Exactive, ]].
+ *
  * @author nilshoffmann
+ * @see MZTabStringUtils#toParameterString(Parameter)
  */
 public class ParameterConverter extends StdConverter<Parameter, String> {
 
     @Override
     public String convert(Parameter in) {
-//        Serializers.checkIndexedElement(in);
-        return toString(in);
-    }
-
-    /**
-     * In case, the name of the param contains commas, quotes MUST be added to
-     * avoid problems with the parsing: [label, accession, "first part of the
-     * param name , second part of the name", value].
-     *
-     * For example: [MOD, MOD:00648, "N,O-diacetylated L-serine",]
-     */
-    private static void printReserveString(String name, StringBuilder sb) {
-        List<String> charList = new ArrayList<String>();
-
-        charList.add(",");
-
-        boolean containReserveChar = false;
-        for (String c : charList) {
-            if (name.contains(c)) {
-                containReserveChar = true;
-                break;
-            }
-        }
-
-        if (containReserveChar) {
-            sb.append("\"").
-                    append(name).
-                    append("\"");
-        } else {
-            sb.append(name);
-        }
-    }
-
-    /**
-     * If there exists reserved characters in value, remove them all.
-     */
-    private String removeReservedChars(String value) {
-        if (value != null) {
-            value = value.trim();
-
-            // define a reserved character list.
-            List<String> reserveCharList = new ArrayList<>();
-
-            reserveCharList.add(",");
-
-            for (String c : reserveCharList) {
-                value = value.replaceAll(c, "");
-            }
-        }
-
-        return value;
-    }
-
-    /**
-     * In case, the name of the param contains commas, quotes MUST be added to
-     * avoid problems with the parsing: [label, accession, "first part of the
-     * param name , second part of the name", value].
-     *
-     * For example: [MOD, MOD:00648, "N,O-diacetylated L-serine",]
-     *
-     * @param param a {@link org.lifstools.mztab2.model.Parameter} object.
-     * @return a {@link java.lang.String} object.
-     */
-    private String toString(Parameter param) {
-        if (param == null) {
+        if (in == null) {
             return NULL;
         }
-        StringBuilder sb = new StringBuilder();
-
-        sb.append("[");
-
-        if (param.getCvLabel() != null) {
-            sb.append(param.getCvLabel());
-        }
-        sb.append(", ");
-
-        if (param.getCvAccession() != null) {
-            sb.append(param.getCvAccession());
-        }
-        sb.append(", ");
-
-        printReserveString(param.getName(), sb);
-        sb.append(", ");
-
-        if (param.getValue() != null) {
-            printReserveString(param.getValue(), sb);
-        }
-
-        sb.append("]");
-
-        return sb.toString();
+        return MZTabStringUtils.toParameterString(in);
     }
 }

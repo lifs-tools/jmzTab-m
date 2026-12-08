@@ -16,6 +16,7 @@
 package uk.ac.ebi.pride.jmztab2.utils.parser;
 
 import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.ExtendedParameter;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.Parameter;
@@ -32,11 +33,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import uk.ac.ebi.pride.jmztab2.model.MZTabStringUtils;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
@@ -650,5 +653,62 @@ public class MTDLineParserTest {
             cvAccession("MS:000XXXX").
             name("Progenesis QI Normalised Abundance").
             value(null), metadata.getSmallMoleculeFeatureQuantificationUnit());
+    }
+
+    @Test
+    public void testMsRunParameters() throws MZTabException {
+        parser.parse(1, "MTD\tms_run[1]-location\tfile:///data/run1.mzML", errorList);
+        parser.parse(2, "MTD\tms_run[1]-parameters\t[MS, MS:1000031, instrument model, [MS, MS:1001911, Q Exactive, ]]|[, , column, C18]", errorList);
+        assertTrue(errorList.isEmpty(), errorList.toString());
+        List<ExtendedParameter> parameters = context.getMsRunMap().get(1).getParameters();
+        assertEquals(2, parameters.size());
+        assertEquals("Q Exactive", parameters.get(0).getValueParameter().getName());
+        assertEquals("C18", parameters.get(1).getValue());
+    }
+
+    @Test
+    public void testMsRunIndexedParameter() throws MZTabException {
+        // the form of the examples of the 2.1 schema
+        parser.parse(1, "MTD\tms_run[1]-parameter[1]\t[MS, MS:1000031, instrument model, [MS, MS:1000449, LTQ Orbitrap,]]", errorList);
+        parser.parse(2, "MTD\tms_run[1]-parameter[2]\t[, , column, C18]", errorList);
+        assertTrue(errorList.isEmpty(), errorList.toString());
+        List<ExtendedParameter> parameters = context.getMsRunMap().get(1).getParameters();
+        assertEquals(2, parameters.size());
+        assertEquals("MS:1000449", parameters.get(0).getValueParameter().getCvAccession());
+    }
+
+    @Test
+    public void testMsRunMalformedParametersDefineTheMsRun() throws MZTabException {
+        parser.parse(1, "MTD\tms_run[1]-parameters\tinstrument model", errorList);
+        assertEquals(1, errorList.size(), errorList.toString());
+        assertEquals(FormatErrorType.ParamList, errorList.getError(0).getType());
+        assertNotNull(context.getMsRunMap().get(1));
+    }
+
+    @Test
+    public void testAssayParameters() throws MZTabException {
+        parser.parse(1, "MTD\tassay[1]\tassay 1", errorList);
+        parser.parse(2, "MTD\tassay[1]-parameters\t[, , injection volume, 5 uL]", errorList);
+        parser.parse(3, "MTD\tassay[2]-parameter[1]\t[, , injection volume, 10 uL]", errorList);
+        parser.parse(4, "MTD\tassay[2]-custom[1]\t[, , injection order, 2]", errorList);
+        assertTrue(errorList.isEmpty(), errorList.toString());
+        assertEquals("5 uL", context.getAssayMap().get(1).getParameters().get(0).getValue());
+        assertEquals("10 uL", context.getAssayMap().get(2).getParameters().get(0).getValue());
+        assertEquals("injection order", context.getAssayMap().get(2).getCustom().get(0).getName());
+    }
+
+    @Test
+    public void testStudyVariableMsRunRefs() throws MZTabException {
+        parser.parse(1, "MTD\tms_run[1]-location\tfile:///data/run1.mzML", errorList);
+        parser.parse(2, "MTD\tstudy_variable[1]-ms_run_refs\tms_run[1] | ms_run[2]", errorList);
+        parser.parse(3, "MTD\tstudy_variable[2]-ms_run_ref\tms_run[2]", errorList);
+        parser.parse(4, "MTD\tms_run[2]-location\tfile:///data/run2.mzML", errorList);
+        assertTrue(errorList.isEmpty(), errorList.toString());
+        List<MsRun> refs = context.getStudyVariableMap().get(1).getMsRunRefs();
+        assertEquals(2, refs.size());
+        // defined above: the ms_run itself; defined below: resolved later
+        assertSame(context.getMsRunMap().get(1), refs.get(0));
+        assertEquals(Integer.valueOf(2), refs.get(1).getId());
+        assertEquals(Integer.valueOf(2), context.getStudyVariableMap().get(2).getMsRunRefs().get(0).getId());
     }
 }

@@ -34,6 +34,7 @@ import org.lifstools.mztab2.model.Assay;
 import org.lifstools.mztab2.model.CV;
 import org.lifstools.mztab2.model.Contact;
 import org.lifstools.mztab2.model.Database;
+import org.lifstools.mztab2.model.ExtendedParameter;
 import org.lifstools.mztab2.model.IndexedElement;
 import org.lifstools.mztab2.model.Instrument;
 import org.lifstools.mztab2.model.Metadata;
@@ -193,6 +194,23 @@ public class MTDLineParser extends MZTabLineParser {
     private List<Parameter> checkParameterList(String defineLabel,
         String valueLabel) {
         List<Parameter> paramList = parseParamList(valueLabel);
+
+        if (paramList.isEmpty()) {
+            errorList.add(new MZTabError(FormatErrorType.ParamList, lineNumber,
+                Error_Header + defineLabel, valueLabel));
+        }
+
+        return paramList;
+    }
+
+    /**
+     * Parse valueLabel to a list of '|' separated extended parameters (mzTab-M
+     * 2.1), whose values may be nested parameters. If exists parse error, add
+     * it into {@link MZTabErrorList}
+     */
+    private List<ExtendedParameter> checkExtendedParameterList(String defineLabel,
+        String valueLabel) {
+        List<ExtendedParameter> paramList = parseExtendedParamList(valueLabel);
 
         if (paramList.isEmpty()) {
             errorList.add(new MZTabError(FormatErrorType.ParamList, lineNumber,
@@ -515,15 +533,11 @@ public class MTDLineParser extends MZTabLineParser {
         MetadataElement element, String valueLabel) throws MZTabException {
         Integer id;
         MetadataProperty property;
-        if (isEmpty(matcher.group(6))) {
-            // no quantification modification. For example: assay[1-n]-quantification_reagent
-            id = checkIndex(defineLabel, matcher.group(3));
-            property = checkProperty(element, matcher.group(5));
-            addAssay(context, metadata, property, defineLabel, valueLabel, id);
-        } else {
-            throw new MZTabException(
-                "assay does not support quantification modification!");
-        }
+        // indexed properties, assay[1-n]-custom[1-n] and
+        // assay[1-n]-parameter[1-n], are added in the order of their lines
+        id = checkIndex(defineLabel, matcher.group(3));
+        property = checkProperty(element, matcher.group(5));
+        addAssay(context, metadata, property, defineLabel, valueLabel, id);
     }
 
     protected void handleSample(String defineLabel, Matcher matcher,
@@ -1059,6 +1073,19 @@ public class MTDLineParser extends MZTabLineParser {
                 case MS_RUN_USI_IDENTIFIER:
                     msRun = context.addMsRunUsiIdentifier(metadata, id, valueLabel);
                     break;
+                case MS_RUN_PARAMETERS:
+                    // ms_run[1-n]-parameters, or ms_run[1-n]-parameter[1-n]
+                    List<ExtendedParameter> parameters = checkExtendedParameterList(
+                        defineLabel, valueLabel);
+                    msRun = context.addMsRunParameters(metadata, id, parameters);
+                    if (msRun == null && parameters.isEmpty()) {
+                        // reported by checkExtendedParameterList (Error-1013);
+                        // the ms_run is still defined, so that references to
+                        // it resolve.
+                        context.addMsRun(metadata, new MsRun().id(id));
+                        return;
+                    }
+                    break;
                 default:
                     MZTabError error = new MZTabError(
                         FormatErrorType.MTDDefineLabel,
@@ -1204,6 +1231,11 @@ public class MTDLineParser extends MZTabLineParser {
                         context.addAssayMsRun(metadata, id, msRun);
                     }
                     break;
+                case ASSAY_PARAMETERS:
+                    // assay[1-n]-parameters, or assay[1-n]-parameter[1-n]
+                    context.addAssayParameters(metadata, id,
+                        checkExtendedParameterList(defineLabel, valueLabel));
+                    break;
                 default:
                     MZTabError error = new MZTabError(
                         FormatErrorType.MTDDefineLabel,
@@ -1251,6 +1283,29 @@ public class MTDLineParser extends MZTabLineParser {
                         Assay assay = context.getAssayMap().get(e.getId());
                         context.addStudyVariableAssayRef(metadata, id,
                             assay != null ? assay : new Assay().id(e.getId()));
+                    }
+                    break;
+                case STUDY_VARIABLE_MS_RUN_REFS:
+                    // study_variable[1-n]-ms_run_refs, or -ms_run_ref
+                    List<IndexedElement> msRunRefs = checkIndexedElementList(
+                        defineLabel, valueLabel, MetadataElement.MS_RUN);
+                    msRunRefs.stream().
+                        filter(i ->
+                            Collections.frequency(msRunRefs, i) > 1).
+                        collect(Collectors.toSet()).
+                        forEach((indexedElement) ->
+                        {
+                            errorList.add(new MZTabError(
+                                LogicalErrorType.DuplicationID, lineNumber,
+                                valueLabel));
+                        });
+                    // MS runs defined later in the metadata section are
+                    // recorded by id and resolved/validated once the whole
+                    // section is parsed (see StudyVariableValidator).
+                    for (IndexedElement e : msRunRefs) {
+                        MsRun msRun = context.getMsRunMap().get(e.getId());
+                        context.addStudyVariableMsRunRef(metadata, id,
+                            msRun != null ? msRun : new MsRun().id(e.getId()));
                     }
                     break;
                 case STUDY_VARIABLE_AVERAGE_FUNCTION:

@@ -16,6 +16,7 @@
 package org.lifstools.mztab2.io.serialization;
 
 import org.lifstools.mztab2.io.serialization.Serializers;
+import org.lifstools.mztab2.model.OptColumnMapping;
 import org.lifstools.mztab2.test.utils.LogMethodName;
 import org.junit.jupiter.api.Assertions;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -112,6 +113,21 @@ public class SerializersTest {
         IOptColumnMappingBuilder builder = OptColumnMappingBuilderTest.FIXTURE_INDEXED_ELEMENT_PARAM;
         String result = Serializers.printOptColumnMapping(builder.build("1"));
         assertEquals("opt_assay[1]_cv_MS:128712_made_up_for_testing", result);
+    }
+
+    /**
+     * The parser keeps the column name without "opt_" as identifier, also for
+     * columns of an assay, ms_run or study variable.
+     */
+    @Test
+    public void testPrintOptColumnMappingOfParsedIndexedElementColumn() {
+        assertEquals("opt_ms_run[1]_cv_MS:1002476_ion_mobility_drift_time",
+            Serializers.printOptColumnMapping(new OptColumnMapping().
+                identifier("ms_run[1]_cv_MS:1002476_ion_mobility_drift_time").value("18.2")));
+        assertEquals("opt_assay[2]_x", Serializers.printOptColumnMapping(
+            new OptColumnMapping().identifier("assay[2]_x").value("1")));
+        assertEquals("opt_global_mass_error", Serializers.printOptColumnMapping(
+            new OptColumnMapping().identifier("global_mass_error").value("1")));
     }
 
     /**

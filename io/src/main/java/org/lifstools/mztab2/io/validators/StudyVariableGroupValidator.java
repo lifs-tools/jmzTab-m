@@ -16,6 +16,7 @@
 package org.lifstools.mztab2.io.validators;
 
 import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.Parameter;
 import org.lifstools.mztab2.model.StudyVariable;
 import org.lifstools.mztab2.model.StudyVariableGroup;
 import java.util.Arrays;
@@ -24,6 +25,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
+import uk.ac.ebi.pride.jmztab2.model.MZTabUtils;
 import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
@@ -40,9 +42,15 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
 public class StudyVariableGroupValidator implements RefiningValidator<Metadata> {
 
     private static final String STATO_CV_LABEL = "STATO";
+    /**
+     * The datatype of groups whose study variable names are parameters
+     * (mzTab-M 2.1).
+     */
+    public static final String PARAMETER_DATATYPE = "Parameter";
     private static final List<String> VALID_XSD_DATATYPES = Arrays.asList(
         "xsd:string", "xsd:integer", "xsd:decimal", "xsd:boolean",
-        "xsd:date", "xsd:time", "xsd:dateTime", "xsd:anyURI"
+        "xsd:date", "xsd:time", "xsd:dateTime", "xsd:anyURI",
+        PARAMETER_DATATYPE
     );
 
     @Override
@@ -129,6 +137,9 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
                 } else {
                     refs.set(i, referenced);
                     referenceCount.merge(refId, 1, Integer::sum);
+                    if (PARAMETER_DATATYPE.equals(svg.getDatatype())) {
+                        checkParameterName(id, referenced, errorList);
+                    }
                 }
             }
         }
@@ -151,5 +162,32 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
         }
 
         return errorList;
+    }
+
+    /**
+     * The name of a study variable of a group with the datatype Parameter is a
+     * parameter (mzTab-M 2.1), which is kept as the name parameter of the
+     * study variable.
+     */
+    private static void checkParameterName(Integer groupId, StudyVariable sv,
+        List<MZTabError> errorList) {
+        if (sv.getName() == null) {
+            // reported by StudyVariableValidator
+            return;
+        }
+        if (sv.getNameParameter() != null) {
+            return;
+        }
+        Parameter name = MZTabUtils.parseParam(sv.getName());
+        if (name == null) {
+            String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + sv.getId() + "]";
+            errorList.add(new MZTabError(
+                LogicalErrorType.StudyVariableNameNotParameter, -1, key,
+                sv.getName(),
+                Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + groupId + "]").
+                location(Locations.metadataKey(key)));
+        } else {
+            sv.setNameParameter(name);
+        }
     }
 }
