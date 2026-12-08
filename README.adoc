@@ -128,7 +128,7 @@ writer.write(mzTab, messages, Path.of("x.mzTab.html"));
 * Summary, Features and Evidence: the SML, SMF and SME tables, paged, sortable and filterable, with abundance heat strips; detail panels trace SML to SMF to SME and show per-assay and per-study-variable abundance plots and pseudo-spectra (one per assay and an average with variation), with a level selector for MSn;
 * Messages: the validation messages.
 
-You can search by name, formula, id or mass (`mz:760.585±10ppm`), link to a view by its URL hash, and switch between light and dark mode. The file is self-contained: it makes no network request unless you use `--htmlPlotly cdn` or click an external link.
+You can search by name, formula, id or mass (`mz:760.585±10ppm`), link to a view by its URL hash, and the report follows the light or dark setting of your browser or operating system. The file is self-contained: it makes no network request unless you use `--htmlPlotly cdn` or click an external link.
 
 Building the project needs Node.js only for this module; Maven installs it into `html/.node`. `-Dskip.npm -Dskip.installnodenpm` skips that and reuses an existing build of the viewer.
 

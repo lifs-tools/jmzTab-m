@@ -129,6 +129,7 @@ jobs:
           path: |
             html/.node
             ~/.npm
+            ~/AppData/Local/npm-cache
           key: ${{ runner.os }}-node-v24.22.1-${{ hashFiles('html/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-node-v24.22.1-
