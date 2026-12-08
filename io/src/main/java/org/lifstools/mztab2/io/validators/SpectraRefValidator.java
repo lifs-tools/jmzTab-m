@@ -54,7 +54,9 @@ public class SpectraRefValidator implements FieldValidator<List<SpectraRef>> {
                 } else {
                     String referenceString = ref.getReference();
                     Parameter idFormatParam = run.getIdFormat();
-                    if (idFormatParam == null) {
+                    if (referenceString == null) {
+                        // ms_run[n] alone: no spectrum was used for the identification
+                    } else if (idFormatParam == null) {
                         //fall back to scan= if nothing else is given
                     } else {
                         if (idFormatParam.getCvAccession() == null || idFormatParam.getCvAccession().isEmpty()) {

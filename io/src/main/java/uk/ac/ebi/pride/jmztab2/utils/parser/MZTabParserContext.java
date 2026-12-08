@@ -66,6 +66,8 @@ public class MZTabParserContext {
     private SortedMap<Integer, Assay> assayMap = new TreeMap<>(); 
     private Parameter smallMoleculeQuantificationUnit;
     private SortedMap<Integer, MsRun> msRunMap = new TreeMap<>();
+    /** The ids of the ms_runs whose location line was read, "null" included. */
+    private SortedSet<Integer> msRunLocationsDeclared = new TreeSet<>();
     private SortedMap<Integer, Parameter> customItemMap = new TreeMap<>(); 
     private SortedMap<Integer, Parameter> derivatizationItemMap = new TreeMap<>();
     private SortedMap<Integer, Parameter> idConfidenceMeasureMap = new TreeMap<>(); 
@@ -865,6 +867,7 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("ms_run id should be greater than 0!");
         }
 
+        msRunLocationsDeclared.add(id);
         MsRun msRun = msRunMap.get(id);
         if (msRun == null) {
             msRun = new MsRun();
@@ -878,6 +881,17 @@ public class MZTabParserContext {
         return msRun;
     }
     
+    /**
+     * Whether the file has an ms_run[id]-location line. Its value may be
+     * "null", which the specification requires when the location is unknown.
+     *
+     * @param id the id of the ms_run.
+     * @return true if the location line of the ms_run was read.
+     */
+    public boolean isMsRunLocationDeclared(Integer id) {
+        return msRunLocationsDeclared.contains(id);
+    }
+
     /**
      * Add ms_run[id]-instrument_ref into metadata. Reference to a commonly used instrument.
      * 

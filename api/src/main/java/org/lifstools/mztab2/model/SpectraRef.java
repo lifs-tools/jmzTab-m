@@ -42,7 +42,7 @@ public class SpectraRef {
   private MsRun msRun;
 
   public static final String JSON_PROPERTY_REFERENCE = "reference";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private String reference;
 
   public SpectraRef() {
@@ -76,20 +76,19 @@ public class SpectraRef {
     this.msRun = msRun;
   }
 
-  public SpectraRef reference(@jakarta.annotation.Nonnull String reference) {
+  public SpectraRef reference(@jakarta.annotation.Nullable String reference) {
     
     this.reference = reference;
     return this;
   }
 
   /**
-   * The (vendor-dependendent) reference string to the actual mass spectrum. 
+   * The (vendor-dependent) reference string to the actual mass spectrum, or null when the spectra_ref names only the ms_run, i.e. when no spectrum was used for the identification.
    * @return reference
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
 
-  @JsonProperty(value = JSON_PROPERTY_REFERENCE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_REFERENCE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public String getReference() {
@@ -97,9 +96,9 @@ public class SpectraRef {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_REFERENCE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_REFERENCE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setReference(@jakarta.annotation.Nonnull String reference) {
+  public void setReference(@jakarta.annotation.Nullable String reference) {
     this.reference = reference;
   }
 

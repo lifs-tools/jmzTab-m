@@ -63,7 +63,7 @@ public class MsRun {
   private String name;
 
   public static final String JSON_PROPERTY_LOCATION = "location";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private URI location;
 
   public static final String JSON_PROPERTY_INSTRUMENT_REF = "instrument_ref";
@@ -159,18 +159,17 @@ public class MsRun {
     this.name = name;
   }
 
-  public MsRun location(@jakarta.annotation.Nonnull URI location) {
+  public MsRun location(@jakarta.annotation.Nullable URI location) {
     
     this.location = location;
     return this;
   }
 
   /**
-   * The msRun&#39;s location URI.
+   * The msRun&#39;s location URI, or null if the location is unknown.
    * @return location
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
   @JsonProperty(value = JSON_PROPERTY_LOCATION, required = true)
@@ -183,7 +182,7 @@ public class MsRun {
 
   @JsonProperty(value = JSON_PROPERTY_LOCATION, required = true)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setLocation(@jakarta.annotation.Nonnull URI location) {
+  public void setLocation(@jakarta.annotation.Nullable URI location) {
     this.location = location;
   }
 

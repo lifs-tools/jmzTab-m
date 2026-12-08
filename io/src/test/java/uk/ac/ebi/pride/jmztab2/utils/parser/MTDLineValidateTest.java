@@ -277,15 +277,11 @@ public class MTDLineValidateTest {
     }
 
     @Test
-    public void testNullMsRun() throws Exception {
-
-        MZTabErrorList errorList = new MZTabErrorList(MZTabErrorType.Level.Warn);
+    public void testNullMsRunLocationIsValid() throws Exception {
+        // "null" MUST be used when the location is unknown (#263)
+        MZTabErrorList errorList = new MZTabErrorList(MZTabErrorType.Level.Info);
 
         parser.parse(1, "MTD\tms_run[1]-location\tnull\n", errorList);
-        assertTrue(!errorList.isEmpty());
-        assertEquals(errorList.size(), 1);
-        assertEquals(LogicalErrorType.NotNULL, errorList.getError(0).
-            getType());
-
+        assertTrue(errorList.isEmpty(), errorList::toString);
     }
 }

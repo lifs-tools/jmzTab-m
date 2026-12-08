@@ -765,7 +765,9 @@ public class MZTabUtils {
     }
 
     /**
-     * Parse a {@link de.isas.mztab2.model.SpectraRef} list.
+     * Parse a {@link de.isas.mztab2.model.SpectraRef} list. A reference that
+     * names only the ms_run ({@code ms_run[1]}) has the reference
+     * {@code null}.
      *
      * @param context a
      * {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
@@ -778,7 +780,8 @@ public class MZTabUtils {
         List<String> list = parseStringList(BAR, target);
         List<SpectraRef> refList = new ArrayList<>();
         
-        Pattern pattern = Pattern.compile("ms_run\\[(\\d+)\\]:(.*)");
+        // ms_run[n]:{SPECTRA_REF}, or ms_run[n] alone when no spectrum was used
+        Pattern pattern = Pattern.compile("ms_run\\[(\\d+)\\](?::(.*))?$");
         Matcher matcher;
         Integer ms_file_id;
         String reference;
