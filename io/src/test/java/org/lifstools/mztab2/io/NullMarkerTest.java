@@ -40,7 +40,8 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 /**
  * The TSV null marker "null" is read as a missing value, not as the string
  * "null" (#288), in every column of the summary, feature and evidence tables,
- * including optional columns.
+ * including optional columns. The files declare mzTab-M 2.0: 1.0.x rejects
+ * other versions (#297).
  */
 public class NullMarkerTest {
 
@@ -53,7 +54,6 @@ public class NullMarkerTest {
     @ValueSource(strings = {
         "/metabolomics/MTBLS263.mztab",
         "/metabolomics/lipidomics-example.mzTab",
-        "/metabolomics/official-profile-mfe.mztab",
         "/metabolomics/gcxgc-ms-example.mztab",
         "/metabolomics/StandardMix_negative_exportSpeciesLevel.mzTab"
     })
