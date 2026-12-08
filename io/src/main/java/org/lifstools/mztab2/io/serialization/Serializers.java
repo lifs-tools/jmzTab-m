@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.dataformat.csv.CsvSchema;
 import org.lifstools.mztab2.model.Assay;
 import org.lifstools.mztab2.model.IndexedElement;
 import org.lifstools.mztab2.model.OptColumnMapping;
@@ -29,6 +30,10 @@ import org.lifstools.mztab2.model.Parameter;
 import org.lifstools.mztab2.model.StudyVariable;
 import org.lifstools.mztab2.model.Uri;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -1012,25 +1017,69 @@ public class Serializers {
     public static void writeOptColumnMappings(
             List<OptColumnMapping> optColumnMappings,
             JsonGenerator jg, SerializerProvider sp) throws IOException {
+        Set<String> written = new HashSet<>();
         for (OptColumnMapping ocm : Optional.ofNullable(
                 optColumnMappings).
                 orElse(Collections.emptyList())) {
+            String columnName = Serializers.printOptColumnMapping(ocm);
+            written.add(columnName);
             // write global or indexed element param objects
             if (ocm.getParam() != null) {
-                writeObject(Serializers.printOptColumnMapping(ocm), jg, sp, ocm.
+                writeObject(columnName, jg, sp, ocm.
                         getValue() == null
                                 ? (ocm.getParam().getValue() == null || ocm.getParam().getValue().isEmpty()
                                 ? NULL : ocm.getParam().getValue()) : ocm.getValue());
             } else { // write global opt column objects with the value
-                writeObject(Serializers.printOptColumnMapping(ocm), jg, sp, ocm.
+                writeObject(columnName, jg, sp, ocm.
                         getValue() == null ? NULL : ocm.getValue());
             }
         }
+        // The header holds the optional columns of all rows: write null for
+        // those this row doesn't have, so that it has as many cells as the
+        // header (an omitted column would be written as an empty cell).
+        for (String columnName : schemaColumns(sp, OPT_COLUMN_PREFIX)) {
+            if (!written.contains(columnName)) {
+                jg.writeNullField(columnName);
+            }
+        }
+    }
+
+    private static final String OPT_COLUMN_PREFIX = "opt_";
+
+    /**
+     * Name of the serialization attribute that holds the {@link CsvSchema} a
+     * table is written with. The writer sets it, so that a row can write
+     * <code>null</code> for every column of the header that it has no value
+     * for.
+     */
+    public static final String CSV_SCHEMA_ATTRIBUTE = CsvSchema.class.getName();
+
+    /**
+     * Returns the names of the columns of the CSV schema in the serialization
+     * attribute {@link #CSV_SCHEMA_ATTRIBUTE} that start with the prefix, in
+     * schema order, or an empty list if there is no such schema.
+     */
+    static List<String> schemaColumns(SerializerProvider sp, String prefix) {
+        Object schema = sp == null ? null : sp.getAttribute(CSV_SCHEMA_ATTRIBUTE);
+        if (!(schema instanceof CsvSchema)) {
+            return Collections.emptyList();
+        }
+        List<String> names = new ArrayList<>();
+        for (CsvSchema.Column column : (CsvSchema) schema) {
+            if (column.getName().startsWith(prefix)) {
+                names.add(column.getName());
+            }
+        }
+        return names;
     }
 
     /**
      * <p>
      * writeIndexedValues.</p>
+     *
+     * Writes the values to the columns <code>prefix[1]</code>,
+     * <code>prefix[2]</code>, ... without a CSV schema; see
+     * {@link #writeIndexedDoubles(String, JsonGenerator, SerializerProvider, List)}.
      *
      * @param prefix a {@link java.lang.String} object.
      * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
@@ -1038,22 +1087,50 @@ public class Serializers {
      */
     public static void writeIndexedDoubles(String prefix,
             JsonGenerator jg, List<Double> values) {
-        IntStream.range(0, values.
-                size()).
-                forEachOrdered(i
-                        -> {
-                    try {
-                        Serializers.writeNumber(
-                                prefix + "[" + (i + 1) + "]",
-                                jg,
-                                values.
-                                        get(i));
-                    } catch (IOException ex) {
-                        log.error(
-                                "Caught IO exception while trying to write indexed doubles:",
-                                ex);
-                    }
-                });
+        writeIndexedDoubles(prefix, jg, null, values);
+    }
+
+    /**
+     * Writes the values to the columns <code>prefix[1]</code>,
+     * <code>prefix[2]</code>, ... If the serialization provider holds the CSV
+     * schema of the table (attribute {@link #CSV_SCHEMA_ATTRIBUTE}), the values
+     * go to that schema's columns with this prefix, in order, and columns
+     * without a value are written as null, so that the row has as many cells
+     * as the header.
+     *
+     * @param prefix the column name prefix, e.g. abundance_assay.
+     * @param jg the generator.
+     * @param sp the serialization provider, may be null.
+     * @param values the values, may be null.
+     * @throws IllegalArgumentException if there are more values than columns
+     * with this prefix in the CSV schema.
+     * @throws java.io.UncheckedIOException if an operation on the
+     * JsonGenerator object fails.
+     */
+    public static void writeIndexedDoubles(String prefix,
+            JsonGenerator jg, SerializerProvider sp, List<Double> values) {
+        List<Double> nonNullValues = Optional.ofNullable(values).
+                orElse(Collections.emptyList());
+        List<String> columns = schemaColumns(sp, prefix + "[");
+        if (columns.isEmpty()) {
+            columns = IntStream.range(0, nonNullValues.size()).
+                    mapToObj(i -> prefix + "[" + (i + 1) + "]").
+                    collect(Collectors.toList());
+        } else if (nonNullValues.size() > columns.size()) {
+            throw new IllegalArgumentException(
+                    "Column \"" + prefix + "\" has " + nonNullValues.size()
+                    + " values, but the header has only " + columns.size()
+                    + " " + prefix + "[n] columns: " + columns);
+        }
+        try {
+            for (int i = 0; i < columns.size(); i++) {
+                Serializers.writeNumber(columns.get(i), jg,
+                        i < nonNullValues.size() ? nonNullValues.get(i) : null);
+            }
+        } catch (IOException ex) {
+            throw new UncheckedIOException(
+                    "Could not write the \"" + prefix + "\" columns", ex);
+        }
     }
 
     public static void checkIndexedElement(Object element) {
