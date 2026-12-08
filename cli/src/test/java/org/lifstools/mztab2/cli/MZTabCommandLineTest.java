@@ -430,6 +430,110 @@ public class MZTabCommandLineTest {
         assertFalse(run.output.contains("Beginning validation"), run.output);
     }
 
+    // ---- --toHtml and --htmlPlotly ----
+
+    private JsonNode htmlData(Path report) throws IOException {
+        String html = Files.readString(report, StandardCharsets.UTF_8);
+        String start = "id=\"mztab-data\">";
+        int from = html.indexOf(start);
+        assertTrue(from >= 0, "no data block");
+        from += start.length();
+        return MZTabCommandLine.createJsonMapper().readTree(html.substring(from, html.indexOf("</script>", from)));
+    }
+
+    @Test
+    public void toHtmlWritesReportForValidFile() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path report = tempDir.resolve("r.html");
+        run("-c", file.getAbsolutePath(), "--toHtml", report.toString());
+
+        assertTrue(Files.isRegularFile(report));
+        assertTrue(Files.readString(report, StandardCharsets.UTF_8).contains("id=\"mztab-data\""));
+        JsonNode data = htmlData(report);
+        assertFalse(data.get("mztab").isNull());
+        assertEquals("lipidomics-example.mzTab", data.get("report_info").get("source_file").asText());
+    }
+
+    @Test
+    public void toHtmlWritesMessagesOnlyForStructurallyBrokenFile() throws Exception {
+        File file = tempDir.resolve("broken.mztab").toFile();
+        Files.writeString(file.toPath(), "MTD\tmzTab-version\t2.0.0-M\nMTD\tbroken line\n", StandardCharsets.UTF_8);
+        Path report = tempDir.resolve("broken.html");
+        Run run = run("-c", file.getAbsolutePath(), "--toHtml", report.toString());
+
+        assertTrue(Files.isRegularFile(report), run.output());
+        JsonNode data = htmlData(report);
+        assertTrue(data.get("mztab").isNull(), data.get("mztab").toString());
+        assertTrue(data.get("messages").size() > 0);
+    }
+
+    @Test
+    public void toHtmlIncludesSemanticMessages() throws Exception {
+        File file = resource("/metabolomics/xcms-test-export.mztab");
+        Path mapping = Files.writeString(tempDir.resolve("mapping.xml"), MAPPING);
+        Path report = tempDir.resolve("sem.html");
+        run("-c", file.getAbsolutePath(), "-s", mapping.toString(), "--cvOffline", "--cvCache",
+            tempDir.resolve("cv-cache").toString(), "--toHtml", report.toString());
+
+        JsonNode messages = htmlData(report).get("messages");
+        boolean semantic = false;
+        boolean structural = false;
+        for (JsonNode m : messages) {
+            semantic |= "sample_disease_must".equals(m.path("rule_id").asText());
+            structural |= m.path("code").asText().contains("2056");
+        }
+        assertTrue(semantic, messages.toString());
+        assertTrue(structural, "structural messages come first: " + messages);
+    }
+
+    @Test
+    public void toHtmlDefaultLocationIsWorkingDirectory() {
+        assertEquals(new File("lipidomics-example.mzTab.html"),
+            MZTabCommandLine.defaultHtmlFile(new File("/some/where/lipidomics-example.mzTab")));
+    }
+
+    @Test
+    public void htmlPlotlyNoneOmitsPlotly() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path none = tempDir.resolve("none.html");
+        Path inline = tempDir.resolve("inline.html");
+        run("-c", file.getAbsolutePath(), "--toHtml", none.toString(), "--htmlPlotly", "NONE");
+        run("-c", file.getAbsolutePath(), "--toHtml", inline.toString());
+
+        String banner = "Third-party notices: this report bundles Plotly.js";
+        assertFalse(Files.readString(none, StandardCharsets.UTF_8).contains(banner));
+        assertTrue(Files.readString(inline, StandardCharsets.UTF_8).contains(banner));
+    }
+
+    @Test
+    public void invalidHtmlPlotlyValueFails() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path report = tempDir.resolve("foo.html");
+        Run run = run("-c", file.getAbsolutePath(), "--toHtml", report.toString(), "--htmlPlotly", "foo");
+
+        assertTrue(run.failed());
+        assertFalse(Files.exists(report));
+        assertFalse(run.output().contains("Beginning validation"), run.output());
+    }
+
+    @Test
+    public void nativeImageResourceConfigCoversHtmlResources() throws Exception {
+        JsonNode config;
+        try (InputStream in = getClass().getResourceAsStream(
+            "/META-INF/native-image/org.lifs-tools/jmztabm-cli/resource-config.json")) {
+            assertNotNull(in);
+            config = MZTabCommandLine.createJsonMapper().readTree(in);
+        }
+        for (String resource : List.of("viewer.js", "plotly.min.js", "report-template.html", "html-report.properties")) {
+            String path = "org/lifstools/mztab2/html/" + resource;
+            boolean covered = false;
+            for (JsonNode include : config.get("resources").get("includes")) {
+                covered |= java.util.regex.Pattern.matches(include.get("pattern").asText(), path);
+            }
+            assertTrue(covered, path);
+        }
+    }
+
     /** What a run printed with -o, and whether it failed (a non-zero exit). */
     private record Run(boolean failed, String output) {
 
@@ -447,6 +551,8 @@ public class MZTabCommandLineTest {
         String serializeOpt = MZTabCommandLine.addSerializeOption(options);
         String deserializeOpt = MZTabCommandLine.addDeserializeOption(options);
         String checkSemanticOpt = MZTabCommandLine.addCheckSemanticOption(options);
+        MZTabCommandLine.addHtmlOption(options);
+        MZTabCommandLine.addHtmlPlotlyOption(options);
         CvLookupOptions.addTo(options);
         Path out = tempDir.resolve("out-" + System.nanoTime() + ".txt");
         List<String> all = new java.util.ArrayList<>(List.of(args));
