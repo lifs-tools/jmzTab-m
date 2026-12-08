@@ -102,6 +102,17 @@ describe("renderOverview", () => {
     expect((traces[0] as Partial<Plotly.PlotData>).type).toBe("box");
   });
 
+  it("distributionXAxisIsCategorical", async () => {
+    // numeric ("10", "2") or date-like assay names must not turn the x axis linear or into dates
+    const react = vi.fn(() => Promise.resolve());
+    win.Plotly = { react };
+    render(loadFixture("lipidomics-2.1.json"));
+    await Promise.resolve();
+    const layout = (react.mock.calls[0] as unknown[])[2] as Partial<Plotly.Layout>;
+    expect(layout.xaxis?.type).toBe("category");
+    expect(layout.xaxis?.automargin).toBe(true);
+  });
+
   it("noAbundancesToPlot", () => {
     win.Plotly = { react: vi.fn() };
     const root = render(loadFixture("minimal-2.0.json"));

@@ -100,6 +100,12 @@ function hitRoute(hit: SearchHit): Route {
 /** Only one app per page: a new mount drops the listeners of the previous one. */
 let active: AbortController | null = null;
 
+/** Drops the listeners of the mounted app, e.g. after its mount failed. */
+export function unmountApp(): void {
+  active?.abort();
+  active = null;
+}
+
 export function mountApp(root: HTMLElement, data: ReportData): void {
   active?.abort();
   active = new AbortController();

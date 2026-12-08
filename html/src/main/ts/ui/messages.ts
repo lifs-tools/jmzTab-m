@@ -17,12 +17,46 @@ import type { MessageJson } from "../data/model";
 import { el } from "./dom";
 import { PagedTable, type Column } from "./table";
 
-interface MessageRow {
+export interface MessageRow {
   n: number;
   msg: MessageJson;
 }
 
 const str = (v: unknown): string => (typeof v === "string" ? v : v === null || v === undefined ? "" : String(v));
+/** Strings and numbers as text; anything else (objects from a malformed file) as "". */
+const scalar = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+
+/**
+ * A message location (ValidationLocation) as text: the section, then the metadata key (or
+ * group), the 1-based data row, the column and the element path, e.g. "SME data row 3, column
+ * spectra_ref" or "MTD sample[1]-disease[1]". "" when absent.
+ */
+export function locationText(location: unknown): string {
+  if (typeof location !== "object" || location === null || Array.isArray(location)) return "";
+  const l = location as Record<string, unknown>;
+  const parts: string[] = [];
+  const key = scalar(l["metadata_key"]) || scalar(l["metadata_group"]);
+  if (key !== "") parts.push(key);
+  // row_index is 0-based in the model list of its table
+  if (typeof l["row_index"] === "number") parts.push(`data row ${l["row_index"] + 1}`);
+  const column = scalar(l["column"]);
+  if (column !== "") parts.push(`column ${column}`);
+  const path = scalar(l["element_path"]);
+  if (path !== "") parts.push(path);
+  const section = scalar(l["section"]).toUpperCase();
+  const rest = parts.join(", ");
+  return section !== "" && rest !== "" ? `${section} ${rest}` : section || rest;
+}
+
+/** The message text, with the suggestion (when there is one) as a secondary line. */
+function messageCell(msg: MessageJson): Node {
+  const text = document.createTextNode(str(msg.message));
+  const suggestion = scalar(msg.suggestion);
+  if (suggestion === "") return text;
+  const f = document.createDocumentFragment();
+  f.append(text, el("div", { class: "message-suggestion" }, `Suggestion: ${suggestion}`));
+  return f;
+}
 
 /** The message level as written by the validator: "error", "warn" or "info" ("" when absent). */
 export function messageLevel(msg: MessageJson): string {
@@ -38,7 +72,7 @@ export function countLevels(messages: MessageJson[]): { error: number; warn: num
   return c;
 }
 
-const COLUMNS: Column<MessageRow>[] = [
+export const MESSAGE_COLUMNS: Column<MessageRow>[] = [
   {
     key: "level",
     label: "Level",
@@ -47,7 +81,15 @@ const COLUMNS: Column<MessageRow>[] = [
   },
   { key: "code", label: "Code", value: (r) => str(r.msg.code) },
   { key: "category", label: "Category", value: (r) => str(r.msg.category) },
-  { key: "message", label: "Message", value: (r) => str(r.msg.message) },
+  {
+    key: "message",
+    label: "Message",
+    // the suggestion is part of the sort and filter text, after the message
+    value: (r) => [str(r.msg.message), scalar(r.msg.suggestion)].filter((t) => t !== "").join(" "),
+    render: (r) => messageCell(r.msg),
+  },
+  { key: "rule", label: "Rule", value: (r) => scalar(r.msg.rule_id) },
+  { key: "location", label: "Location", value: (r) => locationText(r.msg.location) },
   {
     key: "line",
     label: "Line",
@@ -57,7 +99,10 @@ const COLUMNS: Column<MessageRow>[] = [
   },
 ];
 
-/** The Messages tab: one table row per validation message (spec §5.6; no source line, no row links). */
+/**
+ * The Messages tab: one table row per validation message, with its suggestion, rule id and
+ * location (spec §5.6; no source line, no row links).
+ */
 export function renderMessages(messages: MessageJson[]): HTMLElement {
   const c = countLevels(messages);
   const summary = el(
@@ -68,6 +113,6 @@ export function renderMessages(messages: MessageJson[]): HTMLElement {
       : `${messages.length} message(s): ${c.error} error(s), ${c.warn} warning(s), ${c.info} info.`,
   );
   const rows = messages.map((msg, i) => ({ n: i + 1, msg }));
-  const table = new PagedTable(rows, COLUMNS, { rowId: (r) => r.n });
+  const table = new PagedTable(rows, MESSAGE_COLUMNS, { rowId: (r) => r.n });
   return el("section", { class: "messages" }, el("h2", {}, "Validation messages"), summary, table.element);
 }

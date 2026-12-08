@@ -29,6 +29,8 @@ const DISTRIBUTION_LAYOUT: Partial<Plotly.Layout> = {
   showlegend: false,
   height: 380,
   margin: { t: 10, r: 10, b: 80, l: 60 },
+  // assay names as categories: numeric or date-like names would otherwise give a linear or date axis
+  xaxis: { type: "category", automargin: true },
   yaxis: { title: { text: "log10 SML abundance" } },
 };
 

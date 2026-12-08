@@ -74,6 +74,15 @@ public class ResourcesTest {
     }
 
     @Test
+    public void testTemplateExplainsThatJavaScriptIsNeeded() throws IOException {
+        String template = read("report-template.html");
+        int noscript = template.indexOf("<noscript>");
+        assertTrue(noscript > template.indexOf("<body>"), "no <noscript> in the body");
+        assertTrue(template.indexOf("</noscript>") > noscript);
+        assertTrue(template.substring(noscript, template.indexOf("</noscript>")).contains("JavaScript"));
+    }
+
+    @Test
     public void testPropertiesFiltered() throws IOException {
         Properties props = new Properties();
         try (InputStream in = getClass().getResourceAsStream(BASE + "html-report.properties")) {
