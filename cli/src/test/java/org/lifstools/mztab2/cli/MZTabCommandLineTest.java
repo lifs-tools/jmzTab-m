@@ -24,12 +24,15 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.apache.commons.cli.CommandLine;
+import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.Options;
 import org.apache.commons.cli.PosixParser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -250,5 +253,262 @@ public class MZTabCommandLineTest {
             System.setOut(stdout);
             System.setErr(stderr);
         }
+    }
+
+    // ---- --toHtml and --htmlPlotly ----
+
+    private JsonNode htmlData(Path report) throws IOException {
+        String html = Files.readString(report, StandardCharsets.UTF_8);
+        String start = "id=\"mztab-data\">";
+        int from = html.indexOf(start);
+        assertTrue(from >= 0, "no data block");
+        from += start.length();
+        return MZTabCommandLine.createJsonMapper().readTree(html.substring(from, html.indexOf("</script>", from)));
+    }
+
+    @Test
+    public void toHtmlWritesReportForValidFile() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path report = folder.resolve("r.html");
+        run("-c", file.getAbsolutePath(), "--toHtml", report.toString());
+
+        assertTrue(Files.isRegularFile(report));
+        assertTrue(Files.readString(report, StandardCharsets.UTF_8).contains("id=\"mztab-data\""));
+        JsonNode data = htmlData(report);
+        assertFalse(data.get("mztab").isNull());
+        assertEquals("lipidomics-example.mzTab", data.get("report_info").get("source_file").asText());
+    }
+
+    @Test
+    public void toHtmlWritesMessagesOnlyForStructurallyBrokenFile() throws Exception {
+        File file = folder.resolve("broken.mztab").toFile();
+        Files.writeString(file.toPath(), "MTD\tmzTab-version\t2.0.0-M\nMTD\tbroken line\n", StandardCharsets.UTF_8);
+        Path report = folder.resolve("broken.html");
+        Run run = run("-c", file.getAbsolutePath(), "--toHtml", report.toString());
+
+        assertTrue(Files.isRegularFile(report), run.output());
+        JsonNode data = htmlData(report);
+        assertTrue(data.get("mztab").isNull(), data.get("mztab").toString());
+        assertTrue(data.get("messages").size() > 0);
+    }
+
+    @Test
+    public void toHtmlIncludesSemanticMessages() throws Exception {
+        // MAPPING is evaluated offline: no sample declares a disease
+        File file = resource("/metabolomics/xcms-test-export.mztab");
+        Path mapping = Files.writeString(folder.resolve("mapping.xml"), MAPPING);
+        Path report = folder.resolve("sem.html");
+        run("-c", file.getAbsolutePath(), "-s", mapping.toString(), "--toHtml", report.toString());
+
+        JsonNode messages = htmlData(report).get("messages");
+        int lastStructural = -1;
+        int firstSemantic = -1;
+        for (int i = 0; i < messages.size(); i++) {
+            JsonNode m = messages.get(i);
+            if (m.path("code").asText().contains("2056")) {
+                lastStructural = i;
+            }
+            if (firstSemantic < 0 && "sample_disease_must".equals(m.path("rule_id").asText())) {
+                firstSemantic = i;
+            }
+        }
+        assertTrue(firstSemantic >= 0, messages.toString());
+        assertTrue(lastStructural >= 0, messages.toString());
+        assertTrue(lastStructural < firstSemantic, "structural messages come first: " + messages);
+    }
+
+    @Test
+    public void toHtmlFullReportWithErrors() throws Exception {
+        // spec 5.8: a model and errors (here from a failed MUST rule) give a full report; the viewer's error
+        // banner is driven by the "error" messages
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path mapping = Files.writeString(folder.resolve("mapping.xml"), MAPPING);
+        Path report = folder.resolve("errors.html");
+        Run run = run("-c", file.getAbsolutePath(), "-s", mapping.toString(), "--toHtml", report.toString());
+
+        assertTrue(run.failed(), run.output());
+        JsonNode data = htmlData(report);
+        assertTrue(data.get("mztab").isObject(), run.output());
+        boolean error = false;
+        for (JsonNode m : data.get("messages")) {
+            error |= "error".equals(m.path("message_type").asText());
+        }
+        assertTrue(error, data.get("messages").toString());
+    }
+
+    @Test
+    public void toHtmlIsWrittenWhenSemanticValidationThrows() throws Exception {
+        File file = resource("/metabolomics/xcms-test-export.mztab");
+        // a JAXB root element of the mapping schema other than CvMapping: reading it throws a ClassCastException
+        Path mapping = Files.writeString(folder.resolve("mapping.xml"),
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CvReference cvName=\"MS\" cvIdentifier=\"MS\"/>\n");
+        Path report = folder.resolve("thrown.html");
+        Run run = run("-c", file.getAbsolutePath(), "-s", mapping.toString(), "--toHtml", report.toString());
+
+        assertTrue(run.failed(), run.output());
+        assertTrue(run.output().contains("Semantic validation failed"), run.output());
+        assertTrue(Files.isRegularFile(report), run.output());
+        JsonNode data = htmlData(report);
+        assertTrue(data.get("mztab").isObject());
+        boolean structural = false;
+        for (JsonNode m : data.get("messages")) {
+            structural |= m.path("code").asText().contains("2056");
+        }
+        assertTrue(structural, data.get("messages").toString());
+    }
+
+    @Test
+    public void bareToHtmlDoesNotSwallowTheNextOption() throws Exception {
+        Options options = new Options();
+        String checkOpt = MZTabCommandLine.addCheckOption(options);
+        MZTabCommandLine.addHtmlOption(options);
+        MZTabCommandLine.addHtmlPlotlyOption(options);
+        CommandLine line = new DefaultParser().parse(options,
+            new String[]{"-" + checkOpt, "in.mztab", "--toHtml", "--htmlPlotly", "none"});
+
+        assertTrue(line.hasOption("toHtml"));
+        assertNull(line.getOptionValue("toHtml"));
+        assertEquals("none", line.getOptionValue("htmlPlotly"));
+    }
+
+    @Test
+    public void reportSizeIsHumanReadable() {
+        assertEquals("999 B", MZTabCommandLine.humanReadableSize(999));
+        assertEquals("1.0 kB", MZTabCommandLine.humanReadableSize(1000));
+        assertEquals("1.0 MB", MZTabCommandLine.humanReadableSize(999_960));
+        assertEquals("1.4 MB", MZTabCommandLine.humanReadableSize(1_400_000));
+        assertEquals("2048.0 GB", MZTabCommandLine.humanReadableSize(2_048_000_000_000L));
+    }
+
+    @Test
+    public void toHtmlLogsReportPathAndSize() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path report = folder.resolve("sized.html");
+        Run run = run("-c", file.getAbsolutePath(), "--toHtml", report.toString(), "--htmlPlotly", "none");
+
+        assertTrue(Files.isRegularFile(report), run.output());
+        java.util.regex.Matcher m = java.util.regex.Pattern
+            .compile("Wrote HTML report \\(([0-9.]+) (B|kB|MB|GB)\\) to (.+)").matcher(run.output());
+        assertTrue(m.find(), run.output());
+        assertEquals(report.toAbsolutePath().toString(), m.group(3).trim());
+    }
+
+    @Test
+    public void toHtmlCreatesMissingTargetDirectories() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path report = folder.resolve("new").resolve("dir").resolve("r.html");
+        Run without = run("-c", file.getAbsolutePath());
+        Run with = run("-c", file.getAbsolutePath(), "--toHtml", report.toString());
+
+        assertTrue(Files.isRegularFile(report), with.output());
+        assertEquals(without.failed(), with.failed());
+    }
+
+    @Test
+    public void toHtmlFailsWhenTheTargetCannotBeWritten() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path plain = Files.writeString(folder.resolve("plain"), "x");
+        Run run = run("-c", file.getAbsolutePath(), "--toHtml", plain.resolve("r.html").toString());
+
+        assertTrue(run.failed());
+        assertTrue(run.output().contains("while writing the HTML report"), run.output());
+    }
+
+    @Test
+    public void toHtmlDefaultLocationIsWorkingDirectory() {
+        assertEquals(new File("lipidomics-example.mzTab.html"),
+            MZTabCommandLine.defaultHtmlFile(new File("/some/where/lipidomics-example.mzTab")));
+    }
+
+    @Test
+    public void htmlPlotlyNoneOmitsPlotly() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path none = folder.resolve("none.html");
+        Path inline = folder.resolve("inline.html");
+        run("-c", file.getAbsolutePath(), "--toHtml", none.toString(), "--htmlPlotly", "NONE");
+        run("-c", file.getAbsolutePath(), "--toHtml", inline.toString());
+
+        String banner = "Third-party notices: this report bundles Plotly.js";
+        assertFalse(Files.readString(none, StandardCharsets.UTF_8).contains(banner));
+        assertTrue(Files.readString(inline, StandardCharsets.UTF_8).contains(banner));
+    }
+
+    @Test
+    public void invalidHtmlPlotlyValueFails() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path report = folder.resolve("foo.html");
+        Run run = run("-c", file.getAbsolutePath(), "--toHtml", report.toString(), "--htmlPlotly", "foo");
+
+        assertTrue(run.failed());
+        assertFalse(Files.exists(report));
+        assertFalse(run.output().contains("Beginning validation"), run.output());
+    }
+
+    @Test
+    public void nativeImageResourceConfigCoversHtmlResources() throws Exception {
+        JsonNode config;
+        try (InputStream in = getClass().getResourceAsStream(
+            "/META-INF/native-image/org.lifs-tools/jmztabm-cli/resource-config.json")) {
+            assertNotNull(in);
+            config = MZTabCommandLine.createJsonMapper().readTree(in);
+        }
+        for (String resource : List.of("viewer.js", "plotly.min.js", "report-template.html", "html-report.properties")) {
+            String path = "org/lifstools/mztab2/html/" + resource;
+            boolean covered = false;
+            for (JsonNode include : config.get("resources").get("includes")) {
+                covered |= java.util.regex.Pattern.matches(include.get("pattern").asText(), path);
+            }
+            assertTrue(covered, path);
+        }
+    }
+
+    @Test
+    public void nativeImageReflectConfigCoversValidationMessageEnums() throws Exception {
+        JsonNode config;
+        try (InputStream in = getClass().getResourceAsStream(
+            "/META-INF/native-image/org.lifs-tools/jmztabm-cli/reflect-config.json")) {
+            assertNotNull(in);
+            config = MZTabCommandLine.createJsonMapper().readTree(in);
+        }
+        // Jackson finds the @JsonValue methods of these through reflection; without it the native
+        // image writes NAME() ("LOGICAL", "INFO") instead of the value ("logical", "info")
+        for (String name : List.of("org.lifstools.mztab2.model.ValidationMessage$CategoryEnum",
+            "org.lifstools.mztab2.model.ValidationMessage$MessageTypeEnum",
+            "org.lifstools.mztab2.model.ValidationLocation",
+            "org.lifstools.mztab2.model.ValidationLocation$SectionEnum")) {
+            boolean covered = false;
+            for (JsonNode entry : config) {
+                covered |= name.equals(entry.path("name").asText()) && entry.path("allDeclaredMethods").asBoolean();
+            }
+            assertTrue(covered, name);
+        }
+    }
+
+    /** What a run printed with -o, and whether it failed (a non-zero exit). */
+    private record Run(boolean failed, String output) {
+
+        List<String> lines() {
+            return output.lines().toList();
+        }
+    }
+
+    /** Runs the CLI as main does, with -o, so that messages and log lines all land in one file. */
+    private Run run(String... args) throws Exception {
+        Options options = new Options();
+        String outOpt = MZTabCommandLine.addOutFileOption(options);
+        String checkOpt = MZTabCommandLine.addCheckOption(options);
+        String levelOpt = MZTabCommandLine.addLevelOption(options);
+        String serializeOpt = MZTabCommandLine.addSerializeOption(options);
+        String deserializeOpt = MZTabCommandLine.addDeserializeOption(options);
+        String checkSemanticOpt = MZTabCommandLine.addCheckSemanticOption(options);
+        MZTabCommandLine.addHtmlOption(options);
+        MZTabCommandLine.addHtmlPlotlyOption(options);
+        Path out = folder.resolve("out-" + System.nanoTime() + ".txt");
+        List<String> all = new java.util.ArrayList<>(List.of(args));
+        all.addAll(List.of("-o", out.toString()));
+        CommandLine line = new DefaultParser().parse(options, all.toArray(String[]::new));
+        boolean failed = MZTabCommandLine.handleValidationOptions(line, outOpt, levelOpt, serializeOpt,
+            deserializeOpt, checkOpt, checkSemanticOpt);
+        return new Run(failed, Files.readString(out, StandardCharsets.UTF_8));
     }
 }

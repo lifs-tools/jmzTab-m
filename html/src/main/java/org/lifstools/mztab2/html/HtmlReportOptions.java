@@ -1,0 +1,77 @@
+/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.html;
+
+import java.time.Clock;
+import java.util.Objects;
+
+/**
+ * Options for {@link MzTabHtmlWriter}.
+ *
+ * @param plotly the Plotly delivery mode
+ * @param title the report title, or null to derive it from the mzTab metadata
+ * @param sourceFileName the name of the source file, or null
+ * @param clock the clock used for the generation timestamp
+ */
+public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFileName, Clock clock) {
+
+    /**
+     * Validates the required components.
+     */
+    public HtmlReportOptions {
+        Objects.requireNonNull(plotly, "plotly");
+        Objects.requireNonNull(clock, "clock");
+    }
+
+    /**
+     * @return the default options: INLINE, no title, no source file, system UTC clock
+     */
+    public static HtmlReportOptions defaults() {
+        return new HtmlReportOptions(PlotlyMode.INLINE, null, null, Clock.systemUTC());
+    }
+
+    /**
+     * @param m the Plotly mode
+     * @return a copy with the given Plotly mode
+     */
+    public HtmlReportOptions withPlotly(PlotlyMode m) {
+        return new HtmlReportOptions(m, title, sourceFileName, clock);
+    }
+
+    /**
+     * @param t the title
+     * @return a copy with the given title
+     */
+    public HtmlReportOptions withTitle(String t) {
+        return new HtmlReportOptions(plotly, t, sourceFileName, clock);
+    }
+
+    /**
+     * @param s the source file name
+     * @return a copy with the given source file name
+     */
+    public HtmlReportOptions withSourceFileName(String s) {
+        return new HtmlReportOptions(plotly, title, s, clock);
+    }
+
+    /**
+     * @param c the clock
+     * @return a copy with the given clock
+     */
+    public HtmlReportOptions withClock(Clock c) {
+        return new HtmlReportOptions(plotly, title, sourceFileName, c);
+    }
+}

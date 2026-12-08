@@ -14,7 +14,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 PORTAL=scripts/central-portal.sh
 BUNDLE=target/central-publishing/central-bundle.zip
-MODULES="jmztabm-api jmztabm-io jmztabm-validation jmztabm-cli jmztabm-test-utils"
+MODULES="jmztabm-api jmztabm-io jmztabm-validation jmztabm-html jmztabm-cli jmztabm-test-utils"
 
 die() { echo "release: $*" >&2; exit 1; }
 
