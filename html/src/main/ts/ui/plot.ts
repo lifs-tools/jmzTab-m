@@ -112,6 +112,9 @@ export function plot(container: HTMLElement, data: Plotly.Data[], layout: Partia
     return;
   }
   purgeDetached(api);
+  // With responsive: true, a window resize (e.g. the page scrollbar appearing while plots are
+  // drawn) makes Plotly autosize from the container's computed height; pin it to the layout's.
+  if (typeof layout.height === "number" && Number.isFinite(layout.height)) container.style.height = `${layout.height}px`;
   if (onClickSmf) clickTargets.set(container, onClickSmf);
   else clickTargets.delete(container);
   const draw = () => {
