@@ -22,7 +22,8 @@ import { loadFixture } from "../data/fixtures";
 const XSS = "<img src=x onerror=alert(1)>";
 
 function mount(data: ReportData, hash = "#/overview"): HTMLElement {
-  history.replaceState(null, "", hash);
+  // "" opens the page without any fragment
+  history.replaceState(null, "", hash === "" ? location.pathname + location.search : hash);
   const root = document.createElement("div");
   root.id = "app";
   document.body.replaceChildren(root);
@@ -35,6 +36,7 @@ const go = (hash: string) => {
   history.replaceState(null, "", hash);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 };
+const trailKey = (d: ReportData) => `mztab-report-trail:${d.report_info.generated}:${d.report_info.source_file ?? ""}`;
 const crumbs = () => Array.from(document.querySelectorAll(".breadcrumbs .crumb")).map((li) => li.textContent);
 
 beforeEach(() => sessionStorage.clear());
@@ -201,7 +203,7 @@ describe("mountApp", () => {
     document.querySelector<HTMLElement>(".detail-body a")!.click();
     expect(crumbs()).toEqual(["SML 1", "SMF 2", "SME 2"]);
     expect(document.querySelector(".breadcrumbs")!.textContent).toBe("SML 1 › SMF 2 › SME 2");
-    expect(JSON.parse(sessionStorage.getItem("mztab-report-trail")!)).toHaveLength(3);
+    expect(JSON.parse(sessionStorage.getItem(trailKey(loadFixture("lipidomics-2.1.json")))!)).toHaveLength(3);
     // a breadcrumb moves back along the trail
     document.querySelectorAll<HTMLElement>(".breadcrumbs a")[0].click();
     expect(location.hash).toBe("#/sml/1");
@@ -271,5 +273,82 @@ describe("mountApp", () => {
     meta.click();
     expect(location.hash).toMatch(/^#\/mtd\/[a-z_]+\/\d+$/);
     expect(tab("metadata").getAttribute("aria-selected")).toBe("true");
+  });
+  it("firstOpenWithoutHashRendersOverview", () => {
+    mount(loadFixture("lipidomics-2.1.json"), "");
+    expect(location.hash).toBe("#/overview");
+    expect(document.querySelector("main")!.childElementCount).toBeGreaterThan(0);
+    expect(tab("overview").getAttribute("aria-selected")).toBe("true");
+    expect(tab("overview").getAttribute("tabindex")).toBe("0");
+  });
+
+  it("refusedHistoryUpdateDoesNotBreakMount", () => {
+    history.replaceState(null, "", location.pathname + location.search);
+    vi.spyOn(history, "replaceState").mockImplementation(() => {
+      throw new DOMException("refused", "SecurityError");
+    });
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    expect(() => mountApp(root, loadFixture("lipidomics-2.1.json"))).not.toThrow();
+    expect(tab("overview").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector("main")!.childElementCount).toBeGreaterThan(0);
+  });
+
+  it("firstOpenWithoutHashMessagesOnly", () => {
+    const data: ReportData = {
+      report_info: { jmztabm_version: "2.1.0", generated: "2026-12-08T08:00:00Z", source_file: "broken.mztab", mztab_version: null, plotly: "INLINE" },
+      mztab: null,
+      messages: [{ code: "1001", category: "format", message_type: "error", message: "bad line", line_number: 7 }],
+    };
+    mount(data, "");
+    expect(location.hash).toBe("#/messages");
+    expect(tab("messages").getAttribute("aria-selected")).toBe("true");
+    expect(tab("messages").getAttribute("tabindex")).toBe("0");
+    expect(document.querySelectorAll("main tbody tr")).toHaveLength(1);
+  });
+
+  it("rowEnterKeepsKeyboardFocus", () => {
+    mount(loadFixture("lipidomics-2.1.json"), "#/smf");
+    const tr = document.querySelector<HTMLElement>('main tr[data-id="3"]')!;
+    tr.focus();
+    tr.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(location.hash).toBe("#/smf/3");
+    expect(document.activeElement).toBe(tr);
+    expect(tr.classList.contains("selected")).toBe(true);
+  });
+
+  it("unknownRowIdAddsNoCrumb", () => {
+    const data = loadFixture("lipidomics-2.1.json");
+    mount(data, "#/sml/1");
+    expect(crumbs()).toEqual(["SML 1"]);
+    go("#/sml/999");
+    expect(document.querySelector(".detail-body")!.textContent).toContain("SML 999 is not in this file");
+    expect(crumbs()).toEqual(["SML 1"]);
+    expect(document.querySelector('.breadcrumbs [aria-current="page"]')).toBeNull();
+    expect(sessionStorage.getItem(trailKey(data))).not.toContain("999");
+  });
+
+  it("trailIsScopedPerReport", () => {
+    setDetailRenderers({ sml: () => link({ view: "smf", id: 2 }, "to SMF 2") });
+    const a = loadFixture("lipidomics-2.1.json");
+    mount(a, "#/sml/1");
+    document.querySelector<HTMLElement>(".detail-body a")!.click();
+    expect(crumbs()).toEqual(["SML 1", "SMF 2"]);
+    const b = loadFixture("lipidomics-2.1.json");
+    b.report_info.source_file = "other.mztab";
+    mount(b, "#/smf/2");
+    expect(crumbs()).toEqual(["SMF 2"]);
+    expect(JSON.parse(sessionStorage.getItem(trailKey(a))!)).toHaveLength(2);
+  });
+
+  it("remountClearsAPendingSearch", () => {
+    vi.useFakeTimers();
+    mount(loadFixture("lipidomics-2.1.json"));
+    const input = document.querySelector<HTMLInputElement>("header input[type=search]")!;
+    input.value = "cer";
+    input.dispatchEvent(new Event("input"));
+    expect(vi.getTimerCount()).toBe(1);
+    mount(loadFixture("lipidomics-2.1.json"));
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

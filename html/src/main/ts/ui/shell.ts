@@ -52,7 +52,7 @@ const GROUPS: ReadonlyArray<[SearchHit["kind"], string]> = [
   ["sme", "Evidence"],
   ["metadata", "Metadata"],
 ];
-const TRAIL_KEY = "mztab-report-trail";
+const TRAIL_KEY_PREFIX = "mztab-report-trail:";
 const SEARCH_DEBOUNCE_MS = 150;
 const NO_MODEL = "No model: the file has structural errors";
 
@@ -120,11 +120,15 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
   //  - crumb (a breadcrumb clicked): cut the trail after it;
   //  - external (back/forward, typed hash, page load, any other link): if the target is on the
   //    trail cut after it (so Back walks back along the trail), else reset to just the target.
+  //    Forward after Back therefore resets the trail to the target, which is no longer on it.
   // Routes that are not rows (overview, metadata, messages) leave the trail alone, except nav.
+  // A row id that is not in the file is never added (and nothing is persisted for it).
+  // The storage key is scoped to this report, so two reports in one tab keep separate trails.
+  const trailKey = `${TRAIL_KEY_PREFIX}${m.info.generated}:${m.info.source_file ?? ""}`;
   let trail: Crumb[] = loadTrail();
   function loadTrail(): Crumb[] {
     try {
-      const t: unknown = JSON.parse(sessionStorage.getItem(TRAIL_KEY) ?? "[]");
+      const t: unknown = JSON.parse(sessionStorage.getItem(trailKey) ?? "[]");
       if (!Array.isArray(t)) return [];
       return t.filter((c): c is Crumb => typeof c === "object" && c !== null && isSection(c.view) && rows[c.view as Section].has(c.id));
     } catch {
@@ -133,6 +137,7 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
   }
   function updateTrail(r: Route, origin: Origin): void {
     const target: Crumb | null = isSection(r.view) && "id" in r && r.id !== undefined ? { view: r.view, id: r.id } : null;
+    if (target !== null && !rows[target.view].has(target.id)) return;
     if (target === null) {
       if (origin === "nav") trail = [];
     } else {
@@ -142,7 +147,7 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
       else trail = origin === "detail" ? [...trail, target] : [target];
     }
     try {
-      sessionStorage.setItem(TRAIL_KEY, JSON.stringify(trail));
+      sessionStorage.setItem(trailKey, JSON.stringify(trail));
     } catch {
       // storage unavailable (e.g. disabled for file://): the trail lives for this page only
     }
@@ -230,11 +235,13 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
     navigate(parseHash(href), origin);
   }
 
-  function renderCrumbs(target: HTMLElement): void {
+  function renderCrumbs(target: HTMLElement, current: Route): void {
     const parts: (Node | string)[] = [];
+    const last = trail[trail.length - 1];
+    const lastIsCurrent = last !== undefined && current.view === last.view && "id" in current && current.id === last.id;
     trail.forEach((c, i) => {
       if (i > 0) parts.push(el("span", { class: "sep", "aria-hidden": "true" }, " › "));
-      parts.push(i === trail.length - 1 ? el("span", { class: "crumb", "aria-current": "page" }, crumbLabel(c)) : el("a", { class: "crumb", href: formatHash(c) }, crumbLabel(c)));
+      parts.push(i === trail.length - 1 && lastIsCurrent ? el("span", { class: "crumb", "aria-current": "page" }, crumbLabel(c)) : el("a", { class: "crumb", href: formatHash(c) }, crumbLabel(c)));
     });
     target.replaceChildren(...parts);
   }
@@ -255,7 +262,8 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
       main.replaceChildren(safeRender(() => renderers.metadata(m, r.element, r.index)));
     } else {
       const v = sectionView(r.view);
-      main.replaceChildren(v.element);
+      // Re-attaching the same view would drop keyboard focus from its table.
+      if (main.childNodes.length !== 1 || main.firstChild !== v.element) main.replaceChildren(v.element);
       const s = r.view;
       if (r.id !== undefined && rows[s].has(r.id)) {
         const id = r.id;
@@ -265,7 +273,7 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
         v.table.clearSelection();
         v.detail.replaceChildren(el("p", { class: "hint" }, r.id === undefined ? "Select a row to see its details." : `${PREFIX[s]} ${r.id} is not in this file.`));
       }
-      renderCrumbs(v.crumbs);
+      renderCrumbs(v.crumbs, r);
     }
   }
 
@@ -282,13 +290,21 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
     const hash = apply(r, origin);
     if (location.hash !== hash) location.hash = hash;
   }
-  function onHashChange(): void {
-    if (location.hash === lastHash) return;
+  function applyLocation(): void {
     const hash = apply(parseHash(location.hash), "external");
-    if (location.hash !== hash) history.replaceState(history.state, "", hash);
+    if (location.hash === hash) return;
+    try {
+      history.replaceState(history.state, "", hash);
+    } catch {
+      // some engines refuse history updates for file: URLs; the view is rendered, only the URL lags
+    }
+  }
+  function onHashChange(): void {
+    if (location.hash !== lastHash) applyLocation();
   }
   window.addEventListener("hashchange", onHashChange, { signal });
-  onHashChange();
+  // Always render once at mount, also when the URL has no fragment (lastHash and location.hash both "").
+  applyLocation();
 
   // ---- search ---------------------------------------------------------------------------
   function searchBox(): HTMLElement {
@@ -300,6 +316,7 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
     let options: HTMLElement[] = [];
     let current = -1;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    signal.addEventListener("abort", () => clearTimeout(timer));
 
     const close = () => {
       clearTimeout(timer);
