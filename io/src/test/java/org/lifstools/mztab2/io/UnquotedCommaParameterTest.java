@@ -269,7 +269,7 @@ public class UnquotedCommaParameterTest {
     }
 
     private static List<MZTabError> errorsAndWarnings(MzTabFileParser parser) {
-        return parser.getErrorList().getErrorList().stream().
+        return TestResources.withoutVersionMismatch(parser.getErrorList()).stream().
             filter(e -> e.getType().getLevel() != MZTabErrorType.Level.Info).
             collect(Collectors.toList());
     }

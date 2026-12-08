@@ -320,6 +320,11 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType ReferenceBeforeDefinition = createError(Category.Logical, "ReferenceBeforeDefinition");
     /**
+     * Constant <code>MzTabVersionMismatch</code>: the file declares a version
+     * of mzTab-M other than the one this validator implements.
+     */
+    public static final MZTabErrorType MzTabVersionMismatch = createWarn(Category.Logical, "MzTabVersionMismatch");
+    /**
      * Constant <code>StudyVariableNameNotParameter</code>: the name of a
      * study variable whose group has the datatype Parameter is not a
      * parameter (mzTab-M 2.1).
@@ -338,7 +343,7 @@ public final class LogicalErrorType extends MZTabErrorType {
         ProfileSmfIdRefsForbidden, ProfileSmfIdRefsRequired, ProfileSmeIdRefsForbidden, ProfileAmbiguityCodeMustBeNull, DuplicateColumnHeader,
         MsRunUsiIdentifierInvalid, UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced,
         StudyVariableFactorsRemoved,
-        ReferenceBeforeDefinition,
+        ReferenceBeforeDefinition, MzTabVersionMismatch,
         StudyVariableNameNotParameter
     };
     

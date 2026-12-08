@@ -22,6 +22,7 @@ import org.lifstools.mztab2.io.validators.ForwardReferenceValidator;
 import org.lifstools.mztab2.io.validators.InstrumentValidator;
 import org.lifstools.mztab2.io.validators.MsRunValidator;
 import org.lifstools.mztab2.io.validators.MzTabIdValidator;
+import org.lifstools.mztab2.io.validators.MzTabVersionMismatchValidator;
 import org.lifstools.mztab2.io.validators.MzTabVersionValidator;
 import org.lifstools.mztab2.io.validators.SampleValidator;
 import org.lifstools.mztab2.io.validators.SoftwareValidator;
@@ -796,6 +797,7 @@ public class MTDLineParser extends MZTabLineParser {
         // references read above their element; reported in refineReferences
         context.resolveForwardReferences(metadata);
         validate(metadata, new MzTabVersionValidator(), context, errorList);
+        validate(metadata, new MzTabVersionMismatchValidator(), context, errorList);
         validate(metadata, new MzTabIdValidator(), context, errorList);
         validate(metadata, new SoftwareValidator(), context, errorList);
         validate(metadata, new AssayValidator(), context, errorList);

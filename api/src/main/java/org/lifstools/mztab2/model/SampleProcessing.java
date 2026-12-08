@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.Arrays;
 import java.util.Locale;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonTypeName;
@@ -45,7 +46,12 @@ public class SampleProcessing {
   @jakarta.annotation.Nullable
   private Integer id;
 
-  public static final String JSON_PROPERTY_SAMPLE_PROCESSING = "sampleProcessing";
+  public static final String JSON_PROPERTY_SAMPLE_PROCESSING = "sample_processing";
+  /**
+   * The name that jmzTab-m wrote for {@link #JSON_PROPERTY_SAMPLE_PROCESSING}
+   * before mzTab-M 2.1; it is still read (#299).
+   */
+  public static final String JSON_ALIAS_SAMPLE_PROCESSING = "sampleProcessing";
   @jakarta.annotation.Nullable
   private List<@Valid Parameter> sampleProcessing = new ArrayList<>();
 
@@ -109,6 +115,7 @@ public class SampleProcessing {
 
 
   @JsonProperty(value = JSON_PROPERTY_SAMPLE_PROCESSING, required = false)
+  @JsonAlias(JSON_ALIAS_SAMPLE_PROCESSING)
   @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
   public void setSampleProcessing(@jakarta.annotation.Nullable List<@Valid Parameter> sampleProcessing) {
     this.sampleProcessing = sampleProcessing;

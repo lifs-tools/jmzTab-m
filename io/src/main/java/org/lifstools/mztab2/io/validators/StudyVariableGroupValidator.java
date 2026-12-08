@@ -82,7 +82,7 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
                 errorList.add(new MZTabError(
                     LogicalErrorType.NotDefineInMetadata, -1,
                     Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]"
-                    + "\t<" + StudyVariableGroup.JSON_PROPERTY_PARAMETER + ">").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
+                    + "\t<" + StudyVariableGroup.JSON_PROPERTY_NAME + ">").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
             }
 
             if (svg.getDescription() == null || svg.getDescription().isEmpty()) {

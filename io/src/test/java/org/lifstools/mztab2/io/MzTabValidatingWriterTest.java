@@ -50,6 +50,12 @@ public class MzTabValidatingWriterTest {
         // i.e. profile M. The conditional metadata fields quantification_method
         // and database are therefore NOT required and no longer reported. Only
         // the profile-independent metadata errors remain.
+        // create2_0TestFile declares mzTab-M 2.0.0-M: one Warn-2072 (#297), left out below.
+        Assertions.assertEquals(1, messages.get().stream().
+            filter(m -> m.getCode().contains("2072")).count(), messages.get().toString());
+        messages = Optional.of(messages.get().stream().
+            filter(m -> !m.getCode().contains("2072")).
+            collect(java.util.stream.Collectors.toList()));
         Assertions.assertEquals(4, messages.get().size(), messages.get().toString());
         Assertions.assertEquals(ValidationMessage.MessageTypeEnum.ERROR,
             messages.get().get(0).getMessageType());

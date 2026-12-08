@@ -108,7 +108,10 @@ public class SmallMoleculeSummarySerializer extends StdSerializer<SmallMoleculeS
                 SmallMoleculeColumn.Stable.CHEMICAL_NAME), jg,
                 smallMoleculeSummary.getChemicalName());
             writeAsStringArray(columnFor(SmallMoleculeColumn.Stable.URI), jg,
-                smallMoleculeSummary.getUri().stream().map(uri->uri==null?NULL:uri.toASCIIString()).toList());
+                smallMoleculeSummary.getUri() == null ? null
+                    : smallMoleculeSummary.getUri().stream().
+                        map(uri -> uri == null ? NULL : uri.toASCIIString()).
+                        toList());
             writeAsNumberArray(columnFor(
                 SmallMoleculeColumn.Stable.THEOR_NEUTRAL_MASS), jg,
                 smallMoleculeSummary.
@@ -129,16 +132,16 @@ public class SmallMoleculeSummarySerializer extends StdSerializer<SmallMoleculeS
                 smallMoleculeSummary.
                     getBestIdConfidenceValue());
             writeIndexedDoubles(AbundanceColumn.Field.ABUNDANCE_ASSAY.toString(),
-                jg, Optional.ofNullable(smallMoleculeSummary.
+                jg, sp, Optional.ofNullable(smallMoleculeSummary.
                     getAbundanceAssay()).
                     orElse(Collections.emptyList()));
             writeIndexedDoubles(AbundanceColumn.Field.ABUNDANCE_STUDY_VARIABLE.
-                toString(), jg, Optional.ofNullable(smallMoleculeSummary.
+                toString(), jg, sp, Optional.ofNullable(smallMoleculeSummary.
                     getAbundanceStudyVariable()).
                     orElse(Collections.emptyList()));
             writeIndexedDoubles(
                 AbundanceColumn.Field.ABUNDANCE_VARIATION_STUDY_VARIABLE.
-                    toString(), jg,
+                    toString(), jg, sp,
                 Optional.ofNullable(smallMoleculeSummary.
                     getAbundanceVariationStudyVariable()).
                     orElse(Collections.emptyList()));
