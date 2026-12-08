@@ -70,7 +70,8 @@ public class MZTabErrorList {
     public MZTabErrorList(MZTabErrorType.Level level, int maxErrorCount) {
         this.level = level == null ? MZTabErrorType.Level.Error : level;
         this.maxErrorCount = maxErrorCount >= 0 ? maxErrorCount : 0;
-        this.errorList = new ArrayList<MZTabError>(this.maxErrorCount);
+        // not sized by maxErrorCount: Integer.MAX_VALUE means "no limit"
+        this.errorList = new ArrayList<MZTabError>();
     }
 
     /**

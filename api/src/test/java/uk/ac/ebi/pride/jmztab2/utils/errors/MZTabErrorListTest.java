@@ -79,6 +79,16 @@ public class MZTabErrorListTest {
     }
 
     /**
+     * A list without limit does not allocate its maximum.
+     */
+    @Test
+    public void testUnlimitedListCanBeCreated() {
+        MZTabErrorList list = new MZTabErrorList(MZTabErrorType.Level.Info, Integer.MAX_VALUE);
+        list.add(new MZTabError(LogicalErrorType.NotNULL, 0, "testcolumn"));
+        Assertions.assertEquals(1, list.size());
+    }
+
+    /**
      * Test of hasErrors method, of class MZTabErrorList.
      */
     @Test
