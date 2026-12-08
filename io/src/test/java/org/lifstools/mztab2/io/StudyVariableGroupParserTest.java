@@ -18,21 +18,20 @@ package org.lifstools.mztab2.io;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
-import org.lifstools.mztab2.model.MzTab;
-import org.lifstools.mztab2.model.StudyVariable;
-import org.lifstools.mztab2.model.StudyVariableGroup;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.STUDY_VARIABLE_GROUP;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.STUDY_VARIABLE_GROUP_OFFICIAL_EXAMPLE;
 import org.lifstools.mztab2.test.utils.ExtractClassPathFiles;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import java.util.stream.Collectors;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
- * End-to-end tests for parsing and validation of the study_variable_group
- * section using the official mzTab-M 2.1 design, where each group lists its
- * member study variables via study_variable_group[n]-study_variable_refs.
+ * study_variable_group[1-n] came with mzTab-M 2.1; jmzTab-m 1.0.x validates
+ * mzTab-M 2.0 and rejects it (#297).
  *
  * @author nilshoffmann
  */
@@ -51,52 +50,35 @@ public class StudyVariableGroupParserTest {
         return parser;
     }
 
+    /**
+     * study-variable-group.mztab declares 2.0.0-M and defines one
+     * study_variable_group, which mzTab-M 2.1 introduced: Error-2073 (#297).
+     */
     @Test
-    public void testStudyVariableGroupParsesAndValidates() throws Exception {
+    public void testStudyVariableGroupIn20FileIsRejected() throws Exception {
         MzTabFileParser parser = parse(STUDY_VARIABLE_GROUP.fileName(),
             MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
-            parser.getErrorList().toString());
-        MzTab mzTab = parser.getMZTabFile();
-        Assertions.assertNotNull(mzTab);
-
-        Assertions.assertEquals(1, mzTab.getMetadata().getStudyVariableGroup().size());
-        StudyVariableGroup group = mzTab.getMetadata().getStudyVariableGroup().get(0);
-        Assertions.assertEquals("treatment", group.getParameter().getName());
-        Assertions.assertEquals("STATO", group.getType().getCvLabel());
-        Assertions.assertEquals("xsd:string", group.getDatatype());
-
-        // study_variable_refs are resolved to the referenced study variables
-        List<StudyVariable> refs = group.getStudyVariableRefs();
-        Assertions.assertEquals(2, refs.size());
-        Assertions.assertEquals(Integer.valueOf(1), refs.get(0).getId());
-        Assertions.assertEquals("Untreated", refs.get(0).getName());
-        Assertions.assertEquals(Integer.valueOf(2), refs.get(1).getId());
-        Assertions.assertEquals("Treated", refs.get(1).getName());
+        List<MZTabError> content = parser.getErrorList().getErrorList().stream().
+            filter(e -> e.getType() == LogicalErrorType.MzTab21Content).
+            collect(Collectors.toList());
+        Assertions.assertEquals(1, content.size(), parser.getErrorList().toString());
+        Assertions.assertEquals("study_variable_group[1]",
+            content.get(0).getLocation().getMetadataKey());
+        Assertions.assertNull(parser.getMZTabFile());
     }
 
+    /**
+     * The official example declares 2.1.0-M, which jmzTab-m 1.0.x does not
+     * validate (#297): Error-2072 at the version line, and nothing else.
+     */
     @Test
-    public void testOfficialExampleValidates() throws Exception {
-        // The official example from the HUPO-PSI/mzTab-M examples/2.1 directory.
-        // It uses the top-down study_variable_group[n]-study_variable_refs design
-        // and declares study variables before the assays they reference, exercising
-        // both the study_variable_refs and the deferred assay_refs resolution.
+    public void testOfficialExampleIsRejected() throws Exception {
         MzTabFileParser parser = parse(STUDY_VARIABLE_GROUP_OFFICIAL_EXAMPLE.fileName(),
             MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(1, parser.getErrorList().size(),
             parser.getErrorList().toString());
-        MzTab mzTab = parser.getMZTabFile();
-        Assertions.assertNotNull(mzTab);
-
-        Assertions.assertEquals(2, mzTab.getMetadata().getStudyVariableGroup().size());
-        // sex group references study_variable[1] and [2]
-        StudyVariableGroup sex = mzTab.getMetadata().getStudyVariableGroup().get(0);
-        Assertions.assertEquals("sex", sex.getParameter().getName());
-        Assertions.assertEquals(2, sex.getStudyVariableRefs().size());
-        Assertions.assertEquals("Female", sex.getStudyVariableRefs().get(0).getName());
-        // timepoint group references study_variable[3], [4] and [5]
-        StudyVariableGroup timepoint = mzTab.getMetadata().getStudyVariableGroup().get(1);
-        Assertions.assertEquals("timepoint", timepoint.getParameter().getName());
-        Assertions.assertEquals(3, timepoint.getStudyVariableRefs().size());
+        Assertions.assertEquals(LogicalErrorType.MzTabVersionMismatch,
+            parser.getErrorList().getError(0).getType());
+        Assertions.assertNull(parser.getMZTabFile());
     }
 }

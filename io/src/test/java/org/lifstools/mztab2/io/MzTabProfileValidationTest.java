@@ -17,8 +17,6 @@ package org.lifstools.mztab2.io;
 
 import java.io.File;
 import java.io.IOException;
-import org.lifstools.mztab2.model.MzTab;
-import org.lifstools.mztab2.model.MzTabProfile;
 import org.lifstools.mztab2.test.utils.ClassPathFile;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.PROFILE_FORBIDDEN_TABLE;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.PROFILE_LEGACY_MFE;
@@ -37,9 +35,8 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
- * Tests for the mzTab-M profile validation implemented by
- * {@link org.lifstools.mztab2.io.validators.MzTabProfileValidator} and wired
- * into {@link MzTabFileParser}.
+ * mzTab-M 2.1 profiles in files that declare mzTab-M 2.0 are errors in
+ * jmzTab-m 1.0.x (Error-2073, #297); jmzTab-m 2.1 validates the profiles.
  *
  * @author nilshoffmann
  */
@@ -73,78 +70,82 @@ public class MzTabProfileValidationTest {
         return false;
     }
 
+    private long count21Content(MZTabErrorList errorList) {
+        long n = 0;
+        for (int i = 0; i < errorList.size(); i++) {
+            if (errorList.getError(i).getType() == LogicalErrorType.MzTab21Content) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /*
+     * jmzTab-m 1.0.x validates mzTab-M 2.0 strictly (#297). These fixtures
+     * declare 2.0.0-M but use mzTab-M 2.1 profiles: an mzTab-profile line, a
+     * profile without the small molecule summary section, or both. Each is an
+     * Error-2073, and the file is not read into a model.
+     */
+
     @Test
-    public void testProfileMOnly() throws Exception {
+    public void testProfileMOnlyIsRejected() throws Exception {
+        // mzTab-profile and no SML section
         MzTabFileParser parser = parse(PROFILE_M, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(2, count21Content(parser.getErrorList()),
                 parser.getErrorList().toString());
-        MzTab mzTab = parser.getMZTabFile();
-        Assertions.assertNotNull(mzTab);
-        Assertions.assertEquals(MzTabProfile.M, mzTab.getMetadata().getMzTabProfile());
+        Assertions.assertNull(parser.getMZTabFile());
     }
 
     @Test
-    public void testProfileMS() throws Exception {
+    public void testProfileMSIsRejected() throws Exception {
+        // mzTab-profile; the SML section is present
         MzTabFileParser parser = parse(PROFILE_MS, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(1, count21Content(parser.getErrorList()),
                 parser.getErrorList().toString());
-        MzTab mzTab = parser.getMZTabFile();
-        Assertions.assertNotNull(mzTab);
-        Assertions.assertEquals(MzTabProfile.M_S, mzTab.getMetadata().getMzTabProfile());
+        Assertions.assertNull(parser.getMZTabFile());
     }
 
     @Test
-    public void testProfileMF() throws Exception {
+    public void testProfileMFIsRejected() throws Exception {
         MzTabFileParser parser = parse(PROFILE_MF, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(2, count21Content(parser.getErrorList()),
                 parser.getErrorList().toString());
-        MzTab mzTab = parser.getMZTabFile();
-        Assertions.assertNotNull(mzTab);
-        Assertions.assertEquals(MzTabProfile.M_F, mzTab.getMetadata().getMzTabProfile());
+        Assertions.assertNull(parser.getMZTabFile());
     }
 
     @Test
-    public void testProfileMFE() throws Exception {
+    public void testProfileMFEIsRejected() throws Exception {
         MzTabFileParser parser = parse(PROFILE_MFE, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(2, count21Content(parser.getErrorList()),
                 parser.getErrorList().toString());
-        MzTab mzTab = parser.getMZTabFile();
-        Assertions.assertNotNull(mzTab);
-        Assertions.assertEquals(MzTabProfile.M_F_E, mzTab.getMetadata().getMzTabProfile());
+        Assertions.assertNull(parser.getMZTabFile());
     }
 
     @Test
-    public void testLegacyFileInfersProfile() throws Exception {
-        // A file without an mzTab-profile line MUST NOT fail and MUST report its
-        // inferred profile as an info message.
+    public void testLegacyFileWithoutSmlIsRejected() throws Exception {
+        // no mzTab-profile line, but no SML section either
         MzTabFileParser parser = parse(PROFILE_LEGACY_MFE, MZTabErrorType.Level.Info);
         MZTabErrorList errorList = parser.getErrorList();
-        Assertions.assertTrue(containsType(errorList, LogicalErrorType.ProfileInferred),
+        Assertions.assertEquals(1, count21Content(errorList), errorList.toString());
+        Assertions.assertFalse(containsType(errorList, LogicalErrorType.ProfileInferred),
                 errorList.toString());
-        // The metadata profile is not set for a legacy file.
-        Assertions.assertNotNull(parser.getMZTabFile());
-        Assertions.assertNull(parser.getMZTabFile().getMetadata().getMzTabProfile());
-        // At warn level, the inference info is filtered out and no error remains.
-        MzTabFileParser warnParser = parse(PROFILE_LEGACY_MFE, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, warnParser.getErrorList().size(),
-                warnParser.getErrorList().toString());
+        Assertions.assertNull(parser.getMZTabFile());
     }
 
     @Test
-    public void testForbiddenTableIsError() throws Exception {
-        // Declares M+F but contains a small molecule summary section.
+    public void testForbiddenTableFileIsRejected() throws Exception {
+        // Declares M+F but contains a small molecule summary section: the
+        // profile line alone is an error in mzTab-M 2.0.
         MzTabFileParser parser = parse(PROFILE_FORBIDDEN_TABLE, MZTabErrorType.Level.Error);
-        Assertions.assertTrue(containsType(parser.getErrorList(),
-                LogicalErrorType.ProfileTableForbidden),
+        Assertions.assertEquals(1, count21Content(parser.getErrorList()),
                 parser.getErrorList().toString());
     }
 
     @Test
-    public void testMissingTableIsError() throws Exception {
+    public void testMissingTableFileIsRejected() throws Exception {
         // Declares M+S+F+E but is missing the small molecule evidence section.
         MzTabFileParser parser = parse(PROFILE_MISSING_TABLE, MZTabErrorType.Level.Error);
-        Assertions.assertTrue(containsType(parser.getErrorList(),
-                LogicalErrorType.ProfileTableMissing),
+        Assertions.assertEquals(1, count21Content(parser.getErrorList()),
                 parser.getErrorList().toString());
     }
 }

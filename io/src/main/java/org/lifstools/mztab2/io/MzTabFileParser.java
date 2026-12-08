@@ -26,6 +26,7 @@ import org.lifstools.mztab2.model.SmallMoleculeFeature;
 import org.lifstools.mztab2.model.SmallMoleculeSummary;
 import org.lifstools.mztab2.model.ValidationLocation;
 import org.lifstools.mztab2.model.ValidationLocation.SectionEnum;
+import org.lifstools.mztab2.io.validators.MzTab21ContentValidator;
 import org.lifstools.mztab2.io.validators.MzTabProfileValidator;
 import java.io.*;
 import java.net.URI;
@@ -83,6 +84,13 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.SMLLineParser;
  *
  */
 public class MzTabFileParser {
+
+    /**
+     * What Error-2073 names for a file that declares mzTab-M 2.0 and has no
+     * small molecule summary section (#297).
+     */
+    private static final String NO_SUMMARY_SECTION
+        = "a profile without the small molecule summary (SML) section";
 
     private MzTab mzTabFile;
     private URI tabFile;
@@ -613,6 +621,14 @@ public class MzTabFileParser {
         }
 
         mtdParser.refineNormalMetadata();
+        // mzTab-M 2.0 requires the small molecule summary section; profiles
+        // without it came with mzTab-M 2.1 (#297)
+        if (smhParser == null && MzTab21ContentValidator.declares20(
+            mtdParser.getMetadata())) {
+            errorList.add(new MZTabError(LogicalErrorType.MzTab21Content, -1,
+                mtdParser.getMetadata().getMzTabVersion(),
+                NO_SUMMARY_SECTION));
+        }
 
         // Warnings and infos do not prevent the model; with isEmpty() a file
         // got a model at level Error but none at level Info.
