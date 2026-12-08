@@ -379,6 +379,28 @@ public class MZTabCommandLineTest {
         }
     }
 
+    @Test
+    public void nativeImageReflectConfigCoversValidationMessageEnums() throws Exception {
+        JsonNode config;
+        try (InputStream in = getClass().getResourceAsStream(
+            "/META-INF/native-image/org.lifs-tools/jmztabm-cli/reflect-config.json")) {
+            assertNotNull(in);
+            config = MZTabCommandLine.createJsonMapper().readTree(in);
+        }
+        // Jackson finds the @JsonValue methods of these through reflection; without it the native
+        // image writes NAME() ("LOGICAL", "INFO") instead of the value ("logical", "info")
+        for (String name : List.of("org.lifstools.mztab2.model.ValidationMessage$CategoryEnum",
+            "org.lifstools.mztab2.model.ValidationMessage$MessageTypeEnum",
+            "org.lifstools.mztab2.model.ValidationLocation",
+            "org.lifstools.mztab2.model.ValidationLocation$SectionEnum")) {
+            boolean covered = false;
+            for (JsonNode entry : config) {
+                covered |= name.equals(entry.path("name").asText()) && entry.path("allDeclaredMethods").asBoolean();
+            }
+            assertTrue(covered, name);
+        }
+    }
+
     /** What a run printed with -o, and whether it failed (a non-zero exit). */
     private record Run(boolean failed, String output) {
 
