@@ -33,6 +33,17 @@ type Scale = "absolute" | "normalised";
 type Stat = "mean-sd" | "median-range";
 type Trace = Partial<Plotly.PlotData>;
 
+export const EMPTY_ASSAY = "no abundance in this assay";
+
+/** The layout of an assay spectrum without sticks: a centred note and no ghost y range. */
+function emptyLayout(base: Partial<Plotly.Layout>): Partial<Plotly.Layout> {
+  return {
+    ...base,
+    yaxis: { ...base.yaxis, showticklabels: false, showgrid: false },
+    annotations: [{ text: EMPTY_ASSAY, xref: "paper", yref: "paper", x: 0.5, y: 0.5, showarrow: false }],
+  };
+}
+
 /** Up to this many assays get one small plot each; more get one plot and an assay selector. */
 export const MAX_SMALL_MULTIPLES = 12;
 const HIGHLIGHT_COLOUR = "#E69F00";
@@ -73,7 +84,7 @@ function layout(ps: PseudoSpectra, scale: Scale, height: number, small: boolean)
     margin: small ? { t: 18, r: 8, b: 32, l: 48 } : { t: 24, r: 10, b: 40, l: 60 },
     xaxis: { title: { text: "m/z" }, ...(range ? { range } : {}) },
     yaxis: { title: { text: scale === "normalised" ? "relative abundance (%)" : "abundance" }, rangemode: "tozero" },
-    shapes: precursorShapes(ps.precursors),
+    shapes: precursorShapes(ps.precursors, { compact: small }),
   };
 }
 
@@ -159,7 +170,8 @@ export function pseudoSpectraSection(m: ViewModel, smlId: number): HTMLElement {
   const drawAssay = (gd: HTMLElement, k: number) => {
     const a = m.assays[k];
     const traces = stickTraces(ps.perAssay[k].sticks, { normalise: scale === "normalised", colour: colours.get(a.id) ?? NO_SV_COLOUR, name: assayLabel(a) });
-    plot(gd, traces, layout(ps, scale, 200, true), open);
+    const base = layout(ps, scale, 200, true);
+    plot(gd, traces, ps.perAssay[k].sticks.length === 0 ? emptyLayout(base) : base, open);
   };
   let drawAssays: () => void;
   if (m.assays.length === 0) {
@@ -171,9 +183,10 @@ export function pseudoSpectraSection(m: ViewModel, smlId: number): HTMLElement {
     assays.append(...panels.map((p) => p.fig));
     drawAssays = () => panels.forEach((p, k) => drawAssay(p.gd, k));
   } else {
-    let k = 0;
-    const p = panel(0);
-    const chooser = select("ps-assay-select", "Assay", m.assays.map((a, i) => [String(i), assayLabel(a)]), "0");
+    // open on the first assay that has a stick (pseudoSpectra keeps only finite abundances)
+    let k = Math.max(0, ps.perAssay.findIndex((a) => a.sticks.length > 0));
+    const p = panel(k);
+    const chooser = select("ps-assay-select", "Assay", m.assays.map((a, i) => [String(i), assayLabel(a)]), String(k));
     const prev = el("button", { type: "button", class: "ps-prev", "aria-label": "Previous assay" }, "‹ prev");
     const next = el("button", { type: "button", class: "ps-next", "aria-label": "Next assay" }, "next ›");
     const pick = (i: number) => {
@@ -187,7 +200,6 @@ export function pseudoSpectraSection(m: ViewModel, smlId: number): HTMLElement {
     chooser.addEventListener("change", () => pick(Number(chooser.value)));
     prev.addEventListener("click", () => pick(k - 1));
     next.addEventListener("click", () => pick(k + 1));
-    prev.disabled = true;
     assays.classList.add("ps-single");
     assays.append(el("div", { class: "ps-pager" }, prev, chooser, next, el("span", { class: "hint" }, `${m.assays.length} assays`)), p.fig);
     drawAssays = () => pick(k);

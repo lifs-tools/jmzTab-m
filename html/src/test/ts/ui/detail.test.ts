@@ -235,6 +235,58 @@ describe("SML detail", () => {
     expect(callsOn(".ps-average")).toHaveLength(1);
   });
 
+  it("emptyAssayAnnotated", async () => {
+    const m = synth({
+      assays: 3,
+      smls: [{ id: 1, refs: [1, 2] }],
+      smfs: [
+        { id: 1, mz: 100, abundance: [1, null, 3] },
+        { id: 2, mz: 200, abundance: [2, null, "NaN" as unknown as number] },
+      ],
+    });
+    const root = await show(renderSml(m, 1));
+    const gds = Array.from(root.querySelectorAll(".ps-assay"));
+    const notes = (gd: Element) => ((lastOn(gd)![2].annotations ?? []) as Array<Partial<Plotly.Annotations>>).map((a) => a.text);
+    expect(notes(gds[1])).toEqual(["no abundance in this assay"]);
+    const empty = lastOn(gds[1])![2];
+    expect(empty.yaxis?.showticklabels).toBe(false);
+    const ann = (empty.annotations as Array<Partial<Plotly.Annotations>>)[0];
+    expect([ann.xref, ann.yref, ann.x, ann.y, ann.showarrow]).toEqual(["paper", "paper", 0.5, 0.5, false]);
+    for (const k of [0, 2]) {
+      expect(notes(gds[k])).toEqual([]);
+      expect(lastOn(gds[k])![2].yaxis?.showticklabels).not.toBe(false);
+    }
+  });
+
+  it("manyAssaysStartAtFirstNonEmpty", async () => {
+    const n = 15;
+    const m = synth({
+      assays: n,
+      smls: [
+        { id: 1, refs: [1] },
+        { id: 2, refs: [2] },
+      ],
+      smfs: [
+        { id: 1, mz: 100, abundance: Array.from({ length: n }, (_, k) => (k < 3 ? null : 5)) },
+        { id: 2, mz: 200, abundance: Array.from({ length: n }, () => null) },
+      ],
+    });
+    let root = await show(renderSml(m, 1));
+    let sel = root.querySelector<HTMLSelectElement>("select.ps-assay-select")!;
+    expect(sel.value).toBe("3");
+    expect(root.querySelector(".ps-panel figcaption")!.textContent).toBe("A4");
+    expect(xs(lastOn(root.querySelector(".ps-assay")!)![1])).toEqual([100]);
+    expect(root.querySelector<HTMLButtonElement>("button.ps-prev")!.disabled).toBe(false);
+    root.querySelector<HTMLButtonElement>("button.ps-prev")!.click();
+    expect(sel.value).toBe("2");
+    change(sel, "0");
+    expect(root.querySelector<HTMLButtonElement>("button.ps-prev")!.disabled).toBe(true);
+    // no assay has a stick: falls back to the first assay
+    root = await show(renderSml(m, 2));
+    sel = root.querySelector<HTMLSelectElement>("select.ps-assay-select")!;
+    expect(sel.value).toBe("0");
+  });
+
   it("levelSelectorShownForMsn", async () => {
     const root = await show(renderSml(synth(msn()), 1));
     const sel = root.querySelector<HTMLSelectElement>("select.level-pair")!;
@@ -261,6 +313,9 @@ describe("SML detail", () => {
     expect(root.querySelector(".level-caption")!.textContent).toBe("precursor: MS1, fragments: MS2");
     const shapes = (callsOn(".ps-average")[0][2].shapes ?? []) as Array<{ x0: number }>;
     expect(shapes.map((s) => s.x0)).toEqual([m.smf.get(1)!.exp_mass_to_charge]);
+    const label = (call: Call) => ((call[2].shapes ?? []) as Array<Partial<Plotly.Shape>>)[0].label!.text;
+    expect(label(callsOn(".ps-average")[0])).toBe("precursor m/z 650.6432");
+    expect(label(callsOn(".ps-assay")[0])).toBe("prec. 650.6432");
   });
 
   it("togglesReplotOnlyAffectedPlots", async () => {
