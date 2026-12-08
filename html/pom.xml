@@ -139,10 +139,11 @@
                                 <requireFilesExist>
                                     <files>
                                         <file>${project.build.outputDirectory}/org/lifstools/mztab2/html/viewer.js</file>
+                                        <file>${project.build.outputDirectory}/org/lifstools/mztab2/html/viewer.css</file>
                                         <file>${project.build.outputDirectory}/org/lifstools/mztab2/html/plotly.min.js</file>
                                         <file>${project.build.outputDirectory}/org/lifstools/mztab2/html/plotly-version.txt</file>
                                     </files>
-                                    <message>The HTML viewer resources (viewer.js, plotly.min.js, plotly-version.txt) are missing from target/classes. They are built by npm, so build once without -Dskip.npm and -Dskip.installnodenpm; those flags only reuse an existing build.</message>
+                                    <message>The HTML viewer resources (viewer.js, viewer.css, plotly.min.js, plotly-version.txt) are missing from target/classes. They are built by npm, so build once without -Dskip.npm and -Dskip.installnodenpm; those flags only reuse an existing build.</message>
                                 </requireFilesExist>
                             </rules>
                         </configuration>
