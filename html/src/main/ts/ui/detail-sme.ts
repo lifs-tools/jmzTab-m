@@ -20,6 +20,7 @@ import { fields, heading, hint, isObj, optRows, part, rowLinks, uris, value, typ
 import { el, fmtNum } from "./dom";
 import { refLink } from "./metadata";
 import { deltaPpm } from "./tables";
+import { structurePart } from "./structure";
 
 /** ms_run link, the scan reference as text, and the run's USI (2.1) when it has one. */
 function spectraRefs(sme: SmeRow): HTMLElement | null {
@@ -82,6 +83,7 @@ export function renderSme(m: ViewModel, id: number): Node {
     { class: "detail detail-sme" },
     heading("sme", id, value(sme["chemical_name"])),
     identification,
+    structurePart(sme["smiles"], sme["inchi"]),
     masses,
     part("Features", "features", features.length === 0 ? hint("No features link to this evidence.") : rowLinks(m, "smf", features, "feature-back-links")),
   );

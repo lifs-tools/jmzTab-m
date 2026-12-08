@@ -159,6 +159,8 @@ beforeEach(() => {
   sessionStorage.clear();
   delete win.Plotly;
   stubPlotly();
+  // jsdom has no canvas; SmilesDrawer falls back to estimated text sizes. This only silences jsdom's log noise.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 afterEach(() => {
   delete win.Plotly;
@@ -169,6 +171,36 @@ afterEach(() => {
 // ---- SML ---------------------------------------------------------------------------------------
 
 describe("SML detail", () => {
+  it("smlStructure", async () => {
+    const m = buildModel(loadFixture("lipidomics-2.1.json"));
+    const root = await show(renderSml(m, 1));
+    const section = root.querySelector("section.structure")!;
+    expect(section).not.toBeNull();
+    expect(section.querySelectorAll("figure.structure")).toHaveLength(1);
+    expect(section.querySelectorAll("figure.structure svg")).toHaveLength(1);
+  });
+
+  it("smlStructureAfterIdentifiersBeforeFeatures", async () => {
+    const m = buildModel(loadFixture("lipidomics-2.1.json"));
+    const root = await show(renderSml(m, 1));
+    const panel = root.querySelector("section.detail-sml")!;
+    const kids = Array.from(panel.children);
+    const at = (sel: string) => kids.findIndex((k) => k.matches(sel));
+    expect(at("dl.fields")).toBeGreaterThan(-1);
+    expect(at("section.structure")).toBe(at("dl.fields") + 1);
+    const heads = Array.from(panel.querySelectorAll("h3")).map((h) => h.textContent);
+    expect(heads.indexOf("Structure")).toBeGreaterThan(-1);
+    expect(heads.indexOf("Structure")).toBe(heads.indexOf("Features") - 1);
+  });
+
+  it("smlStructureHostileSmiles", async () => {
+    const data = loadFixture("lipidomics-2.1.json");
+    (data.mztab!.smallMoleculeSummary[0] as Record<string, unknown>)["smiles"] = ["<script>alert(1)</script>"];
+    const root = await show(renderSml(buildModel(data), 1));
+    expect(root.querySelector(".structure-error")).not.toBeNull();
+    expect(root.querySelector("script")).toBeNull();
+  });
+
   it("smlDetailLinksFeatures", async () => {
     const m = buildModel(loadFixture("lipidomics-2.1.json"));
     const root = await show(renderSml(m, 1));
@@ -506,6 +538,19 @@ describe("SME detail", () => {
     expect(refs.textContent).toContain("scan=42");
     expect(refs.textContent).toContain("mzspec:PXD000001:run1");
     expect(hrefs(root.querySelector(".feature-back-links")!, "#/smf/")).toEqual(["#/smf/7"]);
+  });
+
+  it("smeNoStructureWithoutSmilesOrInchi", async () => {
+    const root = await show(renderSme(sme({ smiles: "null", inchi: "null" }), 5));
+    expect(root.querySelector("section.structure")).toBeNull();
+  });
+
+  it("smeStructure", async () => {
+    const root = await show(renderSme(sme({ smiles: "CCO" }), 5));
+    expect(root.querySelectorAll("figure.structure")).toHaveLength(1);
+    const panel = root.querySelector("section.detail-sme")!;
+    const kids = Array.from(panel.children);
+    expect(kids.findIndex((k) => k.matches("section.structure"))).toBe(kids.findIndex((k) => k.matches("dl.fields")) + 1);
   });
 
   it("smeConfidenceLabels", async () => {
