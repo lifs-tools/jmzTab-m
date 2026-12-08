@@ -1813,9 +1813,11 @@ components:
           type: integer
           format: int32
           minimum: 1
-        sampleProcessing:
+        sample_processing:
           type: array
           default: []
+          # written as sampleProcessing before mzTab-M 2.1, still read (#299)
+          x-field-extra-annotation: '@com.fasterxml.jackson.annotation.JsonAlias("sampleProcessing")'
           description: Parameters specifiying sample processing that was applied within one
             step.
           items:
@@ -1868,14 +1870,16 @@ components:
       x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonIdentityInfo(generator = com.fasterxml.jackson.annotation.ObjectIdGenerators.PropertyGenerator.class, property = "id", scope = Publication.class)'
       type: object
       required:
-        - publicationItems
+        - publication_items
       properties:
         id:
           type: integer
           format: int32
           minimum: 1
-        publicationItems:
+        publication_items:
           type: array
+          # written as publicationItems before mzTab-M 2.1, still read (#299)
+          x-field-extra-annotation: '@com.fasterxml.jackson.annotation.JsonAlias("publicationItems")'
           description: The publication item ids referenced by this publication.
           default: []
           items:
@@ -2255,7 +2259,7 @@ components:
       type: object
       required:
         - id
-        - parameter
+        - name
         - description
       properties:
         id:
@@ -2263,8 +2267,11 @@ components:
           format: int32
           minimum: 1
           description: The unique identifier for this study variable group.
-        parameter:
+        name:
           $ref: "#/components/schemas/Parameter"
+          # written as parameter before mzTab-M 2.1, still read (#299); the
+          # Java accessors keep the name parameter
+          x-field-extra-annotation: '@com.fasterxml.jackson.annotation.JsonAlias("parameter")'
           description: A CV or user parameter defining the study variable group.
         description:
           type: string
