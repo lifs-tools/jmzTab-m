@@ -63,9 +63,12 @@ public final class CrossCheckErrorType extends MZTabErrorType {
     /** Constant <code>CvAccessionMalformed</code> */
     public static final MZTabErrorType CvAccessionMalformed = createError(Category.CrossCheck, "CvAccessionMalformed");
 
+    /** Constant <code>Smiles</code>: a SMILES that is not well-formed (#250). */
+    public static final MZTabErrorType Smiles = createWarn(Category.CrossCheck, "Smiles");
+
     private static final MZTabErrorType[] VALUES = {
         Species, CvTermNotAllowed, CvTermRequired, CvTermRecommended, CvTermOptional, CvTermNotInRule, RulePointerObjectNullRequired, RulePointerObjectNullRecommended, RulePointerObjectNullOptional,
-        CvTermXor, CvTermMalformed, CvUndefinedInMetadata, CvUnused, SemanticValidationException, CvAccessionMalformed
+        CvTermXor, CvTermMalformed, CvUndefinedInMetadata, CvUnused, SemanticValidationException, CvAccessionMalformed, Smiles
     };
     
     public static MZTabErrorType[] getValues() {

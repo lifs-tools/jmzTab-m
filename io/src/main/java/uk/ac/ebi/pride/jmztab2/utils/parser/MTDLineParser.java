@@ -107,8 +107,9 @@ public class MTDLineParser extends MZTabLineParser {
     @Override
     public void parse(int lineNumber, String mtdLine, MZTabErrorList errorList) throws MZTabException {
         super.parse(lineNumber, mtdLine, errorList);
+        removeTrailingEmptyCells(3);
 
-        if (items.length != 3) {
+        if (items.length != 3 || items[2].isEmpty()) {
             MZTabError error = new MZTabError(FormatErrorType.MTDLine,
                 lineNumber, mtdLine);
             throw new MZTabException(error);
@@ -126,6 +127,7 @@ public class MTDLineParser extends MZTabLineParser {
      * into {@link MZTabErrorList}.
      */
     private String checkEmail(String defineLabel, String valueLabel) {
+        checkWhitespaceAroundValue(defineLabel);
         String email = parseEmail(valueLabel);
 
         if (email == null) {
@@ -141,6 +143,7 @@ public class MTDLineParser extends MZTabLineParser {
      * into {@link MZTabErrorList}.
      */
     private String checkOrcid(String defineLabel, String valueLabel) {
+        checkWhitespaceAroundValue(defineLabel);
         String orcid = parseOrcid(valueLabel);
 
         if (orcid == null) {
@@ -149,6 +152,27 @@ public class MTDLineParser extends MZTabLineParser {
         }
 
         return orcid;
+    }
+
+    /**
+     * Warns about whitespace around an identifier, which the parser removes
+     * (#250).
+     */
+    private void checkWhitespaceAroundValue(String defineLabel) {
+        String raw = rawItems[2];
+        String value = raw.trim();
+        if (!value.isEmpty() && !raw.equals(value)) {
+            errorList.add(new MZTabError(FormatErrorType.ValueWhitespace,
+                lineNumber, Error_Header + defineLabel, raw, value));
+        }
+    }
+
+    /**
+     * Warns about the accession of a parameter (Warn-1035, Warn-1039).
+     */
+    private void checkAccession(String defineLabel, Parameter param) {
+        checkParameterAccession(lineNumber, Error_Header + defineLabel, param).
+            ifPresent(errorList::add);
     }
 
     /**
@@ -183,6 +207,7 @@ public class MTDLineParser extends MZTabLineParser {
             errorList.add(new MZTabError(FormatErrorType.Param, lineNumber,
                 Error_Header + defineLabel, valueLabel));
         }
+        checkAccession(defineLabel, param);
         return param;
     }
 
@@ -198,6 +223,7 @@ public class MTDLineParser extends MZTabLineParser {
             errorList.add(new MZTabError(FormatErrorType.ParamList, lineNumber,
                 Error_Header + defineLabel, valueLabel));
         }
+        paramList.forEach(p -> checkAccession(defineLabel, p));
 
         return paramList;
     }
@@ -211,6 +237,17 @@ public class MTDLineParser extends MZTabLineParser {
         if (!context.getPublicationMap().
             containsKey(id)) {
             context.addPublication(metadata, new Publication().id(id));
+        }
+        // whitespace inside an item, e.g. "doi: 10.…", is removed while
+        // parsing (#250); spaces around "|" are fine
+        for (String item : valueLabel.split("\\|")) {
+            String pub = item.trim();
+            int colon = pub.indexOf(MZTabConstants.COLON);
+            if (colon > 0 && (Character.isWhitespace(pub.charAt(colon - 1))
+                || (colon + 1 < pub.length() && Character.isWhitespace(pub.charAt(colon + 1))))) {
+                errorList.add(new MZTabError(FormatErrorType.ValueWhitespace,
+                    lineNumber, Error_Header + defineLabel, valueLabel, pub));
+            }
         }
         Publication publications = null;
         try {
@@ -252,9 +289,21 @@ public class MTDLineParser extends MZTabLineParser {
         if (uri == null) {
             errorList.add(new MZTabError(FormatErrorType.URI, lineNumber,
                 Error_Header + defineLabel, valueLabel));
+        } else {
+            checkAbsolute(defineLabel, uri);
         }
 
         return uri;
+    }
+
+    /**
+     * Warns about a URI without a scheme (#250).
+     */
+    private void checkAbsolute(String defineLabel, java.net.URI uri) {
+        if (!uri.isAbsolute()) {
+            errorList.add(new MZTabError(FormatErrorType.URINotAbsolute,
+                lineNumber, Error_Header + defineLabel, uri.toString()));
+        }
     }
 
     /**
@@ -1096,6 +1145,11 @@ public class MTDLineParser extends MZTabLineParser {
         } else {
             switch (property) {
                 case DATABASE_PREFIX:
+                    // written before the ":" of each identifier (#250)
+                    if (!MZTabConstants.NULL.equals(valueLabel) && !valueLabel.matches("[^:\\s]+")) {
+                        errorList.add(new MZTabError(FormatErrorType.DatabasePrefix,
+                            lineNumber, Error_Header + defineLabel, valueLabel));
+                    }
                     database = context.addDatabasePrefix(metadata, id,
                         valueLabel);
                     break;
@@ -1362,6 +1416,7 @@ public class MTDLineParser extends MZTabLineParser {
                     URI uri = null;
                     try {
                         uri = new URI(valueLabel);
+                        checkAbsolute(defineLabel, uri);
                     } catch (URISyntaxException e) {
                         errorList.add(new MZTabError(FormatErrorType.URI,
                             lineNumber, Error_Header + defineLabel, valueLabel));

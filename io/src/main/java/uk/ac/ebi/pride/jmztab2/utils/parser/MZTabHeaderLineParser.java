@@ -91,6 +91,7 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
     @Override
     public void parse(int lineNumber, String line, MZTabErrorList errorList) throws MZTabException {
         super.parse(lineNumber, line, errorList);
+        removeTrailingEmptyCells(widthWithoutTrailingEmptyCells());
 
         checkDuplicateHeaders();
         int offset;
@@ -204,7 +205,8 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
         String object_id;
         String value;
         MZTabError error;
-        if (matcher.find()) {
+        // the whole name, not only a prefix of it (#250)
+        if (matcher.matches()) {
             object_id = matcher.group(1);
             value = matcher.group(4);
 

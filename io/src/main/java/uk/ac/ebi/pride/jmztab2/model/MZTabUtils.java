@@ -94,9 +94,56 @@ public class MZTabUtils {
         Pattern pattern = Pattern.compile(regexp);
         Matcher matcher = pattern.matcher(target);
         
-        return matcher.find() ? target : null;
+        return matcher.matches() ? target : null;
     }
     
+    /**
+     * Checks the syntax of a SMILES (#250): only the characters of SMILES,
+     * brackets that are not nested and balanced parentheses outside of
+     * brackets. It does not check the chemistry.
+     *
+     * @param smiles the SMILES.
+     * @return true if the SMILES is well-formed.
+     */
+    public static boolean isWellFormedSmiles(String smiles) {
+        if (smiles == null || smiles.isEmpty()
+            || !smiles.matches(REGEX_SMILES_CHARACTERS)) {
+            return false;
+        }
+        int parentheses = 0;
+        boolean inBracket = false;
+        for (char c : smiles.toCharArray()) {
+            switch (c) {
+                case '[':
+                    if (inBracket) {
+                        return false;
+                    }
+                    inBracket = true;
+                    break;
+                case ']':
+                    if (!inBracket) {
+                        return false;
+                    }
+                    inBracket = false;
+                    break;
+                case '(':
+                    if (inBracket) {
+                        return false;
+                    }
+                    parentheses++;
+                    break;
+                case ')':
+                    if (inBracket || --parentheses < 0) {
+                        return false;
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        return parentheses == 0 && !inBracket;
+    }
+
     /**
      * Parse the target string, and check is obey the orcid format or not. If
      * not, return null.
@@ -114,7 +161,7 @@ public class MZTabUtils {
         Pattern pattern = Pattern.compile(regexp);
         Matcher matcher = pattern.matcher(target);
 
-        return matcher.find() ? target : null;
+        return matcher.matches() ? target : null;
     }
 
     /**
@@ -566,18 +613,12 @@ public class MZTabUtils {
                     }
                 
                     accession = items[1].trim();
-                    if (type == PublicationItem.TypeEnum.PUBMED
-                        && accession.indexOf(COLON) >= 0) {
-                        // a PubMed id has no ':', e.g. "/" instead of "|"
-                        // before the next item
-                        throw new MZTabException(new MZTabError(
-                            FormatErrorType.Publication, lineNumber, target, pub));
-                    }
-                    if (type == PublicationItem.TypeEnum.DOI
-                        && accession.indexOf(COLON) >= 0
-                        && !accession.startsWith("10.")) {
-                        // only a DOI itself (10.…) may contain ':'; a DOI
-                        // URL or a doubled "doi:" stays invalid, as in 1.0.6
+                    // the accession is a PubMed id or a DOI, nothing else
+                    // (#250): this also rejects "/" instead of "|" before
+                    // the next item, a DOI URL and a doubled "doi:"
+                    String accessionPattern = type == PublicationItem.TypeEnum.PUBMED
+                        ? REGEX_PUBMED_ID : REGEX_DOI;
+                    if (!accession.matches(accessionPattern)) {
                         throw new MZTabException(new MZTabError(
                             FormatErrorType.Publication, lineNumber, target, pub));
                     }
@@ -614,17 +655,27 @@ public class MZTabUtils {
         List<String> list = parseStringList(BAR, target);
         List<SpectraRef> refList = new ArrayList<>();
         
-        // ms_run[n]:{SPECTRA_REF}, or ms_run[n] alone when no spectrum was used
-        Pattern pattern = Pattern.compile("ms_run\\[(\\d+)\\](?::(.*))?$");
+        // ms_run[n]:{SPECTRA_REF}, or ms_run[n] alone when no spectrum was
+        // used; any other item makes the whole value invalid (#250)
+        Pattern pattern = Pattern.compile("ms_run\\[(\\d+)\\](?::(.+))?");
         Matcher matcher;
         Integer ms_file_id;
         String reference;
         SpectraRef ref;
         for (String item : list) {
             matcher = pattern.matcher(item.trim());
-            if (matcher.find()) {
+            if (!matcher.matches()) {
+                refList.clear();
+                break;
+            } else {
                 ms_file_id = Integer.parseInt(matcher.group(1));
-                reference = matcher.group(2);
+                // whitespace around the reference is reported by the parser
+                // and removed here (#250)
+                reference = matcher.group(2) == null ? null : matcher.group(2).trim();
+                if (reference != null && reference.isEmpty()) {
+                    refList.clear();
+                    break;
+                }
                 
                 MsRun msRun = context.getMsRunMap().
                     get(ms_file_id);

@@ -123,34 +123,49 @@ MTD	ms_run[15]-fragmentation_method[1]	[MS, MS:1000133, collision-induced dissoc
 MTD	ms_run[15]-scan_polarity[1]	[MS, MS:1000129, negative scan, ]
 MTD	ms_run[15]-id_format	[MS, MS:1000776, scan number only nativeID format, ]
 MTD	ms_run[15]-instrument_ref	instrument[1]
+MTD	assay[1]	Assay 1
 MTD	assay[1]-ms_run_ref	ms_run[1]
 MTD	assay[1]-sample_ref	sample[1]
+MTD	assay[2]	Assay 2
 MTD	assay[2]-ms_run_ref	ms_run[2]
 MTD	assay[2]-sample_ref	sample[1]
+MTD	assay[3]	Assay 3
 MTD	assay[3]-ms_run_ref	ms_run[3]
 MTD	assay[3]-sample_ref	sample[1]
+MTD	assay[4]	Assay 4
 MTD	assay[4]-ms_run_ref	ms_run[4]
 MTD	assay[4]-sample_ref	sample[1]
+MTD	assay[5]	Assay 5
 MTD	assay[5]-ms_run_ref	ms_run[5]
 MTD	assay[5]-sample_ref	sample[1]
+MTD	assay[6]	Assay 6
 MTD	assay[6]-ms_run_ref	ms_run[6]
 MTD	assay[6]-sample_ref	sample[1]
+MTD	assay[7]	Assay 7
 MTD	assay[7]-ms_run_ref	ms_run[7]
 MTD	assay[7]-sample_ref	sample[1]
+MTD	assay[8]	Assay 8
 MTD	assay[8]-ms_run_ref	ms_run[8]
 MTD	assay[8]-sample_ref	sample[1]
+MTD	assay[9]	Assay 9
 MTD	assay[9]-ms_run_ref	ms_run[9]
 MTD	assay[9]-sample_ref	sample[1]
+MTD	assay[10]	Assay 10
 MTD	assay[10]-ms_run_ref	ms_run[10]
 MTD	assay[10]-sample_ref	sample[1]
+MTD	assay[11]	Assay 11
 MTD	assay[11]-ms_run_ref	ms_run[11]
 MTD	assay[11]-sample_ref	sample[1]
+MTD	assay[12]	Assay 12
 MTD	assay[12]-ms_run_ref	ms_run[12]
 MTD	assay[12]-sample_ref	sample[1]
+MTD	assay[13]	Assay 13
 MTD	assay[13]-ms_run_ref	ms_run[13]
 MTD	assay[13]-sample_ref	sample[1]
+MTD	assay[14]	Assay 14
 MTD	assay[14]-ms_run_ref	ms_run[14]
 MTD	assay[14]-sample_ref	sample[1]
+MTD	assay[15]	Assay 15
 MTD	assay[15]-ms_run_ref	ms_run[15]
 MTD	assay[15]-sample_ref	sample[1]
 MTD	study_variable[1]	mouse liver 1

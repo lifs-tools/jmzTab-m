@@ -287,12 +287,12 @@ public class MzTabTestData {
 
         Sample sample1 = new Sample().id(1).
             description("Hepatocellular carcinoma samples.").
-            addSpeciesItem(new Parameter().cvLabel("NEWT").
-                cvAccession("9606").
+            addSpeciesItem(new Parameter().cvLabel("NCBITaxon").
+                cvAccession("NCBITaxon:9606").
                 name(
                     "Homo sapiens (Human)")).
-            addSpeciesItem(new Parameter().cvLabel("NEWT").
-                cvAccession("573824").
+            addSpeciesItem(new Parameter().cvLabel("NCBITaxon").
+                cvAccession("NCBITaxon:573824").
                 name("Human rhinovirus 1")).
             addTissueItem(new Parameter().cvLabel("BTO").
                 cvAccession("BTO:0000759").
@@ -314,12 +314,12 @@ public class MzTabTestData {
         Sample sample2 = new Sample().id(2).
             name("Sample 2").
             description("Healthy control samples.").
-            addSpeciesItem(new Parameter().cvLabel("NEWT").
-                cvAccession("9606").
+            addSpeciesItem(new Parameter().cvLabel("NCBITaxon").
+                cvAccession("NCBITaxon:9606").
                 name(
                     "Homo sapiens (Human)")).
-            addSpeciesItem(new Parameter().cvLabel("NEWT").
-                cvAccession("12130").
+            addSpeciesItem(new Parameter().cvLabel("NCBITaxon").
+                cvAccession("NCBITaxon:12130").
                 name("Human rhinovirus 2")).
             addTissueItem(new Parameter().cvLabel("BTO").
                 cvAccession("BTO:0000759").
