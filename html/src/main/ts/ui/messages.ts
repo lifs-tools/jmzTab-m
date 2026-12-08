@@ -77,6 +77,7 @@ export const MESSAGE_COLUMNS: Column<MessageRow>[] = [
     key: "level",
     label: "Level",
     value: (r) => messageLevel(r.msg),
+    choices: ["error", "warn", "info"],
     render: (r) => el("span", { class: `level level-${messageLevel(r.msg) || "none"}` }, messageLevel(r.msg)),
   },
   { key: "code", label: "Code", value: (r) => str(r.msg.code) },

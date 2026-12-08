@@ -175,6 +175,10 @@ table.data th[aria-sort="ascending"] .sort::after { content: " ▲"; }
 table.data th[aria-sort="descending"] .sort::after { content: " ▼"; }
 table.data tr.filters td { background: var(--bg-alt); padding-top: 0; }
 table.data .filter { width: 100%; min-width: 4rem; padding: 0.1rem 0.3rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); font-size: 0.85em; }
+/* a choice filter opens in the flow of its cell: an overlay would be clipped by .table-scroll */
+table.data .choice-filter > summary { cursor: pointer; min-width: 4rem; padding: 0.1rem 0.3rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); font-size: 0.85em; font-weight: normal; white-space: nowrap; }
+table.data .choice-list { display: flex; flex-direction: column; gap: 0.1rem; margin-top: 0.25rem; font-size: 0.85em; font-weight: normal; white-space: nowrap; }
+table.data .choice-list label { cursor: pointer; }
 table.data tbody tr.selectable { cursor: pointer; }
 table.data tbody tr.selectable:hover { background: var(--row-hover); }
 table.data tbody tr.selected { background: var(--row-selected); }

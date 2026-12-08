@@ -108,6 +108,20 @@ describe("renderMessages", () => {
     expect(texts("code")).toEqual(["sample_disease_must"]);
   });
 
+  it("levelIsPickedFromAllLevels", () => {
+    const root = renderMessages(MESSAGES);
+    const d = root.querySelector<HTMLDetailsElement>('details.choice-filter[data-filter="level"]')!;
+    const boxes = Array.from(d.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    // every level is offered, also one no message has
+    expect(Array.from(d.querySelectorAll("label")).map((l) => l.textContent!.trim())).toEqual(["error (2)", "warn (0)", "info (1)"]);
+    boxes[0].checked = true;
+    boxes[0].dispatchEvent(new Event("change"));
+    expect(rows(root).map((tr) => cells(tr)[1])).toEqual(["sample_disease_must", "[Error-2050]"]);
+    boxes[2].checked = true;
+    boxes[2].dispatchEvent(new Event("change"));
+    expect(rows(root)).toHaveLength(3);
+  });
+
   it("keepsColumnOrder", () => {
     expect(MESSAGE_COLUMNS.map((c) => c.key)).toEqual(["level", "code", "category", "message", "rule", "location", "line"]);
   });

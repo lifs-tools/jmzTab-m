@@ -24,6 +24,11 @@ export interface Column<T> {
   numeric?: boolean;
   /** Defaults to true. Hidden columns can be shown with the column chooser. */
   defaultVisible?: boolean;
+  /**
+   * The values the column can hold. With choices, the column is filtered by picking any number
+   * of them from a dropdown (matched against the display text) instead of typing a substring.
+   */
+  choices?: string[];
 }
 
 export interface PagedTableOptions<T> {
@@ -80,6 +85,8 @@ export class PagedTable<T> {
   private readonly filters = new Map<string, string>();
   /** The filter text as typed, shown in the filter inputs. */
   private readonly filterText = new Map<string, string>();
+  /** The picked choices of each choice column (lowercased); a column with none picked is not filtered. */
+  private readonly picks = new Map<string, Set<string>>();
   private readonly visible: Set<string>;
   private readonly uid = ++tableSeq;
   private view: number[] = [];
@@ -148,6 +155,17 @@ export class PagedTable<T> {
     this.renderBody();
   }
 
+  /** Keeps the rows whose display text is one of `values` (a choice column); none removes the filter. */
+  setChoiceFilter(colKey: string, values: Iterable<string>): void {
+    const picked = new Set(Array.from(values, (v) => v.toLowerCase()));
+    if (picked.size === 0) this.picks.delete(colKey);
+    else this.picks.set(colKey, picked);
+    this.syncChoices();
+    this.page = 0;
+    this.recompute();
+    this.renderBody();
+  }
+
   sortBy(colKey: string, dir: "asc" | "desc"): void {
     if (!this.cols.some((c) => c.key === colKey)) return;
     this.sort = { key: colKey, dir };
@@ -169,7 +187,9 @@ export class PagedTable<T> {
     if (pos < 0) {
       this.filters.clear();
       this.filterText.clear();
+      this.picks.clear();
       for (const input of this.thead.querySelectorAll<HTMLInputElement>("input[data-filter]")) input.value = "";
+      this.syncChoices();
       this.recompute();
       pos = this.view.indexOf(i);
     }
@@ -215,6 +235,12 @@ export class PagedTable<T> {
       const t = this.texts(col);
       idx = idx.filter((i) => t[i].includes(needle));
     }
+    for (const [key, picked] of this.picks) {
+      const col = this.cols.find((c) => c.key === key);
+      if (!col) continue;
+      const t = this.texts(col);
+      idx = idx.filter((i) => picked.has(t[i]));
+    }
     const col = this.sort && this.cols.find((c) => c.key === this.sort!.key);
     if (col) {
       const values = this.rows.map((r) => col.value(r));
@@ -244,6 +270,7 @@ export class PagedTable<T> {
       return th;
     });
     const filters = cols.map((c) => {
+      if (c.choices) return el("td", {}, this.choiceFilter(c, c.choices));
       const input = el("input", { type: "text", class: "filter", "data-filter": c.key, "aria-label": `Filter ${c.label}`, placeholder: "filter" });
       input.value = this.filterText.get(c.key) ?? "";
       input.addEventListener("input", () => this.setFilter(c.key, input.value));
@@ -317,6 +344,58 @@ export class PagedTable<T> {
     return el("span", { class: "page-size-box" }, el("label", { for: id }, "Rows per page "), sel);
   }
 
+  /**
+   * A dropdown of checkboxes, one per choice with its row count; any number can be picked.
+   * Escape or moving the focus out of it closes it.
+   */
+  private choiceFilter(c: Column<T>, choices: string[]): HTMLElement {
+    const counts = new Map<string, number>();
+    for (const t of this.texts(c)) counts.set(t, (counts.get(t) ?? 0) + 1);
+    const picked = this.picks.get(c.key);
+    const list = el("div", { class: "choice-list", role: "group", "aria-label": `${c.label} filter` });
+    for (const choice of choices) {
+      const box = el("input", { type: "checkbox", value: choice });
+      box.checked = picked?.has(choice.toLowerCase()) ?? false;
+      box.addEventListener("change", () => {
+        const values = Array.from(list.querySelectorAll<HTMLInputElement>("input:checked"), (b) => b.value);
+        this.setChoiceFilter(c.key, values);
+      });
+      list.appendChild(el("label", {}, box, ` ${choice} (${counts.get(choice.toLowerCase()) ?? 0})`));
+    }
+    const summary = el("summary", {});
+    const d = el("details", { class: "choice-filter", "data-filter": c.key, "data-label": c.label }, summary, list);
+    this.labelChoices(d);
+    d.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !d.open) return;
+      e.preventDefault();
+      d.open = false;
+      summary.focus();
+    });
+    d.addEventListener("focusout", (e) => {
+      const to = e.relatedTarget;
+      if (!(to instanceof Node && d.contains(to))) d.open = false;
+    });
+    return d;
+  }
+
+  /** Shows a choice dropdown's picks ("all" when none) in its summary. */
+  private labelChoices(d: HTMLElement): void {
+    const picked = Array.from(d.querySelectorAll<HTMLInputElement>("input:checked"), (b) => b.value);
+    const text = picked.length ? picked.join(", ") : "all";
+    const summary = d.querySelector("summary")!;
+    summary.textContent = text;
+    summary.setAttribute("aria-label", `Filter ${d.getAttribute("data-label") ?? ""}: ${text}`);
+  }
+
+  /** Brings the rendered choice dropdowns in line with the picks. */
+  private syncChoices(): void {
+    for (const d of this.thead.querySelectorAll<HTMLElement>("details.choice-filter")) {
+      const picked = this.picks.get(d.getAttribute("data-filter") ?? "");
+      for (const b of d.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) b.checked = picked?.has(b.value.toLowerCase()) ?? false;
+      this.labelChoices(d);
+    }
+  }
+
   private columnChooser(): HTMLElement {
     const list = el("div", { class: "column-list" });
     for (const c of this.cols) {
@@ -326,7 +405,8 @@ export class PagedTable<T> {
         if (box.checked) this.visible.add(c.key);
         else {
           this.visible.delete(c.key);
-          if (this.filters.delete(c.key)) this.recompute();
+          const filtered = this.filters.delete(c.key);
+          if (this.picks.delete(c.key) || filtered) this.recompute();
         }
         this.renderHead();
         this.renderBody();
