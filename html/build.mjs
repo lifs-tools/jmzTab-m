@@ -13,7 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Builds the viewer bundle and copies Plotly verbatim (not through esbuild).
+// Builds the viewer bundle and copies Plotly verbatim (not through esbuild). The bundle carries a
+// /*! … */ banner with the SmilesDrawer and chroma-js licence texts, which are also copied next to it.
 // The installed npm package is the single source of truth for the Plotly
 // version; it is written to plotly-version.txt next to plotly.min.js.
 import { build } from "esbuild";
@@ -31,6 +32,22 @@ if (typeof plotlyVersion !== "string" || plotlyVersion === "") {
   throw new Error("Cannot determine the installed plotly.js-cartesian-dist-min version");
 }
 
+// licence texts of the bundled SmilesDrawer and its dependency chroma-js
+const sdDir = join(root, "node_modules/smiles-drawer");
+const chromaDir = join(root, "node_modules/chroma-js");
+const sdVersion = JSON.parse(readFileSync(join(sdDir, "package.json"), "utf8")).version;
+if (typeof sdVersion !== "string" || sdVersion === "") {
+  throw new Error("Cannot determine the installed smiles-drawer version");
+}
+const sdLicense = readFileSync(join(sdDir, "LICENSE.md"), "utf8").trim();
+const chromaLicense = readFileSync(join(chromaDir, "LICENSE"), "utf8").trim();
+for (const [name, text] of [["smiles-drawer", sdLicense], ["chroma-js", chromaLicense]]) {
+  if (text.includes("*/") || /<\/script/i.test(text)) {
+    throw new Error(name + " licence text contains */ or </script and cannot be embedded in the banner");
+  }
+}
+const banner = "/*! SmilesDrawer " + sdVersion + " \u2014 MIT\n" + sdLicense + "\n\nchroma-js \u2014 " + chromaLicense + "\n*/";
+
 mkdirSync(out, { recursive: true });
 
 await build({
@@ -41,9 +58,12 @@ await build({
   minify: true,
   target: "es2020",
   legalComments: "eof",
+  banner: { js: banner },
   logLevel: "info",
 });
 
 copyFileSync(join(plotlyDir, "plotly-cartesian.min.js"), join(out, "plotly.min.js"));
 copyFileSync(join(plotlyDir, "LICENSE"), join(out, "PLOTLY-LICENSE.txt"));
+writeFileSync(join(out, "SMILESDRAWER-LICENSE.txt"), sdLicense + "\n");
+writeFileSync(join(out, "CHROMA-LICENSE.txt"), chromaLicense + "\n");
 writeFileSync(join(out, "plotly-version.txt"), plotlyVersion + "\n");

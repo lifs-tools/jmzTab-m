@@ -54,7 +54,7 @@ public class ResourcesTest {
     @Test
     public void testViewerResourcesOnClasspath() throws IOException {
         for (String name : Arrays.asList("viewer.js", "viewer.css", "plotly.min.js",
-                "PLOTLY-LICENSE.txt", "report-template.html", "html-report.properties")) {
+                "PLOTLY-LICENSE.txt", "SMILESDRAWER-LICENSE.txt", "CHROMA-LICENSE.txt", "report-template.html", "html-report.properties")) {
             assertNotNull(getClass().getResource(BASE + name), "missing classpath resource " + name);
         }
     }
