@@ -28,6 +28,7 @@ import java.util.List;
 import org.lifstools.mztab2.model.ExtendedParameter;
 import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.Protocol;
 import org.lifstools.mztab2.model.Sample;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonTypeName;
@@ -45,6 +46,7 @@ import org.hibernate.validator.constraints.*;
   Assay.JSON_PROPERTY_EXTERNAL_URI,
   Assay.JSON_PROPERTY_SAMPLE_REF,
   Assay.JSON_PROPERTY_MS_RUN_REF,
+  Assay.JSON_PROPERTY_PROTOCOL_REFS,
   Assay.JSON_PROPERTY_PARAMETERS
 })
 @jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-04-29T15:34:38.183974+02:00[Europe/Berlin]", comments = "Generator version: 7.17.0")
@@ -73,6 +75,10 @@ public class Assay {
   public static final String JSON_PROPERTY_MS_RUN_REF = "ms_run_ref";
   @jakarta.annotation.Nonnull
   private List<@Valid MsRun> msRunRef = new ArrayList<>();
+
+  public static final String JSON_PROPERTY_PROTOCOL_REFS = "protocol_refs";
+  @jakarta.annotation.Nullable
+  private List<@Valid Protocol> protocolRefs = new ArrayList<>();
 
   public static final String JSON_PROPERTY_PARAMETERS = "parameters";
   @jakarta.annotation.Nullable
@@ -260,6 +266,41 @@ public class Assay {
     this.msRunRef = msRunRef;
   }
 
+  public Assay protocolRefs(@jakarta.annotation.Nullable List<@Valid Protocol> protocolRefs) {
+    
+    this.protocolRefs = protocolRefs;
+    return this;
+  }
+
+  public Assay addProtocolRefsItem(Protocol protocolRefsItem) {
+    if (this.protocolRefs == null) {
+      this.protocolRefs = new ArrayList<>();
+    }
+    this.protocolRefs.add(protocolRefsItem);
+    return this;
+  }
+
+  /**
+   * The protocol(s) referenced by this assay. Added in mzTab-M 2.1.
+   * @return protocolRefs
+   */
+  @jakarta.annotation.Nullable
+  @Valid
+
+  @JsonProperty(value = JSON_PROPERTY_PROTOCOL_REFS, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+
+  public List<@Valid Protocol> getProtocolRefs() {
+    return protocolRefs;
+  }
+
+
+  @JsonProperty(value = JSON_PROPERTY_PROTOCOL_REFS, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  public void setProtocolRefs(@jakarta.annotation.Nullable List<@Valid Protocol> protocolRefs) {
+    this.protocolRefs = protocolRefs;
+  }
+
   public Assay parameters(@jakarta.annotation.Nullable List<@Valid ExtendedParameter> parameters) {
     
     this.parameters = parameters;
@@ -311,12 +352,13 @@ public class Assay {
         Objects.equals(this.externalUri, assay.externalUri) &&
         Objects.equals(this.sampleRef, assay.sampleRef) &&
         Objects.equals(this.msRunRef, assay.msRunRef) &&
+        Objects.equals(this.protocolRefs, assay.protocolRefs) &&
         Objects.equals(this.parameters, assay.parameters);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, custom, externalUri, sampleRef, msRunRef, parameters);
+    return Objects.hash(id, name, custom, externalUri, sampleRef, msRunRef, protocolRefs, parameters);
   }
 
   @Override
@@ -329,6 +371,7 @@ public class Assay {
     sb.append("    externalUri: ").append(toIndentedString(externalUri)).append("\n");
     sb.append("    sampleRef: ").append(toIndentedString(sampleRef)).append("\n");
     sb.append("    msRunRef: ").append(toIndentedString(msRunRef)).append("\n");
+    sb.append("    protocolRefs: ").append(toIndentedString(protocolRefs)).append("\n");
     sb.append("    parameters: ").append(toIndentedString(parameters)).append("\n");
     sb.append("}");
     return sb.toString();

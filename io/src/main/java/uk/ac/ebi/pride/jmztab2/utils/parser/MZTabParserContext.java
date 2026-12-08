@@ -25,6 +25,7 @@ import org.lifstools.mztab2.model.Instrument;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.Protocol;
 import org.lifstools.mztab2.model.Publication;
 import org.lifstools.mztab2.model.PublicationItem;
 import org.lifstools.mztab2.model.Sample;
@@ -70,6 +71,7 @@ public class MZTabParserContext {
     private SortedMap<Integer, Parameter> idConfidenceMeasureMap = new TreeMap<>(); 
     
     private SortedMap<Integer, Sample> sampleMap = new TreeMap<>();
+    private SortedMap<Integer, Protocol> protocolMap = new TreeMap<>();
     private SortedMap<Integer, StudyVariable> studyVariableMap = new TreeMap<>();
     /** Ids of study variables with a study_variable[n]-factors line (mzTab-M 2.0, not kept in the 2.1 model). */
     private SortedSet<Integer> studyVariablesWithFactors = new TreeSet<>();
@@ -1276,6 +1278,120 @@ public class MZTabParserContext {
         }
         parameters.forEach(assay::addParametersItem);
         return assay;
+    }
+
+    /**
+     * Add assay[id]-protocol_refs entries (mzTab-M 2.1). The protocol may be
+     * a placeholder holding only the id of a protocol defined later in the
+     * metadata section; it is resolved once the section is complete.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param protocol SHOULD NOT be null.
+     * @return a {@link org.lifstools.mztab2.model.Assay} object.
+     */
+    public Assay addAssayProtocolRef(Metadata metadata, Integer id, Protocol protocol) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("assay id should be greater than 0!");
+        }
+        if (protocol == null) {
+            throw new NullPointerException("assay protocol_refs should not be null.");
+        }
+        Assay assay = assayMap.get(id);
+        if (assay == null) {
+            assay = new Assay();
+            assay.id(id);
+            assayMap.put(id, assay);
+            metadata.addAssayItem(assay);
+        }
+        assay.addProtocolRefsItem(protocol);
+        return assay;
+    }
+
+    /**
+     * Add a protocol[id] (mzTab-M 2.1) into metadata.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param protocol SHOULD NOT be null.
+     * @return a {@link org.lifstools.mztab2.model.Protocol} object.
+     */
+    public Protocol addProtocol(Metadata metadata, Protocol protocol) {
+        if (protocol == null) {
+            throw new IllegalArgumentException("Protocol should not be null");
+        }
+        protocolMap.put(protocol.getId(), protocol);
+        metadata.addProtocolItem(protocol);
+        return protocol;
+    }
+
+    private Protocol protocol(Metadata metadata, Integer id) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("protocol id should be greater than 0!");
+        }
+        Protocol protocol = protocolMap.get(id);
+        if (protocol == null) {
+            protocol = addProtocol(metadata, new Protocol().id(id));
+        }
+        return protocol;
+    }
+
+    /**
+     * Add protocol[id]-name.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param name the protocol name.
+     * @return a {@link org.lifstools.mztab2.model.Protocol} object.
+     */
+    public Protocol addProtocolName(Metadata metadata, Integer id, String name) {
+        return protocol(metadata, id).name(name);
+    }
+
+    /**
+     * Add protocol[id]-type. The protocol is defined even if the type is
+     * null, e.g. because the value is not a parameter.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param type the protocol type; if null, the type is not changed.
+     * @return a {@link org.lifstools.mztab2.model.Protocol} object.
+     */
+    public Protocol addProtocolType(Metadata metadata, Integer id, Parameter type) {
+        Protocol protocol = protocol(metadata, id);
+        if (type != null) {
+            protocol.type(type);
+        }
+        return protocol;
+    }
+
+    /**
+     * Add protocol[id]-description.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param description the protocol description.
+     * @return a {@link org.lifstools.mztab2.model.Protocol} object.
+     */
+    public Protocol addProtocolDescription(Metadata metadata, Integer id, String description) {
+        return protocol(metadata, id).description(description);
+    }
+
+    /**
+     * Add protocol[id]-parameters entries, which may be given on several
+     * lines.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param parameters the extended parameters; if null or empty, only the
+     * protocol is defined.
+     * @return a {@link org.lifstools.mztab2.model.Protocol} object.
+     */
+    public Protocol addProtocolParameters(Metadata metadata, Integer id, List<ExtendedParameter> parameters) {
+        Protocol protocol = protocol(metadata, id);
+        if (parameters != null) {
+            parameters.forEach(protocol::addParametersItem);
+        }
+        return protocol;
     }
 
     /**

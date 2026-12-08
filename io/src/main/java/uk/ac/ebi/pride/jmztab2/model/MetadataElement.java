@@ -41,6 +41,7 @@ public enum MetadataElement {
     MS_RUN                            ("ms_run"),
     CUSTOM                            ("custom"),
     SAMPLE                            ("sample"),
+    PROTOCOL                          ("protocol"),
     ASSAY                             ("assay"),
     STUDY_VARIABLE                    ("study_variable"),
     STUDY_VARIABLE_GROUP              ("study_variable_group"),

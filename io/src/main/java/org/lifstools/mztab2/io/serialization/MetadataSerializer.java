@@ -31,6 +31,7 @@ import org.lifstools.mztab2.model.Instrument;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.Protocol;
 import org.lifstools.mztab2.model.Publication;
 import org.lifstools.mztab2.model.Sample;
 import org.lifstools.mztab2.model.SampleProcessing;
@@ -301,6 +302,13 @@ public class MetadataSerializer extends StdSerializer<Metadata> {
             } else {
                 
                     log.debug( "Samples are null!");
+            }
+            //protocol (mzTab-M 2.1)
+            if (t.getProtocol() != null) {
+                serializeList(
+                    t.getProtocol(), jg, sp, Comparator.comparing(Protocol::getId,
+                    Comparator.nullsFirst(Comparator.naturalOrder())
+                ));
             }
             //sample processing
             if (t.getSampleProcessing() != null) {

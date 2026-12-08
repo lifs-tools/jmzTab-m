@@ -33,6 +33,7 @@ import org.lifstools.mztab2.model.Instrument;
 import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.Parameter;
 import org.lifstools.mztab2.model.Publication;
+import org.lifstools.mztab2.model.Protocol;
 import org.lifstools.mztab2.model.Sample;
 import org.lifstools.mztab2.model.SampleProcessing;
 import org.lifstools.mztab2.model.Software;
@@ -62,6 +63,7 @@ import org.hibernate.validator.constraints.*;
   Metadata.JSON_PROPERTY_INSTRUMENT,
   Metadata.JSON_PROPERTY_QUANTIFICATION_METHOD,
   Metadata.JSON_PROPERTY_SAMPLE,
+  Metadata.JSON_PROPERTY_PROTOCOL,
   Metadata.JSON_PROPERTY_SAMPLE_PROCESSING,
   Metadata.JSON_PROPERTY_SOFTWARE,
   Metadata.JSON_PROPERTY_DERIVATIZATION_AGENT,
@@ -166,6 +168,10 @@ public class Metadata {
   public static final String JSON_PROPERTY_SAMPLE = "sample";
   @jakarta.annotation.Nullable
   private List<@Valid Sample> sample = new ArrayList<>();
+
+  public static final String JSON_PROPERTY_PROTOCOL = "protocol";
+  @jakarta.annotation.Nullable
+  private List<@Valid Protocol> protocol = new ArrayList<>();
 
   public static final String JSON_PROPERTY_SAMPLE_PROCESSING = "sample_processing";
   @jakarta.annotation.Nullable
@@ -634,6 +640,41 @@ public class Metadata {
   @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
   public void setSample(@jakarta.annotation.Nullable List<@Valid Sample> sample) {
     this.sample = sample;
+  }
+
+  public Metadata protocol(@jakarta.annotation.Nullable List<@Valid Protocol> protocol) {
+    
+    this.protocol = protocol;
+    return this;
+  }
+
+  public Metadata addProtocolItem(Protocol protocolItem) {
+    if (this.protocol == null) {
+      this.protocol = new ArrayList<>();
+    }
+    this.protocol.add(protocolItem);
+    return this;
+  }
+
+  /**
+   * The protocol(s) used in the experiment, referenced from assays by assay[1-n]-protocol_refs. Added in mzTab-M 2.1.
+   * @return protocol
+   */
+  @jakarta.annotation.Nullable
+  @Valid
+
+  @JsonProperty(value = JSON_PROPERTY_PROTOCOL, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+
+  public List<@Valid Protocol> getProtocol() {
+    return protocol;
+  }
+
+
+  @JsonProperty(value = JSON_PROPERTY_PROTOCOL, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  public void setProtocol(@jakarta.annotation.Nullable List<@Valid Protocol> protocol) {
+    this.protocol = protocol;
   }
 
   public Metadata sampleProcessing(@jakarta.annotation.Nullable List<@Valid SampleProcessing> sampleProcessing) {
@@ -1240,6 +1281,7 @@ public class Metadata {
         Objects.equals(this.instrument, metadata.instrument) &&
         Objects.equals(this.quantificationMethod, metadata.quantificationMethod) &&
         Objects.equals(this.sample, metadata.sample) &&
+        Objects.equals(this.protocol, metadata.protocol) &&
         Objects.equals(this.sampleProcessing, metadata.sampleProcessing) &&
         Objects.equals(this.software, metadata.software) &&
         Objects.equals(this.derivatizationAgent, metadata.derivatizationAgent) &&
@@ -1261,7 +1303,7 @@ public class Metadata {
 
   @Override
   public int hashCode() {
-    return Objects.hash(prefix, mzTabVersion, mzTabID, mzTabProfile, title, description, contact, publication, uri, externalStudyUri, instrument, quantificationMethod, sample, sampleProcessing, software, derivatizationAgent, msRun, assay, studyVariableGroup, studyVariable, custom, cv, smallMoleculeQuantificationUnit, smallMoleculeFeatureQuantificationUnit, smallMoleculeIdentificationReliability, database, idConfidenceMeasure, colunitSmallMolecule, colunitSmallMoleculeFeature, colunitSmallMoleculeEvidence);
+    return Objects.hash(prefix, mzTabVersion, mzTabID, mzTabProfile, title, description, contact, publication, uri, externalStudyUri, instrument, quantificationMethod, sample, protocol, sampleProcessing, software, derivatizationAgent, msRun, assay, studyVariableGroup, studyVariable, custom, cv, smallMoleculeQuantificationUnit, smallMoleculeFeatureQuantificationUnit, smallMoleculeIdentificationReliability, database, idConfidenceMeasure, colunitSmallMolecule, colunitSmallMoleculeFeature, colunitSmallMoleculeEvidence);
   }
 
   @Override
@@ -1281,6 +1323,7 @@ public class Metadata {
     sb.append("    instrument: ").append(toIndentedString(instrument)).append("\n");
     sb.append("    quantificationMethod: ").append(toIndentedString(quantificationMethod)).append("\n");
     sb.append("    sample: ").append(toIndentedString(sample)).append("\n");
+    sb.append("    protocol: ").append(toIndentedString(protocol)).append("\n");
     sb.append("    sampleProcessing: ").append(toIndentedString(sampleProcessing)).append("\n");
     sb.append("    software: ").append(toIndentedString(software)).append("\n");
     sb.append("    derivatizationAgent: ").append(toIndentedString(derivatizationAgent)).append("\n");

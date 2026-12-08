@@ -23,6 +23,7 @@ import org.lifstools.mztab2.io.validators.InstrumentValidator;
 import org.lifstools.mztab2.io.validators.MsRunValidator;
 import org.lifstools.mztab2.io.validators.MzTabIdValidator;
 import org.lifstools.mztab2.io.validators.MzTabVersionValidator;
+import org.lifstools.mztab2.io.validators.ProtocolValidator;
 import org.lifstools.mztab2.io.validators.SampleValidator;
 import org.lifstools.mztab2.io.validators.SoftwareValidator;
 import org.lifstools.mztab2.io.validators.StudyVariableAssayRefsValidator;
@@ -40,6 +41,7 @@ import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.MzTabProfile;
 import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.Protocol;
 import org.lifstools.mztab2.model.Publication;
 import org.lifstools.mztab2.model.Sample;
 import org.lifstools.mztab2.model.SampleProcessing;
@@ -398,6 +400,9 @@ public class MTDLineParser extends MZTabLineParser {
                 case SAMPLE:
                     handleSample(defineLabel, matcher, element, valueLabel);
                     break;
+                case PROTOCOL:
+                    handleProtocol(defineLabel, matcher, element, valueLabel);
+                    break;
                 case ASSAY:
                     handleAssay(matcher, defineLabel, element, valueLabel);
                     break;
@@ -546,6 +551,13 @@ public class MTDLineParser extends MZTabLineParser {
         id = checkIndex(defineLabel, matcher.group(3));
         property = checkProperty(element, matcher.group(5));
         addSample(context, metadata, property, id, defineLabel, valueLabel);
+    }
+
+    protected void handleProtocol(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabException {
+        Integer id = checkIndex(defineLabel, matcher.group(3));
+        MetadataProperty property = checkProperty(element, matcher.group(5));
+        addProtocol(context, metadata, property, id, defineLabel, valueLabel);
     }
 
     protected void handleCustom(String defineLabel, Matcher matcher,
@@ -799,6 +811,7 @@ public class MTDLineParser extends MZTabLineParser {
         validate(metadata, new MzTabIdValidator(), context, errorList);
         validate(metadata, new SoftwareValidator(), context, errorList);
         validate(metadata, new AssayValidator(), context, errorList);
+        validate(metadata, new ProtocolValidator(), context, errorList);
         validate(metadata, new StudyVariableValidator(), context, errorList);
         validate(metadata, new StudyVariableFactorsValidator(), context, errorList);
         validate(metadata, new StudyVariableGroupValidator(), context, errorList);
@@ -1005,6 +1018,39 @@ public class MTDLineParser extends MZTabLineParser {
         if (contact == null) {
             throw new MZTabException(new MZTabError(LogicalErrorType.NULL,
                 lineNumber, Metadata.JSON_PROPERTY_CONTACT + "[" + id + "]"));
+        }
+    }
+
+    private void addProtocol(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property, Integer id, String defineLabel,
+        String valueLabel) throws MZTabException {
+        if (property == null) {
+            // protocol[1-n] has no value of its own: its name is
+            // protocol[1-n]-name
+            throw new MZTabException(new MZTabError(
+                FormatErrorType.MTDDefineLabel, lineNumber, defineLabel));
+        }
+        switch (property) {
+            case PROTOCOL_NAME:
+                context.addProtocolName(metadata, id, valueLabel);
+                break;
+            case PROTOCOL_TYPE:
+                // a type that is not a parameter is reported as Error-1012;
+                // the protocol is still defined, so that references to it
+                // resolve
+                context.addProtocolType(metadata, id,
+                    checkParameter(defineLabel, valueLabel));
+                break;
+            case PROTOCOL_DESCRIPTION:
+                context.addProtocolDescription(metadata, id, valueLabel);
+                break;
+            case PROTOCOL_PARAMETERS:
+                context.addProtocolParameters(metadata, id,
+                    checkExtendedParameterList(defineLabel, valueLabel));
+                break;
+            default:
+                throw new MZTabException(new MZTabError(
+                    FormatErrorType.MTDDefineLabel, lineNumber, defineLabel));
         }
     }
 
@@ -1227,6 +1273,28 @@ public class MTDLineParser extends MZTabLineParser {
                             MetadataElement.MS_RUN, indexedElement.getId()));
                     } else {
                         context.addAssayMsRun(metadata, id, msRun);
+                    }
+                    break;
+                case ASSAY_PROTOCOL_REFS:
+                    List<IndexedElement> protocolRefs = checkIndexedElementList(
+                        defineLabel, valueLabel, MetadataElement.PROTOCOL);
+                    protocolRefs.stream().
+                        filter(i ->
+                            Collections.frequency(protocolRefs, i) > 1).
+                        collect(Collectors.toSet()).
+                        forEach((protocolRef) ->
+                        {
+                            errorList.add(new MZTabError(
+                                LogicalErrorType.DuplicationID, lineNumber,
+                                valueLabel));
+                        });
+                    // protocols are usually defined after the assays: they
+                    // are recorded by id and resolved/validated once the
+                    // whole section is parsed (see ProtocolValidator).
+                    for (IndexedElement e : protocolRefs) {
+                        Protocol protocol = context.getProtocolMap().get(e.getId());
+                        context.addAssayProtocolRef(metadata, id,
+                            protocol != null ? protocol : new Protocol().id(e.getId()));
                     }
                     break;
                 case ASSAY_PARAMETERS:
