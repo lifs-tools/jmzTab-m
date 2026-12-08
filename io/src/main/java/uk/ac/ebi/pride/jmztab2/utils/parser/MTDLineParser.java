@@ -22,6 +22,7 @@ import org.lifstools.mztab2.io.validators.ForwardReferenceValidator;
 import org.lifstools.mztab2.io.validators.InstrumentValidator;
 import org.lifstools.mztab2.io.validators.MsRunValidator;
 import org.lifstools.mztab2.io.validators.MzTabIdValidator;
+import org.lifstools.mztab2.io.validators.MzTab21ContentValidator;
 import org.lifstools.mztab2.io.validators.MzTabVersionValidator;
 import org.lifstools.mztab2.io.validators.SampleValidator;
 import org.lifstools.mztab2.io.validators.SoftwareValidator;
@@ -724,6 +725,13 @@ public class MTDLineParser extends MZTabLineParser {
                         FormatErrorType.MZTabVersion, lineNumber,
                         defineLabel, valueLabel));
                 }
+                // jmzTab-m 1.0.x validates mzTab-M 2.0 only (#297)
+                if (!parseMzTabVersion(valueLabel).startsWith(
+                    MzTab21ContentValidator.VERSION_PREFIX)) {
+                    throw new MZTabException(new MZTabError(
+                        LogicalErrorType.MzTabVersionMismatch, lineNumber,
+                        parseMzTabVersion(valueLabel), "2.0"));
+                }
 
                 metadata.mzTabVersion(valueLabel);
                 break;
@@ -788,6 +796,7 @@ public class MTDLineParser extends MZTabLineParser {
         validate(metadata, new StudyVariableValidator(), context, errorList);
         validate(metadata, new StudyVariableFactorsValidator(), context, errorList);
         validate(metadata, new StudyVariableGroupValidator(), context, errorList);
+        validate(metadata, new MzTab21ContentValidator(), context, errorList);
         validate(metadata, new MsRunValidator(), context, errorList);
         validate(metadata, new CvValidator(), context, errorList);
         // Per-entry database consistency checks. Whether a database section is

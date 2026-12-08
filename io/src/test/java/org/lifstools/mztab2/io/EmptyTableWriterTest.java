@@ -17,7 +17,6 @@ package org.lifstools.mztab2.io;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,13 +24,13 @@ import java.util.List;
 import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.MzTabProfile;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
@@ -45,17 +44,9 @@ public class EmptyTableWriterTest {
     Path tempDir;
 
     @Test
-    void aProfileMFileIsWrittenWithoutTableHeadersAndReadsBackWithoutErrors() throws IOException {
-        Path original = tempDir.resolve("profile-m.mztab");
-        try (InputStream is = getClass().getResourceAsStream("/metabolomics/official-profile-m.mztab")) {
-            Files.copy(is, original);
-        }
-        MzTabFileParser parser = new MzTabFileParser(original.toFile());
-        MZTabErrorList before = parser.parse(new ByteArrayOutputStream(), MZTabErrorType.Level.Error, 100);
-        assertFalse(before.hasErrors(), before::toString);
-        MzTab mzTab = parser.getMZTabFile();
-        assertEquals(MzTabProfile.M, mzTab.getMetadata().getMzTabProfile());
-
+    void aProfileMFileIsWrittenWithoutTableHeaders() throws IOException {
+        MzTab mzTab = new MzTab().metadata(new Metadata().mzTabVersion("2.1.0-M").
+            mzTabID("empty").mzTabProfile(MzTabProfile.M));
         Path written = tempDir.resolve("written.mztab");
         new MzTabNonValidatingWriter().write(written, mzTab);
 
@@ -64,10 +55,11 @@ public class EmptyTableWriterTest {
             distinct().collect(Collectors.toList());
         assertFalse(prefixes.contains("SMH") || prefixes.contains("SFH") || prefixes.contains("SEH"),
             prefixes::toString);
+        // jmzTab-m 1.0.x does not validate mzTab-M 2.1 (#297)
         MzTabFileParser reread = new MzTabFileParser(written.toFile());
         MZTabErrorList after = reread.parse(new ByteArrayOutputStream(), MZTabErrorType.Level.Error, 100);
-        assertFalse(after.hasErrors(), after::toString);
-        assertNotNull(reread.getMZTabFile());
+        assertEquals(1, after.size(), after::toString);
+        assertEquals(LogicalErrorType.MzTabVersionMismatch, after.getError(0).getType());
     }
 
     @Test

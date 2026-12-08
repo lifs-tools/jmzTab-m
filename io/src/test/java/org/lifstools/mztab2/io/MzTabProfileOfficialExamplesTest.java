@@ -31,10 +31,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import java.util.stream.Stream;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
- * Validates the reference mzTab-M 2.1 profile example files taken from the
+ * The reference mzTab-M 2.1 profile example files are rejected by jmzTab-m
+ * 1.0.x, which validates mzTab-M 2.0 (#297). They were taken taken from the
  * HUPO-PSI/mzTab-M "Profiles specification" PR
  * (examples/2.1/pending-validator/): one file per profile, each declaring its
  * mzTab-profile.
@@ -59,19 +61,22 @@ public class MzTabProfileOfficialExamplesTest {
         );
     }
 
-    @ParameterizedTest(name = "{0} declares and validates as profile {1}")
+    /**
+     * The examples declare mzTab-M 2.1.0-M, which jmzTab-m 1.0.x does not
+     * validate (#297): Error-2072 at the version line, and nothing else.
+     */
+    @ParameterizedTest(name = "{0} (profile {1}) is rejected as mzTab-M 2.1")
     @MethodSource("data")
-    public void testOfficialProfileExampleValidates(ClassPathFile resource,
-        MzTabProfile expectedProfile) throws IOException {
+    public void testOfficialProfileExampleIsRejected(ClassPathFile resource,
+        MzTabProfile declaredProfile) throws IOException {
         File testFile = new File(EXTRACT_FILES.getBaseDir(), resource.fileName());
         Assertions.assertTrue(testFile.exists() && testFile.isFile());
         MzTabFileParser parser = new MzTabFileParser(testFile);
         parser.parse(System.err, MZTabErrorType.Level.Warn, 500);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(1, parser.getErrorList().size(),
             parser.getErrorList().toString());
-        MzTab mzTab = parser.getMZTabFile();
-        Assertions.assertNotNull(mzTab);
-        Assertions.assertEquals(expectedProfile,
-            mzTab.getMetadata().getMzTabProfile());
+        Assertions.assertEquals(LogicalErrorType.MzTabVersionMismatch,
+            parser.getErrorList().getError(0).getType());
+        Assertions.assertNull(parser.getMZTabFile());
     }
 }

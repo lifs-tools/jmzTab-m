@@ -88,16 +88,15 @@ public class MZTabFileParserTest {
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(LIPIDOMICS_EXAMPLE_WRONG_MSSCAN_REF, MZTabErrorType.Level.Error, 1, true),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Error, 0, false),
-            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
-            // MTD-only file: inferred profile M (1 info) plus 5 profile/content
-            // mismatch infos for the conditional metadata fields present without
-            // their related tables.
-            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 6, false),
+            // MTD-only file: mzTab-M 2.0 requires the small molecule summary
+            // section, so the file is rejected with Error-2073 (#297).
+            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Error, 1, true),
+            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Warn, 1, true),
+            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 1, true),
             // xcms-test-export is an M+S+F file (summary + feature, no evidence):
             // 1 discouraged-combination warning plus 1 database mismatch info.
             Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, false),
-            Arguments.of(XCMS_NO_SML_EXAMPLE, MZTabErrorType.Level.Warn, 0, false)
+            Arguments.of(XCMS_NO_SML_EXAMPLE, MZTabErrorType.Level.Warn, 1, true)
         );
     }
 

@@ -105,17 +105,15 @@ public class StudyVariableFactorsTest {
     }
 
     @Test
-    void factorsOfA21FileAreKeptAndReportedWhereverTheVersionLineIs() throws IOException {
-        // the factors line comes before the mzTab-version line
+    void a21FileWithFactorsIsRejectedAtItsVersionLine() throws IOException {
+        // jmzTab-m 1.0.x does not validate mzTab-M 2.1 (#297), so the
+        // factors of a 2.1 file are not reached (no Warn-2067)
         String version = "MTD\tmzTab-version\t2.1.0-M\n";
         String text = withFactors("2.1.0-M", "MTD\tmzTab-version", FACTORS);
         assertTrue(text.contains(version + FACTORS + "\n"));
         MZTabErrorList errors = parse(text.replace(version + FACTORS + "\n", FACTORS + "\n" + version));
-        List<MZTabError> removed = ofType(errors, LogicalErrorType.StudyVariableFactorsRemoved);
-        assertEquals(1, removed.size(), errors.toString());
-        assertEquals(MZTabErrorType.Level.Warn, removed.get(0).getType().getLevel());
-        assertEquals("study_variable[1]-factors", removed.get(0).getLocation().getMetadataKey());
-        assertTrue(removed.get(0).getMessage().contains("2.1.0-M"), removed.get(0).getMessage());
+        assertEquals(1, ofType(errors, LogicalErrorType.MzTabVersionMismatch).size(), errors.toString());
+        assertTrue(ofType(errors, LogicalErrorType.StudyVariableFactorsRemoved).isEmpty(), errors.toString());
     }
 
     @Test

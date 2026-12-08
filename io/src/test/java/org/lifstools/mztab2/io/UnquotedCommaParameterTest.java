@@ -55,6 +55,18 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
 public class UnquotedCommaParameterTest {
 
     private static final String BASE_FILE = "/metabolomics/minimal-m-2.0.mztab";
+    private static final String RETENTION_TIME_UNIT
+        = "MTD\tcolunit-small_molecule\tretention_time=[UO, UO:0000031, minute, ]";
+    private static final String SUMMARY_SECTION = String.join("\t", "SMH", "SML_ID",
+        "SMF_ID_REFS", "database_identifier", "chemical_formula", "smiles", "inchi",
+        "chemical_name", "uri", "theoretical_neutral_mass", "adduct_ions", "reliability",
+        "best_id_confidence_measure", "best_id_confidence_value",
+        "abundance_assay[1]", "abundance_assay[2]",
+        "abundance_study_variable[1]", "abundance_study_variable[2]",
+        "abundance_variation_study_variable[1]", "abundance_variation_study_variable[2]")
+        + "\n" + String.join("\t", "SML", "1", "null", "null", "null", "null", "null",
+        "null", "null", "null", "null", "4", "null", "null",
+        "null", "null", "null", "null", "null", "null") + "\n";
     private static final String INSTRUMENT_NAME
         = "MTD\tinstrument[1]-name\t[MS, MS:1000449, LTQ Orbitrap, ]";
     private static final String SAMPLE_PROCESSING
@@ -240,9 +252,16 @@ public class UnquotedCommaParameterTest {
         return parser.getMetadata();
     }
 
+    /**
+     * The minimal example with a small molecule summary section, which
+     * mzTab-M 2.0 requires (#297). Its unit for a retention_time column goes:
+     * the summary section has no such column.
+     */
     private String base() throws IOException {
         try (InputStream in = getClass().getResourceAsStream(BASE_FILE)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return replace(text, RETENTION_TIME_UNIT + "\n", "")
+                + "\n" + SUMMARY_SECTION;
         }
     }
 
