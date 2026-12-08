@@ -109,6 +109,20 @@ describe("renderMetadata", () => {
     expect(root.querySelector("#mtd-study_variable-2")!.textContent).toContain("Treated");
   });
 
+  it("studyVariableListsItsGroups", () => {
+    const data = loadFixture("svgroup-2.1.json");
+    const groups = data.mztab!.metadata.study_variable_group as unknown as Array<Record<string, unknown>>;
+    groups.push({ id: 2, parameter: { id: null, cv_label: "", cv_accession: "", name: "batch", value: null }, study_variable_refs: [1] });
+    const root = render(data);
+    const groupLinks = (sv: number) =>
+      Array.from(root.querySelectorAll(`#mtd-study_variable-${sv} a`))
+        .map((a) => a.getAttribute("href"))
+        .filter((h) => h!.startsWith("#/mtd/study_variable_group/"));
+    expect(groupLinks(1)).toEqual(["#/mtd/study_variable_group/1", "#/mtd/study_variable_group/2"]);
+    expect(groupLinks(2)).toEqual(["#/mtd/study_variable_group/1"]);
+    expect(root.querySelector("#mtd-study_variable-1")!.textContent).toContain("batch");
+  });
+
   it("cvLinkOnlyForKnownPrefixes", () => {
     const ms = cvParam({ cv_label: "MS", cv_accession: "MS:1000073", name: "ESI", value: null }) as HTMLElement;
     const a = ms.querySelector("a")!;

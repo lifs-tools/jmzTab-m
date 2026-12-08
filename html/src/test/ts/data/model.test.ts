@@ -130,6 +130,30 @@ describe("buildModel", () => {
     expect(e.exp_mass_to_charge).toBe(-Infinity);
   });
 
+  it("nullReferenceListsBecomeEmpty", () => {
+    const data = loadFixture("svgroup-2.1.json");
+    const meta = data.mztab!.metadata as unknown as Record<string, Array<Record<string, unknown>>>;
+    const group = meta.study_variable_group[0];
+    const nested = group.study_variable_refs as unknown as Array<Record<string, unknown>>;
+    nested[0].assay_refs = null;
+    delete nested[1].assay_refs;
+    meta.assay[0].ms_run_ref = null;
+    delete meta.assay[1].ms_run_ref;
+    const second = { ...group, id: 2, study_variable_refs: null };
+    meta.study_variable_group.push(second);
+    meta.study_variable_group.push({ ...group, id: 3, study_variable_refs: undefined });
+    const sml = data.mztab!.smallMoleculeSummary[0] as unknown as Record<string, unknown>;
+    sml.smf_id_refs = null;
+    const smf = data.mztab!.smallMoleculeFeature[0] as unknown as Record<string, unknown>;
+    smf.sme_id_refs = null;
+    const m = buildModel(data);
+    expect(m.studyVariables.map((sv) => sv.assay_refs)).toEqual([[], []]);
+    expect(m.assays.map((a) => a.ms_run_ref)).toEqual([[], []]);
+    expect(m.meta.study_variable_group.map((g) => g.study_variable_refs.length)).toEqual([2, 0, 0]);
+    expect(m.sml.get(sml.sml_id as number)!.smf_id_refs).toEqual([]);
+    expect(m.smf.get(smf.smf_id as number)!.sme_id_refs).toEqual([]);
+  });
+
   it("factors2_0", () => {
     const m = buildModel(loadFixture("factors-2.0.json"));
     expect(m.studyVariables[0].factors.length).toBeGreaterThan(0);

@@ -22,6 +22,7 @@ const win = window as unknown as Win;
 
 let handlers: Array<[string, Handler]>;
 let react: ReturnType<typeof vi.fn>;
+let purge: ReturnType<typeof vi.fn>;
 
 /** A Plotly stub whose react() adds an `.on` method to the plot element, as Plotly does. */
 function stubPlotly(): void {
@@ -30,7 +31,8 @@ function stubPlotly(): void {
     gd.on ??= (event: string, cb: Handler) => handlers.push([event, cb]);
     return Promise.resolve(gd);
   });
-  win.Plotly = { react };
+  purge = vi.fn();
+  win.Plotly = { react, purge };
 }
 
 function attached(): HTMLElement {
@@ -95,6 +97,41 @@ describe("plot", () => {
     const layout = react.mock.calls[0][2];
     expect(layout.font.color).toBe("#e6e8ec");
     expect(layout.yaxis.gridcolor).toBe("#353a45");
+  });
+
+  it("themesEveryAxis", () => {
+    stubPlotly();
+    plot(attached(), [], { xaxis2: { title: { text: "m/z" } }, yaxis3: { range: [0, 1] }, grid: { rows: 1, columns: 3 } } as Partial<Plotly.Layout>);
+    const layout = react.mock.calls[0][2];
+    for (const k of ["xaxis", "yaxis", "xaxis2", "yaxis3"]) {
+      expect(layout[k].gridcolor, k).toBe("#d5d9e0");
+      expect(layout[k].zerolinecolor, k).toBe("#d5d9e0");
+    }
+    expect(layout.xaxis2.title.text).toBe("m/z");
+    expect(layout.yaxis3.range).toEqual([0, 1]);
+    // keys that only look like axes are left alone
+    expect(layout.grid).toEqual({ rows: 1, columns: 3 });
+  });
+
+  it("purgesDetachedPlots", () => {
+    stubPlotly();
+    const gone = attached();
+    plot(gone, [], {});
+    const kept = document.createElement("div");
+    document.body.replaceChildren(kept);
+    plot(kept, [], {});
+    // gone was detached by replaceChildren: purged at the start of the next plot() call
+    // (the module-level set may also hold detached containers of earlier tests)
+    const calls = (gd: HTMLElement) => purge.mock.calls.filter((c) => c[0] === gd).length;
+    expect(calls(gone)).toBe(1);
+    const before = purge.mock.calls.length;
+    const next = document.createElement("div");
+    document.body.append(next);
+    plot(next, [], {});
+    // kept is still connected; gone is no longer tracked
+    expect(purge.mock.calls.length).toBe(before);
+    expect(calls(kept)).toBe(0);
+    expect(calls(gone)).toBe(1);
   });
 
   it("detachedContainerPlotsAfterAttach", async () => {

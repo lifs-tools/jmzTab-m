@@ -215,7 +215,19 @@ export function buildModel(data: ReportData): ViewModel {
   }
   model.assays = byId(model.meta.assay as Assay[]);
   model.studyVariables = byId(model.meta.study_variable as StudyVariable[]);
-  for (const sv of model.studyVariables) sv.factors = arr(sv.factors);
+  // Reference lists are @Nullable in the Java model: null or absent becomes [] (ruling R24).
+  const normaliseSv = (sv: unknown) => {
+    if (!isObj(sv)) return;
+    sv.assay_refs = arr(sv.assay_refs);
+    sv.factors = arr(sv.factors);
+  };
+  for (const a of model.meta.assay) if (isObj(a)) a.ms_run_ref = arr(a.ms_run_ref);
+  for (const sv of model.meta.study_variable) normaliseSv(sv);
+  for (const g of model.meta.study_variable_group) {
+    if (!isObj(g)) continue;
+    g.study_variable_refs = arr(g.study_variable_refs);
+    for (const sv of g.study_variable_refs) normaliseSv(sv);
+  }
 
   for (const row of arr<SmlRow>(mz.smallMoleculeSummary)) {
     decodeRow(row);
