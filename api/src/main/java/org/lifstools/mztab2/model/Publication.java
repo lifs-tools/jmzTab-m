@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.Arrays;
 import java.util.Locale;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonTypeName;
@@ -45,7 +46,12 @@ public class Publication {
   @jakarta.annotation.Nullable
   private Integer id;
 
-  public static final String JSON_PROPERTY_PUBLICATION_ITEMS = "publicationItems";
+  public static final String JSON_PROPERTY_PUBLICATION_ITEMS = "publication_items";
+  /**
+   * The name that jmzTab-m wrote for {@link #JSON_PROPERTY_PUBLICATION_ITEMS}
+   * before mzTab-M 2.1; it is still read (#299).
+   */
+  public static final String JSON_ALIAS_PUBLICATION_ITEMS = "publicationItems";
   @jakarta.annotation.Nonnull
   private List<@Valid PublicationItem> publicationItems = new ArrayList<>();
 
@@ -110,6 +116,7 @@ public class Publication {
 
 
   @JsonProperty(value = JSON_PROPERTY_PUBLICATION_ITEMS, required = true)
+  @JsonAlias(JSON_ALIAS_PUBLICATION_ITEMS)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
   public void setPublicationItems(@jakarta.annotation.Nonnull List<@Valid PublicationItem> publicationItems) {
     this.publicationItems = publicationItems;

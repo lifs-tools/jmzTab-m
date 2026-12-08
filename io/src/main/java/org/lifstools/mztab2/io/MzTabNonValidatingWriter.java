@@ -29,8 +29,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
-import java.util.Collections;
+import org.lifstools.mztab2.io.serialization.Serializers;
 import java.util.List;
+import java.util.Collections;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
@@ -132,14 +133,6 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
      * declares no profile, as in mzTab-M 2.0, or its profile has the table.
      * Otherwise e.g. a profile "M" file would be written with three tables.
      */
-    /**
-     * The rows of a table; a table is optional in the model (#300), and one
-     * that is null is written like one without rows.
-     */
-    private static <T> List<T> rows(List<T> rows) {
-        return rows == null ? Collections.emptyList() : rows;
-    }
-
     static boolean isWritten(List<?> rows, MzTabProfile profile, String table) {
         return (rows != null && !rows.isEmpty()) || profile == null || Arrays.
             asList(profile.getValue().split("\\+")).contains(table);
@@ -163,7 +156,9 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
             CsvSchema schema = writerDefaults.smallMoleculeSummarySchema(mapper,
                 mztabfile);
             mapper.writer(schema).
-                writeValue(writer, rows(mztabfile.getSmallMoleculeSummary()));
+                withAttribute(Serializers.CSV_SCHEMA_ATTRIBUTE, schema).
+                writeValue(writer, Optional.ofNullable(mztabfile.getSmallMoleculeSummary()).
+                    orElse(Collections.emptyList()));
         } catch (JsonProcessingException | MZTabException ex) {
             throw new IOException(ex);
         }
@@ -175,7 +170,9 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
             CsvSchema schema = writerDefaults.smallMoleculeFeatureSchema(mapper,
                 mztabfile);
             mapper.writer(schema).
-                writeValue(writer, rows(mztabfile.getSmallMoleculeFeature()));
+                withAttribute(Serializers.CSV_SCHEMA_ATTRIBUTE, schema).
+                writeValue(writer, Optional.ofNullable(mztabfile.getSmallMoleculeFeature()).
+                    orElse(Collections.emptyList()));
         } catch (JsonProcessingException | MZTabException ex) {
             throw new IOException(ex);
         }
@@ -188,7 +185,9 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
                 smallMoleculeEvidenceSchema(mapper,
                     mztabfile);
             mapper.writer(schema).
-                writeValue(writer, rows(mztabfile.getSmallMoleculeEvidence()));
+                withAttribute(Serializers.CSV_SCHEMA_ATTRIBUTE, schema).
+                writeValue(writer, Optional.ofNullable(mztabfile.getSmallMoleculeEvidence()).
+                    orElse(Collections.emptyList()));
         } catch (JsonProcessingException | MZTabException ex) {
             throw new IOException(ex);
         }
