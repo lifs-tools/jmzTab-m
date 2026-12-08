@@ -223,6 +223,41 @@ This will create a new file on successful validation, named <inFile>.mztab (inFi
 
 NOTE: Comment objects are currently discarded by the mzTab-M TSV serializer.
 
+=== Viewing an mzTab-M file as HTML
+
+To explore a file in a browser, write it as one HTML report. The report is written after the structural and, with `-s`, the semantic validation, and always includes the validation messages:
+
+  java -jar jmztabm-cli-<VERSION>.jar -c examples/gcxgc-ms-example.mztab --toHtml
+
+This writes `gcxgc-ms-example.mztab.html` to the current directory. Give a path to write elsewhere (missing directories are created): `--toHtml out/report.html`. The native binary `jmztabm-validator` accepts the same options.
+
+The option `--htmlPlotly` sets how the plots get Plotly.js:
+
+* `inline` (default): Plotly is part of the file, so the report works fully offline;
+* `cdn`: the file loads Plotly 4.3.1 (cartesian bundle) from `cdn.plot.ly` with a subresource integrity hash. The file is much smaller, but opening it contacts that server, which tells it your IP address and that you opened a report. Use `inline` for confidential data or offline work;
+* `none`: no plots.
+
+From Java (artifact `org.lifs-tools:jmztabm-html`):
+
+[source,java]
+----
+MzTabHtmlWriter writer = new MzTabHtmlWriter(HtmlReportOptions.defaults()
+        .withPlotly(PlotlyMode.CDN)
+        .withSourceFileName("x.mzTab"));
+writer.write(mzTab, messages, Path.of("x.mzTab.html"));
+----
+
+`write` creates missing parent directories; with `mzTab` null the report has only the messages. The report has these tabs:
+
+* Overview: a summary of the study, the design table (assays and study variables) and the abundance distribution;
+* Metadata: the metadata section in groups, with links for controlled vocabulary terms;
+* Summary, Features and Evidence: the SML, SMF and SME tables, paged, sortable and filterable, with abundance heat strips; detail panels trace SML to SMF to SME and show per-assay and per-study-variable abundance plots and pseudo-spectra (one per assay and an average with variation), with a level selector for MSn;
+* Messages: the validation messages.
+
+You can search by name, formula, id or mass (`mz:760.585±10ppm`), link to a view by its URL hash, and switch between light and dark mode. The file is self-contained: it makes no network request unless you use `--htmlPlotly cdn` or click an external link.
+
+Building the project needs Node.js only for this module; Maven installs it into `html/.node`. `-Dskip.npm -Dskip.installnodenpm` skips that and reuses an existing build of the viewer.
+
 == Running the Web Application for Validation
 
 The validator web application code has been moved into a separate project: https://github.com/lifs-tools/jmzTab-m-webapp
