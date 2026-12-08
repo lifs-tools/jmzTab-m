@@ -232,3 +232,27 @@ table.design-matrix td.member { text-align: center; }
 table.design-matrix tr.factors td, table.design-matrix tr.factors th { color: var(--fg-muted); font-size: 0.9em; }
 .plot { min-height: 2rem; }
 .plots-disabled { color: var(--fg-muted); font-style: italic; }
+
+/* ---- detail panels (SML / SMF / SME) ---------------------------------------------------- */
+.detail-title { margin: 0.1rem 0 0.4rem; font-size: 1.1rem; overflow-wrap: anywhere; }
+.detail-name { font-weight: 400; color: var(--fg-muted); }
+.banner-warn { color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 6px; margin: 0.3rem 0 0.5rem; font-weight: 400; }
+.detail-section { margin-top: 0.9rem; }
+.detail-section > h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+.detail-section h4 { margin: 0.6rem 0 0.2rem; font-size: 0.85rem; color: var(--fg-muted); }
+.detail dl.fields + dl.fields { margin-top: 0.6rem; }
+ul.row-links { margin: 0; padding-left: 1.1rem; }
+.spectra-reference, .usi code { overflow-wrap: anywhere; }
+.ps-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin-bottom: 0.3rem; }
+.ps-controls p { margin: 0; color: var(--fg-muted); }
+.ps-controls select, .ps-pager select { margin-left: 0.25rem; padding: 0.1rem 0.3rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); }
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; }
+.ps-panel { margin: 0; min-width: 0; border: 1px solid var(--border); border-radius: 4px; padding: 0.2rem; }
+.ps-panel figcaption { font-size: 0.85rem; padding: 0 0.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; }
+.ps-pager select { max-width: 16rem; }
+.ps-pager button { padding: 0.1rem 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-alt); cursor: pointer; }
+.ps-pager button:disabled { opacity: 0.5; cursor: default; }
+.ps-notes { font-size: 0.9rem; color: var(--fg-muted); }
+.ps-notes p { margin: 0.4rem 0 0.1rem; }
+.ps-notes ul { margin: 0; padding-left: 1.1rem; }

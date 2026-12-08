@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 import "./style.css";
+import { renderSme } from "./ui/detail-sme";
+import { renderSmf } from "./ui/detail-smf";
+import { renderSml } from "./ui/detail-sml";
 import { renderMetadata } from "./ui/metadata";
 import { renderOverview } from "./ui/overview";
 import { mountApp, setDetailRenderers } from "./ui/shell";
 
-setDetailRenderers({ overview: renderOverview, metadata: renderMetadata });
+setDetailRenderers({ overview: renderOverview, metadata: renderMetadata, sml: renderSml, smf: renderSmf, sme: renderSme });
 mountApp(document.getElementById("app")!, JSON.parse(document.getElementById("mztab-data")!.textContent!));
