@@ -269,6 +269,10 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType ProfileMSFDiscouraged = createWarn(Category.Logical, "ProfileMSFDiscouraged");
     /**
+     * Constant <code>ProfileMSFDeclared</code>
+     */
+    public static final MZTabErrorType ProfileMSFDeclared = createInfo(Category.Logical, "ProfileMSFDeclared");
+    /**
      * Constant <code>ProfileFieldMismatch</code>
      */
     public static final MZTabErrorType ProfileFieldMismatch = createInfo(Category.Logical, "ProfileFieldMismatch");
@@ -355,7 +359,7 @@ public final class LogicalErrorType extends MZTabErrorType {
         HeaderNotValid, NoMetadataSection, NoSmallMoleculeEvidenceSection, NoSmallMoleculeFeatureSection, NoSmallMoleculeSummarySection, NoSmallMoleculeQuantificationUnit, NoSmallMoleculeFeatureQuantificationUnit,
         NoSmallMoleculeIdentificationReliability, ExternalStudyIdFormatNotDefined, ExternalStudyFormatNotDefined, NoDatabaseMustHaveNullPrefix, ItemNumberMismatch, UnknownRefId, SingleStudyVariableName, UndefinedStudyVariableNameOnceOnly,
         SpectraIdFormatNotValid, SpectraIdFormatNotSupported,
-        ProfileInferred, ProfileTableMissing, ProfileTableForbidden, ProfileUnsupportedCombination, ProfileMSFDiscouraged, ProfileFieldMismatch,
+        ProfileInferred, ProfileTableMissing, ProfileTableForbidden, ProfileUnsupportedCombination, ProfileMSFDiscouraged, ProfileMSFDeclared, ProfileFieldMismatch,
         ProfileSmfIdRefsForbidden, ProfileSmfIdRefsRequired, ProfileSmeIdRefsForbidden, ProfileAmbiguityCodeMustBeNull, DuplicateColumnHeader,
         MsRunUsiIdentifierInvalid, UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced,
         StudyVariableFactorsRemoved,

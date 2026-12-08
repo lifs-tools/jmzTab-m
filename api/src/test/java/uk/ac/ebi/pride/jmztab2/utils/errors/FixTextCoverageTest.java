@@ -25,8 +25,8 @@ class FixTextCoverageTest {
 
     @Test
     void allTypesAreCovered() {
-        // + 7 format, 3 logical and 1 cross check types of #250
-        assertEquals(144, allTypes().count());
+        // + 7 format, 3 logical and 1 cross check types of #250, + 1 logical ProfileMSFDeclared
+        assertEquals(145, allTypes().count());
     }
 
     @ParameterizedTest

@@ -381,13 +381,15 @@ components:
       description: >
         The mzTab-M profile a file conforms to. The profile declares which of
         the four tables are present: M (metadata only), M+S (metadata + small
-        molecule summary), M+F (metadata + small molecule feature), M+F+E
+        molecule summary), M+F (metadata + small molecule feature), M+S+F
+        (metadata + summary + feature, permitted but discouraged), M+F+E
         (metadata + feature + evidence), M+S+F+E (metadata + summary + feature +
         evidence, the classic full file).
       enum:
         - M
         - M+S
         - M+F
+        - M+S+F
         - M+F+E
         - M+S+F+E
     Metadata:

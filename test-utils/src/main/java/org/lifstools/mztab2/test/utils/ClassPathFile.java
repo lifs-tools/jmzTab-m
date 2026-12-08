@@ -68,7 +68,13 @@ public enum ClassPathFile {
      * field: protocols, extended parameters, study_variable ms_run_refs
      * (lifs-tools/jmzTab-m#301, #253).
      */
-    ALL_FEATURES_2_1("/metabolomics/", "all-features-2.1.mztab");
+    ALL_FEATURES_2_1("/metabolomics/", "all-features-2.1.mztab"),
+    /**
+     * Copy of HUPO-PSI/mzTab-M
+     * examples/2.1/pending-validator/manual_null_null_MSF-feature-alignment_v2.1.mztab
+     * (HUPO-PSI/mzTab-M#199), which declares the profile M+S+F.
+     */
+    MSF_FEATURE_ALIGNMENT("/metabolomics/", "msf-feature-alignment-2.1.mztab");
 
     private final String resourcePathPrefix;
     private final String fileName;
