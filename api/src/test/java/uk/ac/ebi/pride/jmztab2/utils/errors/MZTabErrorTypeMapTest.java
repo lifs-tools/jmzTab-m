@@ -53,8 +53,8 @@ public class MZTabErrorTypeMapTest {
         // 100 base error types + 1 format (MZTabProfile) + 10 logical profile types + 1 logical DuplicateColumnHeader
         // + 1 logical MsRunUsiIdentifierInvalid + 1 cross check (CvAccessionMalformed) + 7 cross check CV version types (3017-3023) + 3 logical reference checks
         // + 1 logical StudyVariableFactorsRemoved + 1 logical ReferenceBeforeDefinition
-        // + 1 logical StudyVariableNameNotParameter.
-        assertEquals(127, result.size());
+        // + 1 logical MzTabVersionMismatch + 1 logical StudyVariableNameNotParameter.
+        assertEquals(128, result.size());
     }
     
 }
