@@ -19,19 +19,30 @@ import org.lifstools.mztab2.cvmapping.CvMappingUtils;
 import org.lifstools.mztab2.cvmapping.CvParameterLookupService;
 import org.lifstools.mztab2.cvmapping.ParameterComparisonResult;
 import org.lifstools.mztab2.cvmapping.RuleEvaluationResult;
+import org.lifstools.mztab2.cvmapping.TermNotFoundException;
 import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.ValidationMessage;
 import org.lifstools.mztab2.validation.CvRuleHandler;
 import info.psidev.cvmapping.CvMappingRule;
 import info.psidev.cvmapping.CvTerm;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.jxpath.Pointer;
 import org.apache.commons.lang3.tuple.Pair;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
+import uk.ac.ebi.pride.jmztab2.utils.errors.CrossCheckErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 
 /**
  * Implements resolution of cv parameters using the provided lookup service.
+ *
+ * <p>A term the lookup service does not know (a 404) is reported as one
+ * Error-3024 per element and rule, in the result's messages, and is left out
+ * of the rule's evaluation, so the rule and the other rules go on.</p>
  * @author nilshoffmann
  */
 @Slf4j
@@ -49,6 +60,8 @@ public class ResolvingCvRuleHandler implements CvRuleHandler {
 
         final Map<String, Parameter> allowedParameters = new LinkedHashMap<>();
         final Map<String, Pair<Pointer, Parameter>> foundParameters = new LinkedHashMap<>();
+        // by element path: a term not found is reported once, not once per term of the rule
+        final Map<String, ValidationMessage> notFound = new LinkedHashMap<>();
 
         log.debug("Evaluating rule " + rule.getId() + " on " + rule.
             getCvElementPath());
@@ -117,7 +130,12 @@ public class ResolvingCvRuleHandler implements CvRuleHandler {
                                         toUpperCase(), pair);
                                     break;
                             }
-                        } catch (org.springframework.web.client.HttpClientErrorException ex) {
+                        } catch (HttpClientErrorException ex) {
+                            if (ex.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
+                                notFound.computeIfAbsent(pair.getKey().asPath(),
+                                    path -> notFound(rule, pair, path, ex));
+                                continue;
+                            }
                             throw new IllegalArgumentException(
                                 "Could not retrieve parents for cv with label '" + pair.
                                     getValue().
@@ -154,7 +172,21 @@ public class ResolvingCvRuleHandler implements CvRuleHandler {
                 }
             });
         return new RuleEvaluationResult(rule, filteredSelection,
-            allowedParameters, foundParameters);
+            allowedParameters, foundParameters, new ArrayList<>(notFound.values()));
+    }
+
+    /**
+     * Error-3024 for a term the lookup service does not know. Only a
+     * {@link TermNotFoundException} names the release; for any other 404,
+     * e.g. OLS's, the cv label stands for the vocabulary.
+     */
+    private static ValidationMessage notFound(CvMappingRule rule,
+        Pair<Pointer, Parameter> pair, String path, HttpClientErrorException ex) {
+        Parameter term = pair.getValue();
+        String vocabulary = ex instanceof TermNotFoundException t ? t.vocabulary() : term.getCvLabel();
+        log.debug("{} at {} is not a term of {}: {}", term.getCvAccession(), path, vocabulary, ex.getMessage());
+        return RuleMessages.atPointer(new MZTabError(CrossCheckErrorType.CvTermNotFound, -1,
+            term.getCvAccession(), path, vocabulary), pair.getKey(), rule);
     }
 
 }

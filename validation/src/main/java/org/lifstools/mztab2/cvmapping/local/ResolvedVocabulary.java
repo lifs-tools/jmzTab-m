@@ -36,8 +36,10 @@ import java.util.Optional;
  * @param reason why that version: FILE, FILE_DATE, FILE_DATE_FALLBACK (an
  * unlisted ISO date that is no release at its source, read as the release
  * current on that date; Ruling R-Y), MAPPING, LATEST, SUBSTITUTE_NEWER,
- * SUBSTITUTE_LATEST (forced substitutes from the cache) or
- * OLS (the current-release source)
+ * SUBSTITUTE_LATEST (forced substitutes from the cache),
+ * TERMS_FROM_LATEST (the latest release, for the terms a forced substitute
+ * lacks; recorded besides the substitute) or OLS (the current-release
+ * source)
  * @param release the cached release, with its source URL, SHA-256 and OWL
  * imports; empty for OLS
  * @param olsVersion the version the current-release source reported; empty

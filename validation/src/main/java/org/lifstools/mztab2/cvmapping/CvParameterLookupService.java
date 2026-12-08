@@ -113,7 +113,7 @@ public class CvParameterLookupService {
     
     /**
      * The messages of the source about the vocabulary versions it used:
-     * Warn-3018 to Warn-3023 and Info-3022, for a {@link VocabularyResolver}.
+     * Warn-3018 to Warn-3023, Info-3022 and Warn-3025, for a {@link VocabularyResolver}.
      * A vocabulary that cannot be had is not among them: it is thrown as a
      * {@link org.lifstools.mztab2.cvmapping.local.VocabularyUnavailableException}.
      *

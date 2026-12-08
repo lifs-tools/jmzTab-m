@@ -25,7 +25,7 @@ class FixTextCoverageTest {
 
     @Test
     void allTypesAreCovered() {
-        assertEquals(131, allTypes().count());
+        assertEquals(133, allTypes().count());
     }
 
     @ParameterizedTest

@@ -84,10 +84,17 @@ public final class CrossCheckErrorType extends MZTabErrorType {
     /** Constant <code>CvDeclaredTwice</code> */
     public static final MZTabErrorType CvDeclaredTwice = createWarn(Category.CrossCheck, "CvDeclaredTwice");
 
+    /** Constant <code>CvTermNotFound</code> */
+    public static final MZTabErrorType CvTermNotFound = createError(Category.CrossCheck, "CvTermNotFound");
+
+    /** Constant <code>CvTermsFromLatestRelease</code> */
+    public static final MZTabErrorType CvTermsFromLatestRelease = createWarn(Category.CrossCheck, "CvTermsFromLatestRelease");
+
     private static final MZTabErrorType[] VALUES = {
         Species, CvTermNotAllowed, CvTermRequired, CvTermRecommended, CvTermOptional, CvTermNotInRule, RulePointerObjectNullRequired, RulePointerObjectNullRecommended, RulePointerObjectNullOptional,
         CvTermXor, CvTermMalformed, CvUndefinedInMetadata, CvUnused, SemanticValidationException, CvAccessionMalformed,
-        CvVersionUnavailable, CvVersionSubstituted, CvVersionOlderThanMapping, CvVersionsNotComparable, CvVersionNotRecognised, CvVersionNotDeclared, CvDeclaredTwice
+        CvVersionUnavailable, CvVersionSubstituted, CvVersionOlderThanMapping, CvVersionsNotComparable, CvVersionNotRecognised, CvVersionNotDeclared, CvDeclaredTwice,
+        CvTermNotFound, CvTermsFromLatestRelease
     };
     
     public static MZTabErrorType[] getValues() {

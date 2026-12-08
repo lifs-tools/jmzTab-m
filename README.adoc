@@ -119,17 +119,17 @@ After the semantic messages, the CLI prints one line per vocabulary used, the re
   CV MS: 4.1.2 (SUBSTITUTE_NEWER) from https://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/v4.1.2/psi-ms.obo
   CV MSIO: 1.0.1 (FILE) from https://raw.githubusercontent.com/MSI-Metabolomics-Standards-Initiative/MSIO/v1.0.1/releases/1.0.1/MSIO-merged-reasoned.owl
 
-The reasons are `FILE` (the declared release), `FILE_DATE` (the release current on the declared date), `FILE_DATE_FALLBACK` (a declared ISO date such as `2021-10-26` that is not a listed release is first looked for as a release of that name; only if it does not exist at its source is it read as a date, and the release current then is used), `MAPPING` (the mapping's version; the bundled mapping names no versions yet, so this comes only once mappings carry versions), `LATEST`, and, in a forced run, `SUBSTITUTE_NEWER`, `SUBSTITUTE_LATEST` and `OLS`. A vocabulary answered by OLS is marked `not re-runnable`: OLS may answer differently once it serves another release.
+The reasons are `FILE` (the declared release), `FILE_DATE` (the release current on the declared date), `FILE_DATE_FALLBACK` (a declared ISO date such as `2021-10-26` that is not a listed release is first looked for as a release of that name; only if it does not exist at its source is it read as a date, and the release current then is used), `MAPPING` (the mapping's version; the bundled mapping names no versions yet, so this comes only once mappings carry versions), `LATEST`, and, in a forced run, `SUBSTITUTE_NEWER`, `SUBSTITUTE_LATEST`, `TERMS_FROM_LATEST` (the latest release, for the terms a substitute lacks) and `OLS`. A vocabulary answered by OLS is marked `not re-runnable`: OLS may answer differently once it serves another release.
 
 ==== Strict and forced runs
 
 A run is strict by default. A release that cannot be had stops the semantic validation with one Error-3017 for that vocabulary, which names the version and the reason: the release does not exist at its source, the download fails or its checksum does not match a known one, the file cannot be parsed, it is not in the cache while `--cvOffline` is given, or the vocabulary is unknown to the resources file. The remaining rules are skipped, and the run fails, even if the structural validation passed. The structural messages are reported as usual.
 
-With `--cvForce`, the same problems are warnings (Warn-3018), and the validation goes on with the best release it can get: the nearest newer release, then the latest, then OLS's current release. A forced result is therefore not a check against the declared release: each substitute is named in a Warn-3018 and in the report line. With `--cvOffline`, OLS is not asked: a forced offline run substitutes only from the cache, and a vocabulary with no release there is still an Error-3017.
+With `--cvForce`, the same problems are warnings (Warn-3018), and the validation goes on with the best release it can get: the nearest newer release, then the latest, then OLS's current release. A forced result is therefore not a check against the declared release: each substitute is named in a Warn-3018 and in the report line. A term that a substitute from the cache lacks, as an older substitute lacks the terms added after it, is looked up again in the latest release, which as a rule still holds every earlier term (PSI-MS marks a term obsolete instead of removing it; some vocabularies, e.g. NCBITaxon, do merge or remove ids); the terms answered so are listed in one Warn-3025 per vocabulary, and the latest release gets its own report line with the reason `TERMS_FROM_LATEST`. A term that neither has, or that the declared release lacks, is an Error-3024 at its element, and the other terms and rules are still checked. With `--cvOffline`, OLS is not asked: a forced offline run substitutes only from the cache, and a vocabulary with no release there is still an Error-3017.
 
 `--cvSource ols` needs `--cvForce`: without it, each vocabulary that is looked up is an Error-3017. With it, each one is a Warn-3018 and marked `not re-runnable`. The version recorded is the one OLS reports (`config.version` of `/api/ontologies/{id}`), else the one its version IRI names, e.g. `4.2.15` for `http://purl.obolibrary.org/obo/ms/4.2.15/ms.owl` (OLS reports PSI-MS this way). A vocabulary for which OLS names neither is an Error-3017 even in a forced run. `--cvSource ols` cannot be combined with `--cvOffline`.
 
-The exit code follows the same rule as before: the run fails if a message at or above the chosen level (`-l`) is a warning or an error. The new warnings (3018 to 3021 and 3023) therefore fail a run at the levels Info (the default) and Warn; run with `-l Error` to fail on errors only.
+The exit code follows the same rule as before: the run fails if a message at or above the chosen level (`-l`) is a warning or an error. The new warnings (3018 to 3021, 3023 and 3025) therefore fail a run at the levels Info (the default) and Warn; run with `-l Error` to fail on errors only.
 
 ==== The cache
 
@@ -201,6 +201,12 @@ A file given with `--cvResources` replaces the default's entries with the same k
 
 |Warn-3023
 |The same cv label is declared twice; the first entry is used.
+
+|Error-3024
+|A term is not in the release its vocabulary is checked against (or, with `--cvSource ols`, not known to OLS). It is reported at its element and left out of the rule; the validation goes on.
+
+|Warn-3025
+|In a forced run, terms that the substitute release lacks were looked up in the latest release.
 |===
 
 === Converting to JSON

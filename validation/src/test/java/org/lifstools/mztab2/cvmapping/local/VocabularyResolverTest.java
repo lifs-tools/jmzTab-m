@@ -17,7 +17,6 @@ package org.lifstools.mztab2.cvmapping.local;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,6 +51,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.lifstools.mztab2.cvmapping.CvParameterLookupService;
 import org.lifstools.mztab2.cvmapping.JxPathElement;
+import org.lifstools.mztab2.cvmapping.RuleEvaluationResult;
 import org.lifstools.mztab2.cvmapping.local.LookupPolicy.Source;
 import org.lifstools.mztab2.cvmapping.local.ResolutionException.Reason;
 import org.lifstools.mztab2.model.CV;
@@ -59,6 +59,7 @@ import org.lifstools.mztab2.model.Instrument;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.ValidationMessage;
 import org.lifstools.mztab2.validation.handlers.ResolvingCvRuleHandler;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
@@ -88,6 +89,9 @@ public class VocabularyResolverTest {
     /** A term of the mini MS file, asked for under the label BTO. */
     private static final Parameter BTO_TERM = param("BTO", "MS:1000073", "electrospray ionization");
     private static final Parameter VELOS = param("MS", "MS:1001742", "LTQ Orbitrap Velos");
+    /** Terms only the latest release has, see {@link #withTerms}. */
+    private static final Parameter NEW_A = param("MS", "MS:1999001", "newer instrument model A");
+    private static final Parameter NEW_B = param("MS", "MS:1999002", "newer instrument model B");
 
     @TempDir
     Path temp;
@@ -291,7 +295,7 @@ public class VocabularyResolverTest {
     }
 
     @Test
-    public void anUnknownTermIsA404WithTodaysMessage() throws Exception {
+    public void anUnknownTermIsA404ThatTheRuleHandlerReportsAsError3024() throws Exception {
         Fixture f = new Fixture(Reason.NO_SUCH_RELEASE, Set.of());
         VocabularyResolver resolver = f.resolver(false, cv("MS", V200));
         Parameter unknown = param("MS", "MS:1999999", "no such term");
@@ -301,25 +305,144 @@ public class VocabularyResolverTest {
         assertEquals("Not Found", e.getStatusText());
         assertTrue(e.getResponseBodyAsString().contains("MS:1999999"), e.getResponseBodyAsString());
 
-        // the rule handler words it as it does for OLS's 404
+        // the rule handler reports it at the element, once for all terms of the rule, and leaves it out
         MzTab mzTab = new MzTab().metadata(new Metadata());
         mzTab.getMetadata().addInstrumentItem(new Instrument().id(1).name(unknown));
-        IllegalArgumentException ruleError = assertThrows(IllegalArgumentException.class,
-            () -> new ResolvingCvRuleHandler(new CvParameterLookupService(resolver)).handleRule(instrumentNameRule(),
-                JxPathElement.toList(JXPathContext.newContext(mzTab), "/metadata/instrument/@name",
-                    Parameter.class)));
-        assertEquals("Could not retrieve parents for cv with label 'MS' and term accession 'MS:1999999' at path"
-            + " /metadata/instrument[1]/name! Please check, whether the cv label and term accession in your file"
-            + " contain a typo or use lowercase/uppercase! Check https://www.ebi.ac.uk/ols/search?q=MS:1999999 for"
-            + " details on the term!", ruleError.getMessage());
-        assertInstanceOf(HttpClientErrorException.class, ruleError.getCause());
+        CvMappingRule rule = instrumentNameRule();
+        CvTerm source = new CvTerm();
+        source.setTermAccession("MS:1000458");
+        source.setTermName("source");
+        source.setAllowChildren(true);
+        source.setCvIdentifierRef(rule.getCvTerm().get(0).getCvIdentifierRef());
+        rule.getCvTerm().add(source);
+        RuleEvaluationResult result = new ResolvingCvRuleHandler(new CvParameterLookupService(resolver))
+            .handleRule(rule, JxPathElement.toList(JXPathContext.newContext(mzTab), "/metadata/instrument/@name",
+                Parameter.class));
+        ValidationMessage notFound = only(result.getMessages());
+        assertEquals(ValidationMessage.MessageTypeEnum.ERROR, notFound.getMessageType());
+        assertTrue(notFound.getCode().startsWith("[Error-3024]"), notFound.getCode());
+        assertEquals("MS:1999999 at /metadata/instrument[1]/name is not a term of MS 4.1.200.",
+            notFound.getMessage());
+        assertEquals("instrument_name_must", notFound.getRuleId());
+        assertEquals("instrument[1]-name", notFound.getLocation().getMetadataKey());
+        assertTrue(notFound.getSuggestion().startsWith("Check the accession MS:1999999 of "),
+            notFound.getSuggestion());
+        assertEquals(Map.of(), result.getFoundParameters());
+        assertEquals(Map.of(), result.getAllowedParameters());
         // an unknown term is no vocabulary failure
         assertEquals(List.of(), resolver.messages());
         assertEquals("FILE", only(resolver.resolved()).reason());
     }
 
+    // ---- a term the release used lacks ----
+
     @Test
-    public void anUnknownLabelStaysAPerRuleError() throws Exception {
+    public void aTermASubstituteLacksIsLookedUpInTheLatestReleaseWithOneWarning() throws Exception {
+        Fixture f = new Fixture(Reason.NO_SUCH_RELEASE, Set.of(V100));
+        f.server.file(f.msPath(V200), withTerms(NEW_B, NEW_A));
+        VocabularyResolver resolver = f.resolver(true, cv("MS", V100));
+
+        assertFalse(resolver.ancestors(ESI).isEmpty());
+        assertEquals(0, f.server.hits(f.msPath(V200)), "the latest release is not downloaded before a term needs it");
+
+        assertEquals(List.of("MS:1000031 instrument model", "MS:1000463 instrument",
+            "MS:0000000 Proteomics Standards Initiative Mass Spectrometry Vocabularies"),
+            describe(resolver.ancestors(NEW_B)));
+        assertFalse(resolver.ancestors(NEW_A).isEmpty());
+        assertFalse(resolver.ancestors(NEW_B).isEmpty());
+        assertFalse(resolver.ancestors(VELOS).isEmpty());
+
+        assertEquals(1, f.server.hits(f.msPath(V200)));
+        assertEquals(List.of(CrossCheckErrorType.CvVersionSubstituted, CrossCheckErrorType.CvTermsFromLatestRelease),
+            types(resolver.messages()));
+        MZTabError warning = resolver.messages().get(1);
+        assertEquals(MZTabErrorType.Level.Warn, warning.getType().getLevel());
+        assertEquals("Some MS terms are not in 4.1.150 (used instead of the declared 4.1.100); they were looked up in"
+            + " the latest release, 4.1.200: MS:1999001, MS:1999002.", warning.getMessage());
+        // both releases are recorded, the latest as answering only the terms the substitute lacks
+        assertEquals(List.of("4.1.150 SUBSTITUTE_NEWER", "4.1.200 TERMS_FROM_LATEST"), resolver.resolved().stream()
+            .map(v -> v.versionUsed() + " " + v.reason()).toList());
+        ResolvedVocabulary latest = resolver.resolved().get(1);
+        assertEquals(V200, latest.release().orElseThrow().version());
+        assertEquals(V100, latest.declaredOriginal());
+        assertTrue(latest.reRunnable());
+    }
+
+    @Test
+    public void aTermTheDeclaredReleaseLacksIsNotLookedUpInTheLatest() throws Exception {
+        Fixture f = new Fixture(Reason.NO_SUCH_RELEASE, Set.of());
+        f.server.file(f.msPath(V200), withTerms(NEW_A));
+
+        for (boolean forced : List.of(false, true)) {
+            VocabularyResolver resolver = f.resolver(forced, cv("MS", V150));
+            HttpClientErrorException e = assertThrows(HttpClientErrorException.class,
+                () -> resolver.ancestors(NEW_A));
+            assertEquals(HttpStatus.NOT_FOUND, e.getStatusCode());
+            assertEquals("MS:1999001 is not a term of MS 4.1.150", e.getResponseBodyAsString());
+            assertEquals(List.of(), resolver.messages());
+            assertEquals(List.of("4.1.150 FILE"), resolver.resolved().stream()
+                .map(v -> v.versionUsed() + " " + v.reason()).toList());
+        }
+        assertEquals(0, f.server.hits(f.msPath(V200)));
+    }
+
+    @Test
+    public void aTermNeitherTheSubstituteNorTheLatestHasNamesBoth() throws Exception {
+        Parameter unknown = param("MS", "MS:1999999", "no such term");
+        Fixture f = new Fixture(Reason.NO_SUCH_RELEASE, Set.of(V100));
+        f.server.file(f.msPath(V200), withTerms(NEW_A));
+        VocabularyResolver resolver = f.resolver(true, cv("MS", V100));
+
+        HttpClientErrorException e = assertThrows(HttpClientErrorException.class, () -> resolver.ancestors(unknown));
+        assertEquals(HttpStatus.NOT_FOUND, e.getStatusCode());
+        assertEquals("MS:1999999 is not a term of MS 4.1.150 (used instead of the declared 4.1.100), nor of the"
+            + " latest release, 4.1.200", e.getResponseBodyAsString());
+        assertEquals(List.of(CrossCheckErrorType.CvVersionSubstituted), types(resolver.messages()));
+        assertEquals(1, resolver.resolved().size(), "the latest answered no term");
+
+        // a substitute that is the latest release has no other release to ask
+        Fixture latest = new Fixture(Reason.NO_SUCH_RELEASE, Set.of(V100, V150));
+        VocabularyResolver substitutedByLatest = latest.resolver(true, cv("MS", V100));
+        e = assertThrows(HttpClientErrorException.class, () -> substitutedByLatest.ancestors(unknown));
+        assertEquals("MS:1999999 is not a term of MS 4.1.200 (used instead of the declared 4.1.100), the latest"
+            + " release", e.getResponseBodyAsString());
+
+        // a latest release that cannot be had is tried once
+        Fixture broken = new Fixture(Reason.DOWNLOAD_FAILED, Set.of(V100, V200));
+        VocabularyResolver withoutLatest = broken.resolver(true, cv("MS", V100));
+        e = assertThrows(HttpClientErrorException.class, () -> withoutLatest.ancestors(unknown));
+        assertTrue(e.getResponseBodyAsString().startsWith("MS:1999999 is not a term of MS 4.1.150 (used instead of"
+            + " the declared 4.1.100); the latest release cannot be had to look it up: 4.1.200: "),
+            e.getResponseBodyAsString());
+        int hits = broken.server.hits(broken.msPath(V200));
+        e = assertThrows(HttpClientErrorException.class, () -> withoutLatest.ancestors(NEW_A));
+        assertTrue(e.getResponseBodyAsString().startsWith("MS:1999001 is not a term of MS 4.1.150"),
+            e.getResponseBodyAsString());
+        assertEquals(hits, broken.server.hits(broken.msPath(V200)));
+        assertEquals(List.of(CrossCheckErrorType.CvVersionSubstituted), types(withoutLatest.messages()));
+    }
+
+    @Test
+    public void anOls404IsAnError3024NamingOnlyTheLabel() {
+        // OLS names no release: the message names the cv label only
+        Parameter unknown = param("MS", "MS:1999999", "no such term");
+        MzTab mzTab = new MzTab().metadata(new Metadata());
+        mzTab.getMetadata().addInstrumentItem(new Instrument().id(1).name(unknown));
+        CvParameterLookupService ols = new CvParameterLookupService(term -> {
+            throw HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null,
+                "{\"status\": 404}".getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
+        });
+
+        RuleEvaluationResult result = new ResolvingCvRuleHandler(ols).handleRule(instrumentNameRule(),
+            JxPathElement.toList(JXPathContext.newContext(mzTab), "/metadata/instrument/@name", Parameter.class));
+
+        assertEquals("MS:1999999 at /metadata/instrument[1]/name is not a term of MS.",
+            only(result.getMessages()).getMessage());
+        assertEquals(Map.of(), result.getFoundParameters());
+    }
+
+    @Test
+    public void anUnknownLabelIsNotFound() throws Exception {
         Fixture f = new Fixture(Reason.NO_SUCH_RELEASE, Set.of());
         VocabularyResolver resolver = f.resolver(false, cv("MS", V200));
 
@@ -995,6 +1118,16 @@ public class VocabularyResolverTest {
 
     private static Parameter param(String label, String accession, String name) {
         return new Parameter().cvLabel(label).cvAccession(accession).name(name);
+    }
+
+    /** The mini MS file with further instrument models, as a later release adds terms. */
+    private byte[] withTerms(Parameter... terms) {
+        StringBuilder obo = new StringBuilder(new String(miniMs, StandardCharsets.UTF_8));
+        for (Parameter t : terms) {
+            obo.append("\n[Term]\nid: ").append(t.getCvAccession()).append("\nname: ").append(t.getName())
+                .append("\nis_a: MS:1000031 ! instrument model\n");
+        }
+        return obo.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     private static byte[] resource(String name) throws IOException {

@@ -28,9 +28,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import org.lifstools.mztab2.cvmapping.AncestorSource;
+import org.lifstools.mztab2.cvmapping.TermNotFoundException;
 import org.lifstools.mztab2.cvmapping.local.LookupPolicy.Source;
 import org.lifstools.mztab2.cvmapping.local.ResolutionException.Reason;
 import org.lifstools.mztab2.model.CV;
@@ -92,7 +94,21 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
  * ancestor carries the vocabulary's OBO prefix as its cv label, as OLS gives
  * the prefix of the ontology asked (MSIO for OBI:0000094 under MSIO), so
  * {@code CvMappingUtils.isEqualTo} compares as it does with OLS. A term not
- * in the release is a 404, as OLS reports it (Ruling P3).</p>
+ * in the release is a 404, as OLS reports it (Ruling P3): a
+ * {@link TermNotFoundException} that names the release, and, for a forced
+ * run's substitute, the version it stands in for.</p>
+ *
+ * <p>
+ * A term that a forced run's substitute from the cache lacks is looked up
+ * again in the latest release (offline, as Ruling R-AF says), which still
+ * holds every term of the earlier ones: vocabularies mark terms obsolete
+ * instead of removing them. The latest release is fetched only when the first
+ * such term is asked for, and only once. If it has the term, it answers, is
+ * recorded as {@code TERMS_FROM_LATEST}, and one Warn-3025 per label names
+ * the terms it answered; else the term is a 404 that names both releases, or
+ * why the latest cannot be had. A
+ * term the release in use lacks in any other case, such as the declared
+ * release, is a 404 without a second lookup.</p>
  *
  * <p>
  * {@link #messages()} gives, in the order they arose, Warn-3023 for each
@@ -101,7 +117,9 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
  * never looked up), then for each label as it is resolved Warn-3021,
  * Warn-3019 or Warn-3020, Info-3022 once the latest release has been
  * resolved (a latest that fails gives only the 3018 or the 3017), and
- * Warn-3018. The Error-3017 is only in the exception.</p>
+ * Warn-3018; Warn-3025 when the first term of a label is answered from the
+ * latest release (its term list grows in place as further terms are). The
+ * Error-3017 is only in the exception.</p>
  *
  * <p>
  * Each label is resolved once, also when asked from several threads at
@@ -128,6 +146,9 @@ public final class VocabularyResolver implements AncestorSource {
      * release current on that date (Ruling R-Y, amended).
      */
     static final String FILE_DATE_FALLBACK = "FILE_DATE_FALLBACK";
+    /** The reason for the latest release, used for the terms a forced run's substitute lacks. */
+    static final String TERMS_FROM_LATEST = "TERMS_FROM_LATEST";
+    private static final String SUBSTITUTE_LATEST = "SUBSTITUTE_LATEST";
 
     private static final Logger LOG = LoggerFactory.getLogger(VocabularyResolver.class);
 
@@ -168,8 +189,8 @@ public final class VocabularyResolver implements AncestorSource {
     /**
      * Resolves the term's vocabulary on first use, then answers from it.
      *
-     * @throws HttpClientErrorException 404 for a term not in the release, or a
-     * label that names no vocabulary
+     * @throws HttpClientErrorException 404 for a term not in the release (a
+     * {@link TermNotFoundException}), or a label that names no vocabulary
      * @throws VocabularyUnavailableException if the vocabulary cannot be had
      */
     @Override
@@ -193,7 +214,8 @@ public final class VocabularyResolver implements AncestorSource {
     }
 
     /**
-     * The version messages so far: Warn-3018 to Warn-3023 and Info-3022.
+     * The version messages so far: Warn-3018 to Warn-3023, Info-3022 and
+     * Warn-3025.
      *
      * @return a snapshot, in the order they arose
      */
@@ -274,6 +296,36 @@ public final class VocabularyResolver implements AncestorSource {
     private record Substitute(String reason, VersionLookup lookup) {
     }
 
+    /** The terms of a cached release; what names it in a 404, e.g. "MS 4.1.2". */
+    private record Terms(String what, String prefix, TermIndex index) {
+
+        Optional<List<Parameter>> ancestors(String id) {
+            if (id == null || index.term(id).isEmpty()) {
+                return Optional.empty();
+            }
+            return Optional.of(index.ancestors(id).stream()
+                .map(t -> new Parameter().cvLabel(prefix).cvAccession(t.id())
+                    .name(t.label().isEmpty() ? null : t.label()))
+                .toList());
+        }
+
+        Answer answer() {
+            return term -> ancestors(term.getCvAccession())
+                .orElseThrow(() -> new TermNotFoundException(term.getCvAccession(), what));
+        }
+    }
+
+    /**
+     * The latest release, for the terms a substitute lacks: its terms, else
+     * why it cannot be had.
+     */
+    private record Latest(String version, boolean cached, CachedRelease release, Terms terms, String failure) {
+
+        static Latest failed(String failure) {
+            return new Latest(null, false, null, null, failure);
+        }
+    }
+
     /** The resolution of one label: its messages and the vocabulary used. */
     private final class Resolution {
 
@@ -287,6 +339,14 @@ public final class VocabularyResolver implements AncestorSource {
         private Optional<String> normalised = Optional.empty();
         private final List<MZTabError> messages = new ArrayList<>();
         private ResolvedVocabulary used;
+        /** Whose version is wanted, for the text of a substitute's 404 and Warn-3025. */
+        private String wantedFrom = "the declared";
+        /** Fetched when a substitute first lacks a term; guarded by this. */
+        private Latest latestForTerms;
+        /** The terms the latest release answered; guarded by this. */
+        private final Set<String> fromLatest = new TreeSet<>();
+        /** Where this label's Warn-3025 is in the resolver's messages; guarded by this. */
+        private int fromLatestSlot = -1;
 
         Resolution(String label, CV cv, Optional<VocabularyEntry> entry) {
             this.label = label;
@@ -328,6 +388,9 @@ public final class VocabularyResolver implements AncestorSource {
             normalised = version.normalised();
             VersionChoice choice = VersionRule.choose(name, version, mapping, e.scheme());
             messages.addAll(choice.messages());
+            if (choice.reason() == VersionChoice.Reason.MAPPING) {
+                wantedFrom = "the mapping's";
+            }
             String wanted = choice.version();
             String latestNote = "";
             if (wanted == null) {
@@ -345,7 +408,7 @@ public final class VocabularyResolver implements AncestorSource {
                 latestNote = latest.get().cached() ? CACHED_LATEST : "";
             }
             try {
-                Answer answer = local(e, wanted, choice.reason().name());
+                Answer answer = local(e, wanted, choice.reason().name()).answer();
                 if (choice.reason() == VersionChoice.Reason.LATEST) {
                     messages.add(new MZTabError(CrossCheckErrorType.CvVersionNotDeclared, -1, name, wanted,
                         latestNote));
@@ -360,7 +423,7 @@ public final class VocabularyResolver implements AncestorSource {
                     Optional<String> asRelease = normalised;
                     normalised = fallback;
                     try {
-                        return local(e, fallback.get(), FILE_DATE_FALLBACK);
+                        return local(e, fallback.get(), FILE_DATE_FALLBACK).answer();
                     } catch (ResolutionException y) {
                         normalised = asRelease;
                         failure = new ResolutionException(y.reason(), x.getMessage() + "; read as a date it is "
@@ -375,29 +438,95 @@ public final class VocabularyResolver implements AncestorSource {
         }
 
         /** A cached release and its index; records it as used. */
-        private Answer local(VocabularyEntry e, String version, String reason) throws ResolutionException {
+        private Terms local(VocabularyEntry e, String version, String reason) throws ResolutionException {
             CachedRelease release = policy.cache().get(e, version);
-            TermIndex index;
+            Terms terms = terms(e, release, version);
+            used = new ResolvedVocabulary(name, declaredText, normalised, mapping, version, reason,
+                Optional.of(release), Optional.empty(), Optional.empty(), true);
+            return terms;
+        }
+
+        private Terms terms(VocabularyEntry e, CachedRelease release, String version) throws ResolutionException {
             try {
-                index = TermIndexStore.open(release);
+                return new Terms(e.key() + " " + version, e.oboPrefix(), TermIndexStore.open(release));
             } catch (IOException x) {
                 throw new ResolutionException(Reason.PARSE_FAILED,
                     "its index " + release.index() + " cannot be read: " + VocabularyCache.message(x), x);
             }
-            used = new ResolvedVocabulary(name, declaredText, normalised, mapping, version, reason,
-                Optional.of(release), Optional.empty(), Optional.empty(), true);
-            String what = e.key() + " " + version;
-            String prefix = e.oboPrefix();
+        }
+
+        /**
+         * A forced run's substitute from the cache. A term it lacks is looked
+         * up in the latest release, unless the substitute is the latest.
+         */
+        private Answer substituted(VocabularyEntry e, Terms terms, String version, String wanted, boolean latest) {
+            String instead = wantedFrom + " " + wanted;
+            String what = terms.what() + " (used instead of " + instead + ")";
             return term -> {
                 String id = term.getCvAccession();
-                if (id == null || index.term(id).isEmpty()) {
-                    throw notFound(id + " is not a term of " + what);
+                Optional<List<Parameter>> own = terms.ancestors(id);
+                if (own.isPresent()) {
+                    return own.get();
                 }
-                return index.ancestors(id).stream()
-                    .map(t -> new Parameter().cvLabel(prefix).cvAccession(t.id())
-                        .name(t.label().isEmpty() ? null : t.label()))
-                    .toList();
+                Latest l = latest ? null : latestForTerms(e);
+                if (l == null || version.equals(l.version())) {
+                    throw new TermNotFoundException(id, what + ", the latest release");
+                }
+                if (l.terms() == null) {
+                    throw new TermNotFoundException(id, what + "; the latest release cannot be had to look it up: "
+                        + l.failure());
+                }
+                List<Parameter> ancestors = l.terms().ancestors(id).orElseThrow(
+                    () -> new TermNotFoundException(id, what + ", nor of the latest release, " + l.version()));
+                answeredFromLatest(id, l, version, instead);
+                return ancestors;
             };
+        }
+
+        private synchronized Latest latestForTerms(VocabularyEntry e) {
+            if (latestForTerms == null) {
+                latestForTerms = fetchLatest(e);
+            }
+            return latestForTerms;
+        }
+
+        private Latest fetchLatest(VocabularyEntry e) {
+            Optional<Pick> pick;
+            try {
+                pick = latest(e);
+            } catch (ResolutionException x) {
+                return Latest.failed(x.getMessage());
+            }
+            if (pick.isEmpty()) {
+                return Latest.failed("no latest release can be named");
+            }
+            String version = pick.get().version();
+            try {
+                CachedRelease release = policy.cache().get(e, version);
+                return new Latest(version, pick.get().cached(), release, terms(e, release, version), null);
+            } catch (ResolutionException x) {
+                return Latest.failed(version + ": " + x.getMessage());
+            }
+        }
+
+        /** Adds the term to this label's one Warn-3025, and records the latest release on the first. */
+        private synchronized void answeredFromLatest(String id, Latest latest, String version, String instead) {
+            if (!fromLatest.add(id)) {
+                return;
+            }
+            MZTabError warning = new MZTabError(CrossCheckErrorType.CvTermsFromLatestRelease, -1, name, version,
+                instead, latest.version() + (latest.cached() ? CACHED_LATEST : ""), String.join(", ", fromLatest));
+            List<MZTabError> all = VocabularyResolver.this.messages;
+            synchronized (all) {
+                if (fromLatestSlot >= 0) {
+                    all.set(fromLatestSlot, warning);
+                    return;
+                }
+                fromLatestSlot = all.size();
+                all.add(warning);
+            }
+            resolved.add(new ResolvedVocabulary(name, declaredText, normalised, mapping, latest.version(),
+                TERMS_FROM_LATEST, Optional.of(latest.release()), Optional.empty(), Optional.empty(), true));
         }
 
         /**
@@ -417,10 +546,11 @@ public final class VocabularyResolver implements AncestorSource {
                         continue;
                     }
                     String version = pick.get().version();
-                    Answer answer = local(entry.orElseThrow(), version, s.reason());
+                    Terms terms = local(entry.orElseThrow(), version, s.reason());
                     messages.add(new MZTabError(CrossCheckErrorType.CvVersionSubstituted, -1, name, wanted, reason,
                         version, pick.get().cached() ? LOCAL_NEWEST : LOCAL));
-                    return answer;
+                    return substituted(entry.orElseThrow(), terms, version, wanted,
+                        SUBSTITUTE_LATEST.equals(s.reason()));
                 } catch (ResolutionException x) {
                     LOG.debug("{} substitute for {} {} cannot be had: {}", s.reason(), name, wanted,
                         x.getMessage());
@@ -469,7 +599,7 @@ public final class VocabularyResolver implements AncestorSource {
         }
 
         private Substitute latestSubstitute(VocabularyEntry e) {
-            return new Substitute("SUBSTITUTE_LATEST", () -> latest(e));
+            return new Substitute(SUBSTITUTE_LATEST, () -> latest(e));
         }
 
         /**

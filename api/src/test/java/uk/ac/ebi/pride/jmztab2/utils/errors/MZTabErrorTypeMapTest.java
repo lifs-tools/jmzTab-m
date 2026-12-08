@@ -51,10 +51,11 @@ public class MZTabErrorTypeMapTest {
         MZTabErrorTypeMap instance = new MZTabErrorTypeMap();
         Map<Integer, MZTabErrorType> result = instance.getTypeMap();
         // 100 base error types + 1 format (MZTabProfile) + 10 logical profile types + 1 logical DuplicateColumnHeader
-        // + 1 logical MsRunUsiIdentifierInvalid + 1 cross check (CvAccessionMalformed) + 7 cross check CV version types (3017-3023) + 3 logical reference checks
+        // + 1 logical MsRunUsiIdentifierInvalid + 1 cross check (CvAccessionMalformed) + 7 cross check CV version types (3017-3023)
+        // + 2 cross check CV term lookup types (3024, 3025) + 3 logical reference checks
         // + 1 logical StudyVariableFactorsRemoved + 1 logical ReferenceBeforeDefinition
         // + 1 logical MzTabVersionMismatch + 1 logical StudyVariableNameNotParameter.
-        assertEquals(128, result.size());
+        assertEquals(130, result.size());
     }
     
 }
