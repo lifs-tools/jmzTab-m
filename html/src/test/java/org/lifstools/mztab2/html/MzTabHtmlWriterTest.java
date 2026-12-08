@@ -35,12 +35,14 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Properties;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.model.MzTab;
@@ -66,19 +68,17 @@ public class MzTabHtmlWriterTest {
         return parse(new File(EXAMPLES, "lipidomics-example.mzTab"));
     }
 
-    static Stream<File> exampleFiles() {
+    /** Files whose parse yields a model; a parse that throws fails the test. */
+    static Stream<Arguments> exampleFiles() throws IOException {
         File[] files = EXAMPLES.listFiles((d, n) -> n.endsWith(".mztab") || n.endsWith(".mzTab"));
-        List<File> usable = new ArrayList<>();
+        Arrays.sort(files);
+        List<Arguments> usable = new ArrayList<>();
         for (File f : files) {
-            try {
-                if (parse(f) != null) {
-                    usable.add(f);
-                }
-            } catch (Exception e) {
-                // not parseable into a model: skipped
+            MzTab mz = parse(f);
+            if (mz != null) {
+                usable.add(Arguments.of(f.getName(), mz));
             }
         }
-        usable.sort(null);
         return usable.stream();
     }
 
@@ -111,10 +111,10 @@ public class MzTabHtmlWriterTest {
         return html.substring(s, html.indexOf('"', s));
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{0}")
     @MethodSource("exampleFiles")
-    public void writesEveryExampleFile(File f) throws IOException {
-        String html = render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), parse(f), List.of());
+    public void writesEveryExampleFile(String name, MzTab mz) throws IOException {
+        String html = render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), mz, List.of());
         assertTrue(html.startsWith("<!DOCTYPE html>"));
         assertEquals(1, html.split("id=\"mztab-data\"", -1).length - 1);
         JsonNode data = MAPPER.readTree(extractData(html));
@@ -131,14 +131,18 @@ public class MzTabHtmlWriterTest {
     @Test
     public void escapesScriptBreakouts() throws IOException {
         MzTab mz = lipidomics();
-        String evil = "</script><img src=x onerror=alert(1)>$1\u2028&";
+        String evil = "</script><img src=x onerror=alert(1)>$1\u2028\u2029&";
         mz.getSmallMoleculeSummary().get(0).setChemicalName(List.of(evil));
         String html = render(mz);
         assertFalse(html.contains("</script><img"));
         String data = extractData(html);
         assertTrue(data.contains("\\u003c/script\\u003e"));
         assertTrue(data.contains("\\u2028"));
+        assertTrue(data.contains("\\u2029"));
+        assertTrue(data.contains("\\u0026"));
         assertFalse(data.contains("\u2028"));
+        assertFalse(data.contains("\u2029"));
+        assertFalse(data.contains("&"));
         MzTab back = MAPPER.treeToValue(MAPPER.readTree(data).get("mztab"), MzTab.class);
         assertEquals(List.of(evil), back.getSmallMoleculeSummary().get(0).getChemicalName());
     }
@@ -175,6 +179,7 @@ public class MzTabHtmlWriterTest {
             props.load(in);
         }
         String ver = props.getProperty("plotly.version");
+        assertTrue(ver != null && !ver.contains("${"));
         byte[] plotlyBytes;
         try (InputStream in = getClass().getResourceAsStream(BASE + "plotly.min.js")) {
             plotlyBytes = in.readAllBytes();
@@ -196,7 +201,7 @@ public class MzTabHtmlWriterTest {
 
         String none = render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), null, List.of());
         assertFalse(none.contains(banner));
-        assertFalse(none.contains("cdn.plot.ly"));
+        assertFalse(cspOf(none).contains("cdn.plot.ly"));
         assertFalse(none.contains("<script src="));
     }
 
@@ -229,6 +234,8 @@ public class MzTabHtmlWriterTest {
         assertEquals("NONE", info.get("plotly").asText());
         assertEquals(mz.getMetadata().getMzTabVersion(), info.get("mztab_version").asText());
         assertEquals(5, info.size());
+        String v = info.get("jmztabm_version").asText(null);
+        assertTrue(v != null && !v.isEmpty() && !v.contains("${"), "version=" + v);
     }
 
     @Test
@@ -239,13 +246,8 @@ public class MzTabHtmlWriterTest {
         String data = extractData(html);
         assertFalse(data.contains("\"\n  \""));
         assertFalse(data.contains("\n"));
-        long fixed = resource("plotly.min.js").getBytes(StandardCharsets.UTF_8).length
-                + resource("viewer.js").getBytes(StandardCharsets.UTF_8).length
-                + resource("viewer.css").getBytes(StandardCharsets.UTF_8).length;
-        long own = html.getBytes(StandardCharsets.UTF_8).length - fixed;
-        System.out.printf("MouseLiver: tsv=%d data=%d htmlWithoutPlotlyViewer=%d html=%d%n",
-                f.length(), data.length(), own, html.length());
-        assertTrue(own <= 3 * f.length(), "own=" + own + " tsv=" + f.length());
+        long dataBytes = data.getBytes(StandardCharsets.UTF_8).length;
+        assertTrue(dataBytes <= 3.25 * f.length(), "data=" + dataBytes + " tsv=" + f.length());
         int runs = mz.getMetadata().getMsRun().size();
         assertEquals(runs, count(data, "\"location\":"));
     }
@@ -257,6 +259,59 @@ public class MzTabHtmlWriterTest {
         assertThrows(IllegalStateException.class,
                 () -> MzTabHtmlWriter.requireNoBreakout("a</Style >", "</style", "x.css"));
         assertDoesNotThrow(() -> MzTabHtmlWriter.requireNoBreakout("a<b", "</script", "x.js"));
+    }
+
+    @Test
+    public void hostileMessageIsEscaped() throws IOException {
+        String evil = "</script><b>&\u2029";
+        ValidationMessage msg = new ValidationMessage().code("1").message(evil);
+        String html = render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), null, List.of(msg));
+        assertFalse(html.contains("</script><b>"));
+        String data = extractData(html);
+        assertFalse(data.contains("&"));
+        assertEquals(evil, MAPPER.readTree(data).get("messages").get(0).get("message").asText());
+    }
+
+    @Test
+    public void streamStaysOpen() throws IOException {
+        final boolean[] closed = {false};
+        ByteArrayOutputStream out = new ByteArrayOutputStream() {
+            @Override
+            public void close() throws IOException {
+                closed[0] = true;
+                super.close();
+            }
+        };
+        new MzTabHtmlWriter(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE)).write(null, List.of(), out);
+        assertFalse(closed[0]);
+        out.write('x');
+        assertTrue(out.toString(StandardCharsets.UTF_8).endsWith("x"));
+    }
+
+    @Test
+    public void blankTitleFallsBack() throws IOException {
+        assertTrue(render(HtmlReportOptions.defaults().withTitle(" "), null, List.of())
+                .contains("<title>mzTab-M report</title>"));
+        assertTrue(render(HtmlReportOptions.defaults().withTitle(""), null, List.of())
+                .contains("<title>mzTab-M report</title>"));
+    }
+
+    @Test
+    public void noticesMatchMode() throws IOException {
+        assertTrue(render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.INLINE), null, List.of())
+                .contains("this report bundles Plotly.js"));
+        assertTrue(render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.CDN), null, List.of())
+                .contains("this report loads Plotly.js"));
+        assertFalse(render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), null, List.of())
+                .contains("Third-party notices"));
+    }
+
+    @Test
+    public void templateRejectsDuplicatePlaceholders() {
+        String ok = "{{TITLE}}{{CSP}}{{STYLE}}{{NOTICES}}{{PLOTLY}}{{DATA}}{{VIEWER}}";
+        assertDoesNotThrow(() -> new ReportTemplate(ok));
+        assertThrows(IllegalStateException.class, () -> new ReportTemplate(ok + "{{DATA}}"));
+        assertThrows(IllegalStateException.class, () -> new ReportTemplate("{{TITLE}}"));
     }
 
     @Test

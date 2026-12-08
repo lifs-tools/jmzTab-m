@@ -20,45 +20,67 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * The report template, split at its literal <code>{{NAME}}</code> placeholders.
  */
 final class ReportTemplate {
 
-    static final String[] PLACEHOLDERS = {"{{TITLE}}", "{{CSP}}", "{{STYLE}}", "{{NOTICES}}", "{{PLOTLY}}",
-        "{{DATA}}", "{{VIEWER}}"};
+    /** The template placeholders, in document order. */
+    enum Slot {
+        TITLE, CSP, STYLE, NOTICES, PLOTLY, DATA, VIEWER;
 
-    private static final ReportTemplate INSTANCE = new ReportTemplate(
-            readResource("report-template.html"));
+        String placeholder() {
+            return "{{" + name() + "}}";
+        }
+    }
 
-    private final List<String> pieces = new ArrayList<>();
+    private static final String RESOURCE = "report-template.html";
+
+    private static volatile ReportTemplate instance;
+
+    /** Text preceding each slot, starting after the previous slot. */
+    private final Map<Slot, String> before = new EnumMap<>(Slot.class);
+    private final String tail;
 
     ReportTemplate(String template) {
         int pos = 0;
-        for (String placeholder : PLACEHOLDERS) {
-            int idx = template.indexOf(placeholder, pos);
+        for (Slot slot : Slot.values()) {
+            String ph = slot.placeholder();
+            int idx = template.indexOf(ph, pos);
             if (idx < 0) {
-                throw new IllegalStateException("Template is missing placeholder " + placeholder);
+                throw new IllegalStateException("Template " + RESOURCE + " is missing placeholder " + ph
+                        + " (or it is out of order)");
             }
-            pieces.add(template.substring(pos, idx));
-            pos = idx + placeholder.length();
+            if (template.indexOf(ph, idx + ph.length()) >= 0 || template.indexOf(ph) != idx) {
+                throw new IllegalStateException("Template " + RESOURCE + " contains placeholder " + ph
+                        + " more than once");
+            }
+            before.put(slot, template.substring(pos, idx));
+            pos = idx + ph.length();
         }
-        pieces.add(template.substring(pos));
+        tail = template.substring(pos);
     }
 
     static ReportTemplate get() {
-        return INSTANCE;
+        ReportTemplate t = instance;
+        if (t == null) {
+            t = new ReportTemplate(readResource(RESOURCE));
+            instance = t;
+        }
+        return t;
     }
 
-    /**
-     * @param index index into {@link #PLACEHOLDERS}; piece index is the text
-     * before that placeholder, {@code PLACEHOLDERS.length} the trailing text
-     */
-    void writePiece(Writer out, int index) throws IOException {
-        out.write(pieces.get(index));
+    /** Writes the template text between the previous slot and the given slot. */
+    void writeBefore(Writer out, Slot slot) throws IOException {
+        out.write(before.get(slot));
+    }
+
+    /** Writes the template text after the last slot. */
+    void writeTail(Writer out) throws IOException {
+        out.write(tail);
     }
 
     static String readResource(String name) {
@@ -68,7 +90,7 @@ final class ReportTemplate {
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw new UncheckedIOException("Cannot read classpath resource " + name, e);
         }
     }
 }
