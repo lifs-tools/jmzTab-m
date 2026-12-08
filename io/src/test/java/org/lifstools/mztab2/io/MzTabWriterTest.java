@@ -266,8 +266,7 @@ public class MzTabWriterTest {
         //we expect errors here, since our test file has neither summary, feature nor evidence sections.
         //As profile M (metadata only), quantification_method and database are no longer required;
         //the remaining errors are the profile-independent study_variable and ms_run scan_polarity checks.
-        assertFalse(errors.isEmpty());
-        assertEquals(4, errors.size(), errors.toString());
+        assertEquals(4, TestResources.withoutVersionMismatch(errors).size(), errors.toString());
 //        MzTab mzTabReRead = parser.getMZTabFile();
 //        Assert.assertEquals(mzTabFile, mzTabReRead);
     }
@@ -293,7 +292,7 @@ public class MzTabWriterTest {
         MzTabFileParser parser = new MzTabFileParser(tempFile);
         MZTabErrorList errors = parser.parse(System.out,
             MZTabErrorType.Level.Warn, 500);
-        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(TestResources.withoutVersionMismatch(errors).isEmpty(), errors.toString());
         assertNotNull(parser.getMZTabFile().
             getMetadata().
             getColunitSmallMoleculeEvidence().
@@ -328,7 +327,7 @@ public class MzTabWriterTest {
         MzTabFileParser parser = new MzTabFileParser(tempFile);
         MZTabErrorList errors = parser.parse(System.out,
             MZTabErrorType.Level.Warn, 500);
-        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(TestResources.withoutVersionMismatch(errors).isEmpty(), errors.toString());
         compareMzTabModels(mzTabFile, parser.getMZTabFile());
     }
 
@@ -346,7 +345,7 @@ public class MzTabWriterTest {
         MzTabFileParser parser = new MzTabFileParser(tempFile);
         MZTabErrorList errors = parser.parse(System.out,
             MZTabErrorType.Level.Warn, 500);
-        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(TestResources.withoutVersionMismatch(errors).isEmpty(), errors.toString());
         compareMzTabModels(mzTabFile, parser.getMZTabFile());
     }
 
@@ -363,7 +362,7 @@ public class MzTabWriterTest {
         MzTabFileParser parser = new MzTabFileParser(tempFile);
         MZTabErrorList errors = parser.parse(System.out,
             MZTabErrorType.Level.Warn, 500);
-        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(TestResources.withoutVersionMismatch(errors).isEmpty(), errors.toString());
         compareMzTabModels(mzTabFile, parser.getMZTabFile());
     }
 
