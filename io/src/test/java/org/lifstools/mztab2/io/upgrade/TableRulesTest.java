@@ -46,7 +46,7 @@ class TableRulesTest {
     private static final String SMH = "SMH\tSML_ID\tchemical_name\treliability\topt_global_x";
 
     private UpgradeFacts facts() {
-        return new UpgradeFacts(true, false, false, null, new TreeMap<>(), false, 0);
+        return new UpgradeFacts(true, false, false, null, new TreeMap<>(), false, 0, new java.util.TreeSet<>());
     }
 
     private UpgradeDocument doc(String content) throws IOException {

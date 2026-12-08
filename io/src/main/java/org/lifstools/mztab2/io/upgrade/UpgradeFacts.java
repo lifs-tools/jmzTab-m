@@ -16,7 +16,9 @@
 package org.lifstools.mztab2.io.upgrade;
 
 import java.util.SortedMap;
+import java.util.SortedSet;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.MzTabProfile;
 import org.lifstools.mztab2.model.StudyVariable;
@@ -32,10 +34,12 @@ import org.lifstools.mztab2.model.StudyVariable;
  * @param studyVariableNames the study variable names by study variable id
  * @param hasStudyVariableGroups whether the file defines study variable groups
  * @param maxStudyVariableGroupId the highest study variable group id, 0 if there is none
+ * @param groupedStudyVariables the ids of the study variables that belong to a study variable group
  */
 public record UpgradeFacts(boolean hasSmlRows, boolean hasSmfRows, boolean hasSmeRows,
     MzTabProfile declaredProfile, SortedMap<Integer, String> studyVariableNames,
-    boolean hasStudyVariableGroups, int maxStudyVariableGroupId) {
+    boolean hasStudyVariableGroups, int maxStudyVariableGroupId,
+    SortedSet<Integer> groupedStudyVariables) {
 
     /**
      * @param parsed the parsed input
@@ -46,6 +50,7 @@ public record UpgradeFacts(boolean hasSmlRows, boolean hasSmfRows, boolean hasSm
         MzTabProfile profile = null;
         boolean groups = false;
         int maxGroup = 0;
+        SortedSet<Integer> grouped = new TreeSet<>();
         if (parsed.getMetadata() != null) {
             profile = parsed.getMetadata().getMzTabProfile();
             for (StudyVariable sv : parsed.getMetadata().getStudyVariable()) {
@@ -58,12 +63,17 @@ public record UpgradeFacts(boolean hasSmlRows, boolean hasSmfRows, boolean hasSm
                 if (g.getId() != null) {
                     maxGroup = Math.max(maxGroup, g.getId());
                 }
+                for (StudyVariable ref : g.getStudyVariableRefs()) {
+                    if (ref.getId() != null) {
+                        grouped.add(ref.getId());
+                    }
+                }
             }
         }
         return new UpgradeFacts(!parsed.getSmallMoleculeSummary().isEmpty(),
             !parsed.getSmallMoleculeFeature().isEmpty(),
             !parsed.getSmallMoleculeEvidence().isEmpty(),
-            profile, names, groups, maxGroup);
+            profile, names, groups, maxGroup, grouped);
     }
 
     /**
@@ -71,6 +81,6 @@ public record UpgradeFacts(boolean hasSmlRows, boolean hasSmfRows, boolean hasSm
      */
     public UpgradeFacts withoutSml() {
         return new UpgradeFacts(false, hasSmfRows, hasSmeRows, declaredProfile,
-            studyVariableNames, hasStudyVariableGroups, maxStudyVariableGroupId);
+            studyVariableNames, hasStudyVariableGroups, maxStudyVariableGroupId, groupedStudyVariables);
     }
 }

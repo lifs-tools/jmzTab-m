@@ -22,7 +22,10 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
  *
  * @param type the message type
  * @param anchor the line the event relates to, may be {@code null}
- * @param args the message arguments
+ * @param args the message arguments. For {@code UpgradeFactorsRemoved} and
+ * {@code UpgradeNullFactors} the last argument is the output line number of the
+ * anchor line; the rules cannot know it, since later rules insert lines, so they
+ * leave it empty and the upgrader fills it in when it resolves the events.
  */
 public record UpgradeEvent(MZTabErrorType type, Line anchor, String... args) {
 }

@@ -36,7 +36,7 @@ class MetadataRulesTest {
     Path dir;
 
     private UpgradeFacts facts(boolean s, boolean f, boolean e, MzTabProfile declared) {
-        return new UpgradeFacts(s, f, e, declared, new TreeMap<>(), false, 0);
+        return new UpgradeFacts(s, f, e, declared, new TreeMap<>(), false, 0, new java.util.TreeSet<>());
     }
 
     private UpgradeDocument doc(String content) throws IOException {

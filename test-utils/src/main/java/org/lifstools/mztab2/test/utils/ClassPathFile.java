@@ -74,7 +74,13 @@ public enum ClassPathFile {
      * examples/2.1/pending-validator/manual_null_null_MSF-feature-alignment_v2.1.mztab
      * (HUPO-PSI/mzTab-M#199), which declares the profile M+S+F.
      */
-    MSF_FEATURE_ALIGNMENT("/metabolomics/", "msf-feature-alignment-2.1.mztab");
+    MSF_FEATURE_ALIGNMENT("/metabolomics/", "msf-feature-alignment-2.1.mztab"),
+    /**
+     * Copy of HUPO-PSI/mzTab-M
+     * examples/2.0/rikenlipidomics2mztabm_1.0_2_Mouse_Brain_1.mztab, an
+     * mzTab-M 2.0 file whose study variables have a genotype factor.
+     */
+    RIKEN_MOUSE_BRAIN_2_0("/metabolomics/upgrade/", "riken-mouse-brain-2.0.mztab");
 
     private final String resourcePathPrefix;
     private final String fileName;
