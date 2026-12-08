@@ -38,8 +38,9 @@ public class MsRunValidator implements RefiningValidator<Metadata> {
         SortedMap<Integer, MsRun> runMap = parserContext.getMsRunMap();
         List<MZTabError> errorList = new LinkedList<>();
         for (Integer id : runMap.keySet()) {
-            if (runMap.get(id).
-                    getLocation() == null) {
+            // a location line with "null" is valid: the location is unknown
+            if (runMap.get(id).getLocation() == null
+                && !parserContext.isMsRunLocationDeclared(id)) {
                 errorList.add(new MZTabError(
                         LogicalErrorType.NotDefineInMetadata, -1,
                         Metadata.JSON_PROPERTY_MS_RUN + "[" + id + "]-" + MsRun.JSON_PROPERTY_LOCATION).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_MS_RUN)));
