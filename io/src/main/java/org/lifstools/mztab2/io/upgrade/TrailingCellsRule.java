@@ -49,7 +49,7 @@ public final class TrailingCellsRule implements UpgradeRule {
         Map<String, Integer> headerWidths = new HashMap<>();
         Map<String, Tally> tallies = new LinkedHashMap<>();
         for (Line line : doc.lines()) {
-            String prefix = line.prefix();
+            String prefix = line.prefix().trim();
             String section;
             int width;
             String[] cells = line.cells();
@@ -58,7 +58,7 @@ public final class TrailingCellsRule implements UpgradeRule {
                 width = 3;
             } else if (prefix.equals("SMH") || prefix.equals("SFH") || prefix.equals("SEH")) {
                 width = cells.length;
-                while (width > 1 && cells[width - 1].isEmpty()) {
+                while (width > 1 && cells[width - 1].trim().isEmpty()) {
                     width--;
                 }
                 headerWidths.put(prefix, width);
@@ -90,7 +90,7 @@ public final class TrailingCellsRule implements UpgradeRule {
             return;
         }
         for (int i = width; i < cells.length; i++) {
-            if (!cells[i].isEmpty()) {
+            if (!cells[i].trim().isEmpty()) {
                 return;
             }
         }

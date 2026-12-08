@@ -29,6 +29,7 @@ import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.test.utils.ExtractClassPathFiles;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lifstools.mztab2.test.utils.ClassPathFile.LIPIDOMICS_EXAMPLE;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.XCMS_EXAMPLE;
 import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
@@ -37,7 +38,7 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 class TableRulesTest {
 
     @RegisterExtension
-    static final ExtractClassPathFiles EXTRACT_FILES = new ExtractClassPathFiles(XCMS_EXAMPLE);
+    static final ExtractClassPathFiles EXTRACT_FILES = new ExtractClassPathFiles(XCMS_EXAMPLE, LIPIDOMICS_EXAMPLE);
 
     @TempDir
     Path dir;
@@ -83,19 +84,47 @@ class TableRulesTest {
 
     @Test
     void parserFindsNoTrailingCellsAfterTrim() throws Exception {
-        String content = "MTD\tmzTab-version\t2.0.0-M\t\t\n"
-            + "MTD\tmzTab-ID\tx\t\t\n"
-            + SMH + "\t\t\n"
-            + "SML\t1\tname\t2\tnull\t\t\n";
-        UpgradeDocument d = doc(content);
+        File in = new File(EXTRACT_FILES.getBaseDir(), LIPIDOMICS_EXAMPLE.fileName());
+        UpgradeDocument d = UpgradeDocument.read(in.toPath());
+        java.util.Set<String> padded = new java.util.HashSet<>();
+        for (Line l : d.lines()) {
+            String prefix = l.prefix();
+            if (List.of("MTD", "SMH", "SML", "SFH", "SMF", "SEH", "SME").contains(prefix)
+                && padded.add(prefix)) {
+                l.setText(l.text() + "\t \t\t");
+            }
+        }
+        assertEquals(7, padded.size());
+        Path padFile = dir.resolve("padded.mztab");
+        d.write(padFile);
+        assertTrue(parse(padFile).getErrorList().getErrorList().stream()
+            .anyMatch(e -> e.getType() == FormatErrorType.TrailingEmptyCells));
         new TrailingCellsRule().apply(d, facts(), new ArrayList<>());
         Path out = dir.resolve("trimmed.mztab");
         d.write(out);
-        MzTabFileParser parser = new MzTabFileParser(out.toFile());
-        parser.parse(System.err, MZTabErrorType.Level.Info, 500);
+        MzTabFileParser parser = parse(out);
         assertTrue(parser.getErrorList().getErrorList().stream()
             .noneMatch(e -> e.getType() == FormatErrorType.TrailingEmptyCells),
             parser.getErrorList().toString());
+        assertFalse(parser.getMZTabFile().getSmallMoleculeSummary().isEmpty());
+        assertFalse(parser.getMZTabFile().getSmallMoleculeFeature().isEmpty());
+        assertFalse(parser.getMZTabFile().getSmallMoleculeEvidence().isEmpty());
+    }
+
+    private static MzTabFileParser parse(Path p) throws Exception {
+        MzTabFileParser parser = new MzTabFileParser(p.toFile());
+        parser.parse(java.io.OutputStream.nullOutputStream(), MZTabErrorType.Level.Info, 500);
+        return parser;
+    }
+
+    @Test
+    void trimsWhitespaceOnlyTrailingCells() throws IOException {
+        UpgradeDocument d = doc(SMH + "\t \n" + "SML\t1\tn\t2\tnull\t \t\n");
+        List<UpgradeEvent> events = new ArrayList<>();
+        new TrailingCellsRule().apply(d, facts(), events);
+        assertEquals(SMH + "\nSML\t1\tn\t2\tnull\n", written(d));
+        assertEquals(1, events.size());
+        assertArrayEquals(new String[]{"3", "2", "SML"}, events.get(0).args());
     }
 
     @Test
