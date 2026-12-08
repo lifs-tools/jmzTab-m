@@ -121,18 +121,51 @@ describe("PagedTable choice filter", () => {
 
   it("escapeAndLeavingCloseTheDropdown", () => {
     const t = new PagedTable(levelRows(), levelCols, { rowId: (r) => r.id });
-    document.body.replaceChildren(t.element);
+    const outside = el("button", { type: "button" }, "elsewhere");
+    document.body.replaceChildren(t.element, outside);
     const d = dropdown(t);
     d.open = true;
     boxes(t)[0].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(d.open).toBe(false);
     expect(document.activeElement).toBe(d.querySelector("summary"));
+    // pressing inside, on a label, keeps it open
     d.open = true;
-    boxes(t)[0].dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: boxes(t)[1] }));
+    d.querySelector("label")!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     expect(d.open).toBe(true);
-    boxes(t)[0].dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }));
+    // pressing outside closes it
+    outside.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(d.open).toBe(false);
+    // so does moving the keyboard focus out of it
+    d.open = true;
+    boxes(t)[1].focus();
+    expect(d.open).toBe(true);
+    outside.focus();
     expect(d.open).toBe(false);
     document.body.replaceChildren();
+  });
+
+  it("clickingALabelPicksItsChoice", () => {
+    // a mouse press on a label blurs the summary (no related target); that must not close the list
+    const t = new PagedTable(levelRows(), levelCols, { rowId: (r) => r.id });
+    document.body.replaceChildren(t.element);
+    const d = dropdown(t);
+    const summary = d.querySelector<HTMLElement>("summary")!;
+    summary.focus();
+    d.open = true;
+    const label = d.querySelectorAll("label")[1];
+    label.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    summary.blur();
+    label.click();
+    expect(d.open).toBe(true);
+    expect(boxes(t)[1].checked).toBe(true);
+    expect(ids(t)).toEqual([6, 7, 8]);
+    document.body.replaceChildren();
+  });
+
+  it("choiceFilterOnlyForChoiceColumns", () => {
+    const t = new PagedTable(levelRows(), levelCols, { rowId: (r) => r.id });
+    t.setChoiceFilter("id", ["1"]);
+    expect(ids(t)).toHaveLength(10);
   });
 });
 

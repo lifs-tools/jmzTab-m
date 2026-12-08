@@ -64,6 +64,25 @@ function compare(a: string | number | null, b: string | number | null, dir: numb
 }
 
 let tableSeq = 0;
+let dismissHooked = false;
+
+/**
+ * Closes an open choice dropdown when the pointer is pressed, or the keyboard focus lands, outside
+ * it. (Not on focusout: pressing a label blurs the focused control first, with no related target,
+ * which would close the list before the click picks the choice.) One pair of listeners serves all tables.
+ */
+function hookChoiceDismissal(): void {
+  if (dismissHooked || typeof document.addEventListener !== "function") return;
+  dismissHooked = true;
+  const close = (e: Event) => {
+    const target = e.target instanceof Node ? e.target : null;
+    for (const d of document.querySelectorAll<HTMLDetailsElement>("details.choice-filter[open]")) {
+      if (!(target && d.contains(target))) d.open = false;
+    }
+  };
+  document.addEventListener("pointerdown", close, true);
+  document.addEventListener("focusin", close, true);
+}
 
 /** Links and controls inside a cell keep their own click/Enter behaviour. */
 function isInteractive(t: EventTarget | null): boolean {
@@ -157,6 +176,7 @@ export class PagedTable<T> {
 
   /** Keeps the rows whose display text is one of `values` (a choice column); none removes the filter. */
   setChoiceFilter(colKey: string, values: Iterable<string>): void {
+    if (!this.cols.find((c) => c.key === colKey)?.choices) return;
     const picked = new Set(Array.from(values, (v) => v.toLowerCase()));
     if (picked.size === 0) this.picks.delete(colKey);
     else this.picks.set(colKey, picked);
@@ -346,7 +366,7 @@ export class PagedTable<T> {
 
   /**
    * A dropdown of checkboxes, one per choice with its row count; any number can be picked.
-   * Escape or moving the focus out of it closes it.
+   * Escape, or a press or the focus outside it, closes it.
    */
   private choiceFilter(c: Column<T>, choices: string[]): HTMLElement {
     const counts = new Map<string, number>();
@@ -371,10 +391,7 @@ export class PagedTable<T> {
       d.open = false;
       summary.focus();
     });
-    d.addEventListener("focusout", (e) => {
-      const to = e.relatedTarget;
-      if (!(to instanceof Node && d.contains(to))) d.open = false;
-    });
+    hookChoiceDismissal();
     return d;
   }
 
