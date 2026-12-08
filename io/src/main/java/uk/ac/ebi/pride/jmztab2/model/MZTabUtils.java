@@ -95,7 +95,7 @@ public class MZTabUtils {
         Pattern pattern = Pattern.compile(regexp);
         Matcher matcher = pattern.matcher(target);
         
-        return matcher.find() ? target : null;
+        return matcher.matches() ? target : null;
     }
     
     /**
@@ -115,7 +115,7 @@ public class MZTabUtils {
         Pattern pattern = Pattern.compile(regexp);
         Matcher matcher = pattern.matcher(target);
 
-        return matcher.find() ? target : null;
+        return matcher.matches() ? target : null;
     }
 
     /**
@@ -732,18 +732,12 @@ public class MZTabUtils {
                     }
                 
                     accession = items[1].trim();
-                    if (type == PublicationItem.TypeEnum.PUBMED
-                        && accession.indexOf(COLON) >= 0) {
-                        // a PubMed id has no ':', e.g. "/" instead of "|"
-                        // before the next item
-                        throw new MZTabException(new MZTabError(
-                            FormatErrorType.Publication, lineNumber, target, pub));
-                    }
-                    if (type == PublicationItem.TypeEnum.DOI
-                        && accession.indexOf(COLON) >= 0
-                        && !accession.startsWith("10.")) {
-                        // only a DOI itself (10.…) may contain ':'; a DOI
-                        // URL or a doubled "doi:" stays invalid, as in 1.0.6
+                    // the accession is a PubMed id or a DOI, nothing else
+                    // (#250): this also rejects "/" instead of "|" before
+                    // the next item, a DOI URL and a doubled "doi:"
+                    String accessionPattern = type == PublicationItem.TypeEnum.PUBMED
+                        ? REGEX_PUBMED_ID : REGEX_DOI;
+                    if (!accession.matches(accessionPattern)) {
                         throw new MZTabException(new MZTabError(
                             FormatErrorType.Publication, lineNumber, target, pub));
                     }
@@ -780,15 +774,19 @@ public class MZTabUtils {
         List<String> list = parseStringList(BAR, target);
         List<SpectraRef> refList = new ArrayList<>();
         
-        // ms_run[n]:{SPECTRA_REF}, or ms_run[n] alone when no spectrum was used
-        Pattern pattern = Pattern.compile("ms_run\\[(\\d+)\\](?::(.*))?$");
+        // ms_run[n]:{SPECTRA_REF}, or ms_run[n] alone when no spectrum was
+        // used; any other item makes the whole value invalid (#250)
+        Pattern pattern = Pattern.compile("ms_run\\[(\\d+)\\](?::(.+))?");
         Matcher matcher;
         Integer ms_file_id;
         String reference;
         SpectraRef ref;
         for (String item : list) {
             matcher = pattern.matcher(item.trim());
-            if (matcher.find()) {
+            if (!matcher.matches()) {
+                refList.clear();
+                break;
+            } else {
                 ms_file_id = Integer.parseInt(matcher.group(1));
                 reference = matcher.group(2);
                 

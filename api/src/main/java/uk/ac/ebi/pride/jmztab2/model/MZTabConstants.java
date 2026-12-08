@@ -60,10 +60,18 @@ public final class MZTabConstants {
     public static final String REGEX_STUDY_VARIABLE_COLUMN_NAME = "study_variable"+REGEX_INDEXED_VALUE;
     /** Constant <code>REGEX_NORMAL_METADATA="(\\w+)(\\[(\\w+)\\])?(-(\\w+)(\\[(\\w+)\\])?)?(-(\\w+))?"</code> */
     public static final String REGEX_NORMAL_METADATA = "(\\w+)(\\[(\\w+)\\])?(-(\\w+)(\\[(\\w+)\\])?)?(-(\\w+))?";
-    /** Constant <code>REGEX_EMAIL="[_A-Za-z0-9-]+(\\.[_A-Za-z0-9-']+)*@[A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*(\\.[A-Za-z]{2,})"</code> */
-    public static final String REGEX_EMAIL = "[_A-Za-z0-9-]+(\\.[_A-Za-z0-9-']+)*@[A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*(\\.[A-Za-z]{2,})";
-    /** Constant <code>REGEX_ORCID="([0-9]{4})-?([0-9]{4})-?([0-9]{4})-?([0-9]{3}[0-9X]{1})"</code> */
-    public static final String REGEX_ORCID = "([0-9]{4})-?([0-9]{4})-?([0-9]{4})-?([0-9]{3}[0-9X]{1})";
+    /**
+     * One e-mail address and nothing else: a local part, one '@' and a domain
+     * with at least one dot, without whitespace (#250). The same pattern
+     * constrains {@code Contact.email}.
+     */
+    public static final String REGEX_EMAIL = "[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+";
+    /**
+     * An ORCID iD as the specification writes it: four groups of four
+     * characters separated by hyphens, the last character a digit or 'X'
+     * (#250).
+     */
+    public static final String REGEX_ORCID = "([0-9]{4})-([0-9]{4})-([0-9]{4})-([0-9]{3}[0-9X])";
     /** Constant {@code REGEX_MZTAB_M="(?<major>[2]{1})\\.(?<minor>\\d{1})\\.(?<micro>\\d{1})-(?<profile>[M]{1})"} */
     public static final String REGEX_MZTAB_M = "(?<major>[2]{1})\\.(?<minor>\\d{1})\\.(?<micro>\\d{1})-(?<profile>[M]{1})";
     /** Constant <code>REGEX_PARAM_SPLIT=",(?=([^\"]*\"[^\"]*\")*[^\"]*$)"</code> */
@@ -84,12 +92,16 @@ public final class MZTabConstants {
 //    public static final String REGEX_SPECTRA_REF_SCIEX_TOF_TOF_NATIVE = "jobRun=[\\d]+ spotLabel=[\\w]+ spectrum=[\\d]+";
     /** Constant <code>REGEX_SPECTRA_REF_INDEX = "index=[\\d]+"</code> */
     public static final String REGEX_SPECTRA_REF_INDEX = "index=[\\d]+";
-    /** Constant <code>REGEX_SPECTRA_REF_FILE = "file=[\\w]+"</code> */
-    public static final String REGEX_SPECTRA_REF_FILE = "file=[\\w]+";
+    /** A file name as an xsd:IDREF (an NCName): {@code file=name.ext} (#250). */
+    public static final String REGEX_SPECTRA_REF_FILE = "file=[A-Za-z_][\\w.\\-]*";
     /** Constant <code>REGEX_SPECTRA_REF_SPECTRUM = "spectrum=[\\d]+"</code> */
     public static final String REGEX_SPECTRA_REF_SPECTRUM = "spectrum=[\\d]+";
-    /** Constant <code>REGEX_SPECTRA_REF_MZML_UNIQUE = "[\\w]+"</code> */
-    public static final String REGEX_SPECTRA_REF_MZML_UNIQUE = "[\\w]+";
+    /** An mzML unique identifier is an xsd:string: any non-empty value (#250). */
+    public static final String REGEX_SPECTRA_REF_MZML_UNIQUE = ".+";
     /** Constant <code>REGEX_SPECTRA_REF_SCAN = "scan=[\\d]+"</code> */
     public static final String REGEX_SPECTRA_REF_SCAN = "scan=[\\d]+";
+    /** The accession of a DOI, without the "doi:" prefix (#250). */
+    public static final String REGEX_DOI = "10\\.\\d{4,9}(\\.\\d+)*/\\S+";
+    /** A PubMed id, without the "pubmed:" prefix (#250). */
+    public static final String REGEX_PUBMED_ID = "[1-9]\\d{0,8}";
 }
