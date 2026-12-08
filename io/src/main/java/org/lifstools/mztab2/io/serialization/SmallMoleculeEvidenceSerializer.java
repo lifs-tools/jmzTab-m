@@ -137,6 +137,12 @@ public class SmallMoleculeEvidenceSerializer extends StdSerializer<SmallMolecule
                     stream().
                     map((spectraRef) ->
                     {
+                        if (spectraRef.getMsRun() == null || spectraRef.getMsRun().getId() == null) {
+                            throw new IllegalArgumentException("SME "
+                                + smallMoleculeEvidence.getSmeId()
+                                + ": spectra_ref \"" + spectraRef.getReference()
+                                + "\" has no ms_run with an id");
+                        }
                         return Metadata.JSON_PROPERTY_MS_RUN + "[" + spectraRef.
                             getMsRun().
                             getId() + "]:" + spectraRef.getReference();
@@ -150,7 +156,7 @@ public class SmallMoleculeEvidenceSerializer extends StdSerializer<SmallMolecule
                 smallMoleculeEvidence.
                     getMsLevel());
             Serializers.writeIndexedDoubles(
-                SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE, jg,
+                SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE, jg, sp,
                 Optional.ofNullable(smallMoleculeEvidence.
                     getIdConfidenceMeasure()).
                     orElse(Collections.emptyList()));

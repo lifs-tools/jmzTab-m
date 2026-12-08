@@ -29,7 +29,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import org.lifstools.mztab2.io.serialization.Serializers;
 import java.util.List;
+import java.util.Collections;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
@@ -154,7 +156,9 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
             CsvSchema schema = writerDefaults.smallMoleculeSummarySchema(mapper,
                 mztabfile);
             mapper.writer(schema).
-                writeValue(writer, mztabfile.getSmallMoleculeSummary());
+                withAttribute(Serializers.CSV_SCHEMA_ATTRIBUTE, schema).
+                writeValue(writer, Optional.ofNullable(mztabfile.getSmallMoleculeSummary()).
+                    orElse(Collections.emptyList()));
         } catch (JsonProcessingException | MZTabException ex) {
             throw new IOException(ex);
         }
@@ -166,7 +170,9 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
             CsvSchema schema = writerDefaults.smallMoleculeFeatureSchema(mapper,
                 mztabfile);
             mapper.writer(schema).
-                writeValue(writer, mztabfile.getSmallMoleculeFeature());
+                withAttribute(Serializers.CSV_SCHEMA_ATTRIBUTE, schema).
+                writeValue(writer, Optional.ofNullable(mztabfile.getSmallMoleculeFeature()).
+                    orElse(Collections.emptyList()));
         } catch (JsonProcessingException | MZTabException ex) {
             throw new IOException(ex);
         }
@@ -179,7 +185,9 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
                 smallMoleculeEvidenceSchema(mapper,
                     mztabfile);
             mapper.writer(schema).
-                writeValue(writer, mztabfile.getSmallMoleculeEvidence());
+                withAttribute(Serializers.CSV_SCHEMA_ATTRIBUTE, schema).
+                writeValue(writer, Optional.ofNullable(mztabfile.getSmallMoleculeEvidence()).
+                    orElse(Collections.emptyList()));
         } catch (JsonProcessingException | MZTabException ex) {
             throw new IOException(ex);
         }
