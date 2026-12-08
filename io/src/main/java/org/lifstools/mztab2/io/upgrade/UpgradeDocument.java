@@ -16,6 +16,9 @@
 package org.lifstools.mztab2.io.upgrade;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,7 +52,15 @@ public final class UpgradeDocument {
      * @throws IOException if the file cannot be read
      */
     public static UpgradeDocument read(Path path) throws IOException {
-        String content = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+        String content;
+        try {
+            content = StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(Files.readAllBytes(path))).toString();
+        } catch (CharacterCodingException e) {
+            throw new IOException(path + " is not valid UTF-8.", e);
+        }
         boolean hasBom = !content.isEmpty() && content.charAt(0) == BOM;
         if (hasBom) {
             content = content.substring(1);
@@ -160,8 +171,8 @@ public final class UpgradeDocument {
     }
 
     /**
-     * Inserts a line before the anchor, using the anchor's ending or, if it has none,
-     * the file's predominant ending.
+     * Inserts a line before the anchor, using the ending of the preceding line or, at the
+     * start of the file, the anchor's ending or, if it has none, the file's predominant ending.
      *
      * @param anchor a line of this document
      * @param text the new line text
@@ -169,16 +180,27 @@ public final class UpgradeDocument {
      */
     public Line insertBefore(Line anchor, String text) {
         int idx = indexOf(anchor);
-        Line line = new Line(text, anchor.ending().isEmpty() ? predominantEnding() : anchor.ending());
+        String ending;
+        if (idx > 0) {
+            ending = lines.get(idx - 1).ending();
+        } else {
+            ending = anchor.ending().isEmpty() ? predominantEnding() : anchor.ending();
+        }
+        Line line = new Line(text, ending);
         lines.add(idx, line);
         return line;
     }
 
     /**
-     * @param line the line to remove, by identity
+     * @param line the line to remove, by identity; if it was a last line without ending,
+     * the new last line loses its ending too
      */
     public void remove(Line line) {
-        lines.remove(indexOf(line));
+        int idx = indexOf(line);
+        lines.remove(idx);
+        if (line.ending().isEmpty() && idx > 0) {
+            lines.get(idx - 1).setEnding("");
+        }
     }
 
     /**

@@ -108,6 +108,30 @@ class UpgradeDocumentTest {
     }
 
     @Test
+    void insertBeforeUsesThePrecedingLineEnding() throws IOException {
+        UpgradeDocument d = UpgradeDocument.read(file("m.mztab", "MTD\ta\tb\r\nMTD\tc\td\n"));
+        Line n = d.insertBefore(d.lines().get(1), "MTD\tx\ty");
+        assertEquals("\r\n", n.ending());
+    }
+
+    @Test
+    void removeLastLineWithoutNewlineMovesTheMissingEnding() throws IOException {
+        UpgradeDocument d = UpgradeDocument.read(file("r.mztab", "MTD\ta\tb\r\nSML\tx"));
+        d.remove(d.lines().get(1));
+        Path out = dir.resolve("r.out");
+        d.write(out);
+        assertEquals("MTD\ta\tb", Files.readString(out));
+    }
+
+    @Test
+    void invalidUtf8IsRejected() throws IOException {
+        Path p = dir.resolve("l1.mztab");
+        Files.write(p, new byte[]{'M', 'T', 'D', '\t', (byte) 0xE9, '\n'});
+        IOException e = assertThrows(IOException.class, () -> UpgradeDocument.read(p));
+        assertTrue(e.getMessage().contains("not valid UTF-8"));
+    }
+
+    @Test
     void lineNumberOfFollowsInsertions() throws IOException {
         UpgradeDocument d = UpgradeDocument.read(file("g.mztab", "MTD\ta\tb\nMTD\tc\td\n"));
         Line second = d.lines().get(1);
@@ -133,12 +157,12 @@ class UpgradeDocumentTest {
 
     @Test
     void messageCodesAreRegistered() {
-        MZTabErrorType[] types = {LogicalErrorType.UpgradeVersionChanged, LogicalErrorType.UpgradeVersionMoved,
-            LogicalErrorType.UpgradeProfileAdded, LogicalErrorType.UpgradeFactorBecameGroup,
-            LogicalErrorType.UpgradeFactorsKeptAsComment, LogicalErrorType.UpgradeFactorsNullKept,
-            LogicalErrorType.UpgradeGroupUndefinedAdded, LogicalErrorType.UpgradeTrailingCellsRemoved,
-            LogicalErrorType.UpgradePlaceholderSmlRemoved, LogicalErrorType.UpgradeAlreadyInInput,
-            LogicalErrorType.UpgradeNothingToDo, LogicalErrorType.UpgradeNotUpgraded};
+        MZTabErrorType[] types = {LogicalErrorType.UpgradeVersion, LogicalErrorType.UpgradeVersionMoved,
+            LogicalErrorType.UpgradeProfile, LogicalErrorType.UpgradeFactorsToGroup,
+            LogicalErrorType.UpgradeFactorsRemoved, LogicalErrorType.UpgradeNullFactors,
+            LogicalErrorType.UpgradeDefaultGroup, LogicalErrorType.UpgradeTrailingCells,
+            LogicalErrorType.UpgradePlaceholderSml, LogicalErrorType.UpgradeInputWarning,
+            LogicalErrorType.UpgradeNotNeeded, LogicalErrorType.UpgradeRefused};
         MZTabErrorTypeMap map = new MZTabErrorTypeMap();
         for (int i = 0; i < types.length; i++) {
             assertEquals(2075 + i, types[i].getCode());
