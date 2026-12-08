@@ -19,6 +19,7 @@ import type { ReportData, SmlRow, ViewModel } from "../../../main/ts/data/types"
 import { CATEGORICAL, colourFor } from "../../../main/ts/plots/palette";
 import type { AvgStick, Stick } from "../../../main/ts/plots/pseudospectrum";
 import {
+  STICK_POINTS,
   assayAbundanceTraces,
   assayDistributionTraces,
   averageTraces,
@@ -99,6 +100,58 @@ const avg: AvgStick[] = [
   { smfId: 3, mz: 300, mean: NaN, sd: NaN, median: NaN, min: NaN, max: NaN, n: 0, cv: NaN },
 ];
 
+/** Splits a stick line trace at its null gaps into one body per stick. */
+function bodies(tr: Trace): { x: unknown[]; y: number[]; cd: unknown[]; text: string[] }[] {
+  const out: { x: unknown[]; y: number[]; cd: unknown[]; text: string[] }[] = [];
+  let cur = { x: [] as unknown[], y: [] as number[], cd: [] as unknown[], text: [] as string[] };
+  const x = tr.x as unknown[];
+  x.forEach((v, i) => {
+    if (v === null) {
+      expect((tr.y as unknown[])[i]).toBeNull();
+      expect((tr.customdata as unknown[])[i]).toBeNull();
+      out.push(cur);
+      cur = { x: [], y: [], cd: [], text: [] };
+    } else {
+      cur.x.push(v);
+      cur.y.push((tr.y as number[])[i]);
+      cur.cd.push((tr.customdata as unknown[])[i]);
+      cur.text.push((tr.hovertext as string[])[i]);
+    }
+  });
+  expect(cur.x).toEqual([]); // every body ends with a gap
+  return out;
+}
+
+/** Each body is a vertical stick from 0 to its tip, hoverable/clickable at every point. */
+function expectBodies(lines: Trace, markers: Trace): void {
+  expect(lines.hoverinfo).toBe("text");
+  const b = bodies(lines);
+  const mx = markers.x as number[];
+  const my = markers.y as number[];
+  expect(b).toHaveLength(mx.length);
+  b.forEach((body, i) => {
+    expect(body.x).toHaveLength(STICK_POINTS);
+    expect(body.x.every((v) => v === mx[i])).toBe(true);
+    expect(body.y[0]).toBe(0);
+    expect(body.y[body.y.length - 1]).toBe(my[i]);
+    for (let j = 1; j < body.y.length; j++) expect(body.y[j]).toBeGreaterThanOrEqual(body.y[j - 1]);
+    expect(body.cd.every((v) => v === (markers.customdata as unknown[])[i])).toBe(true);
+    expect(body.text.every((v) => v === (markers.hovertext as string[])[i])).toBe(true);
+  });
+}
+
+const HOSTILE = '<a href="javascript:x">&b</a>';
+const ESCAPED = '&lt;a href="javascript:x"&gt;&amp;b&lt;/a&gt;';
+
+/** The hostile string occurs only escaped in every given Plotly text value. */
+function expectEscaped(...values: unknown[]): void {
+  for (const v of values) {
+    const all = (Array.isArray(v) ? v : [v]).map(String);
+    expect(all.some((x) => x.includes(ESCAPED))).toBe(true);
+    for (const x of all) expect(x).not.toContain("<a");
+  }
+}
+
 function noHoverTemplate(traces: Plotly.Data[]): void {
   for (const tr of traces) expect(t(tr).hovertemplate).toBeUndefined();
 }
@@ -121,8 +174,8 @@ describe("stickTraces", () => {
     expect(Math.max(...(markers.y as number[]))).toBe(100);
     expect(markers.y).toEqual([25, 100, 50]);
     const lines = tr.find((x) => x.mode === "lines")!;
-    expect(lines.x).toEqual([100, 100, null, 200, 200, null, 300, 300, null]);
-    expect(lines.y).toEqual([0, 25, null, 0, 100, null, 0, 50, null]);
+    expectBodies(lines, markers);
+    expect(Math.max(...bodies(lines).flatMap((b) => b.y))).toBe(100);
   });
 
   it("absoluteHeightsAndClickRouting", () => {
@@ -141,7 +194,9 @@ describe("stickTraces", () => {
     expect(hover[1]).toContain("RT 60");
     expect(hover[1]).toContain("abundance 20");
     const lines = tr.find((x) => x.mode === "lines")!;
-    expect(lines.customdata).toEqual([11, 11, 11, 12, 12, 12, 13, 13, 13]);
+    // the whole stick body routes clicks and hover, not only the tip marker
+    expectBodies(lines, markers);
+    expect(bodies(lines).map((b) => b.cd[0])).toEqual([11, 12, 13]);
     noHoverTemplate(tr);
   });
 
@@ -172,6 +227,7 @@ describe("averageTraces", () => {
     expect(markers.error_y!.type).toBe("data");
     expect(markers.error_y!.array).toEqual([2, 4]);
     expect(markers.customdata).toEqual([1, 2]);
+    expectBodies(tr.find((x) => x.mode === "lines")!, markers);
     const hover = (markers.hovertext as string[])[0];
     expect(hover).toContain("SMF 1");
     expect(hover).toContain("n = 3");
@@ -257,6 +313,15 @@ describe("assayAbundanceTraces", () => {
     expect(assayAbundanceTraces(all, [3]).map((x) => t(x).name)).toEqual(["S"]);
   });
 
+  it("escapesAssayAndSvNames", () => {
+    const hm = design({
+      assays: [{ id: 1, name: HOSTILE }, { id: 2, name: HOSTILE + "2" }],
+      svs: [{ id: 1, name: HOSTILE, assays: [1] }],
+    });
+    const tr = assayAbundanceTraces(hm, [1, 2]).map(t);
+    expectEscaped(tr[0].x, tr[0].hovertext, tr[0].name, tr[1].x, tr[1].hovertext);
+  });
+
   it("shortValueListDoesNotThrow", () => {
     const tr = assayAbundanceTraces(m, []).map(t);
     expect(tr[0].y).toEqual([null, null]);
@@ -328,6 +393,26 @@ describe("svAbundanceTraces", () => {
     expect((tr[0].hovertext as string[])[0]).toContain("standard error");
   });
 
+  it("escapesSvGroupAssayAndVariationNames", () => {
+    const hm = design({
+      assays: [{ id: 1, name: HOSTILE }],
+      svs: [
+        { id: 1, name: HOSTILE, assays: [1], variation: HOSTILE },
+        { id: 2, name: "plain", assays: [] },
+      ],
+      groups: [{ id: 1, name: HOSTILE, svs: [2] }],
+      smls: [{ abundance_assay: [4], abundance_study_variable: [4, 5], abundance_variation_study_variable: [0.1, 0.2] }],
+    });
+    const tr = svAbundanceTraces(hm, hm.sml.get(1)!).map(t);
+    const [sv, groupedStrip, svStrip] = tr;
+    // group label (SV 2 is grouped, so first) and SV name in the categories
+    expect((sv.x as string[])[0]).toBe(ESCAPED + " · plain");
+    expectEscaped(sv.x, sv.hovertext, groupedStrip.name, svStrip.name, svStrip.x, svStrip.hovertext);
+    // variation function name in the hover of SV 1
+    expect((sv.hovertext as string[])[1]).toContain(ESCAPED + ": 0.1");
+    expect((sv.hovertext as string[])[1]).not.toContain("<a");
+  });
+
   it("missingValuesDoNotThrow", () => {
     const m = design({
       assays: [{ id: 1 }],
@@ -361,6 +446,12 @@ describe("assayDistributionTraces", () => {
     expect((tr[1].marker as { color: string }).color).toBe(colourFor(0));
     expect((tr[0].marker as { color: string }).color).toBe("#999999");
     noHoverTemplate(tr);
+  });
+
+  it("escapesAssayNames", () => {
+    const tr = assayDistributionTraces(design({ assays: [{ id: 1, name: HOSTILE }] })).map(t);
+    expect(tr[0].name).toBe(ESCAPED);
+    expectEscaped(tr[0].name);
   });
 
   it("noAssays", () => {
