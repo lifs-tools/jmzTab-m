@@ -49,6 +49,13 @@
     "allDeclaredClasses": true
   },
   {
+    "name": "org.lifstools.mztab2.model.ExtendedParameter",
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "allDeclaredFields": true,
+    "allDeclaredClasses": true
+  },
+  {
     "name": "org.lifstools.mztab2.model.IndexedElement",
     "allDeclaredConstructors": true,
     "allDeclaredMethods": true,
@@ -281,6 +288,20 @@
   },
   {
     "name": "org.lifstools.mztab2.model.MzTabProfile",
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "allDeclaredFields": true,
+    "allDeclaredClasses": true
+  },
+  {
+    "name": "org.lifstools.mztab2.model.Protocol",
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "allDeclaredFields": true,
+    "allDeclaredClasses": true
+  },
+  {
+    "name": "org.lifstools.mztab2.model.StringOrParameterDeserializer",
     "allDeclaredConstructors": true,
     "allDeclaredMethods": true,
     "allDeclaredFields": true,
