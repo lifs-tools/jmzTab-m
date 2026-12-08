@@ -1,0 +1,275 @@
+/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MessageJson, ReportData } from "../../../main/ts/data/model";
+import { link } from "../../../main/ts/ui/dom";
+import { mountApp, resetDetailRenderers, setDetailRenderers } from "../../../main/ts/ui/shell";
+import { loadFixture } from "../data/fixtures";
+
+const XSS = "<img src=x onerror=alert(1)>";
+
+function mount(data: ReportData, hash = "#/overview"): HTMLElement {
+  history.replaceState(null, "", hash);
+  const root = document.createElement("div");
+  root.id = "app";
+  document.body.replaceChildren(root);
+  mountApp(root, data);
+  return root;
+}
+
+const tab = (view: string) => document.querySelector<HTMLElement>(`[role=tab][data-view="${view}"]`)!;
+const go = (hash: string) => {
+  history.replaceState(null, "", hash);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+};
+const crumbs = () => Array.from(document.querySelectorAll(".breadcrumbs .crumb")).map((li) => li.textContent);
+
+beforeEach(() => sessionStorage.clear());
+afterEach(() => {
+  vi.useRealTimers();
+  resetDetailRenderers();
+  vi.restoreAllMocks();
+});
+
+describe("mountApp", () => {
+  it("xssThroughTable", () => {
+    const data = loadFixture("lipidomics-2.1.json");
+    data.mztab!.smallMoleculeSummary[0]["chemical_name"] = [XSS];
+    mount(data, "#/sml/1");
+    expect(document.querySelectorAll("img").length).toBe(0);
+    const cells = Array.from(document.querySelectorAll("tbody td")).map((td) => td.textContent);
+    expect(cells).toContain(XSS);
+  });
+
+  it("xssThroughMessagesAndTitle", () => {
+    const data = loadFixture("lipidomics-2.1.json");
+    data.messages = [{ code: XSS, category: XSS, message_type: "error", message: XSS, line_number: 3 }];
+    (data.mztab!.metadata as Record<string, unknown>)["title"] = XSS;
+    mount(data, "#/messages");
+    expect(document.querySelectorAll("img").length).toBe(0);
+    expect(document.querySelector("header")!.textContent).toContain(XSS);
+  });
+
+  it("messagesOnly", () => {
+    const messages: MessageJson[] = [
+      { code: "1001", category: "format", message_type: "error", message: "bad line", line_number: 7 },
+      { code: "2002", category: "logical", message_type: "warn", message: "odd value", line_number: null },
+      { code: "3003", category: "format", message_type: "info", message: "fyi" },
+    ];
+    const data: ReportData = {
+      report_info: { jmztabm_version: "2.1.0", generated: "2026-12-08T08:00:00Z", source_file: null, mztab_version: null, plotly: "INLINE" },
+      mztab: null,
+      messages,
+    };
+    mount(data, "#/overview");
+    for (const v of ["overview", "metadata", "sml", "smf", "sme"]) expect(tab(v).getAttribute("aria-disabled")).toBe("true");
+    expect(tab("messages").getAttribute("aria-disabled")).toBe("false");
+    expect(tab("messages").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".banner-error")!.textContent).toBe("No model: the file has structural errors");
+    const rows = Array.from(document.querySelectorAll("main tbody tr"));
+    expect(rows).toHaveLength(3);
+    expect(Array.from(rows[0].children).map((c) => c.textContent)).toEqual(["error", "1001", "format", "bad line", "7"]);
+    expect(Array.from(rows[1].children).map((c) => c.textContent)).toEqual(["warn", "2002", "logical", "odd value", ""]);
+    expect(document.querySelector("header")!.textContent).toContain("1 error");
+    expect(document.querySelector<HTMLInputElement>("header input[type=search]")!.disabled).toBe(true);
+    // a disabled section cannot be routed to
+    go("#/sml/1");
+    expect(tab("messages").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("smfOnlyTabs", () => {
+    const data = loadFixture("smf-only-2.1.json");
+    data.mztab!.smallMoleculeSummary = [];
+    mount(data);
+    expect(tab("sml").getAttribute("aria-disabled")).toBe("true");
+    expect(tab("sml").textContent).toContain("—");
+    expect(tab("smf").getAttribute("aria-disabled")).toBe("false");
+    expect(tab("sme").getAttribute("aria-disabled")).toBe("true");
+    expect(tab("overview").getAttribute("aria-disabled")).toBe("false");
+    expect(document.querySelector(".banner-error")).toBeNull();
+  });
+
+  it("headerShowsVersionAndCounts", () => {
+    mount(loadFixture("lipidomics-2.1.json"));
+    const header = document.querySelector("header")!.textContent!;
+    expect(header).toContain("mzTab-M 2.0.0-M");
+    expect(header).toContain("1 SML");
+    expect(header).toContain("4 SMF");
+    expect(header).toContain("4 SME");
+    expect(document.querySelector('[role=tablist]')).not.toBeNull();
+  });
+
+  it("routingSelectsRow", () => {
+    mount(loadFixture("lipidomics-2.1.json"));
+    expect(tab("overview").getAttribute("aria-selected")).toBe("true");
+    go("#/smf/1");
+    expect(tab("smf").getAttribute("aria-selected")).toBe("true");
+    expect(tab("overview").getAttribute("aria-selected")).toBe("false");
+    expect(document.querySelector('tr[data-id="1"]')!.classList.contains("selected")).toBe(true);
+    expect(document.querySelector(".detail-body")!.textContent).toContain("SMF 1");
+  });
+
+  it("tabClickNavigates", () => {
+    mount(loadFixture("lipidomics-2.1.json"));
+    tab("sme").click();
+    expect(location.hash).toBe("#/sme");
+    expect(tab("sme").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelectorAll("main tbody tr")).toHaveLength(4);
+  });
+
+  it("disabledTabClickDoesNothing", () => {
+    const data = loadFixture("smf-only-2.1.json");
+    data.mztab!.smallMoleculeSummary = [];
+    mount(data);
+    tab("sml").click();
+    expect(tab("overview").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("rowClickSelectsAndShowsDetail", () => {
+    mount(loadFixture("lipidomics-2.1.json"), "#/smf");
+    document.querySelector<HTMLElement>('tr[data-id="3"]')!.click();
+    expect(location.hash).toBe("#/smf/3");
+    expect(document.querySelector('tr[data-id="3"]')!.classList.contains("selected")).toBe(true);
+    expect(document.querySelector(".detail-body")!.textContent).toContain("SMF 3");
+    expect(crumbs()).toEqual(["SMF 3"]);
+  });
+
+  it("optColumnsSelectable", () => {
+    mount(loadFixture("lipidomics-2.1.json"), "#/sml");
+    const head = () => document.querySelector("main thead")!.textContent!;
+    expect(head()).not.toContain("opt_global_lipid_category");
+    expect(document.querySelector("main tbody")!.textContent).not.toContain("Sphingolipids");
+    const box = document.querySelector<HTMLInputElement>('.column-chooser input[data-col="opt:global_lipid_category"]')!;
+    expect(box).not.toBeNull();
+    expect(box.checked).toBe(false);
+    box.click();
+    expect(head()).toContain("opt_global_lipid_category");
+    expect(document.querySelector("main tbody")!.textContent).toContain("Sphingolipids");
+  });
+
+  it("defaultColumns", () => {
+    mount(loadFixture("lipidomics-2.1.json"), "#/sme");
+    const head = Array.from(document.querySelectorAll("main thead tr:first-child th")).map((th) => th.textContent);
+    expect(head).toEqual(["ID", "Name", "Exp. m/z", "Theo. m/z", "Δppm", "Adduct", "Rank", "ms_run"]);
+    const row = Array.from(document.querySelector('main tr[data-id="1"]')!.children).map((td) => td.textContent);
+    // (650.6432 - 650.6446) / 650.6446 * 1e6 = -2.15
+    expect(row).toEqual(["1", "LacCer d18:1/12:0", "650.6432", "650.6446", "-2.15", "[M+H]1+", "1", "ms_run[1]"]);
+  });
+
+  it("abundanceHeatStrip", () => {
+    const data = loadFixture("svgroup-2.1.json");
+    mount(data, "#/sml");
+    const spans = Array.from(document.querySelectorAll<HTMLElement>("main tbody .heat-strip span"));
+    const nAssays = (data.mztab!.metadata.assay as unknown[]).length;
+    expect(spans.length).toBe(nAssays);
+    expect(spans[0].getAttribute("title")).toMatch(/^assay\[1\]: /);
+  });
+
+  it("heatStripMarksMissingValuesNeutral", () => {
+    const data = loadFixture("lipidomics-2.1.json");
+    const assays = (data.mztab!.metadata.assay as unknown[]).length;
+    data.mztab!.smallMoleculeFeature[0].abundance_assay = Array.from({ length: assays }, () => "NaN" as unknown as number);
+    mount(data, "#/smf");
+    const span = document.querySelector<HTMLElement>('main tr[data-id="1"] .heat-strip span')!;
+    expect(span.classList.contains("heat-na")).toBe(true);
+    expect(span.getAttribute("title")).toBe("assay[1]: NaN");
+  });
+
+  it("breadcrumbsPushOnDetailLinkAndResetOnTab", () => {
+    setDetailRenderers({
+      sml: (_m, id) => link({ view: "smf", id: 2 }, `to SMF 2 from ${id}`),
+      smf: (_m, id) => link({ view: "sme", id: 2 }, `to SME 2 from ${id}`),
+    });
+    mount(loadFixture("lipidomics-2.1.json"), "#/sml/1");
+    expect(crumbs()).toEqual(["SML 1"]);
+    document.querySelector<HTMLElement>(".detail-body a")!.click();
+    expect(location.hash).toBe("#/smf/2");
+    expect(crumbs()).toEqual(["SML 1", "SMF 2"]);
+    document.querySelector<HTMLElement>(".detail-body a")!.click();
+    expect(crumbs()).toEqual(["SML 1", "SMF 2", "SME 2"]);
+    expect(document.querySelector(".breadcrumbs")!.textContent).toBe("SML 1 › SMF 2 › SME 2");
+    expect(JSON.parse(sessionStorage.getItem("mztab-report-trail")!)).toHaveLength(3);
+    // a breadcrumb moves back along the trail
+    document.querySelectorAll<HTMLElement>(".breadcrumbs a")[0].click();
+    expect(location.hash).toBe("#/sml/1");
+    expect(crumbs()).toEqual(["SML 1"]);
+    // a direct hash change to a row not on the trail resets it
+    go("#/sme/3");
+    expect(crumbs()).toEqual(["SME 3"]);
+    tab("smf").click();
+    expect(crumbs()).toEqual([]);
+  });
+
+  it("trailSurvivesReload", () => {
+    setDetailRenderers({ sml: () => link({ view: "smf", id: 2 }, "to SMF 2") });
+    mount(loadFixture("lipidomics-2.1.json"), "#/sml/1");
+    document.querySelector<HTMLElement>(".detail-body a")!.click();
+    mount(loadFixture("lipidomics-2.1.json"), "#/smf/2");
+    expect(crumbs()).toEqual(["SML 1", "SMF 2"]);
+  });
+
+  it("rendererErrorIsShownNotThrown", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    setDetailRenderers({
+      smf: () => {
+        throw new Error("boom");
+      },
+    });
+    mount(loadFixture("lipidomics-2.1.json"), "#/smf/1");
+    expect(document.querySelector(".detail-body")!.textContent).toContain("boom");
+    expect(err).toHaveBeenCalled();
+  });
+
+  it("searchGroupsHitsAndNavigates", () => {
+    vi.useFakeTimers();
+    mount(loadFixture("lipidomics-2.1.json"));
+    const input = document.querySelector<HTMLInputElement>("header input[type=search]")!;
+    input.value = "lacCer";
+    input.dispatchEvent(new Event("input"));
+    expect(document.querySelectorAll("[role=option]")).toHaveLength(0);
+    vi.advanceTimersByTime(200);
+    const groups = Array.from(document.querySelectorAll(".search-results [role=group]")).map((g) => g.getAttribute("aria-label"));
+    expect(groups).toEqual(["Evidence"]);
+    const options = document.querySelectorAll<HTMLElement>("[role=option]");
+    expect(options.length).toBeGreaterThan(0);
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+    expect(input.getAttribute("aria-activedescendant")).toBe(options[0].id);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(location.hash).toMatch(/^#\/sme\/\d+$/);
+    expect(tab("sme").getAttribute("aria-selected")).toBe("true");
+    expect(crumbs()).toHaveLength(1);
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("searchGroupOrderAndMetadataHit", () => {
+    vi.useFakeTimers();
+    mount(loadFixture("lipidomics-2.1.json"));
+    const input = document.querySelector<HTMLInputElement>("header input[type=search]")!;
+    input.value = "1";
+    input.dispatchEvent(new Event("input"));
+    vi.advanceTimersByTime(200);
+    const groups = Array.from(document.querySelectorAll(".search-results [role=group]")).map((g) => g.getAttribute("aria-label"));
+    const order = ["Summary", "Features", "Evidence", "Metadata"];
+    expect(groups).toEqual(order.filter((g) => groups.includes(g)));
+    expect(groups).toContain("Summary");
+    expect(groups).toContain("Metadata");
+    const meta = document.querySelector<HTMLElement>('.search-results [role=group][aria-label="Metadata"] [role=option]')!;
+    meta.click();
+    expect(location.hash).toMatch(/^#\/mtd\/[a-z_]+\/\d+$/);
+    expect(tab("metadata").getAttribute("aria-selected")).toBe("true");
+  });
+});

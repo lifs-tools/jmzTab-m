@@ -1,0 +1,164 @@
+/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { describe, expect, it, vi } from "vitest";
+import type { Num } from "../../../main/ts/data/model";
+import { PagedTable, type Column } from "../../../main/ts/ui/table";
+
+interface R {
+  id: number;
+  v: Num;
+  s: string | null;
+}
+
+const cols: Column<R>[] = [
+  { key: "id", label: "ID", value: (r) => r.id, numeric: true },
+  { key: "v", label: "Value", value: (r) => r.v, numeric: true },
+  { key: "s", label: "Text", value: (r) => r.s },
+  { key: "hidden", label: "Hidden", value: (r) => `h${r.id}`, defaultVisible: false },
+];
+
+const bodyRows = (t: PagedTable<R>) => Array.from(t.element.querySelectorAll("tbody tr"));
+const colTexts = (t: PagedTable<R>, i: number) => bodyRows(t).map((tr) => tr.children[i].textContent);
+
+function many(n: number): R[] {
+  return Array.from({ length: n }, (_, k) => ({ id: k + 1, v: k, s: k % 10 === 0 ? `xABCx${k}` : `row${k}` }));
+}
+
+describe("PagedTable", () => {
+  it("pagedTable", () => {
+    const t = new PagedTable(many(250), cols, { pageSize: 100, rowId: (r) => r.id });
+    expect(t.pageCount).toBe(3);
+    expect(bodyRows(t)).toHaveLength(100);
+    expect(t.element.textContent).toContain("Page 1 of 3");
+    t.goToPage(3);
+    expect(bodyRows(t)).toHaveLength(50);
+    expect(colTexts(t, 0)[0]).toBe("201");
+    t.goToPage(99);
+    expect(t.element.textContent).toContain("Page 3 of 3");
+  });
+
+  it("onlyTheVisiblePageIsInTheDom", () => {
+    const t = new PagedTable(many(2000), cols, { rowId: (r) => r.id });
+    expect(bodyRows(t)).toHaveLength(100);
+  });
+
+  it("headersAreColumnHeadersAndHiddenColumnsAreNotShown", () => {
+    const t = new PagedTable(many(3), cols, { rowId: (r) => r.id });
+    const ths = Array.from(t.element.querySelectorAll("thead tr:first-child th"));
+    expect(ths.map((th) => th.getAttribute("scope"))).toEqual(["col", "col", "col"]);
+    expect(t.element.querySelector("thead")!.textContent).not.toContain("Hidden");
+  });
+
+  it("sortNumericPutsNaNAndNullLast", () => {
+    const rows: R[] = [
+      { id: 1, v: 3, s: "c" },
+      { id: 2, v: null, s: "a" },
+      { id: 3, v: 1, s: "B" },
+      { id: 4, v: NaN, s: null },
+      { id: 5, v: 2, s: "b" },
+    ];
+    const t = new PagedTable(rows, cols, { rowId: (r) => r.id });
+    t.sortBy("v", "asc");
+    expect(colTexts(t, 1).slice(0, 3)).toEqual(["1", "2", "3"]);
+    expect(colTexts(t, 1).slice(3).sort()).toEqual(["NaN", "null"]);
+    t.sortBy("v", "desc");
+    expect(colTexts(t, 1).slice(0, 3)).toEqual(["3", "2", "1"]);
+    expect(colTexts(t, 1).slice(3).sort()).toEqual(["NaN", "null"]);
+    t.sortBy("s", "asc");
+    expect(colTexts(t, 2)[4]).toBe("null");
+    expect(t.element.querySelector('th[aria-sort="ascending"]')).not.toBeNull();
+  });
+
+  it("sortsNumericallyNotLexically", () => {
+    const rows: R[] = [10, 9, 100].map((v, i) => ({ id: i + 1, v, s: null }));
+    const t = new PagedTable(rows, cols, { rowId: (r) => r.id });
+    t.sortBy("v", "asc");
+    expect(colTexts(t, 1)).toEqual(["9", "10", "100"]);
+  });
+
+  it("filterIsCaseInsensitiveSubstring", () => {
+    const t = new PagedTable(many(250), cols, { rowId: (r) => r.id });
+    t.setFilter("s", "abc");
+    expect(bodyRows(t)).toHaveLength(25);
+    expect(colTexts(t, 2).every((s) => s!.includes("xABCx"))).toBe(true);
+    expect(t.pageCount).toBe(1);
+    t.setFilter("s", "");
+    expect(t.pageCount).toBe(3);
+  });
+
+  it("filterInputFilters", () => {
+    const t = new PagedTable(many(250), cols, { rowId: (r) => r.id });
+    const input = t.element.querySelector<HTMLInputElement>('input[data-filter="s"]')!;
+    input.value = "ABC";
+    input.dispatchEvent(new Event("input"));
+    expect(bodyRows(t)).toHaveLength(25);
+  });
+
+  it("revealJumpsToPageAndSelects", () => {
+    const t = new PagedTable(many(250), cols, { rowId: (r) => r.id });
+    t.reveal(230);
+    expect(t.element.textContent).toContain("Page 3 of 3");
+    const tr = t.element.querySelector('tr[data-id="230"]')!;
+    expect(tr.classList.contains("selected")).toBe(true);
+    expect(t.element.querySelectorAll("tr.selected")).toHaveLength(1);
+  });
+
+  it("revealClearsAFilterThatHidesTheRow", () => {
+    const t = new PagedTable(many(250), cols, { rowId: (r) => r.id });
+    t.setFilter("s", "abc");
+    t.reveal(2);
+    expect(t.element.querySelector('tr[data-id="2"]')!.classList.contains("selected")).toBe(true);
+  });
+
+  it("rowClickAndEnterSelect", () => {
+    const onSelect = vi.fn();
+    const t = new PagedTable(many(5), cols, { rowId: (r) => r.id, onSelect });
+    const tr = t.element.querySelector<HTMLElement>('tr[data-id="3"]')!;
+    tr.click();
+    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: 3 }));
+    t.element.querySelector<HTMLElement>('tr[data-id="4"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: 4 }));
+  });
+
+  it("pageSizeCanBeChanged", () => {
+    const t = new PagedTable(many(250), cols, { rowId: (r) => r.id });
+    const sel = t.element.querySelector<HTMLSelectElement>("select.page-size")!;
+    expect(Array.from(sel.options).map((o) => o.value)).toEqual(["25", "100", "500"]);
+    sel.value = "25";
+    sel.dispatchEvent(new Event("change"));
+    expect(t.pageCount).toBe(10);
+    expect(bodyRows(t)).toHaveLength(25);
+  });
+
+  it("columnChooserShowsHiddenColumns", () => {
+    const t = new PagedTable(many(3), cols, { rowId: (r) => r.id });
+    // checkbox activation (and so "change") only happens on connected elements
+    document.body.replaceChildren(t.element);
+    const boxes = Array.from(t.element.querySelectorAll<HTMLInputElement>(".column-chooser input[type=checkbox]"));
+    expect(boxes.map((b) => b.getAttribute("data-col"))).toEqual(["id", "v", "s", "hidden"]);
+    const hidden = boxes[3];
+    expect(hidden.checked).toBe(false);
+    hidden.click();
+    expect(t.element.querySelector("thead")!.textContent).toContain("Hidden");
+    expect(t.element.querySelector("tbody")!.textContent).toContain("h1");
+  });
+
+  it("renderIsUsedForCells", () => {
+    const withRender: Column<R>[] = [{ key: "id", label: "ID", value: (r) => r.id, render: (r) => document.createTextNode(`#${r.id}`) }];
+    const t = new PagedTable(many(1), withRender, { rowId: (r) => r.id });
+    expect(colTexts(t as unknown as PagedTable<R>, 0)).toEqual(["#1"]);
+  });
+});
