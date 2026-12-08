@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonTypeName;
@@ -35,7 +37,7 @@ import org.hibernate.validator.constraints.*;
  */
 @JsonPropertyOrder({
   StudyVariableGroup.JSON_PROPERTY_ID,
-  StudyVariableGroup.JSON_PROPERTY_PARAMETER,
+  StudyVariableGroup.JSON_PROPERTY_NAME,
   StudyVariableGroup.JSON_PROPERTY_DESCRIPTION,
   StudyVariableGroup.JSON_PROPERTY_TYPE,
   StudyVariableGroup.JSON_PROPERTY_DATATYPE,
@@ -49,6 +51,14 @@ public class StudyVariableGroup {
   @jakarta.annotation.Nonnull
   private Integer id;
 
+  public static final String JSON_PROPERTY_NAME = "name";
+  /**
+   * The name that jmzTab-m wrote for {@link #JSON_PROPERTY_NAME} before
+   * mzTab-M 2.1; it is still read (#299).
+   *
+   * @deprecated the JSON property is {@link #JSON_PROPERTY_NAME}
+   */
+  @Deprecated
   public static final String JSON_PROPERTY_PARAMETER = "parameter";
   @jakarta.annotation.Nonnull
   private Parameter parameter;
@@ -118,7 +128,7 @@ public class StudyVariableGroup {
   @NotNull
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_PARAMETER, required = true)
+  @JsonProperty(value = JSON_PROPERTY_NAME, required = true)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public Parameter getParameter() {
@@ -126,10 +136,44 @@ public class StudyVariableGroup {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_PARAMETER, required = true)
+  @JsonProperty(value = JSON_PROPERTY_NAME, required = true)
+  @JsonAlias(JSON_PROPERTY_PARAMETER)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
   public void setParameter(@jakarta.annotation.Nonnull Parameter parameter) {
     this.parameter = parameter;
+  }
+
+  /**
+   * Same as {@link #parameter(Parameter)}: the parameter is the group's name
+   * in mzTab-M 2.1.
+   *
+   * @param name the name of the group
+   * @return this group
+   */
+  public StudyVariableGroup name(@jakarta.annotation.Nonnull Parameter name) {
+    return parameter(name);
+  }
+
+  /**
+   * Same as {@link #getParameter()}: the parameter is the group's name in
+   * mzTab-M 2.1.
+   *
+   * @return the name of the group
+   */
+  @JsonIgnore
+  public Parameter getName() {
+    return getParameter();
+  }
+
+  /**
+   * Same as {@link #setParameter(Parameter)}: the parameter is the group's
+   * name in mzTab-M 2.1.
+   *
+   * @param name the name of the group
+   */
+  @JsonIgnore
+  public void setName(@jakarta.annotation.Nonnull Parameter name) {
+    setParameter(name);
   }
 
   public StudyVariableGroup description(@jakarta.annotation.Nonnull String description) {

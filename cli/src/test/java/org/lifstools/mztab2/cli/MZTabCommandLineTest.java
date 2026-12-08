@@ -70,6 +70,20 @@ public class MZTabCommandLineTest {
     }
 
     @Test
+    public void testReadsPropertyNamesWrittenBy106AndWritesThe21Names() throws IOException {
+        // 1.0.6 wrote publicationItems and sampleProcessing (#299)
+        MzTab mzTab = read106Json();
+        Metadata metadata = mzTab.getMetadata();
+        assertEquals(2, metadata.getPublication().get(0).getPublicationItems().size());
+        assertEquals("high performance liquid chromatography",
+            metadata.getSampleProcessing().get(0).getSampleProcessing().get(0).getName());
+        JsonNode written = MZTabCommandLine.createJsonMapper().
+            valueToTree(mzTab).get("metadata");
+        assertEquals(2, written.get("publication").get(0).get("publication_items").size());
+        assertEquals(1, written.get("sample_processing").get(0).get("sample_processing").size());
+    }
+
+    @Test
     public void testWritesReferencesAsIntegerIds() throws IOException {
         JsonNode metadata = MZTabCommandLine.createJsonMapper().
             valueToTree(read106Json()).get("metadata");
