@@ -110,6 +110,20 @@ public class UpgradeCommandLineTest {
     }
 
     @Test
+    public void missingOutputFolderFails() throws Exception {
+        String in = resource("/metabolomics/lipidomics-example.mzTab");
+        Path missing = tempDir.resolve("missing");
+
+        Run run = run("-c", in, "--upgrade", missing.resolve("upgraded.mzTab").toString());
+
+        assertTrue(run.failed, run.output);
+        assertTrue(run.output.contains("[Error-2086]") && run.output.contains(missing.toAbsolutePath().toString()),
+            run.output);
+        assertFalse(run.output.contains(".upgrade-"), run.output);
+        assertFalse(Files.exists(missing), run.output);
+    }
+
+    @Test
     public void levelErrorStillRefusesInputWarnings() throws Exception {
         String in = resource("/metabolomics/upgrade/mtbls263-2.0.mztab");
         Path target = tempDir.resolve("upgraded.mztab");

@@ -19,8 +19,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -28,6 +30,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.model.MzTabProfile;
 import org.lifstools.mztab2.model.ValidationLocation;
@@ -35,6 +39,7 @@ import org.lifstools.mztab2.model.ValidationMessage;
 import org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum;
 import org.lifstools.mztab2.test.utils.ClassPathFile;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.LIPIDOMICS_EXAMPLE;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.MTBLS263_2_0;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.STUDY_VARIABLE_GROUP;
@@ -281,6 +286,91 @@ class MzTabUpgraderTest {
         try (Stream<Path> files = Files.list(outDir)) {
             assertEquals(List.of(), files.toList());
         }
+    }
+
+    @Test
+    void missingOutputFolderRefused() throws IOException {
+        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path missing = dir.resolve("missing");
+        Path out = missing.resolve("out.mzTab");
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.REFUSED, result.status(), describe(result));
+        List<MZTabError> refused = ofType(result, LogicalErrorType.UpgradeRefused);
+        assertEquals(1, refused.size(), describe(result));
+        assertTrue(refused.get(0).getMessage().contains(missing.toAbsolutePath().toString()),
+            refused.get(0).getMessage());
+        // refused before the input is validated
+        assertEquals(List.of(), result.blockingMessages());
+        assertEquals(List.of(), result.outputMessages());
+        assertFalse(Files.exists(missing));
+    }
+
+    private static boolean posix() {
+        return FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
+    }
+
+    @Test
+    void newOutputHasTheUmaskPermissions() throws IOException {
+        assumeTrue(posix(), "POSIX file permissions only");
+        Path in = copy(LIPIDOMICS_EXAMPLE);
+        // a file created as --toJson creates its output, with the permissions the umask gives
+        Path probe = dir.resolve("probe");
+        Files.newOutputStream(probe).close();
+        String expected = PosixFilePermissions.toString(Files.getPosixFilePermissions(probe));
+        Path out = dir.resolve("out.mzTab");
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        assertEquals(expected, PosixFilePermissions.toString(Files.getPosixFilePermissions(out)));
+    }
+
+    /**
+     * An existing output keeps its permissions, and the written temp file already has
+     * them while it is validated: the content is never readable by more users than the
+     * output's.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"rw-rw----", "rw-------"})
+    void replacedOutputKeepsItsPermissions(String permissions) throws IOException {
+        assumeTrue(posix(), "POSIX file permissions only");
+        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path outDir = Files.createDirectory(dir.resolve("out"));
+        Path out = Files.writeString(outDir.resolve("out.mzTab"), "old");
+        Files.setPosixFilePermissions(out, PosixFilePermissions.fromString(permissions));
+        List<String> whileValidated = new java.util.ArrayList<>();
+        UpgradeCheck temp = model -> {
+            try (Stream<Path> files = Files.list(outDir)) {
+                for (Path p : files.filter(f -> f.getFileName().toString().startsWith(".upgrade-")).toList()) {
+                    whileValidated.add(PosixFilePermissions.toString(Files.getPosixFilePermissions(p)));
+                }
+            }
+            return List.of();
+        };
+
+        UpgradeResult result = upgrader.upgrade(in, out, new UpgradeOptions(false, List.of(temp)));
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        assertNotEquals("old", Files.readString(out, StandardCharsets.UTF_8));
+        assertEquals(permissions, PosixFilePermissions.toString(Files.getPosixFilePermissions(out)));
+        // the check runs on the input, then on the written temp file
+        assertEquals(List.of(permissions), whileValidated);
+    }
+
+    @Test
+    void replacedReadOnlyOutputStaysReadOnly() throws IOException {
+        assumeTrue(posix(), "POSIX file permissions only");
+        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path out = Files.writeString(dir.resolve("out.mzTab"), "old");
+        Files.setPosixFilePermissions(out, PosixFilePermissions.fromString("r--r-----"));
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        assertNotEquals("old", Files.readString(out, StandardCharsets.UTF_8));
+        assertEquals("r--r-----", PosixFilePermissions.toString(Files.getPosixFilePermissions(out)));
     }
 
     @Test
