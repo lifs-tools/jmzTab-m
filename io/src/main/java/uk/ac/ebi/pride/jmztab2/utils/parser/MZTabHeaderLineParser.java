@@ -91,6 +91,7 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
     @Override
     public void parse(int lineNumber, String line, MZTabErrorList errorList) throws MZTabException {
         super.parse(lineNumber, line, errorList);
+        removeTrailingEmptyCells(widthWithoutTrailingEmptyCells());
 
         checkDuplicateHeaders();
         int offset;

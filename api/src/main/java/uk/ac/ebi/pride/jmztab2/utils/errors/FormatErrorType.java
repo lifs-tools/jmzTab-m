@@ -190,10 +190,47 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType InvalidColunitFormat = createError(Format, "InvalidColunitFormat");
 
+    /**
+     * Constant <code>ParamCvLabelMismatch</code>: the cv label of a parameter
+     * is not the prefix of its accession (#250).
+     */
+    public static final MZTabErrorType ParamCvLabelMismatch = createWarn(Format, "ParamCvLabelMismatch");
+
+    /**
+     * Constant <code>URINotAbsolute</code>: a URI without a scheme (#250).
+     */
+    public static final MZTabErrorType URINotAbsolute = createWarn(Format, "URINotAbsolute");
+
+    /**
+     * Constant <code>ValueWhitespace</code>: whitespace inside an identifier
+     * was removed while parsing (#250).
+     */
+    public static final MZTabErrorType ValueWhitespace = createWarn(Format, "ValueWhitespace");
+
+    /**
+     * Constant <code>ChemicalStructureSyntax</code>: a chemical formula or
+     * InChI that is not well-formed (#250).
+     */
+    public static final MZTabErrorType ChemicalStructureSyntax = createWarn(Format, "ChemicalStructureSyntax");
+
+    /**
+     * Constant <code>DatabasePrefix</code>: a database prefix with ":" or
+     * whitespace (#250).
+     */
+    public static final MZTabErrorType DatabasePrefix = createWarn(Format, "DatabasePrefix");
+
+    /**
+     * Constant <code>TrailingEmptyCells</code>: tabs after the last column of
+     * a line (#250).
+     */
+    public static final MZTabErrorType TrailingEmptyCells = createWarn(Format, "TrailingEmptyCells");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
-        MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat
+        MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
+        ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, ChemicalStructureSyntax, DatabasePrefix,
+        TrailingEmptyCells
     };
 
     public static MZTabErrorType[] getValues() {

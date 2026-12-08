@@ -53,8 +53,9 @@ public class MZTabErrorTypeMapTest {
         // 100 base error types + 1 format (MZTabProfile) + 10 logical profile types
         // + 1 logical DuplicateColumnHeader + 1 cross check (CvAccessionMalformed)
         // + 3 logical reference checks + 1 logical StudyVariableFactorsRemoved
-        // + 1 logical ReferenceBeforeDefinition + 2 logical version checks (2072, 2073).
-        assertEquals(120, result.size());
+        // + 1 logical ReferenceBeforeDefinition + 2 logical version checks (2072, 2073)
+        // + 6 format (1039-1041, 1043-1045) + 1 logical (2069) + 1 cross check Smiles (#250).
+        assertEquals(128, result.size());
     }
     
 }

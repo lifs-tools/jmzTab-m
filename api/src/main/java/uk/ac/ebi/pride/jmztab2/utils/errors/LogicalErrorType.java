@@ -324,6 +324,12 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType DuplicateColumnHeader = createError(Category.Logical, "DuplicateColumnHeader");
 
+    /**
+     * Constant <code>DatabaseIdentifierPrefix</code>: a database_identifier
+     * whose prefix no database[1-n]-prefix declares (#250).
+     */
+    public static final MZTabErrorType DatabaseIdentifierPrefix = createWarn(Category.Logical, "DatabaseIdentifierPrefix");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -335,7 +341,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         ProfileInferred, ProfileTableMissing, ProfileTableForbidden, ProfileUnsupportedCombination, ProfileMSFDiscouraged, ProfileFieldMismatch,
         ProfileSmfIdRefsForbidden, ProfileSmfIdRefsRequired, ProfileSmeIdRefsForbidden, ProfileAmbiguityCodeMustBeNull,
         UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced, StudyVariableFactorsRemoved,
-        ReferenceBeforeDefinition, DuplicateColumnHeader, MzTabVersionMismatch, MzTab21Content
+        ReferenceBeforeDefinition, DuplicateColumnHeader, MzTabVersionMismatch, MzTab21Content,
+        DatabaseIdentifierPrefix
     };
     
     public static MZTabErrorType[] getValues() {

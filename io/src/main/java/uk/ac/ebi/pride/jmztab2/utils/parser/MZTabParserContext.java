@@ -66,6 +66,11 @@ public class MZTabParserContext {
     private SortedMap<Integer, MsRun> msRunMap = new TreeMap<>();
     /** The ids of the ms_runs whose location line was read, "null" included. */
     private SortedSet<Integer> msRunLocationsDeclared = new TreeSet<>();
+    /** Column and prefix pairs of undeclared database prefixes already reported (#250). */
+    private final java.util.Set<String> undeclaredPrefixesReported = new java.util.HashSet<>();
+    /** Sections with a line with trailing empty cells already reported (#250). */
+    private final java.util.Set<uk.ac.ebi.pride.jmztab2.model.Section> trailingEmptyCellsReported =
+        java.util.EnumSet.noneOf(uk.ac.ebi.pride.jmztab2.model.Section.class);
     private SortedMap<Integer, Parameter> customItemMap = new TreeMap<>(); 
     private SortedMap<Integer, Parameter> derivatizationItemMap = new TreeMap<>();
     private SortedMap<Integer, Parameter> idConfidenceMeasureMap = new TreeMap<>(); 
@@ -885,6 +890,28 @@ public class MZTabParserContext {
      */
     public boolean isMsRunLocationDeclared(Integer id) {
         return msRunLocationsDeclared.contains(id);
+    }
+
+    /**
+     * Records that a database identifier of the column has an undeclared
+     * prefix.
+     *
+     * @param column the column header.
+     * @param prefix the prefix, empty for an identifier without one.
+     * @return true the first time for the column and prefix, which is reported.
+     */
+    public boolean firstUndeclaredPrefix(String column, String prefix) {
+        return undeclaredPrefixesReported.add(column + "\t" + prefix);
+    }
+
+    /**
+     * Records that a line of the section has trailing empty cells.
+     *
+     * @param section the section, a table's data section for its header.
+     * @return true for the first such line of the section, which is reported.
+     */
+    public boolean firstTrailingEmptyCells(uk.ac.ebi.pride.jmztab2.model.Section section) {
+        return trailingEmptyCellsReported.add(section);
     }
 
     /**
