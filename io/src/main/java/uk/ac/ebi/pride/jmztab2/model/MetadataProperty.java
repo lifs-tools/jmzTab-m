@@ -69,7 +69,13 @@ public enum MetadataProperty {
     ASSAY_MS_RUN_REF                      (MetadataElement.ASSAY,                               "ms_run_ref"),
     ASSAY_CUSTOM                          (MetadataElement.ASSAY,                               "custom"),
     ASSAY_EXTERNAL_URI                    (MetadataElement.ASSAY,                               "external_uri"),
+    ASSAY_PROTOCOL_REFS                   (MetadataElement.ASSAY,                               "protocol_refs"),
     ASSAY_PARAMETERS                      (MetadataElement.ASSAY,                               "parameters"),
+
+    PROTOCOL_NAME                         (MetadataElement.PROTOCOL,                            "name"),
+    PROTOCOL_TYPE                         (MetadataElement.PROTOCOL,                            "type"),
+    PROTOCOL_DESCRIPTION                  (MetadataElement.PROTOCOL,                            "description"),
+    PROTOCOL_PARAMETERS                   (MetadataElement.PROTOCOL,                            "parameters"),
 
     STUDY_VARIABLE_ASSAY_REFS             (MetadataElement.STUDY_VARIABLE,                      "assay_refs"),
     STUDY_VARIABLE_MS_RUN_REFS            (MetadataElement.STUDY_VARIABLE,                      "ms_run_refs"),
