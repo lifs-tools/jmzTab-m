@@ -257,3 +257,8 @@ ul.row-links { margin: 0; padding-left: 1.1rem; }
 .ps-notes { font-size: 0.9rem; color: var(--fg-muted); }
 .ps-notes p { margin: 0.4rem 0 0.1rem; }
 .ps-notes ul { margin: 0; padding-left: 1.1rem; }
+
+/* 2D structure depiction (SmilesDrawer); the drawing scales via its viewBox and never widens the panel */
+.structure figure, figure.structure { margin: 0.3rem 0; max-width: 100%; }
+.structure svg { display: block; max-width: 320px; max-height: 240px; width: 100%; height: auto; background: transparent; }
+.structure figcaption { font-size: 0.8rem; color: var(--fg-muted); }

@@ -48,7 +48,7 @@ function plotly(): PlotlyApi | undefined {
   return p && typeof p.react === "function" ? p : undefined;
 }
 
-function isDark(): boolean {
+export function isDark(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
