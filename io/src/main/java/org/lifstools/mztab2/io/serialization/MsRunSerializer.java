@@ -21,6 +21,7 @@ import com.fasterxml.jackson.core.type.WritableTypeId;
 import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.jsontype.TypeSerializer;
 import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import static org.lifstools.mztab2.io.serialization.Serializers.addLineWithNullProperty;
 import static org.lifstools.mztab2.io.serialization.Serializers.addLineWithProperty;
 import static org.lifstools.mztab2.io.serialization.Serializers.addSubElementParameter;
 import static org.lifstools.mztab2.io.serialization.Serializers.addSubElementParameters;
@@ -78,9 +79,15 @@ public class MsRunSerializer extends StdSerializer<MsRun> {
             addLineWithProperty(jg, Section.Metadata.getPrefix(),
                 MsRun.JSON_PROPERTY_NAME, msRun,
                 msRun.getName());
-            addLineWithProperty(jg, Section.Metadata.getPrefix(),
-                MsRun.JSON_PROPERTY_LOCATION,
-                msRun, msRun.getLocation());
+            if (msRun.getLocation() == null) {
+                // the location is mandatory; "null" MUST be used when it is unknown
+                addLineWithNullProperty(jg, Section.Metadata.getPrefix(),
+                    MsRun.JSON_PROPERTY_LOCATION, msRun);
+            } else {
+                addLineWithProperty(jg, Section.Metadata.getPrefix(),
+                    MsRun.JSON_PROPERTY_LOCATION,
+                    msRun, msRun.getLocation());
+            }
             if (msRun.getInstrumentRef() != null) {
                 addLineWithProperty(jg, Section.Metadata.getPrefix(),
                     MsRun.JSON_PROPERTY_INSTRUMENT_REF, msRun,

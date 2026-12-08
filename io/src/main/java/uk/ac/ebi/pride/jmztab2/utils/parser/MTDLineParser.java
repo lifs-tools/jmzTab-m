@@ -1017,8 +1017,9 @@ public class MTDLineParser extends MZTabLineParser {
         } else {
             switch (property) {
                 case MS_RUN_LOCATION:
+                    // "null" MUST be used when the location is unknown
                     msRun = context.addMsRunLocation(metadata, id, checkURI(
-                        defineLabel, valueLabel, true));
+                        defineLabel, valueLabel, false));
                     break;
                 case MS_RUN_INSTRUMENT_REF:
                     IndexedElement instrumentRef = checkIndexedElement(
