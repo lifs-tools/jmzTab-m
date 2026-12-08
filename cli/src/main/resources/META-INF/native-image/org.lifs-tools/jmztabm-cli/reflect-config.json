@@ -203,6 +203,34 @@
     "allDeclaredClasses": true
   },
   {
+    "name": "org.lifstools.mztab2.model.ValidationMessage$CategoryEnum",
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "allDeclaredFields": true,
+    "allDeclaredClasses": true
+  },
+  {
+    "name": "org.lifstools.mztab2.model.ValidationMessage$MessageTypeEnum",
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "allDeclaredFields": true,
+    "allDeclaredClasses": true
+  },
+  {
+    "name": "org.lifstools.mztab2.model.ValidationLocation",
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "allDeclaredFields": true,
+    "allDeclaredClasses": true
+  },
+  {
+    "name": "org.lifstools.mztab2.model.ValidationLocation$SectionEnum",
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "allDeclaredFields": true,
+    "allDeclaredClasses": true
+  },
+  {
     "name": "info.psidev.cvmapping.CvMapping",
     "allDeclaredConstructors": true,
     "allPublicConstructors": true,

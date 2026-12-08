@@ -9,6 +9,7 @@
       {"pattern": "schema/bindings\\.xjb"},
       {"pattern": "schemas/.*\\.json"},
       {"pattern": "cv/.*\\.json"},
+      {"pattern": "org/lifstools/mztab2/html/.*"},
       {"pattern": "ValidationMessages\\.properties"},
       {"pattern": "META-INF/services/.*"},
       {"pattern": "META-INF/MANIFEST\\.MF"}

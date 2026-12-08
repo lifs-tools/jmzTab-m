@@ -50,6 +50,15 @@ jobs:
       uses: skjolber/maven-cache-github-action@v4.0.0
       with:
         step: restore
+    - name: Cache Node and npm (HTML report viewer)
+      uses: actions/cache@v4
+      with:
+        path: |
+          html/.node
+          ~/.npm
+        key: ${{ runner.os }}-node-v24.22.1-${{ hashFiles('html/package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-node-v24.22.1-
     - name: Build with Maven
       env:
         USERNAME: ${{ github.actor }}
@@ -62,7 +71,7 @@ jobs:
         files: "**/*-reports/*.xml"
     - name: Publish to GitHub Packages
       if: github.event_name == 'push'
-      run: ./mvnw --batch-mode -DskipTests -DskipITs -Pgithub-snapshot deploy
+      run: ./mvnw --batch-mode -DskipTests -DskipITs -Pgithub-snapshot deploy -Dskip.npm -Dskip.installnodenpm
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     - uses: jfrog/setup-jfrog-cli@v5
@@ -78,7 +87,7 @@ jobs:
             printf '%s' "$ARTIFACTORY_TOKEN" | jf c add lifs-tools --url=https://m.lifs-tools.org/ --user=github-deployer --password-stdin --basic-auth-only --enc-password=false --interactive=false --overwrite
             jf c use lifs-tools
             jf mvn-config --repo-deploy-releases=lifs-libs-release-local --repo-deploy-snapshots=lifs-libs-snapshot-local
-            jf mvn -B deploy -DskipTests -DskipITs -Pjfrog --file pom.xml
+            jf mvn -B deploy -DskipTests -DskipITs -Pjfrog --file pom.xml -Dskip.npm -Dskip.installnodenpm
             jf rt bp
     - name: Upload CLI distribution zip
       uses: actions/upload-artifact@v7
@@ -122,6 +131,16 @@ jobs:
         uses: skjolber/maven-cache-github-action@v4.0.0
         with:
           step: restore
+      - name: Cache Node and npm (HTML report viewer)
+        uses: actions/cache@v4
+        with:
+          path: |
+            html/.node
+            ~/.npm
+            ~/AppData/Local/npm-cache
+          key: ${{ runner.os }}-node-v24.22.1-${{ hashFiles('html/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-v24.22.1-
       - name: Build native binary
         shell: bash
         run: ./mvnw -B -pl cli -am package -Pnative -DskipTests --file pom.xml
