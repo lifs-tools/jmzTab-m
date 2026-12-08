@@ -346,12 +346,12 @@ class MzTabUpgraderTest {
     }
 
     /**
-     * An existing output keeps its permissions, and the written temp file already has
-     * them while it is validated: the content is never readable by more users than the
-     * output's.
+     * An existing output keeps its permissions, narrower or wider than the umask's. The
+     * temp file that replaces it is created for its owner alone, so while it holds the
+     * content no other user can have opened it; it is widened only just before the move.
      */
     @ParameterizedTest
-    @ValueSource(strings = {"rw-rw----", "rw-------"})
+    @ValueSource(strings = {"rw-------", "rw-r--r--", "rw-rw----"})
     void replacedOutputKeepsItsPermissions(String permissions) throws IOException {
         assumeTrue(posix(), "POSIX file permissions only");
         Path in = copy(LIPIDOMICS_EXAMPLE);
@@ -374,7 +374,7 @@ class MzTabUpgraderTest {
         assertNotEquals("old", Files.readString(out, StandardCharsets.UTF_8));
         assertEquals(permissions, PosixFilePermissions.toString(Files.getPosixFilePermissions(out)));
         // the check runs on the input, then on the written temp file
-        assertEquals(List.of(permissions), whileValidated);
+        assertEquals(List.of("rw-------"), whileValidated);
     }
 
     @Test

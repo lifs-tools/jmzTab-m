@@ -23,11 +23,10 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -55,6 +54,7 @@ public final class MzTabUpgrader {
     private static final Pattern VERSION_2_1 = Pattern.compile("2\\.1\\.\\d+-M");
     private static final String CV_VERSION_UNAVAILABLE = "Error-3017";
     private static final RandomGenerator RANDOM = new SecureRandom();
+    private static final Set<PosixFilePermission> OWNER_ONLY = PosixFilePermissions.fromString("rw-------");
     static final String WARNINGS_REMAIN
         = "warnings already in the input remain; --upgradeAllowWarnings writes the file anyway";
 
@@ -184,9 +184,9 @@ public final class MzTabUpgrader {
      * Creates an empty hidden file in the output folder. Unlike
      * {@link Files#createTempFile}, which gives the owner alone access, a new output
      * gets the permissions the umask gives, as any other file the command line writes.
-     * For an existing output, the file gets that output's permissions while it is still
-     * empty, so the content is never readable under looser permissions than the
-     * output's; the owner can also read and write it until it is moved.
+     * When an existing output is replaced, the file is created atomically for its owner
+     * alone, so that no other user can open it and read the content written later
+     * through that handle; it gets the output's permissions just before the move.
      *
      * @param kept the permissions of the existing output, or {@code null}
      */
@@ -194,28 +194,19 @@ public final class MzTabUpgrader {
         while (true) {
             Path temp = folder.resolve(".upgrade-" + Long.toUnsignedString(RANDOM.nextLong()) + ".mztab");
             try {
-                Files.newOutputStream(temp, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).close();
+                if (kept == null) {
+                    Files.createFile(temp);
+                } else {
+                    Files.createFile(temp, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
+                }
+                return temp;
             } catch (FileAlreadyExistsException e) {
                 // try another name
-                continue;
             }
-            if (kept != null) {
-                Set<PosixFilePermission> writable = EnumSet.noneOf(PosixFilePermission.class);
-                writable.addAll(kept);
-                writable.add(PosixFilePermission.OWNER_READ);
-                writable.add(PosixFilePermission.OWNER_WRITE);
-                try {
-                    Files.setPosixFilePermissions(temp, writable);
-                } catch (IOException | RuntimeException e) {
-                    Files.deleteIfExists(temp);
-                    throw e;
-                }
-            }
-            return temp;
         }
     }
 
-    /** Replaces the output by the temp file, which then gets the exact permissions kept. */
+    /** Replaces the output by the temp file, which first gets the permissions kept, if any. */
     private static void move(Path temp, Path output, Set<PosixFilePermission> kept) throws IOException {
         if (kept != null) {
             Files.setPosixFilePermissions(temp, kept);
