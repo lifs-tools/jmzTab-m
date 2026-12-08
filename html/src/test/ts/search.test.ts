@@ -29,7 +29,7 @@ describe("parseMzQuery", () => {
   });
 
   it("rejectsOthers", () => {
-    for (const q of ["mz:abc", "mz:", "mz:100±0", "mz:100±-1ppm", "mz:100±", "760.5", "mz:100±5 Da"]) {
+    for (const q of ["mz:abc", "mz:", "mz:100±0", "mz:100±-1ppm", "mz:100±", "760.5", "mz:100±5 Da", "mz:0", "mz:0±5ppm"]) {
       expect(parseMzQuery(q), q).toBeNull();
     }
   });
@@ -83,5 +83,35 @@ describe("search", () => {
     const sw = String(m.meta.software[0].parameter?.name);
     const hits = search(ix, sw.toLowerCase());
     expect(hits).toContainEqual(expect.objectContaining({ kind: "metadata", id: `software/${m.meta.software[0].id}` }));
+  });
+
+  it("indexesStudyVariableGroupLabel", () => {
+    const g = buildModel(loadFixture("svgroup-2.1.json"));
+    const hits = search(buildSearchIndex(g), "treatment");
+    expect(hits).toContainEqual(expect.objectContaining({ kind: "metadata", id: "study_variable_group/1", field: "name" }));
+  });
+
+  it("unparsableMzQueryYieldsNothing", () => {
+    expect(search(ix, "mz:abc")).toEqual([]);
+  });
+
+  it("mzQueryReturnsSmeHitsToo", () => {
+    const target = [...m.sme.values()].find((r) => Number.isFinite(r.exp_mass_to_charge as number))!.exp_mass_to_charge as number;
+    const kinds = new Set(search(ix, `mz:${target}±0.01`).map((h) => h.kind));
+    expect(kinds.has("sme")).toBe(true);
+  });
+
+  it("limitAppliesPerKind", () => {
+    const syn = buildModel(loadFixture("lipidomics-2.1.json"));
+    syn.smf.clear();
+    syn.sme.clear();
+    for (let i = 1; i <= 60; i++) syn.smf.set(i, { smf_id: i, sme_id_refs: [], abundance_assay: [], adduct_ion: "[M+H]1+", exp_mass_to_charge: 500 + i * 1e-6 });
+    syn.sme.set(1, { sme_id: 1, spectra_ref: [], adduct_ion: "[M+H]1+", exp_mass_to_charge: 500 });
+    const sx = buildSearchIndex(syn);
+    for (const q of ["[m+h]1+", "mz:500±0.01"]) {
+      const hits = search(sx, q);
+      expect(hits.filter((h) => h.kind === "smf")).toHaveLength(50);
+      expect(hits.filter((h) => h.kind === "sme")).toHaveLength(1);
+    }
   });
 });
