@@ -20,6 +20,9 @@ import ch.qos.logback.classic.LoggerContext;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import org.lifstools.mztab2.html.HtmlReportOptions;
+import org.lifstools.mztab2.html.MzTabHtmlWriter;
+import org.lifstools.mztab2.html.PlotlyMode;
 import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.io.MzTabNonValidatingWriter;
 import org.lifstools.mztab2.model.MzTab;
@@ -37,6 +40,8 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
+import java.util.ArrayList;
 import java.util.Properties;
 import java.util.stream.Collectors;
 import jakarta.xml.bind.JAXBException;
@@ -58,6 +63,9 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorTypeMap;
  *
  */
 public class MZTabCommandLine {
+
+    private static final String HTML_OPT = "toHtml";
+    private static final String HTML_PLOTLY_OPT = "htmlPlotly";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(
         MZTabCommandLine.class);
@@ -123,6 +131,8 @@ public class MZTabCommandLine {
         String serializeOpt = addSerializeOption(options);
         String deserializeOpt = addDeserializeOption(options);
         String checkSemanticOpt = addCheckSemanticOption(options);
+        addHtmlOption(options);
+        addHtmlPlotlyOption(options);
 
         //TODO add option to set whether extra terms not defined in mapping file create a warning or error
 //        options.addOption()
@@ -187,6 +197,25 @@ public class MZTabCommandLine {
         options.addOption(null, serializeOpt, false,
             "Example: --toJson. Will write a json representation of inFile to disk. Requires validation to be successful!");
         return serializeOpt;
+    }
+
+    protected static String addHtmlOption(Options options) {
+        Option html = new Option(null, HTML_OPT, true,
+            "Example: --toHtml [report.html]. Will write an interactive, self-contained HTML report of inFile "
+            + "and its validation messages (structural, and semantic with -s). Without a file name, "
+            + "<inFile name>.html is written to the current directory. Written even if validation fails.");
+        html.setOptionalArg(true);
+        html.setArgName("file");
+        options.addOption(html);
+        return HTML_OPT;
+    }
+
+    protected static String addHtmlPlotlyOption(Options options) {
+        options.addOption(null, HTML_PLOTLY_OPT, true,
+            "Example: --htmlPlotly inline|cdn|none. How --toHtml provides Plotly for the plots: 'inline' (default) "
+            + "bundles it into the report, 'cdn' keeps the report small, the report then loads Plotly from "
+            + "cdn.plot.ly when opened, 'none' omits the plots.");
+        return HTML_PLOTLY_OPT;
     }
 
     protected static String addLevelOption(Options options) {
@@ -339,6 +368,16 @@ public class MZTabCommandLine {
                 throw new IllegalArgumentException("No input file provided for validation!");
             }
             File inFile = new File(value.trim());
+            PlotlyMode plotlyMode = PlotlyMode.INLINE;
+            if (line.hasOption(HTML_PLOTLY_OPT)) {
+                String modeValue = line.getOptionValue(HTML_PLOTLY_OPT);
+                try {
+                    plotlyMode = PlotlyMode.valueOf(modeValue.trim().toUpperCase(Locale.ROOT));
+                } catch (IllegalArgumentException | NullPointerException ex) {
+                    LOGGER.error("Invalid value '{}' for --{}: use inline, cdn or none", modeValue, HTML_PLOTLY_OPT);
+                    return true;
+                }
+            }
             if (fromJson) {
                 File tmpFile = new File(inFile.getParentFile(),
                     inFile.getName() + ".mztab");
@@ -411,9 +450,21 @@ public class MZTabCommandLine {
                     }
                 }
                 // not ||: semantic validation also runs after structural warnings
+                List<ValidationMessage> semanticMessages = new ArrayList<>();
                 errorsOrWarnings |= handleSemanticValidation(line,
                     checkSemanticOpt, inFile, outFile,
-                    mzTabParser, level);
+                    mzTabParser, level, semanticMessages);
+                if (line.hasOption(HTML_OPT)) {
+                    // written whatever the validation outcome; only a failure to write changes the result
+                    try {
+                        writeHtmlReport(inFile, line.getOptionValue(HTML_OPT), mzTabParser,
+                            errorList, semanticMessages, plotlyMode);
+                    } catch (IOException ioex) {
+                        LOGGER.error("Caught exception while writing the HTML report for '"
+                            + inFile.getAbsolutePath() + "'", ioex);
+                        errorsOrWarnings = true;
+                    }
+                }
                 LOGGER.info("Finished validation!");
             } catch(IOException | RuntimeException ex) {
                 LOGGER.error("Validation of file '" + inFile.getAbsolutePath() + "' failed with exception: ", ex);
@@ -439,7 +490,8 @@ public class MZTabCommandLine {
     protected static boolean handleSemanticValidation(CommandLine line,
         String checkSemanticOpt, File inFile, PrintStream outFile,
         MzTabFileParser mzTabParser,
-        MZTabErrorType.Level level) throws JAXBException, MalformedURLException, URISyntaxException {
+        MZTabErrorType.Level level,
+        List<ValidationMessage> collected) throws JAXBException, MalformedURLException, URISyntaxException {
         boolean errorsOrWarnings = false;
         if (line.hasOption(checkSemanticOpt)) {
             String semValue = line.getOptionValue(
@@ -511,6 +563,7 @@ public class MZTabCommandLine {
                     return false;
                 }).
                 collect(Collectors.toList());
+            collected.addAll(validationMessages);
             long nErrorsOrWarnings = validationMessages.stream().
                 filter((validationMessage) ->
                 {
@@ -542,6 +595,31 @@ public class MZTabCommandLine {
             }
         }
         return errorsOrWarnings;
+    }
+
+    /**
+     * The default report location: the file name of the input with
+     * {@code .html} appended, in the current directory (like --toJson).
+     */
+    protected static File defaultHtmlFile(File inFile) {
+        return new File(inFile.getName() + ".html");
+    }
+
+    /**
+     * Writes the HTML report: structural messages first, then the semantic
+     * ones. A parser without a model gives a messages-only report.
+     *
+     * @param target the report file, or null for the default location
+     * @throws IOException if the report cannot be written
+     */
+    protected static void writeHtmlReport(File inFile, String target, MzTabFileParser parser,
+        MZTabErrorList structural, List<ValidationMessage> semantic, PlotlyMode mode) throws IOException {
+        File reportFile = target == null || target.isBlank() ? defaultHtmlFile(inFile) : new File(target.trim());
+        List<ValidationMessage> messages = new ArrayList<>(MZTabErrorList.convertToValidationMessages(structural));
+        messages.addAll(semantic);
+        LOGGER.info("Writing HTML report to {}", reportFile.getAbsolutePath());
+        new MzTabHtmlWriter(HtmlReportOptions.defaults().withPlotly(mode).withSourceFileName(inFile.getName()))
+            .write(parser.getMZTabFile(), messages, reportFile.toPath());
     }
 
     /**
