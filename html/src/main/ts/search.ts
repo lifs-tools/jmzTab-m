@@ -51,7 +51,7 @@ export function parseMzQuery(q: string): { mz: number; tolDa: number } | null {
   const m = MZ_QUERY.exec(q.trim());
   if (!m) return null;
   const mz = Number(m[1]);
-  if (!Number.isFinite(mz)) return null;
+  if (!Number.isFinite(mz) || mz <= 0) return null;
   if (m[2] === undefined) return { mz, tolDa: (mz * DEFAULT_PPM) / 1e6 };
   const tol = Number(m[2]);
   if (!Number.isFinite(tol) || tol <= 0) return null;
@@ -106,7 +106,7 @@ export function buildSearchIndex(m: ViewModel): SearchIndex {
   each("assay", meta.assay, (a) => [["name", texts(a.name)]]);
   each("ms_run", meta.ms_run, (r) => [["name", texts(r.name)], ["location", texts(r.location)]]);
   each("study_variable", meta.study_variable, (s) => [["name", texts(s.name)], ["description", texts(s["description"])]]);
-  each("study_variable_group", meta.study_variable_group, (g) => [["name", texts(g["name"])], ["description", texts(g["description"])]]);
+  each("study_variable_group", meta.study_variable_group, (g) => [["name", paramName(g["parameter"] as Param | null | undefined)], ["description", texts(g["description"])]]);
   each("instrument", meta.instrument, (i) => [
     ["name", paramName(i.name)],
     ["source", paramName(i.source)],
@@ -147,12 +147,13 @@ function mzHits(kind: "smf" | "sme", sorted: MzEntry[], q: { mz: number; tolDa: 
   return found.map((e) => ({ kind, id: e.id, label: e.mz.toString(), field: "exp_mass_to_charge" }));
 }
 
+/** `limit` applies per kind (sml, smf, sme, metadata), not to the combined list. */
 export function search(ix: SearchIndex, query: string, limit = 50): SearchHit[] {
   const q = query.trim();
   if (q === "") return [];
   if (/^mz:/i.test(q)) {
     const mz = parseMzQuery(q);
-    return mz === null ? [] : [...mzHits("smf", ix.smfMz, mz), ...mzHits("sme", ix.smeMz, mz)].slice(0, limit);
+    return mz === null ? [] : [...mzHits("smf", ix.smfMz, mz).slice(0, limit), ...mzHits("sme", ix.smeMz, mz).slice(0, limit)];
   }
   const needle = q.toLowerCase();
   const seen = new Set<string>();
@@ -172,5 +173,6 @@ export function search(ix: SearchIndex, query: string, limit = 50): SearchHit[] 
   const rank = (a: SearchHit, b: SearchHit): number => KIND_ORDER[a.kind] - KIND_ORDER[b.kind];
   exact.sort(rank);
   const rest = partial.filter((h) => !exactKeys.has(`${h.kind}:${h.id}`)).sort(rank);
-  return [...exact, ...rest].slice(0, limit);
+  const perKind = { sml: 0, smf: 0, sme: 0, metadata: 0 };
+  return [...exact, ...rest].filter((h) => ++perKind[h.kind] <= limit);
 }
