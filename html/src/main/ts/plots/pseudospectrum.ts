@@ -52,12 +52,16 @@ export interface PseudoSpectra {
   selected: LevelPair | null;
   /** SMFs at selected.precursorLevel; [] in case a. */
   precursors: { smfId: number; mz: number }[];
-  /** One entry per assay (index k = abundance index); [] when the SML links no existing SMF. */
+  /** Always one entry per assay in m.assays (index k = abundance index); sticks may be empty. */
   perAssay: { assayIndex: number; assayId: number; sticks: Stick[] }[];
   /** One entry per stick SMF, including those with n = 0. */
   average: AvgStick[];
-  /** Linked SMFs that are not drawn as sticks or precursors, in link order. */
-  excluded: { smfId: number; reason: "no-mz" | "other-level" }[];
+  /**
+   * Linked SMFs that are not drawn as sticks or precursors, in link order: "missing-row" when
+   * smf_id_refs names an SMF id that has no row, "no-mz" when the row has no finite m/z,
+   * "other-level" when its MS level is outside the selected pair.
+   */
+  excluded: { smfId: number; reason: "no-mz" | "other-level" | "missing-row" }[];
 }
 
 const isFiniteNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -104,22 +108,16 @@ export function pseudoSpectra(m: ViewModel, smlId: number, pair?: LevelPair): Ps
     pairs: [],
     selected: null,
     precursors: [],
-    perAssay: [],
+    perAssay: m.assays.map((assay, k) => ({ assayIndex: k, assayId: assay.id, sticks: [] })),
     average: [],
     excluded: [],
   };
   const sml = m.sml.get(smlId);
   if (!sml) return result;
 
-  const linked: SmfRow[] = [];
-  const seen = new Set<number>();
-  for (const id of sml.smf_id_refs) {
-    const row = m.smf.get(id);
-    if (!row || seen.has(id)) continue;
-    seen.add(id);
-    linked.push(row);
-  }
-  if (linked.length === 0) return result;
+  // Link order, each id once. Dangling ids (no SMF row) are reported, not dropped (R18).
+  const refs = [...new Set(Array.isArray(sml.smf_id_refs) ? sml.smf_id_refs : [])];
+  const linked = refs.map((id) => m.smf.get(id)).filter((row): row is SmfRow => row !== undefined);
 
   const level = new Map<number, MsLevel>();
   for (const row of linked) {
@@ -141,9 +139,12 @@ export function pseudoSpectra(m: ViewModel, smlId: number, pair?: LevelPair): Ps
   }
 
   const stickRows: SmfRow[] = [];
-  for (const row of linked) {
-    const lv = level.get(row.smf_id);
-    if (lv === undefined) {
+  for (const id of refs) {
+    const row = m.smf.get(id);
+    const lv = level.get(id);
+    if (!row) {
+      result.excluded.push({ smfId: id, reason: "missing-row" });
+    } else if (lv === undefined) {
       result.excluded.push({ smfId: row.smf_id, reason: "no-mz" });
     } else if (result.selected === null || lv === result.selected.fragmentLevel) {
       stickRows.push(row);

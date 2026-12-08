@@ -291,18 +291,57 @@ describe("pseudoSpectra", () => {
     expect(p.pairs).toEqual([]);
     expect(p.selected).toBeNull();
     expect(p.precursors).toEqual([]);
-    expect(p.perAssay).toEqual([]);
+    // uniform shape: one entry per assay, without sticks
+    expect(p.perAssay).toEqual([
+      { assayIndex: 0, assayId: 1, sticks: [] },
+      { assayIndex: 1, assayId: 2, sticks: [] },
+    ]);
     expect(p.average).toEqual([]);
     expect(p.excluded).toEqual([]);
   });
 
   it("unknownSmlOrDanglingReferences", () => {
-    const m = synth([{ id: 1, mz: 100, levels: ["2"], abundance: [1, 2] }], 2, [99, 1, 1]);
-    expect(pseudoSpectra(m, 1).average.map((a) => a.smfId)).toEqual([1]);
-    expect(stickIds(pseudoSpectra(m, 1), 0)).toEqual([1]);
+    const m = synth([{ id: 1, mz: 100, levels: ["2"], abundance: [1, 2] }], 2, [99, 1, 1, 99]);
+    const p = pseudoSpectra(m, 1);
+    expect(p.average.map((a) => a.smfId)).toEqual([1]);
+    expect(stickIds(p, 0)).toEqual([1]);
+    expect(p.excluded).toEqual([{ smfId: 99, reason: "missing-row" }]);
     const none = pseudoSpectra(m, 42);
-    expect(none.perAssay).toEqual([]);
+    expect(none.perAssay.map((a) => a.sticks)).toEqual([[], []]);
     expect(none.average).toEqual([]);
+    expect(none.excluded).toEqual([]);
+  });
+
+  it("missingRowReportedInLinkOrder", () => {
+    const m = synth(
+      [
+        { id: 1, mz: 500, levels: ["1"], abundance: [1, 2] },
+        { id: 2, levels: ["2"], abundance: [1, 2] },
+        { id: 3, mz: 200, levels: ["2"], abundance: [1, 2] },
+      ],
+      2,
+      [1, 77, 2, 3, 78],
+    );
+    const p = pseudoSpectra(m, 1);
+    expect(p.excluded).toEqual([
+      { smfId: 77, reason: "missing-row" },
+      { smfId: 2, reason: "no-mz" },
+      { smfId: 78, reason: "missing-row" },
+    ]);
+    expect(p.precursors).toEqual([{ smfId: 1, mz: 500 }]);
+    expect(stickIds(p, 0)).toEqual([3]);
+  });
+
+  it("onlyDanglingReferences", () => {
+    const m = synth([], 2, [5, 6]);
+    const p = pseudoSpectra(m, 1);
+    expect(p.excluded).toEqual([
+      { smfId: 5, reason: "missing-row" },
+      { smfId: 6, reason: "missing-row" },
+    ]);
+    expect(p.levels).toEqual([]);
+    expect(p.perAssay.map((a) => a.sticks)).toEqual([[], []]);
+    expect(p.average).toEqual([]);
   });
 
   it("missingMz", () => {

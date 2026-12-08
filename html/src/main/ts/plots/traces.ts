@@ -111,17 +111,44 @@ function svIndexByAssay(m: ViewModel): Map<number, number> {
   return out;
 }
 
-function stickLines(xs: number[], ys: number[], ids: number[], colour: string, name: string): Trace {
+/**
+ * Points per stick body. Plotly hovers (and clicks) only on data points, not along a line
+ * segment, within its hoverdistance (20 px by default) in the default "closest" mode. Spreading
+ * 11 points from the base to the tip keeps the whole body of a stick up to about 400 px tall
+ * within reach, so clicking anywhere on a stick opens its SMF.
+ */
+export const STICK_POINTS = 11;
+
+/**
+ * Stick bodies as one line trace: per stick STICK_POINTS points at x = mz from 0 to the tip,
+ * then a null gap. Every body point carries the stick's hover text and customdata = smfId; the
+ * gap points carry null / "".
+ */
+function stickLines(
+  xs: number[],
+  ys: number[],
+  ids: number[],
+  hover: string[],
+  colour: string,
+  name: string,
+): Trace {
   const x: (number | null)[] = [];
   const y: (number | null)[] = [];
-  const customdata: number[] = [];
+  const customdata: (number | null)[] = [];
+  const hovertext: string[] = [];
+  const last = STICK_POINTS - 1;
   xs.forEach((mz, i) => {
-    x.push(mz, mz, null);
-    y.push(0, ys[i], null);
-    customdata.push(ids[i], ids[i], ids[i]);
+    for (let j = 0; j <= last; j++) {
+      x.push(mz);
+      y.push(j === last ? ys[i] : (ys[i] * j) / last);
+      customdata.push(ids[i]);
+      hovertext.push(hover[i]);
+    }
+    x.push(null);
+    y.push(null);
+    customdata.push(null);
+    hovertext.push("");
   });
-  // The tip markers carry hover and click; the lines are skipped by hover so they never
-  // hide the marker's label.
   return {
     type: "scatter",
     mode: "lines",
@@ -132,7 +159,8 @@ function stickLines(xs: number[], ys: number[], ids: number[], colour: string, n
     y,
     customdata,
     line: { color: colour, width: 1.5 },
-    hoverinfo: "skip",
+    hovertext,
+    hoverinfo: "text",
   };
 }
 
@@ -165,7 +193,7 @@ export function stickTraces(
     return lines.join(BR);
   });
   return [
-    stickLines(xs, ys, ids, opts.colour, name),
+    stickLines(xs, ys, ids, hovertext, opts.colour, name),
     {
       type: "scatter",
       mode: "markers",
@@ -222,7 +250,7 @@ export function averageTraces(avg: AvgStick[], mode: "mean-sd" | "median-range",
     return lines.join(BR);
   });
   return [
-    stickLines(xs, ys, ids, AVERAGE_COLOUR, name),
+    stickLines(xs, ys, ids, hovertext, AVERAGE_COLOUR, name),
     {
       type: "scatter",
       mode: "markers",
