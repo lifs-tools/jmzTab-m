@@ -86,7 +86,17 @@ public enum ClassPathFile {
      * mzTab-M 2.0 file with warnings of its own (Warn-1039, Warn-1043) that
      * the upgrade does not change.
      */
-    MTBLS263_2_0("/metabolomics/upgrade/", "mtbls263-2.0.mztab");
+    MTBLS263_2_0("/metabolomics/upgrade/", "mtbls263-2.0.mztab"),
+    /**
+     * Copy of HUPO-PSI/mzTab-M examples/2.0/msdial_4_gcms_tms_height_mzTab.mztab.
+     */
+    MSDIAL_4_GCMS_2_0("/metabolomics/upgrade/", "msdial-4-gcms-2.0.mztab"),
+    /**
+     * The metadata section and the first 20 SML rows of HUPO-PSI/mzTab-M
+     * examples/2.0/lipidcompass-script_226ea96_MTD_SML_LCS-00001-01.mztab. Its
+     * study variable factors do not map to study variable groups.
+     */
+    LIPIDCOMPASS_TRIMMED_2_0("/metabolomics/upgrade/", "lipidcompass-trimmed-2.0.mztab");
 
     private final String resourcePathPrefix;
     private final String fileName;
