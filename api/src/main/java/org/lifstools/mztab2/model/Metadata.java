@@ -162,7 +162,7 @@ public class Metadata {
   private List<@Valid Instrument> instrument = new ArrayList<>();
 
   public static final String JSON_PROPERTY_QUANTIFICATION_METHOD = "quantification_method";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private Parameter quantificationMethod;
 
   public static final String JSON_PROPERTY_SAMPLE = "sample";
@@ -210,11 +210,11 @@ public class Metadata {
   private List<@Valid CV> cv = new ArrayList<>();
 
   public static final String JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT = "small_molecule-quantification_unit";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private Parameter smallMoleculeQuantificationUnit;
 
   public static final String JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT = "small_molecule_feature-quantification_unit";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private Parameter smallMoleculeFeatureQuantificationUnit;
 
   public static final String JSON_PROPERTY_SMALL_MOLECULE_IDENTIFICATION_RELIABILITY = "small_molecule-identification_reliability";
@@ -222,11 +222,11 @@ public class Metadata {
   private Parameter smallMoleculeIdentificationReliability;
 
   public static final String JSON_PROPERTY_DATABASE = "database";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private List<@Valid Database> database = new ArrayList<>();
 
   public static final String JSON_PROPERTY_ID_CONFIDENCE_MEASURE = "id_confidence_measure";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private List<@Valid Parameter> idConfidenceMeasure = new ArrayList<>();
 
   public static final String JSON_PROPERTY_COLUNIT_SMALL_MOLECULE = "colunit-small_molecule";
@@ -579,7 +579,7 @@ public class Metadata {
     this.instrument = instrument;
   }
 
-  public Metadata quantificationMethod(@jakarta.annotation.Nonnull Parameter quantificationMethod) {
+  public Metadata quantificationMethod(@jakarta.annotation.Nullable Parameter quantificationMethod) {
     
     this.quantificationMethod = quantificationMethod;
     return this;
@@ -589,11 +589,10 @@ public class Metadata {
    * Get quantificationMethod
    * @return quantificationMethod
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_QUANTIFICATION_METHOD, required = true)
+  @JsonProperty(value = JSON_PROPERTY_QUANTIFICATION_METHOD, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public Parameter getQuantificationMethod() {
@@ -601,9 +600,9 @@ public class Metadata {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_QUANTIFICATION_METHOD, required = true)
+  @JsonProperty(value = JSON_PROPERTY_QUANTIFICATION_METHOD, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setQuantificationMethod(@jakarta.annotation.Nonnull Parameter quantificationMethod) {
+  public void setQuantificationMethod(@jakarta.annotation.Nullable Parameter quantificationMethod) {
     this.quantificationMethod = quantificationMethod;
   }
 
@@ -998,7 +997,7 @@ public class Metadata {
     this.cv = cv;
   }
 
-  public Metadata smallMoleculeQuantificationUnit(@jakarta.annotation.Nonnull Parameter smallMoleculeQuantificationUnit) {
+  public Metadata smallMoleculeQuantificationUnit(@jakarta.annotation.Nullable Parameter smallMoleculeQuantificationUnit) {
     
     this.smallMoleculeQuantificationUnit = smallMoleculeQuantificationUnit;
     return this;
@@ -1008,11 +1007,10 @@ public class Metadata {
    * Get smallMoleculeQuantificationUnit
    * @return smallMoleculeQuantificationUnit
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT, required = true)
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public Parameter getSmallMoleculeQuantificationUnit() {
@@ -1020,13 +1018,13 @@ public class Metadata {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT, required = true)
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setSmallMoleculeQuantificationUnit(@jakarta.annotation.Nonnull Parameter smallMoleculeQuantificationUnit) {
+  public void setSmallMoleculeQuantificationUnit(@jakarta.annotation.Nullable Parameter smallMoleculeQuantificationUnit) {
     this.smallMoleculeQuantificationUnit = smallMoleculeQuantificationUnit;
   }
 
-  public Metadata smallMoleculeFeatureQuantificationUnit(@jakarta.annotation.Nonnull Parameter smallMoleculeFeatureQuantificationUnit) {
+  public Metadata smallMoleculeFeatureQuantificationUnit(@jakarta.annotation.Nullable Parameter smallMoleculeFeatureQuantificationUnit) {
     
     this.smallMoleculeFeatureQuantificationUnit = smallMoleculeFeatureQuantificationUnit;
     return this;
@@ -1036,11 +1034,10 @@ public class Metadata {
    * Get smallMoleculeFeatureQuantificationUnit
    * @return smallMoleculeFeatureQuantificationUnit
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT, required = true)
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public Parameter getSmallMoleculeFeatureQuantificationUnit() {
@@ -1048,9 +1045,9 @@ public class Metadata {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT, required = true)
+  @JsonProperty(value = JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setSmallMoleculeFeatureQuantificationUnit(@jakarta.annotation.Nonnull Parameter smallMoleculeFeatureQuantificationUnit) {
+  public void setSmallMoleculeFeatureQuantificationUnit(@jakarta.annotation.Nullable Parameter smallMoleculeFeatureQuantificationUnit) {
     this.smallMoleculeFeatureQuantificationUnit = smallMoleculeFeatureQuantificationUnit;
   }
 
@@ -1081,7 +1078,7 @@ public class Metadata {
     this.smallMoleculeIdentificationReliability = smallMoleculeIdentificationReliability;
   }
 
-  public Metadata database(@jakarta.annotation.Nonnull List<@Valid Database> database) {
+  public Metadata database(@jakarta.annotation.Nullable List<@Valid Database> database) {
     
     this.database = database;
     return this;
@@ -1099,11 +1096,10 @@ public class Metadata {
    * Specification of databases. (empty): The description of databases used. For cases, where a known database has not been used for identification, a userParam SHOULD be inserted to describe any identification performed e.g. de novo. If no identification has been performed at all then \&quot;no database\&quot; should be inserted followed by null. prefix: The prefix used in the “identifier” column of data tables. For the “no database” case \&quot;null\&quot; must be used. version: The database version is mandatory where identification has been performed. This may be a formal version number e.g. “1.4.1”, a date of access “2016-10-27” (ISO-8601 format) or “Unknown” if there is no suitable version that can be annotated. uri: The URI to the database. For the “no database” case, \&quot;null\&quot; must be reported. 
    * @return database
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_DATABASE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_DATABASE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public List<@Valid Database> getDatabase() {
@@ -1111,13 +1107,13 @@ public class Metadata {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_DATABASE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_DATABASE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setDatabase(@jakarta.annotation.Nonnull List<@Valid Database> database) {
+  public void setDatabase(@jakarta.annotation.Nullable List<@Valid Database> database) {
     this.database = database;
   }
 
-  public Metadata idConfidenceMeasure(@jakarta.annotation.Nonnull List<@Valid Parameter> idConfidenceMeasure) {
+  public Metadata idConfidenceMeasure(@jakarta.annotation.Nullable List<@Valid Parameter> idConfidenceMeasure) {
     
     this.idConfidenceMeasure = idConfidenceMeasure;
     return this;
@@ -1135,11 +1131,10 @@ public class Metadata {
    * The type of small molecule confidence measures or scores MUST be reported as a CV parameter [1-n]. The CV parameter definition should formally state whether the ordering is high to low or vice versa. The order of the scores SHOULD reflect their importance for the identification and be used to determine the identification’s rank.
    * @return idConfidenceMeasure
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_ID_CONFIDENCE_MEASURE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_ID_CONFIDENCE_MEASURE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public List<@Valid Parameter> getIdConfidenceMeasure() {
@@ -1147,9 +1142,9 @@ public class Metadata {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_ID_CONFIDENCE_MEASURE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_ID_CONFIDENCE_MEASURE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setIdConfidenceMeasure(@jakarta.annotation.Nonnull List<@Valid Parameter> idConfidenceMeasure) {
+  public void setIdConfidenceMeasure(@jakarta.annotation.Nullable List<@Valid Parameter> idConfidenceMeasure) {
     this.idConfidenceMeasure = idConfidenceMeasure;
   }
 
