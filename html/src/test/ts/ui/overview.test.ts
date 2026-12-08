@@ -133,15 +133,54 @@ describe("renderOverview", () => {
     expect(root.querySelector('a[href="https://www.ebi.ac.uk/ols4/search?q=UO%3A0000072"]')).not.toBeNull();
   });
 
-  it("modeAndTypeWhenPresent", () => {
+  it("profileWhenPresent", () => {
     const data = loadFixture("minimal-2.0.json");
-    data.mztab!.metadata["mzTab-mode"] = "Summary";
-    data.mztab!.metadata["mzTab-type"] = "Quantification";
+    const without = render(loadFixture("minimal-2.0.json"));
+    expect(Array.from(without.querySelectorAll("dl.summary dt")).map((dt) => dt.textContent)).not.toContain("Profile");
+    data.mztab!.metadata["mzTab-profile"] = { id: null, cv_label: "MS", cv_accession: "MS:1003399", name: "mzTab-M profile", value: "lipidomics" };
     const root = render(data);
-    const text = root.textContent!;
     expect(root.querySelector("h2")!.textContent).toBe("My first test experiment");
-    expect(text).toContain("Summary");
-    expect(text).toContain("Quantification");
+    const dts = Array.from(root.querySelectorAll("dl.summary dt"));
+    const dd = dts.find((dt) => dt.textContent === "Profile")!.nextElementSibling!;
+    expect(dd.textContent).toContain("mzTab-M profile");
+    expect(dd.textContent).toContain("lipidomics");
+    expect(dd.querySelector('a[href="https://www.ebi.ac.uk/ols4/search?q=MS%3A1003399"]')).not.toBeNull();
+    expect(root.textContent).not.toContain("Mode");
+  });
+
+  it("nullAssayRefsDoNotBreakOverview", () => {
+    const data = loadFixture("svgroup-2.1.json");
+    const group = (data.mztab!.metadata.study_variable_group as unknown as Array<Record<string, unknown>>)[0];
+    (group.study_variable_refs as Array<Record<string, unknown>>)[0].assay_refs = null;
+    const t = matrix(render(data));
+    expect(Array.from(t.querySelectorAll("thead th.sv")).map((th) => th.textContent)).toEqual(["Untreated", "Treated"]);
+    expect(ticks(t)).toBe(1);
+  });
+
+  it("studyVariableInTwoGroups", () => {
+    // Pinned behaviour: an SV that belongs to several groups gets one column under each group
+    // header, so its assays are ticked once per group.
+    const data = loadFixture("svgroup-2.1.json");
+    const groups = data.mztab!.metadata.study_variable_group as unknown as Array<Record<string, unknown>>;
+    groups.push({ id: 2, parameter: { id: null, cv_label: "", cv_accession: "", name: "batch", value: null }, study_variable_refs: [1] });
+    const t = matrix(render(data));
+    const headers = Array.from(t.querySelectorAll("thead th.sv-group"));
+    expect(headers.map((th) => th.textContent)).toEqual(["treatment", "batch"]);
+    expect(headers.map((th) => th.getAttribute("colspan"))).toEqual(["2", "1"]);
+    expect(Array.from(t.querySelectorAll("thead th.sv")).map((th) => th.textContent)).toEqual(["Untreated", "Treated", "Untreated"]);
+    expect(ticks(t)).toBe(3);
+  });
+
+  it("minimalWithoutAssaysOrStudyVariables", () => {
+    // the R13 minimal block, also without assays and study variables
+    const data = loadFixture("minimal-2.0.json");
+    const meta = data.mztab!.metadata as Record<string, unknown>;
+    for (const k of ["contact", "publication", "instrument", "uri", "external_study_uri", "sample_processing", "database", "software", "derivatization_agent", "study_variable_group", "custom", "id_confidence_measure", "assay", "study_variable"]) delete meta[k];
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const root = render(data);
+    const design = Array.from(root.querySelectorAll("section.card")).find((c) => c.querySelector("h3")!.textContent === "Design")!;
+    expect(design.querySelector("table")).toBeNull();
+    expect(design.querySelector("p.empty")!.textContent).toBe("not reported");
   });
 
   it("xssThroughOverview", () => {

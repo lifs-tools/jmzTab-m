@@ -117,8 +117,28 @@ function colunits(meta: Obj): Node | null {
   return parts.length ? el("div", { class: "mtd-group" }, el("h3", {}, "Column units"), ...parts) : null;
 }
 
+/** Study variable id to the groups that list it, in group order. */
+function groupsBySv(meta: Obj): Map<number, Obj[]> {
+  const out = new Map<number, Obj[]>();
+  for (const g of list(meta.study_variable_group).filter(isObj)) {
+    for (const r of list(g.study_variable_refs)) {
+      const id = typeof r === "number" ? r : isObj(r) && typeof r.id === "number" ? r.id : null;
+      if (id === null) continue;
+      const l = out.get(id) ?? [];
+      if (!l.includes(g)) l.push(g);
+      out.set(id, l);
+    }
+  }
+  return out;
+}
+
 function cards(m: ViewModel): HTMLElement[] {
   const meta = m.meta as Obj;
+  const svGroups = groupsBySv(meta);
+  const groupLink = (g: Obj) => {
+    const name = isObj(g.parameter) ? str(g.parameter.name) : null;
+    return refLink("study_variable_group", g, name ? `study_variable_group[${String(g.id)}] (${name})` : undefined);
+  };
   return [
     card(
       "Study",
@@ -161,6 +181,7 @@ function cards(m: ViewModel): HTMLElement[] {
         ["Average function", param(s.average_function)],
         ["Variation function", param(s.variation_function)],
         ["Factors", params(s.factors)],
+        ["Groups", typeof s.id === "number" ? join((svGroups.get(s.id) ?? []).map(groupLink)) : null],
       ]),
       group("Study variable groups", "study_variable_group", meta.study_variable_group, (g) => [
         ["Parameter", param(g.parameter)],

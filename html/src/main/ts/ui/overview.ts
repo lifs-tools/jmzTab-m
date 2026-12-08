@@ -49,7 +49,10 @@ interface Header {
   span: number;
 }
 
-/** Columns in display order, and the group header row on files with study variable groups. */
+/**
+ * Columns in display order, and the group header row on files with study variable groups. An SV
+ * in several groups gets one column under each of them.
+ */
 function columns(m: ViewModel): { cols: Column[]; groups: Header[] | null } {
   const col = (sv: StudyVariable): Column => ({ sv, assays: new Set(sv.assay_refs.map(refId).filter((id): id is number => id !== null)) });
   const groups = m.meta.study_variable_group.filter(isObj);
@@ -119,9 +122,8 @@ export function renderOverview(m: ViewModel): Node {
   const summary = definitions(
     [
       ["mzTab-M version", str(meta["mzTab-version"]) ?? m.info.mztab_version],
-      ["Mode", str(meta["mzTab-mode"])],
-      ["Type", str(meta["mzTab-type"])],
       ["ID", str(meta["mzTab-ID"])],
+      ["Profile", param(meta["mzTab-profile"])],
       ["Quantification method", param(meta.quantification_method)],
       ["SML quantification unit", param(meta["small_molecule-quantification_unit"])],
       ["SMF quantification unit", param(meta["small_molecule_feature-quantification_unit"])],
