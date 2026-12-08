@@ -39,7 +39,19 @@ public class MzTabVersionMismatchValidator implements RefiningValidator<Metadata
     @Override
     public List<MZTabError> validateRefine(Metadata metadata, MZTabParserContext parserContext) {
         String version = metadata.getMzTabVersion();
-        if (version == null || !version.startsWith("2.0.")) {
+        if (version == null) {
+            return Collections.emptyList();
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            uk.ac.ebi.pride.jmztab2.model.MZTabConstants.REGEX_MZTAB_M).matcher(version);
+        if (m.matches() && Integer.parseInt(m.group("minor")) > 1) {
+            // a newer version than this validator implements (#250)
+            return Collections.singletonList(new MZTabError(
+                uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType.MZTabVersionUnsupported, -1,
+                Metadata.JSON_PROPERTY_MZ_TAB_VERSION, version, IMPLEMENTED_VERSION).
+                location(Locations.metadataKey(Metadata.JSON_PROPERTY_MZ_TAB_VERSION)));
+        }
+        if (!version.startsWith("2.0.")) {
             return Collections.emptyList();
         }
         return Collections.singletonList(new MZTabError(

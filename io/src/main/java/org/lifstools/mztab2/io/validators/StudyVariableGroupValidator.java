@@ -104,13 +104,15 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
             }
 
             // datatype MUST be one of the xsd: values if provided
-            if (svg.getDatatype() != null && !svg.getDatatype().isEmpty()
-                && !VALID_XSD_DATATYPES.contains(svg.getDatatype())) {
+            boolean knownDatatype = svg.getDatatype() == null || svg.getDatatype().isEmpty()
+                || VALID_XSD_DATATYPES.contains(svg.getDatatype());
+            if (!knownDatatype) {
+                String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
+                    + StudyVariableGroup.JSON_PROPERTY_DATATYPE;
                 errorList.add(new MZTabError(
-                    LogicalErrorType.NotDefineInMetadata, -1,
-                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
-                    + StudyVariableGroup.JSON_PROPERTY_DATATYPE
-                    + " (MUST be one of: " + String.join(", ", VALID_XSD_DATATYPES) + ")").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
+                    LogicalErrorType.StudyVariableGroupDatatype, -1, key,
+                    svg.getDatatype(), String.join(", ", VALID_XSD_DATATYPES)).
+                    location(Locations.metadataKey(key)));
             }
 
             // every group MUST reference at least one study variable
@@ -139,6 +141,8 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
                     referenceCount.merge(refId, 1, Integer::sum);
                     if (PARAMETER_DATATYPE.equals(svg.getDatatype())) {
                         checkParameterName(id, referenced, errorList);
+                    } else if (knownDatatype && svg.getDatatype() != null) {
+                        checkNameDatatype(id, svg.getDatatype(), referenced, errorList);
                     }
                 }
             }
@@ -162,6 +166,80 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
         }
 
         return errorList;
+    }
+
+    /**
+     * The name of a study variable is a value of its group's datatype
+     * (mzTab-M 2.1, #250).
+     */
+    private static void checkNameDatatype(Integer groupId, String datatype,
+        StudyVariable sv, List<MZTabError> errorList) {
+        String name = sv.getName();
+        if (name == null || isOfDatatype(name, datatype)) {
+            return;
+        }
+        String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + sv.getId() + "]";
+        errorList.add(new MZTabError(
+            LogicalErrorType.StudyVariableValueDatatype, -1, key, name, datatype,
+            Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + groupId + "]").
+            location(Locations.metadataKey(key)));
+    }
+
+    /**
+     * Whether a value is a lexical value of an XML Schema datatype the
+     * specification lists for study variable groups.
+     *
+     * @param value the value.
+     * @param datatype the datatype, e.g. xsd:date.
+     * @return true if the value is of the datatype.
+     */
+    static boolean isOfDatatype(String value, String datatype) {
+        try {
+            switch (datatype) {
+                case "xsd:integer":
+                    return value.matches("[+-]?\\d+");
+                case "xsd:decimal":
+                    return value.matches("[+-]?(\\d+(\\.\\d*)?|\\.\\d+)");
+                case "xsd:boolean":
+                    return value.matches("true|false|1|0");
+                case "xsd:date":
+                    // YYYY-MM-DD with an optional time zone
+                    java.util.regex.Matcher date = java.util.regex.Pattern.compile(
+                        "(\\d{4}-\\d{2}-\\d{2})(Z|[+-]\\d{2}:\\d{2})?").matcher(value);
+                    if (!date.matches()) {
+                        return false;
+                    }
+                    java.time.LocalDate.parse(date.group(1));
+                    return true;
+                case "xsd:time":
+                    return isTime(value);
+                case "xsd:dateTime":
+                    int t = value.indexOf('T');
+                    return t > 0 && isOfDatatype(value.substring(0, t), "xsd:date")
+                        && isTime(value.substring(t + 1));
+                case "xsd:anyURI":
+                    new java.net.URI(value);
+                    return true;
+                default:
+                    return true;
+            }
+        } catch (java.time.DateTimeException | java.net.URISyntaxException e) {
+            return false;
+        }
+    }
+
+    private static boolean isTime(String value) {
+        java.util.regex.Matcher time = java.util.regex.Pattern.compile(
+            "(\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?)(Z|[+-]\\d{2}:\\d{2})?").matcher(value);
+        if (!time.matches()) {
+            return false;
+        }
+        try {
+            java.time.LocalTime.parse(time.group(1));
+            return true;
+        } catch (java.time.DateTimeException e) {
+            return false;
+        }
     }
 
     /**

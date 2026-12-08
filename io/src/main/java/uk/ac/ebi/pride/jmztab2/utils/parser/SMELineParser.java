@@ -15,6 +15,7 @@
  */
 package uk.ac.ebi.pride.jmztab2.utils.parser;
 
+import java.util.Collections;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.OptColumnMapping;
 import org.lifstools.mztab2.model.SmallMoleculeEvidence;
@@ -74,22 +75,30 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                     Stable stableColumn = SmallMoleculeEvidenceColumn.Stable.forName(columnName);
                     switch(stableColumn) {
                         case ADDUCT_ION:
-                            smallMoleculeEvidence.adductIon(checkString(column,
-                                target));
+                            String adductIon = checkString(column, target);
+                            // as in SML and SMF (#289)
+                            checkRegexMatches(errorList, lineNumber,
+                                SmallMoleculeEvidence.JSON_PROPERTY_ADDUCT_ION,
+                                MZTabConstants.REGEX_ADDUCT,
+                                Collections.singletonList(adductIon));
+                            smallMoleculeEvidence.adductIon(adductIon);
                             break;
                         case CHARGE:
                             smallMoleculeEvidence.charge(checkInteger(column,
                                 checkData(column, target, false)));
                             break;
                         case CHEMICAL_FORMULA:
-                            smallMoleculeEvidence.chemicalFormula(
-                                checkString(column, target));
+                            String formula = checkString(column, target);
+                            checkChemicalFormulas(column, Collections.singletonList(formula));
+                            smallMoleculeEvidence.chemicalFormula(formula);
                             break;
                         case CHEMICAL_NAME:
                             smallMoleculeEvidence.chemicalName(checkString(column, target));
                             break;
                         case DATABASE_IDENTIFIER:
-                            smallMoleculeEvidence.databaseIdentifier(checkString(column, target, true));
+                            String identifier = checkString(column, target, true);
+                            checkDatabaseIdentifierPrefixes(column, Collections.singletonList(identifier));
+                            smallMoleculeEvidence.databaseIdentifier(identifier);
                             break;
                         case DERIVATIZED_FORM:
                             smallMoleculeEvidence.derivatizedForm(checkParameter(column, target, true));
@@ -104,7 +113,9 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             smallMoleculeEvidence.identificationMethod(checkParameter(column, target, false));
                             break;
                         case INCHI:
-                            smallMoleculeEvidence.inchi(checkString(column, target));
+                            String inchi = checkString(column, target);
+                            checkInchis(column, Collections.singletonList(inchi));
+                            smallMoleculeEvidence.inchi(inchi);
                             break;
                         case MS_LEVEL:
                             smallMoleculeEvidence.msLevel(checkParameter(column, target, false));
@@ -116,7 +127,9 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             smallMoleculeEvidence.smeId(checkInteger(column, target, false));
                             break;
                         case SMILES:
-                            smallMoleculeEvidence.smiles(checkString(column, target));
+                            String smiles = checkString(column, target);
+                            checkSmilesSyntax(column, Collections.singletonList(smiles));
+                            smallMoleculeEvidence.smiles(smiles);
                             break;
                         case SPECTRA_REF:
                             smallMoleculeEvidence.spectraRef(checkSpectraRef(context, column, target, false));

@@ -17,11 +17,11 @@ package org.lifstools.mztab2.io.validators;
 
 import org.lifstools.mztab2.io.validators.AssayValidator;
 import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.Metadata;
 import java.util.Arrays;
 import java.util.List;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
@@ -50,18 +50,21 @@ public class AssayValidatorTest {
         assertEquals(expResult.get(0).toString(), result.get(0).toString());
     }
     
-    @Disabled
+    /**
+     * The assay name is mandatory (#250).
+     */
     @Test
     public void testValidateMissingName() {
         Metadata metadata = new Metadata();
-        metadata.addAssayItem(new Assay().id(1));
         MZTabParserContext parserContext = new MZTabParserContext();
+        metadata.addAssayItem(new Assay().id(1).addMsRunRefItem(new MsRun().id(1)));
+        parserContext.addAssay(metadata, metadata.getAssay().get(0));
         AssayValidator instance = new AssayValidator();
         List<MZTabError> expResult = Arrays.asList(new MZTabError(
                 LogicalErrorType.NotDefineInMetadata, -1,
-                Metadata.JSON_PROPERTY_ASSAY + ""));
+                Metadata.JSON_PROPERTY_ASSAY + "[1]"));
         List<MZTabError> result = instance.validateRefine(metadata, parserContext);
-        assertEquals(expResult.size(), result.size());
+        assertEquals(expResult.size(), result.size(), result.toString());
         assertEquals(expResult.get(0).toString(), result.get(0).toString());
     }
 
@@ -73,7 +76,7 @@ public class AssayValidatorTest {
     public void testValidateRefineAssayHasMsRun() {
         Metadata metadata = new Metadata();
         MZTabParserContext parserContext = new MZTabParserContext();
-        metadata.addAssayItem(new Assay().id(1));
+        metadata.addAssayItem(new Assay().id(1).name("Assay 1"));
         assertEquals(1, metadata.getAssay().size());
         parserContext.addAssay(metadata, metadata.getAssay().get(0));
         AssayValidator instance = new AssayValidator();

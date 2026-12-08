@@ -26,6 +26,7 @@ MTD	ms_run[1]-instrument_ref	instrument[1]
 MTD	sample[1]-species[1]	[NCBITaxon, NCBITaxon:9606, Homo sapiens (Human), ]
 MTD	sample[1]-tissue[1]	[BTO, BTO:0000759, liver, ]
 MTD	sample[1]-description	Hepatocellular carcinoma samples.
+MTD	assay[1]	Assay 1
 MTD	assay[1]-sample_ref	sample[1]
 MTD	assay[1]-ms_run_ref	ms_run[1]
 MTD	study_variable[1]	Group A
