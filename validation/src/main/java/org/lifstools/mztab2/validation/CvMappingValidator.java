@@ -74,7 +74,8 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
  * the Error-3017 of a vocabulary that cannot be had (strict runs; the
  * remaining rules are then skipped), the lookup service's version messages
  * ({@link CvParameterLookupService#sourceMessages()}, Warn-3018 to
- * Warn-3023 and Info-3022), and last the post validators'.</p>
+ * Warn-3023, Info-3022 and Warn-3025), and last the post validators'. A
+ * term that cannot be looked up is an Error-3024 among its rule's messages.</p>
  *
  * @author nilshoffmann
  */
@@ -443,6 +444,7 @@ public class CvMappingValidator implements Validator<MzTab> {
         // if combination logic is AND, child expansion needs to be disabled to avoid nonsensical combinations
         RuleEvaluationResult result = ruleHandler.handleRule(rule,
             filteredSelection);
+        messages.addAll(result.getMessages());
 
         switch (rule.getCvTermsCombinationLogic()) {
             case AND:

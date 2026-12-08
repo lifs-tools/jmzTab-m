@@ -39,7 +39,11 @@ class CvVersionErrorTypesTest {
             new Row(CrossCheckErrorType.CvVersionsNotComparable, 3020, Level.Warn, "UO", "vX", "2023-05-01"),
             new Row(CrossCheckErrorType.CvVersionNotRecognised, 3021, Level.Warn, "UO", "latest-ish"),
             new Row(CrossCheckErrorType.CvVersionNotDeclared, 3022, Level.Info, "UO", "2023-05-01", " (the newest release in the cache)"),
-            new Row(CrossCheckErrorType.CvDeclaredTwice, 3023, Level.Warn, "UO", "2023-05-01", "2020-01-01"));
+            new Row(CrossCheckErrorType.CvDeclaredTwice, 3023, Level.Warn, "UO", "2023-05-01", "2020-01-01"),
+            new Row(CrossCheckErrorType.CvTermNotFound, 3024, Level.Error, "MS:1002879", "/metadata/software[1]/parameter",
+                "MS 4.1.2 (used instead of the declared 4.0.9)"),
+            new Row(CrossCheckErrorType.CvTermsFromLatestRelease, 3025, Level.Warn, "MS", "4.1.2", "the declared 4.0.9",
+                "4.1.192", "MS:1002879, MS:1002889"));
         for (Row row : rows) {
             assertEquals(row.code(), row.type().getCode());
             assertEquals(row.level(), row.type().getLevel(), "level of " + row.code());

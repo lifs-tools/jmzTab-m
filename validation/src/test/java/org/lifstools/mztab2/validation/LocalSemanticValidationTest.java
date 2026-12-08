@@ -164,6 +164,40 @@ public class LocalSemanticValidationTest {
     }
 
     @Test
+    public void aTermTheReleaseLacksIsAnError3024AtItsElementAndTheRulesGoOn() throws Exception {
+        MzTab mzTab = minimalExample();
+        // declare the cached release: no substitute, so a term it lacks is not looked up elsewhere
+        mzTab.getMetadata().getCv().get(0).setVersion(CACHED_MS);
+        Path root = cacheWithMiniMs();
+        LookupPolicy policy = policy(root, true, new CountingCurrent(), entry("MS", CACHED_MS, "psi-ms.obo"));
+
+        CvMappingValidator validator = CvMappingValidator.of(CvMappingValidator.readMapping(DEFAULT_MAPPING), mzTab,
+            policy, true).withPostValidator(post());
+        List<ValidationMessage> messages = validator.validate(mzTab);
+
+        assertEquals(List.of(), withCode(messages, "3015"), messages::toString);
+        List<ValidationMessage> notFound = withCode(messages, "3024");
+        // LTQ Orbitrap (MS:1000449) is not in the mini PSI-MS
+        ValidationMessage ltq = notFound.stream().filter(m -> m.getMessage().startsWith("MS:1000449 ")).findFirst()
+            .orElseThrow(() -> new AssertionError(messages.toString()));
+        assertEquals(ValidationMessage.MessageTypeEnum.ERROR, ltq.getMessageType());
+        assertEquals("MS:1000449 at /metadata/instrument[1]/name is not a term of MS 4.1.200.", ltq.getMessage());
+        assertEquals("instrument[1]-name", ltq.getLocation().getMetadataKey());
+        assertNotNull(ltq.getRuleId());
+        assertEquals(1, notFound.stream().filter(m -> m.getMessage().equals(ltq.getMessage())).count(),
+            "one message per element and rule");
+        // ESI is in the mini PSI-MS: still checked
+        assertTrue(messages.stream().noneMatch(m -> m.getMessage().startsWith("MS:1000073 ")), messages::toString);
+        // the rules ran to the end, and the post validators after them
+        Set<String> ruleIds = messages.stream().map(ValidationMessage::getRuleId).filter(r -> r != null)
+            .collect(Collectors.toSet());
+        assertTrue(ruleIds.contains("sample_species_may"), ruleIds::toString);
+        assertEquals(POST, messages.get(messages.size() - 1).getMessage());
+        // a term missing from the declared release is not looked up in another one
+        assertEquals(List.of(), withCode(messages, "3025"), messages::toString);
+    }
+
+    @Test
     public void theLegacyFactoryStillUsesOls() throws Exception {
         CvMappingValidator validator = CvMappingValidator.of(DEFAULT_MAPPING, true);
 
