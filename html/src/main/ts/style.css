@@ -206,6 +206,7 @@ table.data tbody td { overflow-wrap: anywhere; max-width: 28rem; }
 .level-error { color: var(--error); }
 .level-warn { color: var(--warn); }
 .level-info { color: var(--info); }
+.message-suggestion { color: var(--fg-muted); font-size: 0.9em; margin-top: 0.15rem; }
 
 .placeholder h2 { margin-top: 0; }
 

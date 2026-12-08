@@ -83,8 +83,8 @@ describe("mountApp", () => {
     expect(document.querySelector(".banner-error")!.textContent).toBe("No model: the file has structural errors");
     const rows = Array.from(document.querySelectorAll("main tbody tr"));
     expect(rows).toHaveLength(3);
-    expect(Array.from(rows[0].children).map((c) => c.textContent)).toEqual(["error", "1001", "format", "bad line", "7"]);
-    expect(Array.from(rows[1].children).map((c) => c.textContent)).toEqual(["warn", "2002", "logical", "odd value", ""]);
+    expect(Array.from(rows[0].children).map((c) => c.textContent)).toEqual(["error", "1001", "format", "bad line", "", "", "7"]);
+    expect(Array.from(rows[1].children).map((c) => c.textContent)).toEqual(["warn", "2002", "logical", "odd value", "", "", ""]);
     expect(document.querySelector("header")!.textContent).toContain("1 error");
     expect(document.querySelector<HTMLInputElement>("header input[type=search]")!.disabled).toBe(true);
     // a disabled section cannot be routed to
