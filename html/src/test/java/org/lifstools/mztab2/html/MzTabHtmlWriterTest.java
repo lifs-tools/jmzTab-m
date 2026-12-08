@@ -176,11 +176,7 @@ public class MzTabHtmlWriterTest {
 
     @Test
     public void plotlyModes() throws IOException {
-        Properties props = new Properties();
-        try (InputStream in = getClass().getResourceAsStream(BASE + "html-report.properties")) {
-            props.load(in);
-        }
-        String ver = props.getProperty("plotly.version");
+        String ver = resource("plotly-version.txt").trim();
         assertTrue(ver != null && !ver.contains("${"));
         byte[] plotlyBytes;
         try (InputStream in = getClass().getResourceAsStream(BASE + "plotly.min.js")) {

@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 // Builds the viewer bundle and copies Plotly verbatim (not through esbuild).
-// package.json is the single source of truth for the Plotly version; the
-// build fails if html-report.properties disagrees.
+// The installed npm package is the single source of truth for the Plotly
+// version; it is written to plotly-version.txt next to plotly.min.js.
 import { build } from "esbuild";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,17 +25,10 @@ const root = dirname(fileURLToPath(import.meta.url));
 const out = join(root, "target/classes/org/lifstools/mztab2/html");
 const plotlyDir = join(root, "node_modules/plotly.js-cartesian-dist-min");
 
-const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-const plotlyVersion = pkg.dependencies["plotly.js-cartesian-dist-min"];
-const props = readFileSync(
-  join(root, "src/main/resources/org/lifstools/mztab2/html/html-report.properties"),
-  "utf8",
-);
-const declared = /^plotly\.version=(.*)$/m.exec(props)?.[1]?.trim();
-if (declared !== plotlyVersion) {
-  throw new Error(
-    `html-report.properties plotly.version=${declared} does not match package.json ${plotlyVersion}`,
-  );
+// the version of the installed package, i.e. of the file that is copied below
+const plotlyVersion = JSON.parse(readFileSync(join(plotlyDir, "package.json"), "utf8")).version;
+if (typeof plotlyVersion !== "string" || plotlyVersion === "") {
+  throw new Error("Cannot determine the installed plotly.js-cartesian-dist-min version");
 }
 
 mkdirSync(out, { recursive: true });
@@ -53,3 +46,4 @@ await build({
 
 copyFileSync(join(plotlyDir, "plotly-cartesian.min.js"), join(out, "plotly.min.js"));
 copyFileSync(join(plotlyDir, "LICENSE"), join(out, "PLOTLY-LICENSE.txt"));
+writeFileSync(join(out, "plotly-version.txt"), plotlyVersion + "\n");

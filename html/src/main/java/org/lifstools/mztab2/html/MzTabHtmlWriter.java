@@ -57,6 +57,11 @@ public final class MzTabHtmlWriter {
      * instead of holder classes so that a missing resource surfaces as an
      * IllegalStateException naming it.
      */
+    /** The version of the bundled Plotly.js, as written by the build from the installed npm package. */
+    static String plotlyVersion() {
+        return Resources.plotlyVersion();
+    }
+
     private static final class Resources {
 
         private static Properties props;
@@ -64,6 +69,7 @@ public final class MzTabHtmlWriter {
         private static String viewerCss;
         private static String plotlyJs;
         private static String plotlySri;
+        private static String plotlyVersion;
 
         static synchronized Properties props() {
             if (props == null) {
@@ -81,8 +87,11 @@ public final class MzTabHtmlWriter {
             return props;
         }
 
-        static String plotlyVersion() {
-            return props().getProperty("plotly.version");
+        static synchronized String plotlyVersion() {
+            if (plotlyVersion == null) {
+                plotlyVersion = ReportTemplate.readResource("plotly-version.txt").trim();
+            }
+            return plotlyVersion;
         }
 
         static String jmztabmVersion() {
