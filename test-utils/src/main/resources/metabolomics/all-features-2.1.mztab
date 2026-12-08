@@ -1,0 +1,164 @@
+COM	Minimal mzTab-M 2.1.0 file exercising every 2.1 metadata field and all four tables (profile M+S+F+E).
+COM	One LC-MS feature of proline, ambiguously identified as L- or D-proline by spectral library search,
+COM	and one unidentified feature with unknown charge. Two samples, two assays, two MS runs, and two study
+COM	variables in one ordinal study_variable_group. All values are illustrative.
+MTD	mzTab-version	2.1.0-M
+MTD	mzTab-ID	MINIMAL-ALL-FEATURES-2.1
+MTD	mzTab-profile	M+S+F+E
+MTD	title	Minimal mzTab-M 2.1.0 example exercising all features
+MTD	description	Proline in human liver cells, before and one day after treatment.
+MTD	sample_processing[1]	[MSIO, MSIO:0000146, centrifugation, ]
+MTD	instrument[1]-name	[MS, MS:1001911, Q Exactive, ]
+MTD	instrument[1]-source	[MS, MS:1000073, electrospray ionization, ]
+MTD	instrument[1]-analyzer[1]	[MS, MS:1000484, orbitrap, ]
+MTD	instrument[1]-detector	[MS, MS:1000624, inductive detector, ]
+MTD	software[1]	[MS, MS:1001582, XCMS, 4.4.0]
+MTD	software[1]-setting[1]	ppm = 5
+MTD	publication[1]	pubmed:30688441|doi:10.1021/acs.analchem.8b04310
+MTD	contact[1]-name	Josiah Carberry
+MTD	contact[1]-affiliation	Example University
+MTD	contact[1]-email	josiah.carberry@example.org
+MTD	contact[1]-orcid	0000-0002-1825-0097
+MTD	uri[1]	https://example.org/datasets/minimal-all-features
+MTD	external_study_uri[1]	https://example.org/datasets/minimal-all-features/i_Investigation.txt
+MTD	quantification_method	[MS, MS:1001834, LC-MS label-free quantitation analysis, ]
+MTD	sample[1]	sample 1
+MTD	sample[1]-species[1]	[NCBITaxon, NCBITaxon:9606, Homo sapiens, ]
+MTD	sample[1]-tissue[1]	[BTO, BTO:0000759, liver, ]
+MTD	sample[1]-cell_type[1]	[CL, CL:0000182, hepatocyte, ]
+MTD	sample[1]-description	untreated hepatocytes
+MTD	sample[1]-custom[1]	[NCIT, NCIT:C25150, Age, 42]
+MTD	sample[2]	sample 2
+MTD	sample[2]-species[1]	[NCBITaxon, NCBITaxon:9606, Homo sapiens, ]
+MTD	sample[2]-tissue[1]	[BTO, BTO:0000759, liver, ]
+MTD	sample[2]-cell_type[1]	[CL, CL:0000182, hepatocyte, ]
+MTD	sample[2]-disease[1]	[DOID, DOID:9352, type 2 diabetes mellitus, ]
+MTD	sample[2]-description	hepatocytes one day after treatment
+MTD	sample[2]-custom[1]	[NCIT, NCIT:C25150, Age, 42]
+MTD	ms_run[1]-location	file:///data/run1.mzML
+MTD	ms_run[1]-instrument_ref	instrument[1]
+MTD	ms_run[1]-format	[MS, MS:1000584, mzML format, ]
+MTD	ms_run[1]-id_format	[MS, MS:1000768, Thermo nativeID format, ]
+MTD	ms_run[1]-fragmentation_method[1]	[MS, MS:1000422, beam-type collision-induced dissociation, ]
+MTD	ms_run[1]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[1]-hash	de9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3
+MTD	ms_run[1]-hash_method	[MS, MS:1000569, SHA-1, ]
+MTD	ms_run[1]-usi_identifier	mzspec:MSV000000000:run1
+MTD	ms_run[1]-parameters	[MS, MS:1000031, instrument model, [MS, MS:1001911, Q Exactive, ]]
+MTD	ms_run[2]-location	file:///data/run2.mzML
+MTD	ms_run[2]-instrument_ref	instrument[1]
+MTD	ms_run[2]-format	[MS, MS:1000584, mzML format, ]
+MTD	ms_run[2]-id_format	[MS, MS:1000768, Thermo nativeID format, ]
+MTD	ms_run[2]-fragmentation_method[1]	[MS, MS:1000422, beam-type collision-induced dissociation, ]
+MTD	ms_run[2]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[2]-hash	2fd4e1c67a2d28fced849ee1bb76e7391b93eb12
+MTD	ms_run[2]-hash_method	[MS, MS:1000569, SHA-1, ]
+MTD	ms_run[2]-usi_identifier	mzspec:MSV000000000:run2
+MTD	ms_run[2]-parameters	[MS, MS:1000031, instrument model, [MS, MS:1001911, Q Exactive, ]]
+MTD	assay[1]	assay 1
+MTD	assay[1]-custom[1]	[, , injection order, 1]
+MTD	assay[1]-external_uri	https://example.org/datasets/minimal-all-features/a_assay.txt?row=1
+MTD	assay[1]-sample_ref	sample[1]
+MTD	assay[1]-ms_run_ref	ms_run[1]
+MTD	assay[1]-protocol_refs	protocol[1]
+MTD	assay[1]-parameters	[, , injection volume, 5 uL]
+MTD	assay[2]	assay 2
+MTD	assay[2]-custom[1]	[, , injection order, 2]
+MTD	assay[2]-external_uri	https://example.org/datasets/minimal-all-features/a_assay.txt?row=2
+MTD	assay[2]-sample_ref	sample[2]
+MTD	assay[2]-ms_run_ref	ms_run[2]
+MTD	assay[2]-protocol_refs	protocol[1]
+MTD	assay[2]-parameters	[, , injection volume, 5 uL]
+MTD	study_variable[1]	day 0
+MTD	study_variable[1]-assay_refs	assay[1]
+MTD	study_variable[1]-ms_run_refs	ms_run[1]
+MTD	study_variable[1]-average_function	[MS, MS:1002962, mean, ]
+MTD	study_variable[1]-variation_function	[MS, MS:1002885, standard error, ]
+MTD	study_variable[1]-description	Hepatocytes day 0 after treatment
+MTD	study_variable[2]	day 1
+MTD	study_variable[2]-assay_refs	assay[2]
+MTD	study_variable[2]-ms_run_refs	ms_run[2]
+MTD	study_variable[2]-average_function	[MS, MS:1002962, mean, ]
+MTD	study_variable[2]-variation_function	[MS, MS:1002885, standard error, ]
+MTD	study_variable[2]-description	Hepatocytes day 1 after treatment
+MTD	study_variable_group[1]	[, , time after treatment, ]
+MTD	study_variable_group[1]-description	Time after treatment
+MTD	study_variable_group[1]-type	[STATO, STATO:0000228, ordinal variable, ]
+MTD	study_variable_group[1]-datatype	xsd:integer
+MTD	study_variable_group[1]-unit	[UO, UO:0000033, day, ]
+MTD	study_variable_group[1]-study_variable_refs	study_variable[1]|study_variable[2]
+MTD	protocol[1]-name	extraction
+MTD	protocol[1]-type	[MSIO, MSIO:0000141, metabolite extraction, ]
+MTD	protocol[1]-description	Cells were extracted with cold methanol and the supernatant was collected after centrifugation.
+MTD	protocol[1]-parameters	[, , extraction solvent, [CHEBI, CHEBI:17790, methanol, ]]|[, , extraction temperature, -20 C]
+MTD	custom[1]	[, , study design, minimal example]
+MTD	cv[1]-label	MS
+MTD	cv[1]-full_name	PSI-MS controlled vocabulary
+MTD	cv[1]-version	4.2.6
+MTD	cv[1]-uri	https://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo
+MTD	cv[2]-label	UO
+MTD	cv[2]-full_name	Units of Measurement Ontology
+MTD	cv[2]-version	2026-07-31
+MTD	cv[2]-uri	http://purl.obolibrary.org/obo/uo.owl
+MTD	cv[3]-label	NCBITaxon
+MTD	cv[3]-full_name	NCBI organismal classification
+MTD	cv[3]-version	2026-07-12
+MTD	cv[3]-uri	http://purl.obolibrary.org/obo/ncbitaxon.owl
+MTD	cv[4]-label	BTO
+MTD	cv[4]-full_name	BRENDA tissue / enzyme source
+MTD	cv[4]-version	2021-10-26
+MTD	cv[4]-uri	http://purl.obolibrary.org/obo/bto.owl
+MTD	cv[5]-label	CL
+MTD	cv[5]-full_name	Cell Ontology
+MTD	cv[5]-version	2026-06-08
+MTD	cv[5]-uri	http://purl.obolibrary.org/obo/cl.owl
+MTD	cv[6]-label	DOID
+MTD	cv[6]-full_name	Human Disease Ontology
+MTD	cv[6]-version	2026-09-30
+MTD	cv[6]-uri	http://purl.obolibrary.org/obo/doid.owl
+MTD	cv[7]-label	NCIT
+MTD	cv[7]-full_name	NCI Thesaurus OBO Edition
+MTD	cv[7]-version	26.02d
+MTD	cv[7]-uri	http://purl.obolibrary.org/obo/ncit.owl
+MTD	cv[8]-label	STATO
+MTD	cv[8]-full_name	The Statistical Methods Ontology
+MTD	cv[8]-version	2026-04-20
+MTD	cv[8]-uri	http://purl.obolibrary.org/obo/stato.owl
+MTD	cv[9]-label	MSIO
+MTD	cv[9]-full_name	Metabolomics Standards Initiative Ontology (MSIO)
+MTD	cv[9]-version	1.0.1
+MTD	cv[9]-uri	https://raw.githubusercontent.com/MSI-Metabolomics-Standards-Initiative/MSIO/master/releases/latest_release/MSIO-merged-reasoned.owl
+MTD	cv[10]-label	CHEBI
+MTD	cv[10]-full_name	Chemical Entities of Biological Interest
+MTD	cv[10]-version	256
+MTD	cv[10]-uri	http://purl.obolibrary.org/obo/chebi.owl
+MTD	cv[11]-label	PRIDE
+MTD	cv[11]-full_name	PRIDE Controlled Vocabulary
+MTD	cv[11]-version	2026-09-22
+MTD	cv[11]-uri	http://purl.obolibrary.org/obo/pride.owl
+MTD	database[1]	[MIRIAM, MIR:00100079, HMDB, ]
+MTD	database[1]-prefix	hmdb
+MTD	database[1]-version	5.0
+MTD	database[1]-uri	https://hmdb.ca
+MTD	small_molecule-quantification_unit	[PRIDE, PRIDE:0000330, Arbitrary quantification unit, ]
+MTD	small_molecule_feature-quantification_unit	[MS, MS:1001844, MS1 feature area, ]
+MTD	small_molecule-identification_reliability	[MS, MS:1002896, compound identification confidence level, ]
+MTD	id_confidence_measure[1]	[MS, MS:1002890, fragmentation score, ]
+MTD	colunit-small_molecule	opt_global_cv_MS:1002476_ion_mobility_drift_time=[UO, UO:0000028, millisecond, ]
+MTD	colunit-small_molecule_feature	opt_ms_run[1]_cv_MS:1002476_ion_mobility_drift_time=[UO, UO:0000028, millisecond, ]
+MTD	colunit-small_molecule_evidence	opt_global_mass_error=[UO, UO:0000169, parts per million, ]
+
+COM	Summary: one ambiguous identification (L- or D-proline), so identifier columns list both candidates.
+COM	Each study variable has a single assay, so its standard error cannot be calculated: abundance_variation_study_variable is NaN, not null.
+SMH	SML_ID	SMF_ID_REFS	database_identifier	chemical_formula	smiles	inchi	chemical_name	uri	theoretical_neutral_mass	adduct_ions	reliability	best_id_confidence_measure	best_id_confidence_value	abundance_assay[1]	abundance_assay[2]	abundance_study_variable[1]	abundance_study_variable[2]	abundance_variation_study_variable[1]	abundance_variation_study_variable[2]	opt_global_cv_MS:1002476_ion_mobility_drift_time
+SML	1	1	hmdb:HMDB0000162|hmdb:HMDB0003411	C5H9NO2|C5H9NO2	OC(=O)[C@@H]1CCCN1|OC(=O)[C@H]1CCCN1	InChI=1S/C5H9NO2/c7-5(8)4-2-1-3-6-4/h4,6H,1-3H2,(H,7,8)/t4-/m0/s1|InChI=1S/C5H9NO2/c7-5(8)4-2-1-3-6-4/h4,6H,1-3H2,(H,7,8)/t4-/m1/s1	L-Proline|D-Proline	https://hmdb.ca/metabolites/HMDB0000162|https://hmdb.ca/metabolites/HMDB0003411	115.0633|115.0633	[M+H]1+	2	[MS, MS:1002890, fragmentation score, ]	0.92	152340.5	98765.0	152340.5	98765.0	NaN	NaN	18.2
+
+COM	Features: SMF 1 is the identified proline feature, SMF 2 is unidentified and its charge is unknown (null is allowed in 2.1).
+SFH	SMF_ID	SME_ID_REFS	SME_ID_REF_ambiguity_code	adduct_ion	isotopomer	exp_mass_to_charge	charge	retention_time_in_seconds	retention_time_in_seconds_start	retention_time_in_seconds_end	abundance_assay[1]	abundance_assay[2]	opt_ms_run[1]_cv_MS:1002476_ion_mobility_drift_time
+SMF	1	1|2	1	[M+H]1+	null	116.0703	1	95.4	92.1	99.0	152340.5	98765.0	18.2
+SMF	2	null	null	null	null	245.1102	null	310.8	307.5	314.2	4210.0	null	null
+
+COM	Evidence: two candidate identifications of the same MS2 spectrum (same evidence_input_id), ranked.
+SEH	SME_ID	evidence_input_id	database_identifier	chemical_formula	smiles	inchi	chemical_name	uri	derivatized_form	adduct_ion	exp_mass_to_charge	charge	theoretical_mass_to_charge	spectra_ref	identification_method	ms_level	id_confidence_measure[1]	rank	opt_global_mass_error	opt_global_cv_MS:1003260_related_spectrum_USI
+SME	1	1	hmdb:HMDB0000162	C5H9NO2	OC(=O)[C@@H]1CCCN1	InChI=1S/C5H9NO2/c7-5(8)4-2-1-3-6-4/h4,6H,1-3H2,(H,7,8)/t4-/m0/s1	L-Proline	https://hmdb.ca/metabolites/HMDB0000162	null	[M+H]1+	116.0703	1	116.0706	ms_run[1]:controllerType=0 controllerNumber=1 scan=1234	[MS, MS:1001031, spectral library search, ]	[MS, MS:1000511, ms level, 2]	0.92	1	-2.6	mzspec:MSV000000000:run1:scan:1234
+SME	2	1	hmdb:HMDB0003411	C5H9NO2	OC(=O)[C@H]1CCCN1	InChI=1S/C5H9NO2/c7-5(8)4-2-1-3-6-4/h4,6H,1-3H2,(H,7,8)/t4-/m1/s1	D-Proline	https://hmdb.ca/metabolites/HMDB0003411	null	[M+H]1+	116.0703	1	116.0706	ms_run[1]:controllerType=0 controllerNumber=1 scan=1234	[MS, MS:1001031, spectral library search, ]	[MS, MS:1000511, ms level, 2]	0.88	2	-2.6	mzspec:MSV000000000:run1:scan:1234

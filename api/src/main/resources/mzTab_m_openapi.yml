@@ -659,6 +659,8 @@ components:
             hash_method: A parameter specifying the hash methods used to generate the String in ms_run[1-n]-hash. Specifics of the hash method used MAY follow the definitions of the mzML format. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.
 
             usi_identifier: An identifier for the MS run based on the Universal Spectrum Identifier (USI) specification. Every deposited MS run can be referenced with a shortened form: mzspec:<collection>:<msRun>. A format suffix MAY be specified (e.g. mzspec:<collection>:<msRun>.RAW) to signify a specific file type. If specified, the format suffix should align with ms_run[1-n]-format and the ms_run[1-n]-location suffix.
+
+            parameters: Additional parameters of the MS run, as extended parameters separated by bars (mzTab-M 2.1). jmzTab-m also reads the form ms_run[1-n]-parameter[1-n] used by examples of the 2.1 schema.
           default: []
           items:
             $ref: "#/components/schemas/MsRun"
@@ -675,6 +677,7 @@ components:
             MTD	ms_run[1]-hash_method	[MS, MS:1000569, SHA-1, ]
             MTD	ms_run[1]-hash	de9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3
             MTD	ms_run[1]-usi_identifier	mzspec:PXD000561:Adult_Frontalcortex_bRP_Elite_85_f09
+            MTD	ms_run[1]-parameters	[MS, MS:1000031, instrument model, [MS, MS:1000449, LTQ Orbitrap,]]
         assay:
           type: array
           description: >
@@ -689,6 +692,8 @@ components:
             sample_ref: An association from a given assay to the sample analysed.
 
             ms_run_ref: An association from a given assay to the source MS run. All assays MUST reference exactly one ms_run unless a workflow with pre-fractionation is being encoded, in which case each assay MUST reference n ms_runs where n fractions have been collected. Multiple assays SHOULD reference the same ms_run to capture multiplexed experimental designs.
+
+            parameters: Additional parameters of the assay, as extended parameters separated by bars (mzTab-M 2.1). jmzTab-m also reads the form assay[1-n]-parameter[1-n] used by examples of the 2.1 schema.
           default: []
           items:
             $ref: "#/components/schemas/Assay"
@@ -717,7 +722,7 @@ components:
 
             type: The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable], or [STATO, STATO:0000251, continuous variable].
 
-            datatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, and xsd:anyURI.
+            datatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, and Parameter (mzTab-M 2.1). For the datatype Parameter, the names of the study variables of the group are parameters, e.g. [NCIT, NCIT:C20197, Male, ].
 
             unit: An optional parameter specifying the unit of the study variable group.
 
@@ -754,7 +759,11 @@ components:
 
             (empty) name: A name for each study variable (experimental condition or factor), to serve as a list of the study variables that MUST be reported in the following tables. For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier “undefined“.
 
+            For the datatype Parameter of its study variable group (mzTab-M 2.1), the name of a study variable is a parameter.
+
             assay_refs: Bar-separated references to the IDs of assays grouped in the study variable.
+
+            ms_run_refs: Bar-separated references to the IDs of the MS runs of the study variable (mzTab-M 2.1). jmzTab-m also reads the form study_variable[1-n]-ms_run_ref used by examples of the 2.1 schema.
 
             average_function: The function used to calculate the study variable quantification value and the operation used is not arithmetic mean (default) e.g. “geometric mean”, “median”. The 1-n refers to different study variables.
 
@@ -1750,6 +1759,44 @@ components:
         value:
           type: string
           default: ""
+    ExtendedParameter:
+      description: >
+        An extended parameter that allows the value field to hold either a
+        plain string or a nested Parameter object. Used where a
+        CV-parameterized value is itself a CV term (e.g. instrument acquisition
+        parameters). Added in mzTab-M 2.1.
+
+        In mzTab, the nested parameter is written in place of the value, e.g.
+        [MS, MS:1000031, instrument model, [MS, MS:1001911, Q Exactive, ]].
+        In Java, ExtendedParameter extends Parameter: getValue() returns the
+        string value and getValueParameter() the nested parameter.
+      x-mztab-example: |
+        [MS, MS:1000031, instrument model, [MS, MS:1000449, LTQ Orbitrap,]]
+        [,,A user parameter, The value]
+      # hand-maintained: ExtendedParameter extends Parameter, value is written
+      # as string or Parameter object (#301)
+      type: object
+      required:
+        - name
+        - value
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        cv_label:
+          type: string
+          default: ""
+        cv_accession:
+          type: string
+          default: ""
+        name:
+          type: string
+        value:
+          description: The value of the parameter, a string or a nested parameter.
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/Parameter"
     Instrument:
       description: The name, source, analyzer and detector of the instruments used in the
         experiment. Multiple instruments are numbered [1-n].
@@ -1982,9 +2029,9 @@ components:
 
         MTD	external_study_uri[1]	https://www.ebi.ac.uk/metabolights/MTBLS517/files/i_Investigation.txt
       type: object
-      x-mztab-serialize-by-id: "true"
-      # written and read as its id when referenced again, as in 1.0.6 (#194)
-      x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonIdentityInfo(generator = com.fasterxml.jackson.annotation.ObjectIdGenerators.PropertyGenerator.class, property = "id", scope = Uri.class)'
+      # not serialized by id: nothing refers to a Uri, and uri[n] and
+      # external_study_uri[n] are numbered separately, so their ids may be
+      # the same (#301)
       properties:
         id:
           type: integer
@@ -2093,6 +2140,8 @@ components:
         hash_method: A parameter specifying the hash methods used to generate the String in ms_run[1-n]-hash. Specifics of the hash method used MAY follow the definitions of the mzML format. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.
 
         usi_identifier: An identifier for the MS run based on the Universal Spectrum Identifier (USI) specification. Every deposited MS run can be referenced with a shortened form: mzspec:<collection>:<msRun>. A format suffix MAY be specified (e.g. mzspec:<collection>:<msRun>.RAW) to signify a specific file type. If specified, the format suffix should align with ms_run[1-n]-format and the ms_run[1-n]-location suffix.
+
+        parameters: Additional parameters of the MS run, as extended parameters separated by bars (mzTab-M 2.1). jmzTab-m also reads the form ms_run[1-n]-parameter[1-n] used by examples of the 2.1 schema.
       x-mztab-example: |
         COM	location can be a local or remote URI
         MTD	ms_run[1]-location	file:///C:/path/to/my/file.mzML
@@ -2106,6 +2155,7 @@ components:
         MTD	ms_run[1]-hash_method	[MS, MS:1000569, SHA-1, ]
         MTD	ms_run[1]-hash	de9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3
         MTD	ms_run[1]-usi_identifier	mzspec:PXD000561:Adult_Frontalcortex_bRP_Elite_85_f09
+        MTD	ms_run[1]-parameters	[MS, MS:1000031, instrument model, [MS, MS:1000449, LTQ Orbitrap,]]
       x-mztab-serialize-by-id: "true"
       # written and read as its id when referenced again, as in 1.0.6 (#194)
       x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonIdentityInfo(generator = com.fasterxml.jackson.annotation.ObjectIdGenerators.PropertyGenerator.class, property = "id", scope = MsRun.class)'
@@ -2151,13 +2201,23 @@ components:
         usi_identifier:
           type: string
           description: The MS run identifier (MRI) of this msRun's data file in a public repository, based on the USI specification, e.g. mzspec:<collection>:<msRun>.
+        parameters:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/ExtendedParameter"
+          description: Additional parameters of the MS run, separated by bars. Added in mzTab-M 2.1.
     StudyVariable:
       description: >
         Specification of study_variable.
 
         (empty) name: A name for each study variable (experimental condition or factor), to serve as a list of the study variables that MUST be reported in the following tables. For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier “undefined“.
 
+        For the datatype Parameter of its study variable group (mzTab-M 2.1), the name of a study variable is a parameter.
+
         assay_refs: Bar-separated references to the IDs of assays grouped in the study variable.
+
+        ms_run_refs: Bar-separated references to the IDs of the MS runs of the study variable (mzTab-M 2.1). jmzTab-m also reads the form study_variable[1-n]-ms_run_ref used by examples of the 2.1 schema.
 
         average_function: The function used to calculate the study variable quantification value and the operation used is not arithmetic mean (default) e.g. “geometric mean”, “median”. The 1-n refers to different study variables.
 
@@ -2172,6 +2232,8 @@ components:
         MTD	study_variable-average_function	[MS, MS:1002883, median, ]
 
         MTD	study_variable-variation_function	[MS, MS:1002885, standard error, ]
+
+        MTD	study_variable[1]-ms_run_refs	ms_run[1]| ms_run[2]
 
         MTD	study_variable[1]-description	Group B (spike-in 0.74 fmol/uL)
 
@@ -2189,14 +2251,29 @@ components:
           format: int32
           minimum: 1
         name:
-          type: string
-          description: The study variable name.
+          description: >
+            The study variable name. Encoded according to the datatype of the
+            study variable group of the study variable: a string, or, for the
+            datatype Parameter (mzTab-M 2.1), a parameter, e.g.
+            [NCIT, NCIT:C20197, Male, ] or [,,Male,]. In Java, getName()
+            returns the name as written in mzTab and getNameParameter() the
+            parameter.
+          # hand-maintained: written as string or Parameter object (#301)
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/Parameter"
         assay_refs:
           type: array
           default: []
           items:
             $ref: "#/components/schemas/Assay"
           description: The assays referenced by this study variable.
+        ms_run_refs:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/MsRun"
+          description: The ms run(s) referenced by this study variable. Added in mzTab-M 2.1.
         average_function:
           $ref: "#/components/schemas/Parameter"
         variation_function:
@@ -2214,7 +2291,7 @@ components:
 
         type: The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable], or [STATO, STATO:0000251, continuous variable].
 
-        datatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, and xsd:anyURI. Date, time and dateTime values MUST be encoded in ISO 8601 format.
+        datatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, and Parameter (mzTab-M 2.1). For the datatype Parameter, the names of the study variables of the group are parameters, e.g. [NCIT, NCIT:C20197, Male, ]. Date, time and dateTime values MUST be encoded in ISO 8601 format.
 
         unit: An optional parameter specifying the unit of the study variable group (e.g., day, hour, concentration, etc.).
 
@@ -2282,7 +2359,7 @@ components:
         datatype:
           type: string
           description: >
-            The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed in mzTab-M files and how they could be handled in programming languages. Optional, but producers of mzTab-M 2.1.0 SHOULD provide a value to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, and xsd:anyURI. Date, time and dateTime values MUST be encoded in ISO 8601 format.
+            The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed in mzTab-M files and how they could be handled in programming languages. Optional, but producers of mzTab-M 2.1.0 SHOULD provide a value to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, and Parameter (mzTab-M 2.1). For the datatype Parameter, the names of the study variables of the group are parameters, e.g. [NCIT, NCIT:C20197, Male, ]. Date, time and dateTime values MUST be encoded in ISO 8601 format.
         unit:
           $ref: "#/components/schemas/Parameter"
           description: An optional parameter specifying the unit of the study variable group (e.g., day, hour, concentration, etc.).
@@ -2305,6 +2382,8 @@ components:
         sample_ref: An association from a given assay to the sample analysed.
 
         ms_run_ref: An association from a given assay to the source MS run. All assays MUST reference exactly one ms_run unless a workflow with pre-fractionation is being encoded, in which case each assay MUST reference n ms_runs where n fractions have been collected. Multiple assays SHOULD reference the same ms_run to capture multiplexed experimental designs.
+
+        parameters: Additional parameters of the assay, as extended parameters separated by bars (mzTab-M 2.1). jmzTab-m also reads the form assay[1-n]-parameter[1-n] used by examples of the 2.1 schema.
       x-mztab-example: >
         MTD	assay[1]	first assay
 
@@ -2315,6 +2394,8 @@ components:
         MTD	assay[1]-sample_ref	sample[1]
 
         MTD	assay[1]-ms_run_ref	ms_run[1]
+
+        MTD	assay[1]-parameters	[, , injection volume, 5 uL]
       x-mztab-serialize-by-id: "true"
       # written and read as its id when referenced again, as in 1.0.6 (#194)
       x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonIdentityInfo(generator = com.fasterxml.jackson.annotation.ObjectIdGenerators.PropertyGenerator.class, property = "id", scope = Assay.class)'
@@ -2349,6 +2430,12 @@ components:
           items:
             $ref: "#/components/schemas/MsRun"
           description: The ms run(s) referenced by this assay.
+        parameters:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/ExtendedParameter"
+          description: Additional parameters of the assay, separated by bars. Added in mzTab-M 2.1.
     CV:
       description: >
         Specification of controlled vocabularies.

@@ -319,6 +319,12 @@ public final class LogicalErrorType extends MZTabErrorType {
      * Constant <code>ReferenceBeforeDefinition</code>
      */
     public static final MZTabErrorType ReferenceBeforeDefinition = createError(Category.Logical, "ReferenceBeforeDefinition");
+    /**
+     * Constant <code>StudyVariableNameNotParameter</code>: the name of a
+     * study variable whose group has the datatype Parameter is not a
+     * parameter (mzTab-M 2.1).
+     */
+    public static final MZTabErrorType StudyVariableNameNotParameter = createError(Category.Logical, "StudyVariableNameNotParameter");
 
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
@@ -332,7 +338,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         ProfileSmfIdRefsForbidden, ProfileSmfIdRefsRequired, ProfileSmeIdRefsForbidden, ProfileAmbiguityCodeMustBeNull, DuplicateColumnHeader,
         MsRunUsiIdentifierInvalid, UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced,
         StudyVariableFactorsRemoved,
-        ReferenceBeforeDefinition
+        ReferenceBeforeDefinition,
+        StudyVariableNameNotParameter
     };
     
     public static MZTabErrorType[] getValues() {

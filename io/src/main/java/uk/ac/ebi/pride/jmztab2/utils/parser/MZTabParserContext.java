@@ -20,6 +20,7 @@ import org.lifstools.mztab2.model.CV;
 import org.lifstools.mztab2.model.ColumnParameterMapping;
 import org.lifstools.mztab2.model.Contact;
 import org.lifstools.mztab2.model.Database;
+import org.lifstools.mztab2.model.ExtendedParameter;
 import org.lifstools.mztab2.model.Instrument;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MsRun;
@@ -1082,6 +1083,33 @@ public class MZTabParserContext {
     }
 
     /**
+     * Add ms_run[id]-parameters entries (mzTab-M 2.1), which may be given on
+     * several lines.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param parameters the extended parameters; if empty, ignore operation.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunParameters(Metadata metadata, Integer id, List<ExtendedParameter> parameters) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("ms_run id should be greater than 0!");
+        }
+        MsRun msRun = msRunMap.get(id);
+        if (parameters == null || parameters.isEmpty()) {
+            return msRun;
+        }
+        if (msRun == null) {
+            msRun = new MsRun();
+            msRun.id(id);
+            msRunMap.put(id, msRun);
+            metadata.addMsRunItem(msRun);
+        }
+        parameters.forEach(msRun::addParametersItem);
+        return msRun;
+    }
+
+    /**
      * Add a assay into metadata. The application of a measurement about the sample (in this case through MS) -
      * producing values about small molecules, peptides or proteins. One assay is typically mapped to one MS run
      * in the case of label-free MS analysis or multiple assays are mapped to one MS run for multiplexed techniques,
@@ -1224,6 +1252,33 @@ public class MZTabParserContext {
     }
 
     /**
+     * Add assay[id]-parameters entries (mzTab-M 2.1), which may be given on
+     * several lines.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param parameters the extended parameters; if empty, ignore operation.
+     * @return a {@link org.lifstools.mztab2.model.Assay} object.
+     */
+    public Assay addAssayParameters(Metadata metadata, Integer id, List<ExtendedParameter> parameters) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("assay id should be greater than 0!");
+        }
+        Assay assay = assayMap.get(id);
+        if (parameters == null || parameters.isEmpty()) {
+            return assay;
+        }
+        if (assay == null) {
+            assay = new Assay();
+            assay.id(id);
+            assayMap.put(id, assay);
+            metadata.addAssayItem(assay);
+        }
+        parameters.forEach(assay::addParametersItem);
+        return assay;
+    }
+
+    /**
      * Add a study variable into metadata. The variables about which the final results of a study are reported, which
      * may have been derived following averaging across a group of replicate measurements (assays). In files where assays
      * are reported, study variables have references to assays. The same concept has been defined by others as "experimental factor".
@@ -1299,6 +1354,35 @@ public class MZTabParserContext {
             metadata.addStudyVariableItem(studyVariable);
         }
         studyVariable.addAssayRefsItem(assayRef);
+        return studyVariable;
+    }
+
+    /**
+     * Add a study_variable[id]-ms_run_refs entry (mzTab-M 2.1). The referenced
+     * MS run may be defined later in the metadata section, so only its id is
+     * recorded here; resolution and validation happen after the whole metadata
+     * section has been parsed (see StudyVariableValidator).
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer (study variable id).
+     * @param msRunRef the referenced MS run (id only, or the defined MS run).
+     * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     */
+    public StudyVariable addStudyVariableMsRunRef(Metadata metadata, Integer id, MsRun msRunRef) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("study variable id should be greater than 0!");
+        }
+        if (msRunRef == null) {
+            throw new NullPointerException("study_variable[n]-ms_run_refs should not be null.");
+        }
+        StudyVariable studyVariable = studyVariableMap.get(id);
+        if (studyVariable == null) {
+            studyVariable = new StudyVariable();
+            studyVariable.id(id);
+            studyVariableMap.put(id, studyVariable);
+            metadata.addStudyVariableItem(studyVariable);
+        }
+        studyVariable.addMsRunRefsItem(msRunRef);
         return studyVariable;
     }
 

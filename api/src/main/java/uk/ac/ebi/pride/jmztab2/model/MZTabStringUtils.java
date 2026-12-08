@@ -1,5 +1,7 @@
 package uk.ac.ebi.pride.jmztab2.model;
 
+import org.lifstools.mztab2.model.ExtendedParameter;
+import org.lifstools.mztab2.model.Parameter;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.*;
 
 /**
@@ -58,6 +60,66 @@ public final class MZTabStringUtils {
             return null;
         } else {
             return target.trim();
+        }
+    }
+
+
+    /**
+     * Writes a parameter in its mzTab form, [CV label, accession, name,
+     * value]. A name or value that contains a comma is put in double quotes.
+     * The value of an {@link ExtendedParameter} may be a nested parameter,
+     * which is written without quotes, e.g.
+     * <code>[MS, MS:1000031, instrument model, [MS, MS:1001911, Q Exactive, ]]</code>;
+     * the fields of an extended parameter and of its nested parameter are also
+     * put in double quotes if they contain a bracket or a bar, so that they
+     * can be read back.
+     *
+     * @param param the parameter, not null
+     * @return the parameter in its mzTab form
+     */
+    public static String toParameterString(Parameter param) {
+        boolean extended = param instanceof ExtendedParameter;
+        StringBuilder sb = new StringBuilder();
+        appendParameterFields(param, extended, sb);
+        sb.append(", ");
+        if (extended && ((ExtendedParameter) param).getValueParameter() != null) {
+            Parameter nested = ((ExtendedParameter) param).getValueParameter();
+            appendParameterFields(nested, true, sb);
+            sb.append(", ");
+            appendField(nested.getValue(), true, sb);
+            sb.append("]");
+        } else {
+            appendField(param.getValue(), extended, sb);
+        }
+        sb.append("]");
+        return sb.toString();
+    }
+
+    private static void appendParameterFields(Parameter param, boolean extended,
+        StringBuilder sb) {
+        sb.append("[");
+        if (param.getCvLabel() != null) {
+            sb.append(param.getCvLabel());
+        }
+        sb.append(", ");
+        if (param.getCvAccession() != null) {
+            sb.append(param.getCvAccession());
+        }
+        sb.append(", ");
+        appendField(param.getName(), extended, sb);
+    }
+
+    private static void appendField(String field, boolean extended,
+        StringBuilder sb) {
+        if (field == null) {
+            return;
+        }
+        boolean quote = field.contains(",") || (extended
+            && (field.contains("[") || field.contains("]") || field.contains("|")));
+        if (quote) {
+            sb.append("\"").append(field).append("\"");
+        } else {
+            sb.append(field);
         }
     }
 

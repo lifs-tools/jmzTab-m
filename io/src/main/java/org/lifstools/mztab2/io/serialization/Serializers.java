@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializerProvider;
 import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.ExtendedParameter;
 import org.lifstools.mztab2.model.IndexedElement;
 import org.lifstools.mztab2.model.OptColumnMapping;
 import org.lifstools.mztab2.model.Parameter;
@@ -31,6 +32,7 @@ import org.lifstools.mztab2.model.Uri;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -150,7 +152,12 @@ public class Serializers {
             }
         } else {
             log.debug("OptColumnMapping: {}", ocm);
-            // object reference case, value is now the actual value
+            // object reference case, value is now the actual value. The
+            // OptColumnMappingBuilder keeps the "opt_" prefix in the
+            // identifier, the parser does not, e.g. ms_run[1]_name.
+            if (!ocm.getIdentifier().startsWith(MZTabConstants.OPT_PREFIX)) {
+                sb.append(MZTabConstants.OPT_PREFIX);
+            }
             sb.append(ocm.getIdentifier());
         }
         log.debug("asString: {}", sb.toString());
@@ -639,6 +646,56 @@ public class Serializers {
                             }
                         }).
                         collect(Collectors.toList()), oneLine);
+    }
+
+    /**
+     * Writes extended parameters (mzTab-M 2.1) on one line, separated by
+     * bars, as element-subElementName, e.g. assay[1]-parameters.
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param subElementName a {@link java.lang.String} object.
+     * @param subElements the extended parameters; nothing is written if null
+     * or empty.
+     */
+    public static void addSubElementExtendedParameters(JsonGenerator jg,
+            String prefix, Object element, String subElementName,
+            List<ExtendedParameter> subElements) {
+        if (checkForNull(element, subElements, subElementName)) {
+            return;
+        }
+        addSubElementStrings(jg, prefix, element, subElementName,
+                Arrays.asList(subElements.stream().
+                        map((parameter) -> new ParameterConverter().convert(parameter)).
+                        collect(Collectors.joining("" + MZTabConstants.BAR))), true);
+    }
+
+    /**
+     * Writes references to indexed elements on one line, separated by bars,
+     * sorted by id, as element-subElementName, e.g. study_variable[1]-ms_run_refs
+     * ms_run[1]|ms_run[2].
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param subElementName a {@link java.lang.String} object.
+     * @param referencedElementName the name of the referenced elements, e.g.
+     * ms_run.
+     * @param ids the ids of the referenced elements; nothing is written if
+     * null or empty.
+     */
+    public static void addSubElementReferences(JsonGenerator jg, String prefix,
+            Object element, String subElementName, String referencedElementName,
+            List<Integer> ids) {
+        if (checkForNull(element, ids, subElementName)) {
+            return;
+        }
+        addSubElementStrings(jg, prefix, element, subElementName,
+                ids.stream().
+                        sorted(Comparator.nullsFirst(Comparator.naturalOrder())).
+                        map((id) -> referencedElementName + "[" + id + "]").
+                        collect(Collectors.toList()), true);
     }
 
     /**

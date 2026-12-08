@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.lifstools.mztab2.model.ExtendedParameter;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.Parameter;
@@ -347,6 +348,171 @@ public class MZTabUtils {
         }
         
         return paramList;
+    }
+
+    /**
+     * Parses an extended parameter (mzTab-M 2.1), [CV label, accession, name,
+     * value], whose value is a string or a nested parameter, e.g.
+     * <code>[MS, MS:1000031, instrument model, [MS, MS:1001911, Q Exactive, ]]</code>.
+     *
+     * Fields that contain commas, brackets or bars are put in double quotes.
+     * An unquoted value in brackets is a nested parameter, which may not have
+     * a nested parameter itself. Commas and bars inside the brackets of the
+     * nested parameter, and inside double quotes, do not separate fields.
+     *
+     * @param target the value.
+     * @return the extended parameter, or null if the value is not an extended
+     * parameter.
+     */
+    public static ExtendedParameter parseExtendedParam(String target) {
+        target = parseString(target);
+        if (target == null) {
+            return null;
+        }
+        String[] fields = parameterFields(target);
+        if (fields == null) {
+            return null;
+        }
+        String valueField = fields[3].trim();
+        Parameter nested = null;
+        String value = null;
+        if (valueField.startsWith("[")) {
+            String[] nestedFields = parameterFields(valueField);
+            if (nestedFields == null || nestedFields[3].trim().startsWith("[")) {
+                return null;
+            }
+            nested = toParameter(new Parameter(), nestedFields);
+            if (nested == null) {
+                return null;
+            }
+        } else {
+            value = removeDoubleQuotes(valueField);
+        }
+        ExtendedParameter param = new ExtendedParameter();
+        String[] outer = new String[]{fields[0], fields[1], fields[2], ""};
+        if (toParameter(param, outer) == null) {
+            return null;
+        }
+        if (nested != null) {
+            param.setValueParameter(nested);
+        } else {
+            param.setValue(value);
+        }
+        return param;
+    }
+
+    /**
+     * Parses a '|' separated list of extended parameters (mzTab-M 2.1), see
+     * {@link #parseExtendedParam(String)}. Spaces around the bars are
+     * accepted.
+     *
+     * @param target the value.
+     * @return the extended parameters, or an empty list if an entry is not an
+     * extended parameter.
+     */
+    public static List<ExtendedParameter> parseExtendedParamList(String target) {
+        List<ExtendedParameter> paramList = new SplitList<>(BAR);
+        target = parseString(target);
+        if (target == null) {
+            return paramList;
+        }
+        List<String> items = splitTopLevel(target, BAR);
+        if (items == null) {
+            return paramList;
+        }
+        for (String item : items) {
+            ExtendedParameter param = parseExtendedParam(item);
+            if (param == null) {
+                paramList.clear();
+                return paramList;
+            }
+            paramList.add(param);
+        }
+        return paramList;
+    }
+
+    /**
+     * The four fields of a parameter in brackets, or null if the value is not
+     * one bracketed parameter of four fields.
+     */
+    private static String[] parameterFields(String target) {
+        String trimmed = target.trim();
+        if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) {
+            return null;
+        }
+        // the brackets must enclose the whole value, as in [a, b, c, d]
+        List<String> outer = splitTopLevel(trimmed, BAR);
+        if (outer == null || outer.size() != 1) {
+            return null;
+        }
+        List<String> tokens = splitTopLevel(trimmed.substring(1, trimmed.length() - 1), COMMA);
+        if (tokens == null || tokens.size() != 4) {
+            return null;
+        }
+        return tokens.toArray(new String[0]);
+    }
+
+    /**
+     * Sets CV label, accession, name and value of the parameter from the four
+     * fields; null if the name is empty.
+     */
+    private static <T extends Parameter> T toParameter(T param, String[] fields) {
+        String name = removeDoubleQuotes(fields[2]);
+        if (isEmpty(name)) {
+            return null;
+        }
+        String cvLabel = removeDoubleQuotes(fields[0]);
+        String accession = removeDoubleQuotes(fields[1]);
+        param.setCvLabel(cvLabel == null ? "" : cvLabel);
+        param.setCvAccession(accession == null ? "" : accession);
+        param.setName(name);
+        param.setValue(removeDoubleQuotes(fields[3]));
+        return param;
+    }
+
+    /**
+     * Splits the value at the separator, outside of double quotes and
+     * brackets; null if quotes or brackets are not balanced, or if the
+     * brackets do not enclose whole entries, as in "[a] b".
+     */
+    private static List<String> splitTopLevel(String target, char separator) {
+        List<String> parts = new ArrayList<>();
+        boolean quoted = false;
+        int depth = 0;
+        boolean closed = false;
+        StringBuilder current = new StringBuilder();
+        for (char c : target.toCharArray()) {
+            if (c == '"') {
+                quoted = !quoted;
+            } else if (!quoted && c == '[') {
+                depth++;
+            } else if (!quoted && c == ']') {
+                depth--;
+                if (depth < 0) {
+                    return null;
+                }
+                if (depth == 0 && separator == BAR) {
+                    closed = true;
+                    current.append(c);
+                    continue;
+                }
+            } else if (!quoted && depth == 0 && c == separator) {
+                parts.add(current.toString());
+                current.setLength(0);
+                closed = false;
+                continue;
+            }
+            if (closed && !Character.isWhitespace(c)) {
+                // text after the closing bracket of an entry
+                return null;
+            }
+            current.append(c);
+        }
+        if (quoted || depth != 0) {
+            return null;
+        }
+        parts.add(current.toString());
+        return parts;
     }
 
     /**

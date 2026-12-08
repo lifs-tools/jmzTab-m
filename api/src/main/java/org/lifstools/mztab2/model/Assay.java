@@ -25,6 +25,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.lifstools.mztab2.model.ExtendedParameter;
 import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.Parameter;
 import org.lifstools.mztab2.model.Sample;
@@ -43,7 +44,8 @@ import org.hibernate.validator.constraints.*;
   Assay.JSON_PROPERTY_CUSTOM,
   Assay.JSON_PROPERTY_EXTERNAL_URI,
   Assay.JSON_PROPERTY_SAMPLE_REF,
-  Assay.JSON_PROPERTY_MS_RUN_REF
+  Assay.JSON_PROPERTY_MS_RUN_REF,
+  Assay.JSON_PROPERTY_PARAMETERS
 })
 @jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-04-29T15:34:38.183974+02:00[Europe/Berlin]", comments = "Generator version: 7.17.0")
 @com.fasterxml.jackson.annotation.JsonIdentityInfo(generator = com.fasterxml.jackson.annotation.ObjectIdGenerators.PropertyGenerator.class, property = "id", scope = Assay.class)
@@ -71,6 +73,10 @@ public class Assay {
   public static final String JSON_PROPERTY_MS_RUN_REF = "ms_run_ref";
   @jakarta.annotation.Nonnull
   private List<@Valid MsRun> msRunRef = new ArrayList<>();
+
+  public static final String JSON_PROPERTY_PARAMETERS = "parameters";
+  @jakarta.annotation.Nullable
+  private List<@Valid ExtendedParameter> parameters = new ArrayList<>();
 
   public Assay() {
   }
@@ -254,6 +260,41 @@ public class Assay {
     this.msRunRef = msRunRef;
   }
 
+  public Assay parameters(@jakarta.annotation.Nullable List<@Valid ExtendedParameter> parameters) {
+    
+    this.parameters = parameters;
+    return this;
+  }
+
+  public Assay addParametersItem(ExtendedParameter parametersItem) {
+    if (this.parameters == null) {
+      this.parameters = new ArrayList<>();
+    }
+    this.parameters.add(parametersItem);
+    return this;
+  }
+
+  /**
+   * Additional parameters of the assay. Added in mzTab-M 2.1.
+   * @return parameters
+   */
+  @jakarta.annotation.Nullable
+  @Valid
+
+  @JsonProperty(value = JSON_PROPERTY_PARAMETERS, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+
+  public List<@Valid ExtendedParameter> getParameters() {
+    return parameters;
+  }
+
+
+  @JsonProperty(value = JSON_PROPERTY_PARAMETERS, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  public void setParameters(@jakarta.annotation.Nullable List<@Valid ExtendedParameter> parameters) {
+    this.parameters = parameters;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -269,12 +310,13 @@ public class Assay {
         Objects.equals(this.custom, assay.custom) &&
         Objects.equals(this.externalUri, assay.externalUri) &&
         Objects.equals(this.sampleRef, assay.sampleRef) &&
-        Objects.equals(this.msRunRef, assay.msRunRef);
+        Objects.equals(this.msRunRef, assay.msRunRef) &&
+        Objects.equals(this.parameters, assay.parameters);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, custom, externalUri, sampleRef, msRunRef);
+    return Objects.hash(id, name, custom, externalUri, sampleRef, msRunRef, parameters);
   }
 
   @Override
@@ -287,6 +329,7 @@ public class Assay {
     sb.append("    externalUri: ").append(toIndentedString(externalUri)).append("\n");
     sb.append("    sampleRef: ").append(toIndentedString(sampleRef)).append("\n");
     sb.append("    msRunRef: ").append(toIndentedString(msRunRef)).append("\n");
+    sb.append("    parameters: ").append(toIndentedString(parameters)).append("\n");
     sb.append("}");
     return sb.toString();
   }

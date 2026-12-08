@@ -17,6 +17,7 @@ package org.lifstools.mztab2.io.validators;
 
 import org.lifstools.mztab2.model.Assay;
 import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.StudyVariable;
 import java.util.LinkedList;
 import java.util.List;
@@ -40,6 +41,7 @@ public class StudyVariableValidator implements RefiningValidator<Metadata> {
     public List<MZTabError> validateRefine(Metadata metadata, MZTabParserContext parserContext) {
         SortedMap<Integer, Assay> assayMap = parserContext.getAssayMap();
         SortedMap<Integer, StudyVariable> svMap = parserContext.getStudyVariableMap();
+        SortedMap<Integer, MsRun> msRunMap = parserContext.getMsRunMap();
         List<MZTabError> errorList = new LinkedList<>();
         if (svMap.isEmpty()) {
             errorList.add(new MZTabError(
@@ -61,6 +63,29 @@ public class StudyVariableValidator implements RefiningValidator<Metadata> {
                                 Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + sv.getId() + "]-"
                                 + StudyVariable.JSON_PROPERTY_ASSAY_REFS
                                 + "\t" + Metadata.JSON_PROPERTY_ASSAY + "[" + refId + "]").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));
+                    } else {
+                        refs.set(i, resolved);
+                    }
+                }
+            }
+            // Resolve deferred ms_run_refs (mzTab-M 2.1) against the complete
+            // ms_run map. Referenced MS runs may have been defined after the
+            // study variable.
+            for (StudyVariable sv : svMap.values()) {
+                if (sv == null || sv.getMsRunRefs() == null) {
+                    continue;
+                }
+                List<MsRun> refs = sv.getMsRunRefs();
+                for (int i = 0; i < refs.size(); i++) {
+                    Integer refId = refs.get(i).getId();
+                    MsRun resolved = msRunMap.get(refId);
+                    if (resolved == null) {
+                        String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + sv.getId() + "]-"
+                                + StudyVariable.JSON_PROPERTY_MS_RUN_REFS;
+                        errorList.add(new MZTabError(
+                                LogicalErrorType.NotDefineInMetadata, -1,
+                                key + "\t" + Metadata.JSON_PROPERTY_MS_RUN + "[" + refId + "]").
+                                location(Locations.metadataKey(key)));
                     } else {
                         refs.set(i, resolved);
                     }

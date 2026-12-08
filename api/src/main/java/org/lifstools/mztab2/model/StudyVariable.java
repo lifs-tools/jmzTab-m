@@ -16,6 +16,7 @@ package org.lifstools.mztab2.model;
 import java.util.Objects;
 import java.util.Arrays;
 import java.util.Locale;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -25,7 +26,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.MsRun;
 import org.lifstools.mztab2.model.Parameter;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import uk.ac.ebi.pride.jmztab2.model.MZTabStringUtils;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import jakarta.validation.constraints.*;
@@ -33,12 +37,13 @@ import jakarta.validation.Valid;
 import org.hibernate.validator.constraints.*;
 
 /**
- * Specification of study_variable. (empty) name: A name for each study variable (experimental condition or factor), to serve as a list of the study variables that MUST be reported in the following tables. For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier “undefined“. assay_refs: Bar-separated references to the IDs of assays grouped in the study variable. average_function: The function used to calculate the study variable quantification value and the operation used is not arithmetic mean (default) e.g. “geometric mean”, “median”. The 1-n refers to different study variables. variation_function: The function used to calculate the study variable quantification variation value if it is reported and the operation used is not coefficient of variation (default) e.g. “standard error”. description: A textual description of the study variable. 
+ * Specification of study_variable. (empty) name: A name for each study variable (experimental condition or factor), to serve as a list of the study variables that MUST be reported in the following tables. For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier “undefined“. If the study variable group of the study variable has the datatype Parameter (mzTab-M 2.1), the name is a parameter, e.g. [NCIT, NCIT:C20197, Male, ]. assay_refs: Bar-separated references to the IDs of assays grouped in the study variable. ms_run_refs: Bar-separated references to the IDs of the MS runs of the study variable (mzTab-M 2.1). average_function: The function used to calculate the study variable quantification value and the operation used is not arithmetic mean (default) e.g. “geometric mean”, “median”. The 1-n refers to different study variables. variation_function: The function used to calculate the study variable quantification variation value if it is reported and the operation used is not coefficient of variation (default) e.g. “standard error”. description: A textual description of the study variable. 
  */
 @JsonPropertyOrder({
   StudyVariable.JSON_PROPERTY_ID,
   StudyVariable.JSON_PROPERTY_NAME,
   StudyVariable.JSON_PROPERTY_ASSAY_REFS,
+  StudyVariable.JSON_PROPERTY_MS_RUN_REFS,
   StudyVariable.JSON_PROPERTY_AVERAGE_FUNCTION,
   StudyVariable.JSON_PROPERTY_VARIATION_FUNCTION,
   StudyVariable.JSON_PROPERTY_DESCRIPTION
@@ -54,9 +59,16 @@ public class StudyVariable {
   @jakarta.annotation.Nonnull
   private String name;
 
+  @jakarta.annotation.Nullable
+  private Parameter nameParameter;
+
   public static final String JSON_PROPERTY_ASSAY_REFS = "assay_refs";
   @jakarta.annotation.Nullable
   private List<@Valid Assay> assayRefs = new ArrayList<>();
+
+  public static final String JSON_PROPERTY_MS_RUN_REFS = "ms_run_refs";
+  @jakarta.annotation.Nullable
+  private List<@Valid MsRun> msRunRefs = new ArrayList<>();
 
   public static final String JSON_PROPERTY_AVERAGE_FUNCTION = "average_function";
   @jakarta.annotation.Nullable
@@ -101,31 +113,106 @@ public class StudyVariable {
     this.id = id;
   }
 
+  /**
+   * Sets the study variable name as a string. Clears the parameter name.
+   *
+   * @param name the name
+   * @return this study variable
+   */
   public StudyVariable name(@jakarta.annotation.Nonnull String name) {
-    
-    this.name = name;
+    setName(name);
     return this;
   }
 
   /**
-   * The study variable name.
+   * The study variable name as written in mzTab. If the name is a parameter
+   * (see {@link #getNameParameter()}), this is the parameter in its mzTab
+   * form, e.g. "[NCIT, NCIT:C20197, Male, ]".
    * @return name
    */
   @jakarta.annotation.Nonnull
   @NotNull
-
-  @JsonProperty(value = JSON_PROPERTY_NAME, required = true)
-  @JsonInclude(value = JsonInclude.Include.ALWAYS)
-
+  @JsonIgnore
   public String getName() {
     return name;
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_NAME, required = true)
-  @JsonInclude(value = JsonInclude.Include.ALWAYS)
+  /**
+   * Sets the study variable name as a string. Clears the parameter name.
+   *
+   * @param name the name
+   */
+  @JsonIgnore
   public void setName(@jakarta.annotation.Nonnull String name) {
     this.name = name;
+    this.nameParameter = null;
+  }
+
+  /**
+   * Sets the study variable name as a parameter, for study variables whose
+   * study variable group has the datatype Parameter (mzTab-M 2.1). The string
+   * name is set to the mzTab form of the parameter.
+   *
+   * @param nameParameter the name as a parameter
+   * @return this study variable
+   */
+  public StudyVariable nameParameter(@jakarta.annotation.Nullable Parameter nameParameter) {
+    setNameParameter(nameParameter);
+    return this;
+  }
+
+  /**
+   * The study variable name as a parameter, for study variables whose study
+   * variable group has the datatype Parameter (mzTab-M 2.1); null otherwise.
+   * @return the name as a parameter
+   */
+  @jakarta.annotation.Nullable
+  @Valid
+  @JsonIgnore
+  public Parameter getNameParameter() {
+    return nameParameter;
+  }
+
+  /**
+   * Sets the study variable name as a parameter, for study variables whose
+   * study variable group has the datatype Parameter (mzTab-M 2.1). The string
+   * name is set to the mzTab form of the parameter.
+   *
+   * @param nameParameter the name as a parameter
+   */
+  @JsonIgnore
+  public void setNameParameter(@jakarta.annotation.Nullable Parameter nameParameter) {
+    this.nameParameter = nameParameter;
+    if (nameParameter != null) {
+      this.name = MZTabStringUtils.toParameterString(nameParameter);
+    }
+  }
+
+  /**
+   * The JSON name: the parameter name, or else the string name.
+   *
+   * @return the name for JSON
+   */
+  @JsonProperty(value = JSON_PROPERTY_NAME, required = true)
+  @JsonInclude(value = JsonInclude.Include.ALWAYS)
+  private Object getJsonName() {
+    return nameParameter != null ? nameParameter : name;
+  }
+
+  /**
+   * Sets the name read from JSON: a string or a Parameter object.
+   *
+   * @param name the name read from JSON
+   */
+  @JsonProperty(value = JSON_PROPERTY_NAME, required = true)
+  @JsonDeserialize(using = StringOrParameterDeserializer.class)
+  private void setJsonName(Object name) {
+    if (name instanceof Parameter) {
+      setNameParameter((Parameter) name);
+    } else {
+      setName((String) name);
+    }
   }
 
   public StudyVariable assayRefs(@jakarta.annotation.Nullable List<@Valid Assay> assayRefs) {
@@ -161,6 +248,41 @@ public class StudyVariable {
   @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
   public void setAssayRefs(@jakarta.annotation.Nullable List<@Valid Assay> assayRefs) {
     this.assayRefs = assayRefs;
+  }
+
+  public StudyVariable msRunRefs(@jakarta.annotation.Nullable List<@Valid MsRun> msRunRefs) {
+    
+    this.msRunRefs = msRunRefs;
+    return this;
+  }
+
+  public StudyVariable addMsRunRefsItem(MsRun msRunRefsItem) {
+    if (this.msRunRefs == null) {
+      this.msRunRefs = new ArrayList<>();
+    }
+    this.msRunRefs.add(msRunRefsItem);
+    return this;
+  }
+
+  /**
+   * The ms run(s) referenced by this study variable. Added in mzTab-M 2.1.
+   * @return msRunRefs
+   */
+  @jakarta.annotation.Nullable
+  @Valid
+
+  @JsonProperty(value = JSON_PROPERTY_MS_RUN_REFS, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+
+  public List<@Valid MsRun> getMsRunRefs() {
+    return msRunRefs;
+  }
+
+
+  @JsonProperty(value = JSON_PROPERTY_MS_RUN_REFS, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  public void setMsRunRefs(@jakarta.annotation.Nullable List<@Valid MsRun> msRunRefs) {
+    this.msRunRefs = msRunRefs;
   }
 
   public StudyVariable averageFunction(@jakarta.annotation.Nullable Parameter averageFunction) {
@@ -255,7 +377,9 @@ public class StudyVariable {
     StudyVariable studyVariable = (StudyVariable) o;
     return Objects.equals(this.id, studyVariable.id) &&
         Objects.equals(this.name, studyVariable.name) &&
+        Objects.equals(this.nameParameter, studyVariable.nameParameter) &&
         Objects.equals(this.assayRefs, studyVariable.assayRefs) &&
+        Objects.equals(this.msRunRefs, studyVariable.msRunRefs) &&
         Objects.equals(this.averageFunction, studyVariable.averageFunction) &&
         Objects.equals(this.variationFunction, studyVariable.variationFunction) &&
         Objects.equals(this.description, studyVariable.description);
@@ -263,7 +387,7 @@ public class StudyVariable {
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, assayRefs, averageFunction, variationFunction, description);
+    return Objects.hash(id, name, nameParameter, assayRefs, msRunRefs, averageFunction, variationFunction, description);
   }
 
   @Override
@@ -272,7 +396,9 @@ public class StudyVariable {
     sb.append("class StudyVariable {\n");
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
+    sb.append("    nameParameter: ").append(toIndentedString(nameParameter)).append("\n");
     sb.append("    assayRefs: ").append(toIndentedString(assayRefs)).append("\n");
+    sb.append("    msRunRefs: ").append(toIndentedString(msRunRefs)).append("\n");
     sb.append("    averageFunction: ").append(toIndentedString(averageFunction)).append("\n");
     sb.append("    variationFunction: ").append(toIndentedString(variationFunction)).append("\n");
     sb.append("    description: ").append(toIndentedString(description)).append("\n");

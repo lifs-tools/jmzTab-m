@@ -60,7 +60,15 @@ public enum ClassPathFile {
      * reproducing lifs-tools/jmzTab-m#187 (213 assay columns followed by two
      * opt_global columns in SFH).
      */
-    XCMS_MSIO_MTBLS4381_ONLY_SMF_TRIMMED("/metabolomics/", "xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab");
+    XCMS_MSIO_MTBLS4381_ONLY_SMF_TRIMMED("/metabolomics/", "xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"),
+    /**
+     * Copy of HUPO-PSI/mzTab-M
+     * examples/2.1/pending-validator/manual_null_null_all-features_v2.1.mztab
+     * (HUPO-PSI/mzTab-M@5641c5e), which uses every mzTab-M 2.1 metadata
+     * field: protocols, extended parameters, study_variable ms_run_refs
+     * (lifs-tools/jmzTab-m#301, #253).
+     */
+    ALL_FEATURES_2_1("/metabolomics/", "all-features-2.1.mztab");
 
     private final String resourcePathPrefix;
     private final String fileName;

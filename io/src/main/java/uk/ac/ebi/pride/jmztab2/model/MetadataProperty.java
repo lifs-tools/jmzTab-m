@@ -15,6 +15,7 @@
  */
 package uk.ac.ebi.pride.jmztab2.model;
 
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -55,6 +56,7 @@ public enum MetadataProperty {
     MS_RUN_HASH_METHOD                    (MetadataElement.MS_RUN,                              "hash_method"),
     MS_RUN_USI_IDENTIFIER                 (MetadataElement.MS_RUN,                              "usi_identifier"),
     MS_RUN_SCAN_POLARITY                  (MetadataElement.MS_RUN,                              "scan_polarity"),
+    MS_RUN_PARAMETERS                     (MetadataElement.MS_RUN,                              "parameters"),
 
     SAMPLE_SPECIES                        (MetadataElement.SAMPLE,                              "species"),
     SAMPLE_TISSUE                         (MetadataElement.SAMPLE,                              "tissue"),
@@ -67,8 +69,10 @@ public enum MetadataProperty {
     ASSAY_MS_RUN_REF                      (MetadataElement.ASSAY,                               "ms_run_ref"),
     ASSAY_CUSTOM                          (MetadataElement.ASSAY,                               "custom"),
     ASSAY_EXTERNAL_URI                    (MetadataElement.ASSAY,                               "external_uri"),
+    ASSAY_PARAMETERS                      (MetadataElement.ASSAY,                               "parameters"),
 
     STUDY_VARIABLE_ASSAY_REFS             (MetadataElement.STUDY_VARIABLE,                      "assay_refs"),
+    STUDY_VARIABLE_MS_RUN_REFS            (MetadataElement.STUDY_VARIABLE,                      "ms_run_refs"),
     STUDY_VARIABLE_DESCRIPTION            (MetadataElement.STUDY_VARIABLE,                      "description"),
     STUDY_VARIABLE_AVERAGE_FUNCTION       (MetadataElement.STUDY_VARIABLE,                      "average_function"),
     STUDY_VARIABLE_VARIATION_FUNCTION     (MetadataElement.STUDY_VARIABLE,                      "variation_function"),
@@ -142,9 +146,22 @@ public enum MetadataProperty {
         try {
             property = MetadataProperty.valueOf((element.getName() + "_" + propertyName).toUpperCase());
         } catch (IllegalArgumentException e) {
-            property = null;
+            property = ALIASES.get((element.getName() + "-" + propertyName).toLowerCase());
         }
 
         return Optional.ofNullable(property);
     }
+
+    /**
+     * Other names of properties that are read, but not written. The 2.1 schema
+     * defines assay[1-n]-parameters, ms_run[1-n]-parameters and
+     * study_variable[1-n]-ms_run_refs, but its examples write
+     * assay[1]-parameter[1], ms_run[1]-parameter[1] and
+     * study_variable[1]-ms_run_ref (HUPO-PSI/mzTab-M#185).
+     */
+    private static final Map<String, MetadataProperty> ALIASES = Map.of(
+        MetadataElement.ASSAY.getName() + "-parameter", ASSAY_PARAMETERS,
+        MetadataElement.MS_RUN.getName() + "-parameter", MS_RUN_PARAMETERS,
+        MetadataElement.STUDY_VARIABLE.getName() + "-ms_run_ref", STUDY_VARIABLE_MS_RUN_REFS
+    );
 }

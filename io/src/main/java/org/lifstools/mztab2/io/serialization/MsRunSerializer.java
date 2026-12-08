@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.jsontype.TypeSerializer;
 import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import static org.lifstools.mztab2.io.serialization.Serializers.addLineWithProperty;
 import static org.lifstools.mztab2.io.serialization.Serializers.addSubElementParameter;
+import static org.lifstools.mztab2.io.serialization.Serializers.addSubElementExtendedParameters;
 import static org.lifstools.mztab2.io.serialization.Serializers.addSubElementParameters;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MsRun;
@@ -108,6 +109,8 @@ public class MsRunSerializer extends StdSerializer<MsRun> {
             addSubElementParameter(jg, Section.Metadata.getPrefix(), msRun,
                 MsRun.JSON_PROPERTY_ID_FORMAT,
                 msRun.getIdFormat());
+            addSubElementExtendedParameters(jg, Section.Metadata.getPrefix(),
+                msRun, MsRun.JSON_PROPERTY_PARAMETERS, msRun.getParameters());
         } else {
             log.debug(MsRun.class.getSimpleName() + " is null!");
         }

@@ -185,7 +185,7 @@ public class StudyVariableGroupValidatorTest {
         assertEquals(new MZTabError(LogicalErrorType.NotDefineInMetadata, -1,
             Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[1]-"
             + StudyVariableGroup.JSON_PROPERTY_DATATYPE
-            + " (MUST be one of: xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI)").toString(),
+            + " (MUST be one of: xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, Parameter)").toString(),
             result.get(0).toString());
     }
 
