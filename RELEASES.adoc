@@ -85,6 +85,8 @@ gh release create release-1.0.8 -R lifs-tools/jmzTab-m --verify-tag --title "jmz
 
 === 1.0.9 (unreleased)
 
+. *Behaviour change:* jmzTab-m 1.0.x validates mzTab-M 2.0 only, and strictly (#297). A file that declares another `mzTab-version`, e.g. `2.1.0-M`, is rejected at that line with Error-2072 and is not validated further; validate it with jmzTab-m 2.1 or later. A file that declares 2.0 but uses content that mzTab-M 2.1 introduced is Error-2073: a `mzTab-profile`, a `study_variable_group[1-n]`, or no small molecule summary (SML) section, which mzTab-M 2.0 requires. The model is then not built.
+
 === 1.0.8 2026-11-12
 
 . *Migration from 1.0.6:* 1.0.8 is the first release with the Maven `groupId` `org.lifs-tools`; up to 1.0.6 it was `de.isas.mztab` (1.0.7 was not released). The `artifactId`s are unchanged. The Java packages `de.isas.mztab2.*` are now `org.lifstools.mztab2.*`, and `de.isas.lipidomics.mztab2.validation.*` (bean validation in `jmztabm-api`) is now `org.lifstools.mztab2.validation.*`; `uk.ac.ebi.pride.jmztab2.*` is unchanged. 1.0.8 is published in the LIFS Tools Artifactory (https://m.lifs-tools.org/artifactory/lifs-libs-release-local/), not yet on Maven Central; later releases go through the Central Portal (see "Publishing a release").

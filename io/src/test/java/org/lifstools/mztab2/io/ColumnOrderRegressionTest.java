@@ -119,7 +119,14 @@ public class ColumnOrderRegressionTest {
             "MTD\tcv[1]-full_name\tPSI-MS controlled vocabulary",
             "MTD\tcv[1]-version\t4.1.138",
             "MTD\tcv[1]-uri\thttps://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo",
+            "MTD\tsmall_molecule-quantification_unit\t[MS, MS:1002887, Progenesis QI normalised abundance, ]",
             "MTD\tsmall_molecule_feature-quantification_unit\t[MS, MS:1002887, Progenesis QI normalised abundance, ]",
+            "",
+            // mzTab-M 2.0 requires the small molecule summary section (#297)
+            "SMH\tSML_ID\tSMF_ID_REFS\tdatabase_identifier\tchemical_formula\tsmiles\tinchi\t"
+            + "chemical_name\turi\ttheoretical_neutral_mass\tadduct_ions\treliability\t"
+            + "best_id_confidence_measure\tbest_id_confidence_value\tabundance_assay[1]\tabundance_assay[2]\t"
+            + "abundance_study_variable[1]\tabundance_variation_study_variable[1]",
             "",
             "SFH\topt_global_x\tabundance_assay[1]\tabundance_assay[2]\tSMF_ID\tSME_ID_REFS\t"
             + "SME_ID_REF_ambiguity_code\tadduct_ion\tisotopomer\texp_mass_to_charge\tcharge\t"
