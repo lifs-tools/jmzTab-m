@@ -442,7 +442,7 @@ public class VocabularyResolverTest {
     }
 
     @Test
-    public void anUnknownLabelStaysAPerRuleError() throws Exception {
+    public void anUnknownLabelIsNotFound() throws Exception {
         Fixture f = new Fixture(Reason.NO_SUCH_RELEASE, Set.of());
         VocabularyResolver resolver = f.resolver(false, cv("MS", V200));
 
