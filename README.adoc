@@ -272,7 +272,7 @@ To convert an mzTab-M 2.0 file to 2.1, give it with `-c` and add `--upgrade`:
 
   java -jar jmztabm-cli-<VERSION>.jar -c examples/lipidomics-example.mzTab --upgrade
 
-This writes `lipidomics-example-2.1.mzTab` to the current directory. Give a path to write elsewhere (missing directories are created): `--upgrade out/new.mzTab`. The input is never changed, and the output must not be the input. A file that already declares 2.1.0-M is reported as not needing an upgrade, and no file is written. Only 2.0.0-M files are upgraded. The native binary `jmztabm-validator` accepts the same options.
+This writes `lipidomics-example-2.1.mzTab` to the current directory. Give a path to write elsewhere: `--upgrade out/new.mzTab`. The input is never changed, and the output must not be the input. A file that already declares 2.1.0-M is reported as not needing an upgrade, and no file is written. Only 2.0.0-M files are upgraded. The native binary `jmztabm-validator` accepts the same options.
 
 Lines that the upgrade does not need to touch are copied byte for byte, with their line endings and in their order. These changes are made, and each is reported as an Info message (2075 to 2085; 2073 for a declared `M+S+F`):
 

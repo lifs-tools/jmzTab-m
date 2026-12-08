@@ -164,38 +164,63 @@ class UpgradeCorpusTest {
         diff(in, out, removed, added);
         boolean placeholderSml = count(result, LogicalErrorType.UpgradePlaceholderSml) > 0;
 
-        Set<String> trimmedOut = new HashSet<>();
-        for (String a : added) {
-            trimmedOut.add(trim(a));
-        }
-        Set<String> trimmedIn = new HashSet<>();
-        for (String r : removed) {
-            trimmedIn.add(trim(r));
-        }
+        boolean trailingCells = count(result, LogicalErrorType.UpgradeTrailingCells) > 0;
+        checkRemovedAndAdded(removed, added, placeholderSml, trailingCells);
+    }
+
+    /**
+     * Every removed line is a line the upgrade is expected to remove, or is paired one-to-one
+     * with an added line that equals it without its trailing empty cells (same line ending,
+     * only when trailing cells were reported); every added line is an expected one or such a
+     * partner.
+     */
+    static void checkRemovedAndAdded(List<String> removed, List<String> added,
+        boolean placeholderSml, boolean trailingCells) {
+        Set<Integer> paired = new HashSet<>();
         for (String r : removed) {
             boolean expected = r.startsWith("MTD\tmzTab-version\t")
                 || r.matches("(?s)MTD\tstudy_variable\\[\\d+\\]-factors\t.*")
-                || (placeholderSml && (r.startsWith("SMH\t") || r.startsWith("SML\t") || r.isBlank()))
-                || trimmedOut.contains(trim(r));
+                || (placeholderSml && (r.startsWith("SMH\t") || r.startsWith("SML\t") || r.isBlank()));
+            if (!expected && trailingCells) {
+                for (int i = 0; i < added.size() && !expected; i++) {
+                    if (!paired.contains(i) && isTrimmedCounterpart(r, added.get(i))) {
+                        paired.add(i);
+                        expected = true;
+                    }
+                }
+            }
             assertTrue(expected, "unexpectedly removed or changed input line: " + r.strip());
         }
-        for (String a : added) {
+        for (int i = 0; i < added.size(); i++) {
+            String a = added.get(i);
             boolean expected = a.equals("MTD\tmzTab-version\t2.1.0-M" + eol(a))
                 || a.startsWith("MTD\tmzTab-profile\t")
                 || a.startsWith("MTD\tstudy_variable_group[")
                 || a.startsWith("COM\tmzTab-M 2.0 study_variable[")
-                || trimmedIn.contains(trim(a));
+                || paired.contains(i);
             assertTrue(expected, "unexpected line in the output: " + a.strip());
         }
     }
 
-    private static String eol(String line) {
-        return line.endsWith("\r\n") ? "\r\n" : line.endsWith("\n") ? "\n" : "";
+    /**
+     * Whether the output line is the input line with trailing empty cells removed: the same
+     * line ending, and the rest of the input line is only tabs and blanks, starting with a tab.
+     */
+    static boolean isTrimmedCounterpart(String removed, String added) {
+        if (!eol(removed).equals(eol(added))) {
+            return false;
+        }
+        String r = removed.substring(0, removed.length() - eol(removed).length());
+        String a = added.substring(0, added.length() - eol(added).length());
+        if (!r.startsWith(a)) {
+            return false;
+        }
+        String rest = r.substring(a.length());
+        return rest.startsWith("\t") && rest.matches("[\\t ]+");
     }
 
-    /** @return the line without its ending and without trailing empty cells */
-    private static String trim(String line) {
-        return line.replaceAll("[\\r\\n]+$", "").replaceAll("[\\t ]+$", "");
+    private static String eol(String line) {
+        return line.endsWith("\r\n") ? "\r\n" : line.endsWith("\n") ? "\n" : "";
     }
 
     /**
@@ -250,6 +275,35 @@ class UpgradeCorpusTest {
 
         assertEquals(List.of("b\n"), removed);
         assertEquals(List.of("x\n", "y\n"), added);
+    }
+
+    @Test
+    void fidelityRejectsAMovedLine() {
+        List<String> removed = new ArrayList<>();
+        List<String> added = new ArrayList<>();
+        diff(List.of("A\tx\n", "B\ty\n", "C\n"), List.of("B\ty\n", "A\tx\n", "C\n"), removed, added);
+
+        assertFalse(removed.isEmpty());
+        assertThrows(AssertionError.class, () -> checkRemovedAndAdded(removed, added, false, true));
+    }
+
+    @Test
+    void fidelityRejectsAChangedLineEnding() {
+        List<String> removed = new ArrayList<>();
+        List<String> added = new ArrayList<>();
+        diff(List.of("A\tx\r\n", "B\n"), List.of("A\tx\n", "B\n"), removed, added);
+
+        assertThrows(AssertionError.class, () -> checkRemovedAndAdded(removed, added, false, true));
+    }
+
+    @Test
+    void fidelityAcceptsRemovedTrailingCells() {
+        List<String> removed = new ArrayList<>();
+        List<String> added = new ArrayList<>();
+        diff(List.of("A\tx\t\t \r\n", "B\n"), List.of("A\tx\r\n", "B\n"), removed, added);
+
+        checkRemovedAndAdded(removed, added, false, true);
+        assertThrows(AssertionError.class, () -> checkRemovedAndAdded(removed, added, false, false));
     }
 
     // ---- helpers ----
