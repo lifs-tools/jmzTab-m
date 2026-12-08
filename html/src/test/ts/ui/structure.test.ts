@@ -77,15 +77,39 @@ describe("structureFigure", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(a.innerHTML).not.toBe(b.innerHTML);
   });
-  it("thickens bonds so a shrunken long chain keeps visible lines", () => {
-    // user-unit width x (320 px / viewBox width) is the on-screen line width in CSS px
-    const px = (smiles: string) => {
-      const svg = structureFigure(smiles, null).querySelector("svg")!;
-      const vbw = Number(svg.getAttribute("viewBox")!.split(/\s+/)[2]);
-      const sw = Number(svg.querySelector("line[stroke-width]")!.getAttribute("stroke-width"));
-      return (sw * Math.min(320, vbw)) / vbw;
-    };
-    expect(px("CCCCCCCCCCCCCCCCCCCCCCCC(=O)N[C@@H](CO)[C@H](O)/C=C/CCCCCCCCCCCCC")).toBeGreaterThanOrEqual(1);
+  const CERAMIDE = "CCCCCCCCCCCCCCCCCCCCCCCC(=O)N[C@@H](CO)[C@H](O)/C=C/CCCCCCCCCCCCC";
+  const vbSize = (svg: Element) => {
+    const [, , w, h] = svg.getAttribute("viewBox")!.split(/\s+/).map(Number);
+    return { w, h };
+  };
+  it("fit mode: fills the panel but is never upscaled beyond 1:1", () => {
+    const svg = structureFigure("CCO", null).querySelector("svg")!;
+    const { w } = vbSize(svg);
+    expect(svg.style.width).toBe("100%");
+    expect(parseFloat(svg.style.maxWidth)).toBeCloseTo(w, 0);
+    expect(svg.style.maxWidth.endsWith("px")).toBe(true);
+    expect(svg.style.maxHeight).toBe("320px");
+  });
+  it("offers no size toggle for a small drawing", () => {
+    expect(structureFigure("c1ccccc1", null).querySelector("button")).toBeNull();
+  });
+  it("offers an accessible actual-size toggle for a wide drawing", () => {
+    const f = structureFigure(CERAMIDE, null);
+    const btn = f.querySelector("button.structure-size")!;
+    expect(btn.textContent).toBe("Actual size");
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    const { w, h } = vbSize(f.querySelector("svg")!);
+    (btn as HTMLButtonElement).click();
+    const svg = f.querySelector("svg")!;
+    expect(btn.textContent).toBe("Fit");
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(parseFloat(svg.style.width)).toBeCloseTo(w, 0);
+    expect(parseFloat(svg.style.height)).toBeCloseTo(h, 0);
+    expect(svg.style.maxWidth).toBe("none");
+    expect(f.querySelector(".structure-scroll")).not.toBeNull();
+    (btn as HTMLButtonElement).click();
+    expect(btn.textContent).toBe("Actual size");
+    expect(f.querySelector("svg")!.style.width).toBe("100%");
   });
   it("tightens the viewBox to the drawing, not a square", () => {
     const vb = (smiles: string) => {
@@ -136,4 +160,34 @@ describe("theme", () => {
   };
   it("uses dark when preferred", () => expect(themeFor(true)).toBe("dark"));
   it("uses light otherwise", () => expect(themeFor(false)).toBe("light"));
+});
+
+describe("live theme switch", () => {
+  it("redraws connected figures with the new theme when the scheme changes", () => {
+    const mql = {
+      matches: false,
+      listeners: [] as Array<() => void>,
+      addEventListener(_t: string, cb: () => void) {
+        this.listeners.push(cb);
+      },
+    };
+    vi.stubGlobal("matchMedia", () => mql);
+    const proto = Object.getPrototypeOf(new SmilesDrawer.SvgDrawer({}));
+    const spy = vi.spyOn(proto, "draw");
+    const shown = structureFigure("CCO", null);
+    const detached = structureFigure("CCN", null);
+    document.body.replaceChildren(shown);
+    const before = shown.querySelector("svg")!;
+    expect(spy.mock.calls.map((c) => c[2])).toEqual(["light", "light"]);
+    expect(mql.listeners).toHaveLength(1);
+    mql.matches = true;
+    mql.listeners.forEach((cb) => cb());
+    expect(spy.mock.calls.map((c) => c[2])).toEqual(["light", "light", "dark"]);
+    expect(shown.querySelectorAll("svg")).toHaveLength(1);
+    expect(shown.querySelector("svg")).not.toBe(before);
+    expect(detached.querySelectorAll("svg")).toHaveLength(1);
+    // registered once, however many figures
+    structureFigure("CCC", null);
+    expect(mql.listeners).toHaveLength(1);
+  });
 });

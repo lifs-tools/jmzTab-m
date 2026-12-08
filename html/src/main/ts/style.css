@@ -258,7 +258,12 @@ ul.row-links { margin: 0; padding-left: 1.1rem; }
 .ps-notes p { margin: 0.4rem 0 0.1rem; }
 .ps-notes ul { margin: 0; padding-left: 1.1rem; }
 
-/* 2D structure depiction (SmilesDrawer); the drawing scales via its viewBox and never widens the panel */
-.structure figure, figure.structure { margin: 0.3rem 0; max-width: 100%; }
-.structure svg { display: block; max-width: 320px; max-height: 240px; width: 100%; height: auto; background: transparent; }
+/* 2D structure depiction (SmilesDrawer). Fit mode: the svg fills the panel but is never upscaled (max-width is set inline to its natural width); actual-size mode scrolls inside the figure, never the panel. */
+.structure figure, figure.structure { margin: 0.3rem 0; max-width: 100%; min-width: 0; }
+.structure-scroll { max-width: 100%; overflow-x: auto; }
+.structure svg { display: block; background: transparent; }
+/* bonds keep a fixed on-screen width however far the drawing is scaled */
+.structure svg line[stroke-width], .structure svg circle[stroke-width] { vector-effect: non-scaling-stroke; stroke-width: 1.3px; }
+.structure svg line[stroke-dasharray] { stroke-dasharray: 3 2; }
+.structure-size { margin: 0.2rem 0; padding: 0.1rem 0.5rem; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-alt); color: inherit; cursor: pointer; }
 .structure figcaption { font-size: 0.8rem; color: var(--fg-muted); }
