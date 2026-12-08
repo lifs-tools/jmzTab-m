@@ -108,7 +108,7 @@ This writes `gcxgc-ms-example.mztab.html` to the current directory. Give a path 
 The option `--htmlPlotly` sets how the plots get Plotly.js:
 
 * `inline` (default): Plotly is part of the file, so the report works fully offline;
-* `cdn`: the file loads Plotly 4.3.1 (cartesian bundle) from `cdn.plot.ly` with a subresource integrity hash. The file is much smaller, but opening it contacts that server, which tells it your IP address and that you opened a report. Use `inline` for confidential data or offline work;
+* `cdn`: the file loads the bundled Plotly version (cartesian bundle) from `cdn.plot.ly` with a subresource integrity hash. The file is much smaller, but opening it contacts that server, which tells it your IP address and that you opened a report. Use `inline` for confidential data or offline work;
 * `none`: no plots.
 
 From Java (artifact `org.lifs-tools:jmztabm-html`):
@@ -126,7 +126,7 @@ writer.write(mzTab, messages, Path.of("x.mzTab.html"));
 * Overview: a summary of the study, the design table (assays and study variables) and the abundance distribution;
 * Metadata: the metadata section in groups, with links for controlled vocabulary terms;
 * Summary, Features and Evidence: the SML, SMF and SME tables, paged, sortable and filterable, with abundance heat strips; detail panels trace SML to SMF to SME and show per-assay and per-study-variable abundance plots and pseudo-spectra (one per assay and an average with variation), with a level selector for MSn;
-* Messages: the validation messages.
+* Messages: the validation messages, with their suggestion, rule and location where the validator gives them.
 
 You can search by name, formula, id or mass (`mz:760.585±10ppm`), link to a view by its URL hash, and the report follows the light or dark setting of your browser or operating system. The file is self-contained: it makes no network request unless you use `--htmlPlotly cdn` or click an external link.
 

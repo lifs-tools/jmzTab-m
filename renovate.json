@@ -6,6 +6,11 @@
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true
+    },
+    {
+      "description": "Review every Plotly bump: CDN mode loads cdn.plot.ly's file of the same version with the SRI hash of the npm bundle, so the two must be byte-identical",
+      "matchPackageNames": ["plotly.js-cartesian-dist-min"],
+      "automerge": false
     }
   ]
 }
