@@ -285,8 +285,9 @@ public class MzTabWriterDefaults {
         //orElseThrow(() -> new MZTabException(new MZTabError(
         //            LogicalErrorType.NoSmallMoleculeSummarySection, -1)));
 
-        metadata.
-                getAssay().
+        Optional.ofNullable(metadata.
+                getAssay()).
+                orElse(Collections.emptyList()).
                 forEach((assay)
                         -> {
                     builder.addColumn(
@@ -294,16 +295,18 @@ public class MzTabWriterDefaults {
                                     getId() + "]",
                             CsvSchema.ColumnType.NUMBER_OR_STRING);
                 });
-        metadata.
-                getStudyVariable().
+        Optional.ofNullable(metadata.
+                getStudyVariable()).
+                orElse(Collections.emptyList()).
                 forEach((studyVariable)
                         -> {
                     builder.addColumn(
                             SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_STUDY_VARIABLE + "[" + studyVariable.
                                     getId() + "]", CsvSchema.ColumnType.NUMBER_OR_STRING);
                 });
-        metadata.
-                getStudyVariable().
+        Optional.ofNullable(metadata.
+                getStudyVariable()).
+                orElse(Collections.emptyList()).
                 forEach((studyVariable)
                         -> {
                     builder.addColumn(
@@ -402,7 +405,8 @@ public class MzTabWriterDefaults {
                 );
 
         Map<String, OptColumnMapping> optColumns = new LinkedHashMap<>();
-        mzTabFile.getSmallMoleculeFeature().
+        Optional.ofNullable(mzTabFile.getSmallMoleculeFeature()).
+                orElse(Collections.emptyList()).
                 forEach((SmallMoleculeFeature smf)
                         -> {
                     Optional.ofNullable(smf.getOpt()).
@@ -517,7 +521,8 @@ public class MzTabWriterDefaults {
                 getHeader(),
                 CsvSchema.ColumnType.NUMBER_OR_STRING);
         Map<String, OptColumnMapping> optColumns = new LinkedHashMap<>();
-        mzTabFile.getSmallMoleculeEvidence().
+        Optional.ofNullable(mzTabFile.getSmallMoleculeEvidence()).
+                orElse(Collections.emptyList()).
                 forEach((SmallMoleculeEvidence sme)
                         -> {
                     Optional.ofNullable(sme.getOpt()).
