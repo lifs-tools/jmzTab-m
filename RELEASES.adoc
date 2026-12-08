@@ -45,16 +45,16 @@ Both refuse a deployment that is not named "jmzTab-m …" or contains components
 
 === Steps
 
-The example releases 1.0.8 from the `1.0.x` branch.
+The example releases 1.0.9 from the `1.0.x` branch.
 
 . Check that the CI build of the branch passed. The CI build runs `package` only, without the integration tests; `scripts/release.sh stage` runs them.
 . In the release notes below, replace "(unreleased)" with the release date.
 . Set the release version, commit and tag:
 +
 ----
-./mvnw versions:set -DnewVersion=1.0.8 -DgenerateBackupPoms=false
-git commit -am "Release 1.0.8"
-git tag release-1.0.8
+./mvnw versions:set -DnewVersion=1.0.9 -DgenerateBackupPoms=false
+git commit -am "Release 1.0.9"
+git tag release-1.0.9
 ----
 . Build, test, sign and upload all modules to the Central Portal:
 +
@@ -62,10 +62,10 @@ git tag release-1.0.8
 scripts/release.sh stage
 ----
 +
-At the end it prints the deployment id and the commands to publish or drop it. If the build or the validation fails, fix the problem, move the tag (`git tag -f release-1.0.8`) and stage again.
+At the end it prints the deployment id and the commands to publish or drop it. If the build or the validation fails, fix the problem, move the tag (`git tag -f release-1.0.9`) and stage again.
 +
 Until a release can go to Maven Central, publish it to the LIFS Tools Artifactory instead of this step and the next, with `./mvnw -B -Partifactory deploy` (1.0.8 was released this way). Pushing the release commit (below) deploys it there again from CI.
-. Check the deployment "jmzTab-m 1.0.8" at https://central.sonatype.com/publishing/deployments. To try the staged artifacts in another project first, see "Testing a staged deployment" below. Then publish it:
+. Check the deployment "jmzTab-m 1.0.9" at https://central.sonatype.com/publishing/deployments. To try the staged artifacts in another project first, see "Testing a staged deployment" below. Then publish it:
 +
 ----
 scripts/release.sh publish <DEPLOYMENT_ID>
@@ -75,14 +75,14 @@ If something is wrong, `scripts/release.sh drop <DEPLOYMENT_ID>`, fix it and sta
 . Push the release commit and the tag:
 +
 ----
-git push origin 1.0.x release-1.0.8
+git push origin 1.0.x release-1.0.9
 ----
-. Create the GitHub release `release-1.0.8` at https://github.com/lifs-tools/jmzTab-m/releases with the release notes of the version and the CLI distribution, `cli/target/jmztabm-cli-1.0.8-bin.zip` (or the `-bin.zip` from the Artifactory). The 1.0.x line has no native validators: they are released only for the 2.1.x line (`master`). For example, with the GitHub CLI:
+. Create the GitHub release `release-1.0.9` at https://github.com/lifs-tools/jmzTab-m/releases with the release notes of the version and the CLI distribution, `cli/target/jmztabm-cli-1.0.9-bin.zip` (or the `-bin.zip` from the Artifactory). The 1.0.x line has no native validators: they are released only for the 2.1.x line (`master`). For example, with the GitHub CLI:
 +
 ----
-gh release create release-1.0.8 -R lifs-tools/jmzTab-m --verify-tag --title "jmzTab-m 1.0.8" --notes-file notes.md cli/target/jmztabm-cli-1.0.8-bin.zip
+gh release create release-1.0.9 -R lifs-tools/jmzTab-m --verify-tag --title "jmzTab-m 1.0.9" --notes-file notes.md cli/target/jmztabm-cli-1.0.9-bin.zip
 ----
-. Set the next development version, e.g. `./mvnw versions:set -DnewVersion=1.0.9-SNAPSHOT -DgenerateBackupPoms=false`, add a new "(unreleased)" section to the release notes, commit and push.
+. Set the next development version, e.g. `./mvnw versions:set -DnewVersion=1.0.10-SNAPSHOT -DgenerateBackupPoms=false`, add a new "(unreleased)" section to the release notes, commit and push.
 
 Without the script, `./mvnw -B -Pcentral-release deploy` stages a release too: the plugin uploads the bundle itself, with the token from server `central` in `~/.m2/settings.xml` (`<username>` and `<password>`), and you publish it in the portal. It does not check the bundle or the tag.
 
@@ -117,7 +117,7 @@ A validated deployment can be used as a Maven repository before it is published 
 </profiles>
 ----
 
-Then build a project that uses jmzTab-m 1.0.8 with `-Pcentral.manual.testing`.
+Then build a project that uses jmzTab-m 1.0.9 with `-Pcentral.manual.testing`.
 
 == Release notes
 
