@@ -173,4 +173,36 @@ describe("plot", () => {
     expect(second).toHaveBeenCalledTimes(1);
     expect(second).toHaveBeenCalledWith(7);
   });
+
+  it("layoutHeightPinsContainerHeight", () => {
+    stubPlotly();
+    // the height Plotly sees when it draws: set before drawing, so autosize after a window resize measures it
+    const seen: string[] = [];
+    react.mockImplementation((gd: HTMLElement) => {
+      seen.push(gd.style.height);
+      return Promise.resolve(gd);
+    });
+    const c = attached();
+    plot(c, [{ type: "bar", y: [1] }], { height: 260 });
+    expect(c.style.height).toBe("260px");
+    plot(c, [{ type: "bar", y: [1] }], { height: 200 });
+    expect(c.style.height).toBe("200px");
+    expect(seen).toEqual(["260px", "200px"]);
+  });
+
+  it("noLayoutHeightLeavesContainerHeight", () => {
+    stubPlotly();
+    const c = attached();
+    plot(c, [{ type: "bar", y: [1] }], {});
+    expect(c.style.height).toBe("");
+    plot(c, [{ type: "bar", y: [1] }], { height: Number.NaN });
+    expect(c.style.height).toBe("");
+  });
+
+  it("disabledPathSetsNoHeight", () => {
+    const c = attached();
+    plot(c, [{ type: "bar", y: [1] }], { height: 260 });
+    expect(c.textContent).toBe(PLOTS_DISABLED);
+    expect(c.style.height).toBe("");
+  });
 });
