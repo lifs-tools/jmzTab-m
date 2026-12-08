@@ -60,6 +60,11 @@ function compare(a: string | number | null, b: string | number | null, dir: numb
 
 let tableSeq = 0;
 
+/** Links and controls inside a cell keep their own click/Enter behaviour. */
+function isInteractive(t: EventTarget | null): boolean {
+  return t instanceof Element && t.closest("a, button, input, select, textarea, summary") !== null;
+}
+
 /**
  * A sortable, filterable table that keeps only the current page of rows in the DOM.
  * Page numbers in the API are 1-based.
@@ -71,7 +76,10 @@ export class PagedTable<T> {
   private readonly opts: PagedTableOptions<T>;
   private readonly index = new Map<number, number>();
   private readonly textCache = new Map<string, string[]>();
+  /** Lowercased, trimmed needles used for matching. */
   private readonly filters = new Map<string, string>();
+  /** The filter text as typed, shown in the filter inputs. */
+  private readonly filterText = new Map<string, string>();
   private readonly visible: Set<string>;
   private readonly uid = ++tableSeq;
   private view: number[] = [];
@@ -104,7 +112,7 @@ export class PagedTable<T> {
     this.next.addEventListener("click", () => this.goToPage(this.page + 2));
     this.tbody.addEventListener("click", (e) => this.selectFromEvent(e));
     this.tbody.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
+      if ((e.key === "Enter" || e.key === " ") && !isInteractive(e.target)) {
         e.preventDefault();
         this.selectFromEvent(e);
       }
@@ -125,10 +133,15 @@ export class PagedTable<T> {
   /** Case-insensitive substring filter on the column's display text; "" removes it. */
   setFilter(colKey: string, text: string): void {
     const needle = text.trim().toLowerCase();
-    if (needle === "") this.filters.delete(colKey);
-    else this.filters.set(colKey, needle);
+    if (needle === "") {
+      this.filters.delete(colKey);
+      this.filterText.delete(colKey);
+    } else {
+      this.filters.set(colKey, needle);
+      this.filterText.set(colKey, text);
+    }
     for (const input of this.thead.querySelectorAll<HTMLInputElement>("input[data-filter]")) {
-      if (input.getAttribute("data-filter") === colKey && input.value.trim().toLowerCase() !== needle) input.value = text;
+      if (input.getAttribute("data-filter") === colKey && input.value !== text) input.value = text;
     }
     this.page = 0;
     this.recompute();
@@ -155,21 +168,33 @@ export class PagedTable<T> {
     let pos = this.view.indexOf(i);
     if (pos < 0) {
       this.filters.clear();
+      this.filterText.clear();
       for (const input of this.thead.querySelectorAll<HTMLInputElement>("input[data-filter]")) input.value = "";
       this.recompute();
       pos = this.view.indexOf(i);
     }
     this.selected = id;
-    this.page = Math.floor(pos / this.pageSize);
-    this.renderBody();
+    const page = Math.floor(pos / this.pageSize);
+    if (page === this.page && this.tbody.querySelector(`tr[data-id="${id}"]`)) this.markSelected();
+    else {
+      this.page = page;
+      this.renderBody();
+    }
     this.tbody.querySelector<HTMLElement>("tr.selected")?.scrollIntoView?.({ block: "nearest" });
   }
 
   clearSelection(): void {
     this.selected = null;
-    for (const tr of this.tbody.querySelectorAll("tr.selected")) {
-      tr.classList.remove("selected");
-      tr.removeAttribute("aria-current");
+    this.markSelected();
+  }
+
+  /** Updates the selection marks on the rendered rows (no re-render, so focus stays put). */
+  private markSelected(): void {
+    for (const tr of this.tbody.querySelectorAll("tr[data-id]")) {
+      const sel = Number(tr.getAttribute("data-id")) === this.selected;
+      tr.classList.toggle("selected", sel);
+      if (sel) tr.setAttribute("aria-current", "true");
+      else tr.removeAttribute("aria-current");
     }
   }
 
@@ -204,9 +229,12 @@ export class PagedTable<T> {
   }
 
   private renderHead(): void {
+    // The header is rebuilt; keep keyboard focus on the sort button that had it.
+    const focused = document.activeElement;
+    const focusKey = focused && this.thead.contains(focused) ? focused.getAttribute("data-col") : null;
     const cols = this.visibleCols();
     const heads = cols.map((c) => {
-      const btn = el("button", { type: "button", class: "sort" }, c.label);
+      const btn = el("button", { type: "button", class: "sort", "data-col": c.key }, c.label);
       btn.addEventListener("click", () => {
         const asc = this.sort?.key === c.key && this.sort.dir === "asc";
         this.sortBy(c.key, asc ? "desc" : "asc");
@@ -217,14 +245,21 @@ export class PagedTable<T> {
     });
     const filters = cols.map((c) => {
       const input = el("input", { type: "text", class: "filter", "data-filter": c.key, "aria-label": `Filter ${c.label}`, placeholder: "filter" });
-      input.value = this.filters.get(c.key) ?? "";
+      input.value = this.filterText.get(c.key) ?? "";
       input.addEventListener("input", () => this.setFilter(c.key, input.value));
       return el("td", {}, input);
     });
     this.thead.replaceChildren(el("tr", {}, ...heads), el("tr", { class: "filters" }, ...filters));
+    if (focusKey !== null) {
+      for (const b of this.thead.querySelectorAll<HTMLElement>("button.sort")) if (b.getAttribute("data-col") === focusKey) b.focus();
+    }
   }
 
   private renderBody(): void {
+    // The rows are rebuilt; if a row had keyboard focus, move it to the selected row (or the same row).
+    const focused = document.activeElement;
+    const focusedRow = focused && this.tbody.contains(focused) ? focused.closest("tr[data-id]")?.getAttribute("data-id") ?? null : null;
+    const hadFocus = focused !== null && this.tbody.contains(focused);
     const cols = this.visibleCols();
     if (this.page > this.pageCount - 1) this.page = this.pageCount - 1;
     const start = this.page * this.pageSize;
@@ -245,14 +280,21 @@ export class PagedTable<T> {
       trs.push(el("tr", { class: "empty" }, el("td", { colspan: String(Math.max(cols.length, 1)) }, "No rows")));
     }
     this.tbody.replaceChildren(...trs);
+    if (hadFocus) {
+      const target =
+        this.tbody.querySelector<HTMLElement>("tr.selected[tabindex]") ??
+        (focusedRow !== null ? this.tbody.querySelector<HTMLElement>(`tr[data-id="${focusedRow}"][tabindex]`) : null) ??
+        this.tbody.querySelector<HTMLElement>("tr[tabindex]");
+      target?.focus();
+    }
     this.status.textContent = `Page ${this.page + 1} of ${this.pageCount} (${this.view.length} rows)`;
     this.prev.disabled = this.page === 0;
     this.next.disabled = this.page >= this.pageCount - 1;
   }
 
   private selectFromEvent(e: Event): void {
+    if (isInteractive(e.target)) return;
     const target = e.target as Element | null;
-    if (target?.closest("a, button, input, select")) return;
     const tr = target?.closest("tr[data-id]");
     if (!tr) return;
     const i = this.index.get(Number(tr.getAttribute("data-id")));

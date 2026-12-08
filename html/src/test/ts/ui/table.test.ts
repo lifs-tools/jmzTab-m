@@ -15,6 +15,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import type { Num } from "../../../main/ts/data/model";
+import { el } from "../../../main/ts/ui/dom";
 import { PagedTable, type Column } from "../../../main/ts/ui/table";
 
 interface R {
@@ -160,5 +161,63 @@ describe("PagedTable", () => {
     const withRender: Column<R>[] = [{ key: "id", label: "ID", value: (r) => r.id, render: (r) => document.createTextNode(`#${r.id}`) }];
     const t = new PagedTable(many(1), withRender, { rowId: (r) => r.id });
     expect(colTexts(t as unknown as PagedTable<R>, 0)).toEqual(["#1"]);
+  });
+  it("enterOnALinkInACellIsNotSwallowed", () => {
+    const onSelect = vi.fn();
+    const withLink: Column<R>[] = [{ key: "id", label: "ID", value: (r) => r.id, render: () => el("a", { href: "https://x.org" }, "x") }];
+    const t = new PagedTable(many(2), withLink, { rowId: (r) => r.id, onSelect });
+    document.body.replaceChildren(t.element);
+    const ev = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    t.element.querySelector("tbody a")!.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+    const onRow = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    t.element.querySelector('tr[data-id="1"]')!.dispatchEvent(onRow);
+    expect(onRow.defaultPrevented).toBe(true);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("selectingARowKeepsKeyboardFocus", () => {
+    let t: PagedTable<R> | null = null;
+    t = new PagedTable(many(250), cols, { rowId: (r) => r.id, onSelect: (r) => t!.reveal(r.id) });
+    document.body.replaceChildren(t.element);
+    const tr3 = t.element.querySelector<HTMLElement>('tr[data-id="3"]')!;
+    tr3.focus();
+    tr3.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(tr3);
+    expect(tr3.classList.contains("selected")).toBe(true);
+    // a reveal that changes the page moves focus to the selected row
+    t.reveal(230);
+    expect((document.activeElement as HTMLElement).getAttribute("data-id")).toBe("230");
+  });
+
+  it("revealWithoutFocusInTheTableDoesNotStealFocus", () => {
+    const t = new PagedTable(many(250), cols, { rowId: (r) => r.id, onSelect: () => {} });
+    const outside = el("input");
+    document.body.replaceChildren(outside, t.element);
+    outside.focus();
+    t.reveal(230);
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it("sortingKeepsFocusOnTheSortButton", () => {
+    const t = new PagedTable(many(5), cols, { rowId: (r) => r.id });
+    document.body.replaceChildren(t.element);
+    const btn = t.element.querySelector<HTMLElement>('button.sort[data-col="v"]')!;
+    btn.focus();
+    btn.click();
+    const now = document.activeElement as HTMLElement;
+    expect(now.getAttribute("data-col")).toBe("v");
+    expect(now.closest("th")!.getAttribute("aria-sort")).toBe("ascending");
+  });
+
+  it("filterInputKeepsTheTextAsTyped", () => {
+    const t = new PagedTable(many(250), cols, { rowId: (r) => r.id });
+    document.body.replaceChildren(t.element);
+    t.setFilter("s", " AbC ");
+    expect(bodyRows(t)).toHaveLength(25);
+    // rebuild the header (column chooser), the input must show the raw text
+    t.element.querySelector<HTMLInputElement>('.column-chooser input[data-col="hidden"]')!.click();
+    expect(t.element.querySelector<HTMLInputElement>('input[data-filter="s"]')!.value).toBe(" AbC ");
   });
 });
