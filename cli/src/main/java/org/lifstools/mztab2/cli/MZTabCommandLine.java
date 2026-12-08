@@ -484,9 +484,15 @@ public class MZTabCommandLine {
                 }
                 // not ||: semantic validation also runs after structural warnings
                 List<ValidationMessage> semanticMessages = new ArrayList<>();
-                errorsOrWarnings |= handleSemanticValidation(line,
-                    checkSemanticOpt, inFile, outFile,
-                    mzTabParser, level, policy, semanticMessages);
+                try {
+                    errorsOrWarnings |= handleSemanticValidation(line,
+                        checkSemanticOpt, inFile, outFile,
+                        mzTabParser, level, policy, semanticMessages);
+                } catch (URISyntaxException | JAXBException | IOException | RuntimeException ex) {
+                    // the model and the structural messages exist: still write the report below
+                    LOGGER.error("Semantic validation failed with exception: ", ex);
+                    errorsOrWarnings = true;
+                }
                 if (line.hasOption(HTML_OPT)) {
                     // written whatever the validation outcome; only a failure to write changes the result
                     try {
@@ -663,6 +669,26 @@ public class MZTabCommandLine {
         LOGGER.info("Writing HTML report to {}", reportFile.getAbsolutePath());
         new MzTabHtmlWriter(HtmlReportOptions.defaults().withPlotly(mode).withSourceFileName(inFile.getName()))
             .write(parser.getMZTabFile(), messages, reportFile.toPath());
+        LOGGER.info("Wrote HTML report ({}) to {}", humanReadableSize(reportFile.length()),
+            reportFile.getAbsolutePath());
+    }
+
+    /**
+     * A byte count in B, kB, MB or GB (powers of 1000), with one decimal
+     * above bytes.
+     */
+    protected static String humanReadableSize(long bytes) {
+        if (bytes < 1000) {
+            return bytes + " B";
+        }
+        String[] units = {"kB", "MB", "GB"};
+        double value = bytes;
+        int unit = -1;
+        do {
+            value /= 1000;
+            unit++;
+        } while (value >= 999.95 && unit < units.length - 1);
+        return String.format(Locale.ROOT, "%.1f %s", value, units[unit]);
     }
 
     /**
