@@ -55,7 +55,7 @@ public class StudyVariableGroupParserTest {
     public void testStudyVariableGroupParsesAndValidates() throws Exception {
         MzTabFileParser parser = parse(STUDY_VARIABLE_GROUP.fileName(),
             MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(0, TestResources.withoutVersionMismatch(parser.getErrorList()).size(),
             parser.getErrorList().toString());
         MzTab mzTab = parser.getMZTabFile();
         Assertions.assertNotNull(mzTab);
@@ -83,7 +83,7 @@ public class StudyVariableGroupParserTest {
         // both the study_variable_refs and the deferred assay_refs resolution.
         MzTabFileParser parser = parse(STUDY_VARIABLE_GROUP_OFFICIAL_EXAMPLE.fileName(),
             MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(0, TestResources.withoutVersionMismatch(parser.getErrorList()).size(),
             parser.getErrorList().toString());
         MzTab mzTab = parser.getMZTabFile();
         Assertions.assertNotNull(mzTab);

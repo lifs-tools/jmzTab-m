@@ -319,6 +319,11 @@ public final class LogicalErrorType extends MZTabErrorType {
      * Constant <code>ReferenceBeforeDefinition</code>
      */
     public static final MZTabErrorType ReferenceBeforeDefinition = createError(Category.Logical, "ReferenceBeforeDefinition");
+    /**
+     * Constant <code>MzTabVersionMismatch</code>: the file declares a version
+     * of mzTab-M other than the one this validator implements.
+     */
+    public static final MZTabErrorType MzTabVersionMismatch = createWarn(Category.Logical, "MzTabVersionMismatch");
 
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
@@ -332,7 +337,7 @@ public final class LogicalErrorType extends MZTabErrorType {
         ProfileSmfIdRefsForbidden, ProfileSmfIdRefsRequired, ProfileSmeIdRefsForbidden, ProfileAmbiguityCodeMustBeNull, DuplicateColumnHeader,
         MsRunUsiIdentifierInvalid, UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced,
         StudyVariableFactorsRemoved,
-        ReferenceBeforeDefinition
+        ReferenceBeforeDefinition, MzTabVersionMismatch
     };
     
     public static MZTabErrorType[] getValues() {
