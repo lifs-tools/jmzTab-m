@@ -99,6 +99,53 @@ public class MZTabUtils {
     }
     
     /**
+     * Checks the syntax of a SMILES (#250): only the characters of SMILES,
+     * brackets that are not nested and balanced parentheses outside of
+     * brackets. It does not check the chemistry.
+     *
+     * @param smiles the SMILES.
+     * @return true if the SMILES is well-formed.
+     */
+    public static boolean isWellFormedSmiles(String smiles) {
+        if (smiles == null || smiles.isEmpty()
+            || !smiles.matches(REGEX_SMILES_CHARACTERS)) {
+            return false;
+        }
+        int parentheses = 0;
+        boolean inBracket = false;
+        for (char c : smiles.toCharArray()) {
+            switch (c) {
+                case '[':
+                    if (inBracket) {
+                        return false;
+                    }
+                    inBracket = true;
+                    break;
+                case ']':
+                    if (!inBracket) {
+                        return false;
+                    }
+                    inBracket = false;
+                    break;
+                case '(':
+                    if (inBracket) {
+                        return false;
+                    }
+                    parentheses++;
+                    break;
+                case ')':
+                    if (inBracket || --parentheses < 0) {
+                        return false;
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        return parentheses == 0 && !inBracket;
+    }
+
+    /**
      * Parse the target string, and check is obey the orcid format or not. If
      * not, return null.
      *
@@ -788,7 +835,13 @@ public class MZTabUtils {
                 break;
             } else {
                 ms_file_id = Integer.parseInt(matcher.group(1));
-                reference = matcher.group(2);
+                // whitespace around the reference is reported by the parser
+                // and removed here (#250)
+                reference = matcher.group(2) == null ? null : matcher.group(2).trim();
+                if (reference != null && reference.isEmpty()) {
+                    refList.clear();
+                    break;
+                }
                 
                 MsRun msRun = context.getMsRunMap().
                     get(ms_file_id);

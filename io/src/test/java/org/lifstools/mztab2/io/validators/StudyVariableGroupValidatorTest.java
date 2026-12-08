@@ -182,10 +182,11 @@ public class StudyVariableGroupValidatorTest {
         StudyVariableGroupValidator instance = new StudyVariableGroupValidator();
         List<MZTabError> result = instance.validateRefine(metadata, parserContext);
         assertEquals(1, result.size(), result.toString());
-        assertEquals(new MZTabError(LogicalErrorType.NotDefineInMetadata, -1,
+        // its own code since #250, the generic Error-2008 before
+        assertEquals(new MZTabError(LogicalErrorType.StudyVariableGroupDatatype, -1,
             Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[1]-"
-            + StudyVariableGroup.JSON_PROPERTY_DATATYPE
-            + " (MUST be one of: xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, Parameter)").toString(),
+            + StudyVariableGroup.JSON_PROPERTY_DATATYPE, "xsd:unsupported",
+            "xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, Parameter").toString(),
             result.get(0).toString());
     }
 
@@ -253,15 +254,18 @@ public class StudyVariableGroupValidatorTest {
     /** All valid xsd datatypes are accepted without error. */
     @Test
     public void testAllValidXsdDatatypesAreAccepted() {
-        String[] validTypes = {
-            "xsd:string", "xsd:integer", "xsd:decimal", "xsd:boolean",
-            "xsd:date", "xsd:time", "xsd:dateTime", "xsd:anyURI"
+        // each with a study variable name of the datatype (#250)
+        String[][] validTypes = {
+            {"xsd:string", "female"}, {"xsd:integer", "42"}, {"xsd:decimal", "4.2"},
+            {"xsd:boolean", "true"}, {"xsd:date", "2025-03-14"}, {"xsd:time", "10:15:00"},
+            {"xsd:dateTime", "2025-03-14T10:15:00"}, {"xsd:anyURI", "https://example.org/sv/1"}
         };
-        for (String datatype : validTypes) {
+        for (String[] typeAndName : validTypes) {
+            String datatype = typeAndName[0];
             Metadata metadata = new Metadata();
             MZTabParserContext parserContext = new MZTabParserContext();
 
-            StudyVariable sv1 = studyVariable(1);
+            StudyVariable sv1 = studyVariable(1).name(typeAndName[1]);
             parserContext.addStudyVariable(metadata, sv1);
             StudyVariableGroup group = new StudyVariableGroup().id(1).
                 parameter(PATO_SEX).

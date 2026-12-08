@@ -50,8 +50,10 @@ MTD	sample[1]-custom[2]	[, , Extraction reason, liver biopsy]
 MTD	sample[2]-species[1]	[NCBITaxon, NCBITaxon:9606, Homo sapiens (Human), ]
 MTD	sample[2]-species[2]	[NCBITaxon, NCBITaxon:12130, Human rhinovirus 2, ]
 MTD	sample[2]-description	Healthy control samples.
+MTD	assay[1]	Assay 1
 MTD	assay[1]-sample_ref	sample[1]
 MTD	assay[1]-ms_run_ref	ms_run[1]
+MTD	assay[2]	Assay 2
 MTD	assay[2]-sample_ref	sample[2]
 MTD	assay[2]-ms_run_ref	ms_run[2]
 MTD	study_variable[1]	Group A

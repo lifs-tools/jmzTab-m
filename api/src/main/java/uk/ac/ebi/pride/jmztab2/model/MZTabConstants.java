@@ -102,6 +102,16 @@ public final class MZTabConstants {
     public static final String REGEX_SPECTRA_REF_SCAN = "scan=[\\d]+";
     /** The accession of a DOI, without the "doi:" prefix (#250). */
     public static final String REGEX_DOI = "10\\.\\d{4,9}(\\.\\d+)*/\\S+";
+    /**
+     * A neutral chemical formula in Hill notation: elements or isotopes in
+     * brackets, e.g. [2H] or [13C], each with an optional count (#250). The
+     * order of the elements is not checked.
+     */
+    public static final String REGEX_CHEMICAL_FORMULA = "(([A-Z][a-z]?|\\[\\d+[A-Z][a-z]?\\])\\d*)+";
+    /** A standard InChI (#250). */
+    public static final String REGEX_STANDARD_INCHI = "InChI=1S/\\S+";
+    /** The characters a SMILES may consist of (#250). */
+    public static final String REGEX_SMILES_CHARACTERS = "[A-Za-z0-9@+\\-\\[\\]()=#$:/\\\\%.*~]+";
     /** A PubMed id, without the "pubmed:" prefix (#250). */
     public static final String REGEX_PUBMED_ID = "[1-9]\\d{0,8}";
 }

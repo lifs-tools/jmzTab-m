@@ -107,22 +107,26 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                                 checkDouble(column, target));
                             break;
                         case CHEMICAL_FORMULA:
-                            smallMoleculeSummary.chemicalFormula(
-                                checkStringList(column, target,
-                                    MZTabConstants.BAR));
+                            List<String> formulas = checkStringList(column, target,
+                                MZTabConstants.BAR);
+                            checkChemicalFormulas(column, formulas);
+                            smallMoleculeSummary.chemicalFormula(formulas);
                             break;
                         case CHEMICAL_NAME:
                             smallMoleculeSummary.chemicalName(checkStringList(
                                 column, target, MZTabConstants.BAR));
                             break;
                         case DATABASE_IDENTIFIER:
-                            smallMoleculeSummary.databaseIdentifier(
-                                checkStringList(column, target,
-                                    MZTabConstants.BAR));
+                            List<String> identifiers = checkStringList(column, target,
+                                MZTabConstants.BAR);
+                            checkDatabaseIdentifierPrefixes(column, identifiers);
+                            smallMoleculeSummary.databaseIdentifier(identifiers);
                             break;
                         case INCHI:
-                            smallMoleculeSummary.inchi(checkStringList(column,
-                                target, MZTabConstants.BAR));
+                            List<String> inchis = checkStringList(column,
+                                target, MZTabConstants.BAR);
+                            checkInchis(column, inchis);
+                            smallMoleculeSummary.inchi(inchis);
                             break;
                         case RELIABILITY:
                             smallMoleculeSummary.reliability(checkString(column,
@@ -133,8 +137,9 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                                 column, target, MZTabConstants.BAR));
                             break;
                         case SMILES:
-                            smallMoleculeSummary.smiles(checkSmiles(column,
-                                target));
+                            List<String> smiles = checkSmiles(column, target);
+                            checkSmilesSyntax(column, smiles);
+                            smallMoleculeSummary.smiles(smiles);
                             break;
                         case SML_ID:
                             smallMoleculeSummary.smlId(checkInteger(column,

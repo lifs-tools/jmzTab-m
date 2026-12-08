@@ -331,6 +331,22 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType StudyVariableNameNotParameter = createError(Category.Logical, "StudyVariableNameNotParameter");
 
+    /**
+     * Constant <code>DatabaseIdentifierPrefix</code>: a database_identifier
+     * whose prefix no database[1-n]-prefix declares (#250).
+     */
+    public static final MZTabErrorType DatabaseIdentifierPrefix = createWarn(Category.Logical, "DatabaseIdentifierPrefix");
+    /**
+     * Constant <code>StudyVariableValueDatatype</code>: the name of a study
+     * variable does not match the datatype of its group (mzTab-M 2.1, #250).
+     */
+    public static final MZTabErrorType StudyVariableValueDatatype = createError(Category.Logical, "StudyVariableValueDatatype");
+    /**
+     * Constant <code>StudyVariableGroupDatatype</code>: the datatype of a
+     * study variable group is not supported (mzTab-M 2.1, #250).
+     */
+    public static final MZTabErrorType StudyVariableGroupDatatype = createError(Category.Logical, "StudyVariableGroupDatatype");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -344,7 +360,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         MsRunUsiIdentifierInvalid, UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced,
         StudyVariableFactorsRemoved,
         ReferenceBeforeDefinition, MzTabVersionMismatch,
-        StudyVariableNameNotParameter
+        StudyVariableNameNotParameter,
+        DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype
     };
     
     public static MZTabErrorType[] getValues() {

@@ -43,12 +43,13 @@ public class AssayValidator implements RefiningValidator<Metadata> {
         }
 
         for (Integer id : assayMap.keySet()) {
-            // FIXME reenable for next major release
-            // if (assayMap.get(id).getName() == null || assayMap.get(id).getName().isBlank()) {
-            //     errorList.add(new MZTabError(
-            //             LogicalErrorType.NotDefineInMetadata, -1,
-            //             Metadata.JSON_PROPERTY_ASSAY + "[" + id + "]" + "\t<" + Assay.JSON_PROPERTY_NAME + ">"));
-            // }
+            // the name is mandatory; reported from 2.1.0 on, which is the
+            // next major release of jmzTab-m (#250)
+            if (assayMap.get(id).getName() == null || assayMap.get(id).getName().isBlank()) {
+                errorList.add(new MZTabError(
+                        LogicalErrorType.NotDefineInMetadata, -1,
+                        Metadata.JSON_PROPERTY_ASSAY + "[" + id + "]").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_ASSAY)));
+            }
             if (assayMap.get(id).
                     getMsRunRef() == null || assayMap.get(id).
                             getMsRunRef().isEmpty()) {

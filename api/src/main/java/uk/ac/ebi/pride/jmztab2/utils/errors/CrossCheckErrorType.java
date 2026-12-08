@@ -90,11 +90,14 @@ public final class CrossCheckErrorType extends MZTabErrorType {
     /** Constant <code>CvTermsFromLatestRelease</code> */
     public static final MZTabErrorType CvTermsFromLatestRelease = createWarn(Category.CrossCheck, "CvTermsFromLatestRelease");
 
+    /** Constant <code>Smiles</code>: a SMILES that is not well-formed (#250). */
+    public static final MZTabErrorType Smiles = createWarn(Category.CrossCheck, "Smiles");
+
     private static final MZTabErrorType[] VALUES = {
         Species, CvTermNotAllowed, CvTermRequired, CvTermRecommended, CvTermOptional, CvTermNotInRule, RulePointerObjectNullRequired, RulePointerObjectNullRecommended, RulePointerObjectNullOptional,
         CvTermXor, CvTermMalformed, CvUndefinedInMetadata, CvUnused, SemanticValidationException, CvAccessionMalformed,
         CvVersionUnavailable, CvVersionSubstituted, CvVersionOlderThanMapping, CvVersionsNotComparable, CvVersionNotRecognised, CvVersionNotDeclared, CvDeclaredTwice,
-        CvTermNotFound, CvTermsFromLatestRelease
+        CvTermNotFound, CvTermsFromLatestRelease, Smiles
     };
     
     public static MZTabErrorType[] getValues() {
