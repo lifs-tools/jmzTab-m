@@ -32,6 +32,7 @@ import org.apache.commons.cli.PosixParser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -300,14 +301,96 @@ public class MZTabCommandLineTest {
         run("-c", file.getAbsolutePath(), "-s", mapping.toString(), "--toHtml", report.toString());
 
         JsonNode messages = htmlData(report).get("messages");
-        boolean semantic = false;
+        int lastStructural = -1;
+        int firstSemantic = -1;
+        for (int i = 0; i < messages.size(); i++) {
+            JsonNode m = messages.get(i);
+            if (m.path("code").asText().contains("2056")) {
+                lastStructural = i;
+            }
+            if (firstSemantic < 0 && "sample_disease_must".equals(m.path("rule_id").asText())) {
+                firstSemantic = i;
+            }
+        }
+        assertTrue(firstSemantic >= 0, messages.toString());
+        assertTrue(lastStructural >= 0, messages.toString());
+        assertTrue(lastStructural < firstSemantic, "structural messages come first: " + messages);
+    }
+
+    @Test
+    public void toHtmlFullReportWithErrors() throws Exception {
+        // spec 5.8: a model and errors (here from a failed MUST rule) give a full report; the viewer's error
+        // banner is driven by the "error" messages
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path mapping = Files.writeString(folder.resolve("mapping.xml"), MAPPING);
+        Path report = folder.resolve("errors.html");
+        Run run = run("-c", file.getAbsolutePath(), "-s", mapping.toString(), "--toHtml", report.toString());
+
+        assertTrue(run.failed(), run.output());
+        JsonNode data = htmlData(report);
+        assertTrue(data.get("mztab").isObject(), run.output());
+        boolean error = false;
+        for (JsonNode m : data.get("messages")) {
+            error |= "error".equals(m.path("message_type").asText());
+        }
+        assertTrue(error, data.get("messages").toString());
+    }
+
+    @Test
+    public void toHtmlIsWrittenWhenSemanticValidationThrows() throws Exception {
+        File file = resource("/metabolomics/xcms-test-export.mztab");
+        // a JAXB root element of the mapping schema other than CvMapping: reading it throws a ClassCastException
+        Path mapping = Files.writeString(folder.resolve("mapping.xml"),
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CvReference cvName=\"MS\" cvIdentifier=\"MS\"/>\n");
+        Path report = folder.resolve("thrown.html");
+        Run run = run("-c", file.getAbsolutePath(), "-s", mapping.toString(), "--toHtml", report.toString());
+
+        assertTrue(run.failed(), run.output());
+        assertTrue(run.output().contains("Semantic validation failed"), run.output());
+        assertTrue(Files.isRegularFile(report), run.output());
+        JsonNode data = htmlData(report);
+        assertTrue(data.get("mztab").isObject());
         boolean structural = false;
-        for (JsonNode m : messages) {
-            semantic |= "sample_disease_must".equals(m.path("rule_id").asText());
+        for (JsonNode m : data.get("messages")) {
             structural |= m.path("code").asText().contains("2056");
         }
-        assertTrue(semantic, messages.toString());
-        assertTrue(structural, "structural messages come first: " + messages);
+        assertTrue(structural, data.get("messages").toString());
+    }
+
+    @Test
+    public void bareToHtmlDoesNotSwallowTheNextOption() throws Exception {
+        Options options = new Options();
+        String checkOpt = MZTabCommandLine.addCheckOption(options);
+        MZTabCommandLine.addHtmlOption(options);
+        MZTabCommandLine.addHtmlPlotlyOption(options);
+        CommandLine line = new DefaultParser().parse(options,
+            new String[]{"-" + checkOpt, "in.mztab", "--toHtml", "--htmlPlotly", "none"});
+
+        assertTrue(line.hasOption("toHtml"));
+        assertNull(line.getOptionValue("toHtml"));
+        assertEquals("none", line.getOptionValue("htmlPlotly"));
+    }
+
+    @Test
+    public void reportSizeIsHumanReadable() {
+        assertEquals("999 B", MZTabCommandLine.humanReadableSize(999));
+        assertEquals("1.0 kB", MZTabCommandLine.humanReadableSize(1000));
+        assertEquals("1.0 MB", MZTabCommandLine.humanReadableSize(999_960));
+        assertEquals("1.4 MB", MZTabCommandLine.humanReadableSize(1_400_000));
+        assertEquals("2048.0 GB", MZTabCommandLine.humanReadableSize(2_048_000_000_000L));
+    }
+
+    @Test
+    public void toHtmlLogsReportPathAndSize() throws Exception {
+        File file = resource("/metabolomics/lipidomics-example.mzTab");
+        Path report = folder.resolve("sized.html");
+        Run run = run("-c", file.getAbsolutePath(), "--toHtml", report.toString(), "--htmlPlotly", "none");
+
+        assertTrue(Files.isRegularFile(report), run.output());
+        java.util.regex.Matcher m = java.util.regex.Pattern
+            .compile("Wrote HTML report \\(([0-9.]+) (B|kB|MB|GB)\\) to (.+)").matcher(run.output());
+        assertTrue(m.find(), run.output());
+        assertEquals(report.toAbsolutePath().toString(), m.group(3).trim());
     }
 
     @Test
