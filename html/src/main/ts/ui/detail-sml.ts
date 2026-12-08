@@ -23,6 +23,7 @@ import { refLink } from "./metadata";
 import { plot } from "./plot";
 import { pseudoSpectraSection } from "./pseudospectrum-panel";
 import { paramText } from "./tables";
+import { structurePart } from "./structure";
 
 /** More study variables than this fold their table into a <details>. */
 const OPEN_SV_TABLE = 12;
@@ -97,6 +98,7 @@ export function renderSml(m: ViewModel, id: number): Node {
     heading("sml", id, value(sml["chemical_name"])),
     warningBanner(m, `sml:${id}`),
     identifiers,
+    structurePart(sml["smiles"], sml["inchi"]),
     part("Features", "features", features),
     assayAbundancePart(m, sml.abundance_assay),
     svPart(m, sml),

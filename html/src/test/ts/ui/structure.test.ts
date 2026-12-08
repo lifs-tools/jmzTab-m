@@ -77,11 +77,29 @@ describe("structureFigure", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(a.innerHTML).not.toBe(b.innerHTML);
   });
-  it("is responsive: viewBox kept, no fixed size", () => {
-    const svg = structureFigure("CCO", null).querySelector("svg")!;
-    expect(svg.getAttribute("viewBox")).toBeTruthy();
-    expect(svg.hasAttribute("width")).toBe(false);
-    expect(svg.hasAttribute("height")).toBe(false);
+  it("thickens bonds so a shrunken long chain keeps visible lines", () => {
+    // user-unit width x (320 px / viewBox width) is the on-screen line width in CSS px
+    const px = (smiles: string) => {
+      const svg = structureFigure(smiles, null).querySelector("svg")!;
+      const vbw = Number(svg.getAttribute("viewBox")!.split(/\s+/)[2]);
+      const sw = Number(svg.querySelector("line[stroke-width]")!.getAttribute("stroke-width"));
+      return (sw * Math.min(320, vbw)) / vbw;
+    };
+    expect(px("CCCCCCCCCCCCCCCCCCCCCCCC(=O)N[C@@H](CO)[C@H](O)/C=C/CCCCCCCCCCCCC")).toBeGreaterThanOrEqual(1);
+  });
+  it("tightens the viewBox to the drawing, not a square", () => {
+    const vb = (smiles: string) => {
+      const svg = structureFigure(smiles, null).querySelector("svg")!;
+      expect(svg.hasAttribute("width")).toBe(false);
+      expect(svg.hasAttribute("height")).toBe(false);
+      const [, , w, h] = svg.getAttribute("viewBox")!.split(/\s+/).map(Number);
+      expect(w).toBeGreaterThan(0);
+      expect(h).toBeGreaterThan(0);
+      return w / h;
+    };
+    // a linear chain is much wider than tall; the library would have made the box square
+    expect(vb("CCCCCCCCCCCCCCCC")).toBeGreaterThan(2);
+    expect(vb("c1ccccc1")).toBeLessThan(1.5);
   });
 });
 
@@ -96,6 +114,7 @@ describe("structurePart", () => {
   it("counts only present SMILES", () => {
     const p = structurePart(["CCO", null, "null", "c1ccccc1"], null)!;
     expect(p.querySelectorAll("figure.structure").length).toBe(2);
+    expect([...p.querySelectorAll("figcaption")].map((c) => c.textContent)).toEqual(["1 of 2", "2 of 2"]);
   });
   it("hints when only an InChI is present", () => {
     const p = structurePart("null", "InChI=1S/CH4/h1H4")!;
@@ -110,7 +129,6 @@ describe("structurePart", () => {
 describe("theme", () => {
   const themeFor = (dark: boolean) => {
     vi.stubGlobal("matchMedia", () => ({ matches: dark }));
-    (window as unknown as { matchMedia: unknown }).matchMedia = () => ({ matches: dark });
     const proto = Object.getPrototypeOf(new SmilesDrawer.SvgDrawer({}));
     const spy = vi.spyOn(proto, "draw");
     structureFigure("CCO", null);

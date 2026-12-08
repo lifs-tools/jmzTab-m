@@ -39,6 +39,51 @@ export function smilesList(v: unknown): string[] {
   return out;
 }
 
+const BOX_W = 320;
+const BOX_H = 240;
+/** On-screen bond width aimed for, in CSS px, however far the drawing is scaled down. */
+const BOND_PX = 1.3;
+
+interface Bounds {
+  minX: number;
+  minY: number;
+  width: number;
+  height: number;
+}
+
+/** The drawing's own (padded) bounds, or null when they are not usable. */
+function boundsOf(drawer: unknown): Bounds | null {
+  const w = (drawer as { svgWrapper?: Record<string, unknown> }).svgWrapper;
+  const { minX, maxX, minY, maxY } = (w ?? {}) as Record<string, number>;
+  const width = maxX - minX;
+  const height = maxY - minY;
+  return [minX, minY, width, height].every(Number.isFinite) && width > 0 && height > 0 ? { minX, minY, width, height } : null;
+}
+
+/**
+ * Draws the tree into a new svg. The library makes the viewBox square for an element target, which
+ * wastes the box width on a wide molecule, so the viewBox is set to the drawing's own bounds (the
+ * library's is kept when those are unusable). A long chain is scaled far down to fit the box, which
+ * leaves its 1-unit bonds hairline thin, so a second pass thickens them to about BOND_PX on screen.
+ */
+function draw(tree: unknown): SVGSVGElement {
+  const theme = isDark() ? "dark" : "light";
+  const run = (bondThickness: number) => {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    const drawer = new SmilesDrawer.SvgDrawer({ bondThickness });
+    drawer.draw(tree as never, svg, theme);
+    return { svg, b: boundsOf(drawer) };
+  };
+  let r = run(1);
+  if (r.b !== null) {
+    const scale = Math.min(BOX_W / r.b.width, BOX_H / r.b.height, 1);
+    const thickness = Math.min(8, Math.max(1, BOND_PX / scale));
+    if (thickness > 1) r = run(thickness);
+    if (r.b !== null) r.svg.setAttribute("viewBox", `${r.b.minX} ${r.b.minY} ${r.b.width} ${r.b.height}`);
+  }
+  return r.svg;
+}
+
 const failure = () => el("p", { class: "hint structure-error" }, NOTE);
 
 /** A figure holding the drawing of one SMILES, or a note when it cannot be drawn. */
@@ -55,12 +100,7 @@ export function structureFigure(smiles: string, caption: string | null): HTMLEle
       },
     );
     if (tree === null) return failure();
-    const svg = document.createElementNS(SVG_NS, "svg");
-    new SmilesDrawer.SvgDrawer({ width: 320, height: 240 }).draw(tree as never, svg, isDark() ? "dark" : "light");
-    // responsive: the viewBox scales, CSS caps the size
-    svg.removeAttribute("width");
-    svg.removeAttribute("height");
-    if (!svg.hasAttribute("viewBox")) svg.setAttribute("viewBox", "0 0 320 240");
+    const svg = draw(tree);
     return el("figure", { class: "structure" }, svg, caption === null ? null : el("figcaption", {}, caption));
   } catch {
     return failure();
