@@ -70,9 +70,11 @@ public enum ClassPathFile {
      */
     ALL_FEATURES_2_1("/metabolomics/", "all-features-2.1.mztab"),
     /**
-     * Copy of HUPO-PSI/mzTab-M
+     * Adapted from HUPO-PSI/mzTab-M
      * examples/2.1/pending-validator/manual_null_null_MSF-feature-alignment_v2.1.mztab
-     * (HUPO-PSI/mzTab-M#199), which declares the profile M+S+F.
+     * (HUPO-PSI/mzTab-M#199), which declares the profile M+S+F, with two changes:
+     * the SML reliability {@code null} is 4, and the study variable names
+     * "day 0" and "day 1" are "0" and "1".
      */
     MSF_FEATURE_ALIGNMENT("/metabolomics/", "msf-feature-alignment-2.1.mztab"),
     /**

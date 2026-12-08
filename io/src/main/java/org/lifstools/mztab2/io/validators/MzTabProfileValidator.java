@@ -274,7 +274,7 @@ public class MzTabProfileValidator {
             for (SmallMoleculeFeature smf : smfMap.values()) {
                 boolean hasRefs = smf.getSmeIdRefs() != null && !smf.getSmeIdRefs().isEmpty();
                 if (!hasSme && hasRefs) {
-                    // M+F: no evidence section, so SME_ID_REFS MUST be null.
+                    // M+F and M+S+F: no evidence section, so SME_ID_REFS MUST be null.
                     errors.add(new MZTabError(LogicalErrorType.ProfileSmeIdRefsForbidden,
                         -1, String.valueOf(smf.getSmfId())));
                 }

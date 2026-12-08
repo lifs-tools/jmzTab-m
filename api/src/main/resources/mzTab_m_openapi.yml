@@ -270,7 +270,7 @@ components:
 
         Files lacking SMF and SME sections can only present summary data about quantified molecules, without any evidence trail for how those values were derived. It will be left to reading software to determine whether additional validation will be requested such that SMF and SME tables MUST be present.
       # mzTab-M 2.1: the tables depend on the profile (M, M+S, M+F, M+F+E,
-      # M+S+F+E); the parser and MzTabValidator check them (#300)
+      # M+S+F, M+S+F+E); the parser and MzTabValidator check them (#300)
       required:
         - metadata
       properties:
