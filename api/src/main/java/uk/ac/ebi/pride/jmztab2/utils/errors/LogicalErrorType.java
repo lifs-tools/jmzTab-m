@@ -405,6 +405,12 @@ public final class LogicalErrorType extends MZTabErrorType {
      * Constant <code>UpgradeRefused</code>
      */
     public static final MZTabErrorType UpgradeRefused = createError(Category.Logical, "UpgradeRefused");
+    /**
+     * Constant <code>AssayNameMissing</code>: an assay is defined by its
+     * other lines, but the line with its name, <code>assay[1-n]</code>, is
+     * missing (#336).
+     */
+    public static final MZTabErrorType AssayNameMissing = createError(Category.Logical, "AssayNameMissing");
 
     /**
      * Constant <code>ParserFailure</code>: an unexpected exception of the
@@ -429,6 +435,7 @@ public final class LogicalErrorType extends MZTabErrorType {
         DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype,
         MzTabVersionNotFirst,
         UpgradeVersion, UpgradeVersionMoved, UpgradeProfile, UpgradeFactorsToGroup, UpgradeFactorsRemoved, UpgradeNullFactors, UpgradeDefaultGroup, UpgradeTrailingCells, UpgradePlaceholderSml, UpgradeInputWarning, UpgradeNotNeeded, UpgradeRefused,
+        AssayNameMissing,
         ParserFailure
     };
     

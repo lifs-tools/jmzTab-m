@@ -106,10 +106,13 @@ public class MzTab21RulesTest {
     @Test
     void aMissingAssayNameIsAnError() throws IOException {
         MZTabErrorList errors = svgFixture().parse(withoutMtd("assay[2]"));
-        List<MZTabError> notDefined = ofType(errors, LogicalErrorType.NotDefineInMetadata).stream().
+        // reported as a missing name, not as an undefined assay (#336)
+        List<MZTabError> missing = ofType(errors, LogicalErrorType.AssayNameMissing).stream().
             filter(e -> e.getMessage().contains("assay[2]")).
             collect(Collectors.toList());
-        assertEquals(1, notDefined.size(), errors.toString());
+        assertEquals(1, missing.size(), errors.toString());
+        assertTrue(ofType(errors, LogicalErrorType.NotDefineInMetadata).stream().
+            noneMatch(e -> e.getMessage().contains("assay[2]")), errors.toString());
     }
 
     // 2070 StudyVariableValueDatatype
