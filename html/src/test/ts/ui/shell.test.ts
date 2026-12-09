@@ -352,3 +352,41 @@ describe("mountApp", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("route bridge", () => {
+  const msg = (hash: string) => ({ source: "mztab-m-report", version: 1, type: "route", hash });
+  const frame = () => {
+    const post = vi.fn();
+    Object.defineProperty(window, "parent", { value: { postMessage: post }, configurable: true });
+    return post;
+  };
+  afterEach(() => Object.defineProperty(window, "parent", { value: window, configurable: true }));
+
+  it("postsTheInitialRoute", () => {
+    const post = frame();
+    mount(loadFixture("lipidomics-2.1.json"), "#/smf/1");
+    expect(post).toHaveBeenLastCalledWith(msg("#/smf/1"), "*");
+  });
+
+  it("postsAfterAHashChange", () => {
+    const post = frame();
+    mount(loadFixture("lipidomics-2.1.json"), "#/smf/1");
+    go("#/sme/1");
+    expect(post).toHaveBeenLastCalledWith(msg("#/sme/1"), "*");
+  });
+
+  it("postsTheNormalisedHash", () => {
+    const post = frame();
+    // smf-only-2.1.json has no SME rows, so #/sme/1 is rewritten to the overview
+    mount(loadFixture("smf-only-2.1.json"), "#/sme/1");
+    expect(location.hash).toBe("#/overview");
+    expect(post).toHaveBeenLastCalledWith(msg("#/overview"), "*");
+  });
+
+  it("postsNothingUnframed", () => {
+    const spy = vi.spyOn(window, "postMessage");
+    mount(loadFixture("lipidomics-2.1.json"), "#/smf/1");
+    go("#/sme/1");
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
