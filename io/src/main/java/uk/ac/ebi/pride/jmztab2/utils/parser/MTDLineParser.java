@@ -82,6 +82,9 @@ import org.lifstools.mztab2.io.validators.RefiningValidator;
  */
 public class MTDLineParser extends MZTabLineParser {
 
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(
+        MTDLineParser.class);
+
     private static final String Error_Header = Metadata.PrefixEnum.MTD.
         getValue() + "\t";
 
@@ -118,6 +121,9 @@ public class MTDLineParser extends MZTabLineParser {
         String defineLabel = items[1].trim().
             toLowerCase();
         String valueLabel = items[2].trim();
+        if (LOGGER.isTraceEnabled()) {
+            LOGGER.trace("Line {}: {}", lineNumber, items[1].trim());
+        }
 
         parseNormalMetadata(defineLabel, valueLabel);
     }
