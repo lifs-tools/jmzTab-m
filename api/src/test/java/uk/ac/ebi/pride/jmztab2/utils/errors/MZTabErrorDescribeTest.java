@@ -46,21 +46,21 @@ class MZTabErrorDescribeTest {
     void describeWithoutLineUsesLocation() {
         MZTabError error = versionMismatch(-1).location(
             Locations.metadataKey("mzTab-version"));
-        assertTrue(error.describe().startsWith("[Warn-2072] mzTab-version: "),
+        assertTrue(error.describe().startsWith("[Error-2072] mzTab-version: "),
             error.describe());
     }
 
     @Test
     void describeWithoutLocationIsFile() {
         assertTrue(versionMismatch(-1).describe().startsWith(
-            "[Warn-2072] file: "), versionMismatch(-1).describe());
+            "[Error-2072] file: "), versionMismatch(-1).describe());
     }
 
     @Test
     void toStringUnchanged() {
         MZTabError error = versionMismatch(-1).location(
             Locations.metadataKey("mzTab-version"));
-        assertTrue(error.toString().startsWith("[Warn-2072] line -1: "),
+        assertTrue(error.toString().startsWith("[Error-2072] line -1: "),
             error.toString());
     }
 
