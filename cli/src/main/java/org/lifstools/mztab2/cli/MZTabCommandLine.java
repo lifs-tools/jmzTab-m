@@ -127,6 +127,7 @@ public class MZTabCommandLine {
         CommandLineParser parser = new PosixParser();
         Options options = new Options();
         String logLevelOpt = addLogLevelOption(options);
+        String verboseOpt = addVerboseOption(options);
         String helpOpt = addHelpOption(options);
         String versionOpt = addVersionOption(options);
         String msgOpt = addMessageOption(options);
@@ -153,6 +154,8 @@ public class MZTabCommandLine {
         } else {
             if (line.hasOption(logLevelOpt)) {
                 handleLogLevelOption(line.getOptionValue(logLevelOpt));
+            } else if (line.hasOption(verboseOpt)) {
+                handleVerboseOption();
             } else {
                 LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();
                 LOGGER.info("Using default global logger level: '{}'", ctx.getLogger(Logger.ROOT_LOGGER_NAME).getLevel());
@@ -233,8 +236,24 @@ public class MZTabCommandLine {
     protected static String addLogLevelOption(Options options) {
         String levelOpt = "logLevel";
         options.addOption(null, levelOpt, true,
-            "Choose verbosity of logging level (Info, Debug, Warn, Error), default level is Info!");
+            "Choose verbosity of logging level (Trace, Debug, Info, Warn, Error), default level is Info! Debug and Trace are written to stderr.");
         return levelOpt;
+    }
+
+    protected static String addVerboseOption(Options options) {
+        String verboseOpt = "verbose";
+        options.addOption(null, verboseOpt, false,
+            "Show what the parser and the validators do (debug log of jmzTab-m) on stderr. Use --logLevel Trace for more.");
+        return verboseOpt;
+    }
+
+    /**
+     * Sets the loggers of jmzTab-m to DEBUG; the libraries stay at their level.
+     */
+    protected static void handleVerboseOption() {
+        LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();
+        ctx.getLogger("org.lifstools").setLevel(Level.DEBUG);
+        ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.DEBUG);
     }
     
     protected static String addCheckOption(Options options) throws IllegalArgumentException {
@@ -275,18 +294,30 @@ public class MZTabCommandLine {
                case "INFO":
                 ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.INFO);
                 ctx.getLogger("org.lifstools").setLevel(Level.INFO);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.INFO);
                 break;   
                case "WARN":
                 ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.WARN);
                 ctx.getLogger("org.lifstools").setLevel(Level.WARN);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.WARN);
                 break;
                case "ERROR":
                 ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.ERROR);
                 ctx.getLogger("org.lifstools").setLevel(Level.ERROR);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.ERROR);
                 break;
                case "DEBUG":
                 ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.DEBUG);
                 ctx.getLogger("org.lifstools").setLevel(Level.DEBUG);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.DEBUG);
+                break;
+               case "TRACE":
+                ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.TRACE);
+                ctx.getLogger("org.lifstools").setLevel(Level.TRACE);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.TRACE);
+                break;
+               default:
+                LOGGER.warn("Unknown log level '{}', keeping the default", logLevel);
                 break;
            }
         }
