@@ -58,6 +58,7 @@ public class MZTabErrorTypeMapTest {
         // + 7 format (1039-1045) + 3 logical (2069-2071) + 1 cross check Smiles (#250)
         // + 1 logical ProfileMSFDeclared (2073) + 12 logical upgrade messages (2075-2086)
         // + 1 logical MzTabVersionNotFirst (2087).
+        // + 1 format LineNotParsed (1046).
         assertEquals(155, result.size());
     }
     
