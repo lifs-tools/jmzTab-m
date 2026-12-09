@@ -28,7 +28,7 @@ class FixTextCoverageTest {
         // + 7 format, 3 logical and 1 cross check types of #250, + 1 logical ProfileMSFDeclared, + 12 upgrade messages (2075-2086)
         // + 1 logical MzTabVersionNotFirst (2087)
         // + 1 format LineNotParsed (1046)
-        assertEquals(158, allTypes().count());
+        assertEquals(159, allTypes().count());
     }
 
     @ParameterizedTest
