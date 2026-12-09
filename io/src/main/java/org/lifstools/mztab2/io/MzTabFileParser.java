@@ -429,7 +429,8 @@ public class MzTabFileParser {
                 throw new MZTabException(new MZTabError(
                     LogicalErrorType.MsRunHashMethodNotDefined, -1, msRun.
                         getId().
-                        toString()));
+                        toString()).location(Locations.metadataKey(
+                            "ms_run[" + msRun.getId() + "]-hash")));
             }
             //ms_run[1-n]-usi_identifier SHOULD be an MS run identifier: mzspec:<collection>:<msRun>
             if (msRun.getUsiIdentifier() != null && !MS_RUN_IDENTIFIER.matcher(
@@ -681,17 +682,20 @@ public class MzTabFileParser {
                 if (mzTabFile.getMetadata().
                     getSmallMoleculeIdentificationReliability() == null) {
                     Pattern p = Pattern.compile(REGEX_DEFAULT_RELIABILITY);
-                    for (SmallMoleculeSummary smi : mzTabFile.
-                        getSmallMoleculeSummary()) {
+                    // the keys are the lines of the rows
+                    for (Map.Entry<Integer, SmallMoleculeSummary> row : smallMoleculeSummaryMap.
+                        entrySet()) {
+                        SmallMoleculeSummary smi = row.getValue();
                         String reliability = smi.getReliability();
                         Matcher matcher = p.matcher(reliability);
                         if (!matcher.matches()) {
                             errorList.add(new MZTabError(
-                                FormatErrorType.RegexMismatch, -1,
+                                FormatErrorType.RegexMismatch, row.getKey(),
                                 SmallMoleculeSummary.JSON_PROPERTY_RELIABILITY, reliability,
                                 MzTabAccess.Properties.smallMoleculeSummary.
                                     getPropertyName(), "" + smi.getSmlId(),
-                                REGEX_DEFAULT_RELIABILITY));
+                                REGEX_DEFAULT_RELIABILITY).column(
+                                    SmallMoleculeSummary.JSON_PROPERTY_RELIABILITY));
                         }
                     }
                 }
@@ -749,12 +753,12 @@ public class MzTabFileParser {
                             //raise a warning about unmatched SMF id
                             //Reference id "{0}" for column "{1}" from element "{2}" in section "{3}" to section "{4}" must have a matching element defined.
                             errorList.add(new MZTabError(
-                                LogicalErrorType.UnknownRefId, -1, "" + smfRefId,
+                                LogicalErrorType.UnknownRefId, id, "" + smfRefId,
                                 SmallMoleculeSummary.JSON_PROPERTY_SMF_ID_REFS, "" + sms.getSmlId(),
                                 MzTabAccess.Properties.smallMoleculeSummary.
                                     getPropertyName(),
                                 MzTabAccess.Properties.smallMoleculeFeature.
-                                    getPropertyName()));
+                                    getPropertyName()).column("SMF_ID_REFS"));
                         }
                     }
                 }
@@ -778,13 +782,13 @@ public class MzTabFileParser {
                                 //raise a warning about unmatched SMF id
                                 //Reference id "{0}" for column "{1}" from element "{2}" in section "{3}" to section "{4}" must have a matching element defined.
                                 errorList.add(new MZTabError(
-                                    LogicalErrorType.UnknownRefId, -1,
+                                    LogicalErrorType.UnknownRefId, id,
                                     "" + smeRefId,
                                     SmallMoleculeFeature.JSON_PROPERTY_SME_ID_REFS, "" + smf.getSmfId(),
                                     MzTabAccess.Properties.smallMoleculeFeature.
                                         getPropertyName(),
                                     MzTabAccess.Properties.smallMoleculeEvidence.
-                                        getPropertyName()));
+                                        getPropertyName()).column("SME_ID_REFS"));
                             }
                         }
                     }
@@ -819,7 +823,8 @@ public class MzTabFileParser {
                         FormatErrorType.ColUnit, -1,
                         colUnitProperty, columnName,
                         mzTabSection.
-                            getPropertyName()));
+                            getPropertyName()).location(Locations.metadataKey(
+                                colUnitProperty)));
                 }
             });
     }
