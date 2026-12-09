@@ -32,11 +32,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import uk.ac.ebi.pride.jmztab2.model.MZTabStringUtils;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
@@ -644,5 +646,29 @@ public class MTDLineParserTest {
             cvAccession("MS:000XXXX").
             name("Progenesis QI Normalised Abundance").
             value(null), metadata.getSmallMoleculeFeatureQuantificationUnit());
+    }
+
+    @Test
+    public void testAssayCustom() throws MZTabException {
+        // the assay custom lines of an MS-DIAL export via Galaxy
+        parser.parse(1, "MTD\tassay[1]\t0001_peak", errorList);
+        parser.parse(2, "MTD\tassay[1]-custom[1]\t[MS, MS:4000088, batch label, 1]", errorList);
+        parser.parse(3, "MTD\tassay[1]-custom[2]\t[MS, MS:4000089, injection sequence label, 1]", errorList);
+        assertTrue(errorList.isEmpty(), errorList.toString());
+        List<Parameter> custom = context.getAssayMap().get(1).getCustom();
+        assertEquals(2, custom.size());
+        assertEquals("MS:4000088", custom.get(0).getCvAccession());
+        assertEquals("injection sequence label", custom.get(1).getName());
+        assertEquals("1", custom.get(1).getValue());
+    }
+
+    @Test
+    public void testAssayQuantificationModIsNoProperty() {
+        // mzTab 1.0 had assay[1-n]-quantification_mod[1-n], mzTab-M has not
+        MZTabException e = assertThrows(MZTabException.class, () -> parser.
+            parse(1, "MTD\tassay[1]-quantification_mod[1]\t[UNIMOD, UNIMOD:188, Label:13C(6), ]",
+                errorList));
+        assertNotNull(e.getError());
+        assertEquals(FormatErrorType.MTDDefineLabel, e.getError().getType());
     }
 }

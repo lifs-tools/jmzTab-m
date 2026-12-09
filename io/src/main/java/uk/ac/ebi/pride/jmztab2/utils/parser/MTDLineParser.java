@@ -564,15 +564,12 @@ public class MTDLineParser extends MZTabLineParser {
         MetadataElement element, String valueLabel) throws MZTabException {
         Integer id;
         MetadataProperty property;
-        if (isEmpty(matcher.group(6))) {
-            // no quantification modification. For example: assay[1-n]-quantification_reagent
-            id = checkIndex(defineLabel, matcher.group(3));
-            property = checkProperty(element, matcher.group(5));
-            addAssay(context, metadata, property, defineLabel, valueLabel, id);
-        } else {
-            throw new MZTabException(
-                "assay does not support quantification modification!");
-        }
+        // the indexed property assay[1-n]-custom[1-n] is added in the order
+        // of its lines; mzTab 1.0's assay[1-n]-quantification_mod[1-n] is no
+        // property of mzTab-M and is reported by checkProperty (Error-1009)
+        id = checkIndex(defineLabel, matcher.group(3));
+        property = checkProperty(element, matcher.group(5));
+        addAssay(context, metadata, property, defineLabel, valueLabel, id);
     }
 
     protected void handleSample(String defineLabel, Matcher matcher,
