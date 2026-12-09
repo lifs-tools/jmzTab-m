@@ -25,6 +25,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
 import uk.ac.ebi.pride.jmztab2.model.MZTabUtils;
 import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
@@ -170,12 +171,13 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
 
     /**
      * The name of a study variable is a value of its group's datatype
-     * (mzTab-M 2.1, #250).
+     * (mzTab-M 2.1, #250). The null marker is not checked: it is a value
+     * that is unknown, e.g. the age of a pooled QC sample (#341).
      */
     private static void checkNameDatatype(Integer groupId, String datatype,
         StudyVariable sv, List<MZTabError> errorList) {
         String name = sv.getName();
-        if (name == null || isOfDatatype(name, datatype)) {
+        if (isMissing(name) || isOfDatatype(name, datatype)) {
             return;
         }
         String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + sv.getId() + "]";
@@ -183,6 +185,16 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
             LogicalErrorType.StudyVariableValueDatatype, -1, key, name, datatype,
             Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + groupId + "]").
             location(Locations.metadataKey(key)));
+    }
+
+    /**
+     * Whether a study variable name is absent or the null marker.
+     *
+     * @param name the name.
+     * @return true if there is no value to check.
+     */
+    private static boolean isMissing(String name) {
+        return name == null || MZTabConstants.NULL.equalsIgnoreCase(name.strip());
     }
 
     /**
@@ -249,8 +261,9 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
      */
     private static void checkParameterName(Integer groupId, StudyVariable sv,
         List<MZTabError> errorList) {
-        if (sv.getName() == null) {
-            // reported by StudyVariableValidator
+        if (isMissing(sv.getName())) {
+            // a missing name is reported by StudyVariableValidator; the null
+            // marker is an unknown value (#341)
             return;
         }
         if (sv.getNameParameter() != null) {
