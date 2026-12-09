@@ -194,6 +194,19 @@ public class MZTabCommandLineTest {
     }
 
     @Test
+    public void semanticMessagesAreOneLine() throws Exception {
+        File file = resource("/metabolomics/xcms-test-export.mztab");
+        Path mapping = Files.writeString(tempDir.resolve("mapping.xml"), MAPPING);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+
+        validateSemantics(file, mapping.toString(), bytes);
+        String output = bytes.toString("UTF-8");
+        assertFalse(output.contains("class ValidationMessage {"), output);
+        assertTrue(output.lines().anyMatch(l -> l.matches(
+            "^\\[(Error|Warn|Info)-\\d+\\] .+: .+ \\(rule sample_disease_must\\)$")), output);
+    }
+
+    @Test
     public void missingMappingFileFailsWithoutAnException() throws Exception {
         File file = resource("/metabolomics/lipidomics-example.mzTab");
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
