@@ -70,6 +70,15 @@
       ]
     },
     {
+      "type": "org.lifstools.mztab2.cli.RealStderrAppender",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "ch.qos.logback.core.OutputStreamAppender",
       "methods": [
         {

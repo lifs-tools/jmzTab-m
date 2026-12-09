@@ -1,0 +1,103 @@
+/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.lifstools.mztab2.model.ValidationLocation;
+import org.lifstools.mztab2.model.ValidationLocation.SectionEnum;
+import static org.lifstools.mztab2.io.FixtureEdits.*;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+
+/**
+ * Messages made after the line loop, which have no line of their own, carry
+ * a location: the metadata key or section they are about, or the row of the
+ * table they are about.
+ */
+class FileLevelLocationsTest {
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void profileInferredHasMetadataSection() throws IOException {
+        // the example declares no mzTab-profile
+        MZTabError e = single(parse(base()), LogicalErrorType.ProfileInferred);
+        ValidationLocation location = e.getLocation();
+        assertNotNull(location);
+        assertEquals(SectionEnum.MTD, location.getSection());
+        assertNull(location.getMetadataKey());
+    }
+
+    @Test
+    void missingConditionalFieldHasItsKey() throws IOException {
+        MZTabError e = single(parse(removeLine(base(), "MTD\tquantification_method\t")),
+            LogicalErrorType.NotDefineInMetadata);
+        assertEquals("quantification_method", e.getLocation().getMetadataKey());
+    }
+
+    @Test
+    void unknownSmfRefIsAtItsRow() throws IOException {
+        String file = setCell(base(), "SML\t1\t", "SMF_ID_REFS", "1 | 9999");
+        MZTabError e = single(parse(file), LogicalErrorType.UnknownRefId);
+        assertEquals(lineOf(file, "SML\t1\t"), e.getLineNumber());
+        assertEquals(SectionEnum.SML, e.getLocation().getSection());
+        assertEquals(0, e.getLocation().getRowIndex());
+        assertEquals("SMF_ID_REFS", e.getLocation().getColumn());
+    }
+
+    @Test
+    void unmappedColunitHasItsKey() throws IOException {
+        MZTabError e = single(parse(insertAfter(base(), "MTD\tmzTab-version\t",
+            "MTD\tcolunit-small_molecule\tno_such_column=[UO, UO:0000031, minute, ]")),
+            FormatErrorType.ColUnit);
+        assertEquals("colunit-small_molecule", e.getLocation().getMetadataKey());
+    }
+
+    @Test
+    void hashWithoutMethodHasHashKey() throws IOException {
+        MZTabError e = single(parse(insertAfter(base(), "MTD\tms_run[1]-location\t",
+            "MTD\tms_run[1]-hash\tdeadbeef")),
+            LogicalErrorType.MsRunHashMethodNotDefined);
+        assertEquals("ms_run[1]-hash", e.getLocation().getMetadataKey());
+    }
+
+    @Test
+    void reliabilityMismatchIsAtItsRow() throws IOException {
+        // without small_molecule-identification_reliability, reliability must be 1-4
+        String file = removeLine(base(), "MTD\tsmall_molecule-identification_reliability\t");
+        file = setCell(file, "SML\t1\t", "reliability", "9");
+        MZTabError e = single(parse(file), FormatErrorType.RegexMismatch);
+        assertEquals(lineOf(file, "SML\t1\t"), e.getLineNumber());
+        assertEquals("reliability", e.getLocation().getColumn());
+    }
+
+    private String base() throws IOException {
+        return resource(LIPIDOMICS_EXAMPLE);
+    }
+
+    private MzTabFileParser parse(String content) throws IOException {
+        return FixtureEdits.parse(tempDir, content);
+    }
+}

@@ -330,6 +330,12 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType DatabaseIdentifierPrefix = createWarn(Category.Logical, "DatabaseIdentifierPrefix");
 
+    /**
+     * Constant <code>ParserFailure</code>: an unexpected exception of the
+     * parser, a problem of jmzTab-m rather than of the file.
+     */
+    public static final MZTabErrorType ParserFailure = createError(Category.Logical, "ParserFailure");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -342,7 +348,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         ProfileSmfIdRefsForbidden, ProfileSmfIdRefsRequired, ProfileSmeIdRefsForbidden, ProfileAmbiguityCodeMustBeNull,
         UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced, StudyVariableFactorsRemoved,
         ReferenceBeforeDefinition, DuplicateColumnHeader, MzTabVersionMismatch, MzTab21Content,
-        DatabaseIdentifierPrefix
+        DatabaseIdentifierPrefix,
+        ParserFailure
     };
     
     public static MZTabErrorType[] getValues() {

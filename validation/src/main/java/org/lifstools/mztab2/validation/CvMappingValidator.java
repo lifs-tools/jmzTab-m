@@ -237,12 +237,15 @@ public class CvMappingValidator implements Validator<MzTab> {
             getCvMappingRuleList().
             getCvMappingRule().
             size());
-        mapping.getCvMappingRuleList().
-            getCvMappingRule().
-            forEach((rule) ->
-            {
-                messages.addAll(handleRule(context, rule, errorIfTermNotInRule));
-            });
+        for (CvMappingRule rule : mapping.getCvMappingRuleList().
+            getCvMappingRule()) {
+            long ruleStart = System.nanoTime();
+            List<ValidationMessage> ruleMessages = handleRule(context, rule,
+                errorIfTermNotInRule);
+            messages.addAll(ruleMessages);
+            log.debug("Rule {}: {} messages, {} ms", rule.getId(), ruleMessages.
+                size(), (System.nanoTime() - ruleStart) / 1_000_000);
+        }
         log.debug("Applying {} post validation steps.", postValidators.size());
         postValidators.stream().
             forEach((validator) ->
@@ -334,6 +337,13 @@ public class CvMappingValidator implements Validator<MzTab> {
         String path = rule.getCvElementPath();
         List<Pair<Pointer, Parameter>> selection = JxPathElement.
             toList(context, path, Parameter.class);
+        log.debug("Rule {}: {} objects at {}", rule.getId(), selection.size(), path);
+        if (log.isTraceEnabled()) {
+            for (Pair<Pointer, Parameter> pair : selection) {
+                log.trace("Rule {}: checking {} at {}", rule.getId(), pair.getValue().
+                    getCvAccession(), pair.getKey().asPath());
+            }
+        }
 
         if (selection.isEmpty() && isTableAbsent((MzTab) context.
             getContextBean(), path)) {
