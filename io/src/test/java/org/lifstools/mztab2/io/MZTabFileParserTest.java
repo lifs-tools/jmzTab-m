@@ -95,8 +95,10 @@ public class MZTabFileParserTest {
             // their related tables.
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 6, false),
             // xcms-test-export is an M+S+F file (summary + feature, no evidence):
-            // 1 discouraged-combination warning plus 1 database mismatch info.
-            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, false),
+            // 1 discouraged-combination warning, 1 database mismatch info and
+            // 1 error for the placeholder SML row without SMF_ID_REFS (the
+            // "at least one SMF_ID_REF" rule also applies to M+S+F).
+            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 3, false),
             Arguments.of(XCMS_NO_SML_EXAMPLE, MZTabErrorType.Level.Warn, 0, false)
         );
     }

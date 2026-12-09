@@ -269,6 +269,10 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType ProfileMSFDiscouraged = createWarn(Category.Logical, "ProfileMSFDiscouraged");
     /**
+     * Constant <code>ProfileMSFDeclared</code>
+     */
+    public static final MZTabErrorType ProfileMSFDeclared = createInfo(Category.Logical, "ProfileMSFDeclared");
+    /**
      * Constant <code>ProfileFieldMismatch</code>
      */
     public static final MZTabErrorType ProfileFieldMismatch = createInfo(Category.Logical, "ProfileFieldMismatch");
@@ -347,6 +351,55 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType StudyVariableGroupDatatype = createError(Category.Logical, "StudyVariableGroupDatatype");
 
+    /**
+     * Constant <code>UpgradeVersion</code>
+     */
+    public static final MZTabErrorType UpgradeVersion = createInfo(Category.Logical, "UpgradeVersion");
+    /**
+     * Constant <code>UpgradeVersionMoved</code>
+     */
+    public static final MZTabErrorType UpgradeVersionMoved = createInfo(Category.Logical, "UpgradeVersionMoved");
+    /**
+     * Constant <code>UpgradeProfile</code>
+     */
+    public static final MZTabErrorType UpgradeProfile = createInfo(Category.Logical, "UpgradeProfile");
+    /**
+     * Constant <code>UpgradeFactorsToGroup</code>
+     */
+    public static final MZTabErrorType UpgradeFactorsToGroup = createInfo(Category.Logical, "UpgradeFactorsToGroup");
+    /**
+     * Constant <code>UpgradeFactorsRemoved</code>
+     */
+    public static final MZTabErrorType UpgradeFactorsRemoved = createWarn(Category.Logical, "UpgradeFactorsRemoved");
+    /**
+     * Constant <code>UpgradeNullFactors</code>
+     */
+    public static final MZTabErrorType UpgradeNullFactors = createInfo(Category.Logical, "UpgradeNullFactors");
+    /**
+     * Constant <code>UpgradeDefaultGroup</code>
+     */
+    public static final MZTabErrorType UpgradeDefaultGroup = createInfo(Category.Logical, "UpgradeDefaultGroup");
+    /**
+     * Constant <code>UpgradeTrailingCells</code>
+     */
+    public static final MZTabErrorType UpgradeTrailingCells = createInfo(Category.Logical, "UpgradeTrailingCells");
+    /**
+     * Constant <code>UpgradePlaceholderSml</code>
+     */
+    public static final MZTabErrorType UpgradePlaceholderSml = createInfo(Category.Logical, "UpgradePlaceholderSml");
+    /**
+     * Constant <code>UpgradeInputWarning</code>
+     */
+    public static final MZTabErrorType UpgradeInputWarning = createWarn(Category.Logical, "UpgradeInputWarning");
+    /**
+     * Constant <code>UpgradeNotNeeded</code>
+     */
+    public static final MZTabErrorType UpgradeNotNeeded = createInfo(Category.Logical, "UpgradeNotNeeded");
+    /**
+     * Constant <code>UpgradeRefused</code>
+     */
+    public static final MZTabErrorType UpgradeRefused = createError(Category.Logical, "UpgradeRefused");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -355,13 +408,14 @@ public final class LogicalErrorType extends MZTabErrorType {
         HeaderNotValid, NoMetadataSection, NoSmallMoleculeEvidenceSection, NoSmallMoleculeFeatureSection, NoSmallMoleculeSummarySection, NoSmallMoleculeQuantificationUnit, NoSmallMoleculeFeatureQuantificationUnit,
         NoSmallMoleculeIdentificationReliability, ExternalStudyIdFormatNotDefined, ExternalStudyFormatNotDefined, NoDatabaseMustHaveNullPrefix, ItemNumberMismatch, UnknownRefId, SingleStudyVariableName, UndefinedStudyVariableNameOnceOnly,
         SpectraIdFormatNotValid, SpectraIdFormatNotSupported,
-        ProfileInferred, ProfileTableMissing, ProfileTableForbidden, ProfileUnsupportedCombination, ProfileMSFDiscouraged, ProfileFieldMismatch,
+        ProfileInferred, ProfileTableMissing, ProfileTableForbidden, ProfileUnsupportedCombination, ProfileMSFDiscouraged, ProfileMSFDeclared, ProfileFieldMismatch,
         ProfileSmfIdRefsForbidden, ProfileSmfIdRefsRequired, ProfileSmeIdRefsForbidden, ProfileAmbiguityCodeMustBeNull, DuplicateColumnHeader,
         MsRunUsiIdentifierInvalid, UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced,
         StudyVariableFactorsRemoved,
         ReferenceBeforeDefinition, MzTabVersionMismatch,
         StudyVariableNameNotParameter,
-        DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype
+        DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype,
+        UpgradeVersion, UpgradeVersionMoved, UpgradeProfile, UpgradeFactorsToGroup, UpgradeFactorsRemoved, UpgradeNullFactors, UpgradeDefaultGroup, UpgradeTrailingCells, UpgradePlaceholderSml, UpgradeInputWarning, UpgradeNotNeeded, UpgradeRefused
     };
     
     public static MZTabErrorType[] getValues() {

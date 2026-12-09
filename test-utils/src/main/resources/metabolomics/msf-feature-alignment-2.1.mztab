@@ -1,0 +1,151 @@
+COM	Minimal mzTab-M 2.1.0 file of profile M+S+F: summary and features, no evidence table.
+COM	It records feature finding and alignment across two assays deliberately, without identification evidence.
+COM	Final output with identifications should use M+S+F+E instead; summary-only output should use M+S.
+COM	All values are illustrative.
+MTD	mzTab-version	2.1.0-M
+MTD	mzTab-ID	MINIMAL-MSF-2.1
+MTD	mzTab-profile	M+S+F
+MTD	title	Minimal mzTab-M 2.1.0 example of the M+S+F profile
+MTD	description	Feature finding and alignment of hepatocyte extracts before and one day after treatment, without identification.
+MTD	sample_processing[1]	[MSIO, MSIO:0000146, centrifugation, ]
+MTD	instrument[1]-name	[MS, MS:1001911, Q Exactive, ]
+MTD	instrument[1]-source	[MS, MS:1000073, electrospray ionization, ]
+MTD	instrument[1]-analyzer[1]	[MS, MS:1000484, orbitrap, ]
+MTD	instrument[1]-detector	[MS, MS:1000624, inductive detector, ]
+MTD	software[1]	[MS, MS:1001582, XCMS, 4.4.0]
+MTD	software[1]-setting[1]	ppm = 5
+MTD	contact[1]-name	Josiah Carberry
+MTD	contact[1]-affiliation	Example University
+MTD	contact[1]-email	josiah.carberry@example.org
+MTD	contact[1]-orcid	0000-0002-1825-0097
+MTD	quantification_method	[MS, MS:1001834, LC-MS label-free quantitation analysis, ]
+MTD	sample[1]	sample 1
+MTD	sample[1]-species[1]	[NCBITaxon, NCBITaxon:9606, Homo sapiens, ]
+MTD	sample[1]-tissue[1]	[BTO, BTO:0000759, liver, ]
+MTD	sample[1]-cell_type[1]	[CL, CL:0000182, hepatocyte, ]
+MTD	sample[1]-description	untreated hepatocytes
+MTD	sample[1]-custom[1]	[NCIT, NCIT:C25150, Age, 42]
+MTD	sample[2]	sample 2
+MTD	sample[2]-species[1]	[NCBITaxon, NCBITaxon:9606, Homo sapiens, ]
+MTD	sample[2]-tissue[1]	[BTO, BTO:0000759, liver, ]
+MTD	sample[2]-cell_type[1]	[CL, CL:0000182, hepatocyte, ]
+MTD	sample[2]-disease[1]	[DOID, DOID:9352, type 2 diabetes mellitus, ]
+MTD	sample[2]-description	hepatocytes one day after treatment
+MTD	sample[2]-custom[1]	[NCIT, NCIT:C25150, Age, 42]
+MTD	ms_run[1]-location	file:///data/run1.mzML
+MTD	ms_run[1]-instrument_ref	instrument[1]
+MTD	ms_run[1]-format	[MS, MS:1000584, mzML format, ]
+MTD	ms_run[1]-id_format	[MS, MS:1000768, Thermo nativeID format, ]
+MTD	ms_run[1]-fragmentation_method[1]	[MS, MS:1000422, beam-type collision-induced dissociation, ]
+MTD	ms_run[1]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[1]-hash	de9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3
+MTD	ms_run[1]-hash_method	[MS, MS:1000569, SHA-1, ]
+MTD	ms_run[1]-usi_identifier	mzspec:MSV000000000:run1
+MTD	ms_run[1]-parameters	[MS, MS:1000031, instrument model, [MS, MS:1001911, Q Exactive, ]]
+MTD	ms_run[2]-location	file:///data/run2.mzML
+MTD	ms_run[2]-instrument_ref	instrument[1]
+MTD	ms_run[2]-format	[MS, MS:1000584, mzML format, ]
+MTD	ms_run[2]-id_format	[MS, MS:1000768, Thermo nativeID format, ]
+MTD	ms_run[2]-fragmentation_method[1]	[MS, MS:1000422, beam-type collision-induced dissociation, ]
+MTD	ms_run[2]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[2]-hash	2fd4e1c67a2d28fced849ee1bb76e7391b93eb12
+MTD	ms_run[2]-hash_method	[MS, MS:1000569, SHA-1, ]
+MTD	ms_run[2]-usi_identifier	mzspec:MSV000000000:run2
+MTD	ms_run[2]-parameters	[MS, MS:1000031, instrument model, [MS, MS:1001911, Q Exactive, ]]
+MTD	assay[1]	assay 1
+MTD	assay[1]-custom[1]	[, , injection order, 1]
+MTD	assay[1]-external_uri	https://example.org/datasets/minimal-all-features/a_assay.txt?row=1
+MTD	assay[1]-sample_ref	sample[1]
+MTD	assay[1]-ms_run_ref	ms_run[1]
+MTD	assay[1]-protocol_refs	protocol[1]
+MTD	assay[1]-parameters	[, , injection volume, 5 uL]
+MTD	assay[2]	assay 2
+MTD	assay[2]-custom[1]	[, , injection order, 2]
+MTD	assay[2]-external_uri	https://example.org/datasets/minimal-all-features/a_assay.txt?row=2
+MTD	assay[2]-sample_ref	sample[2]
+MTD	assay[2]-ms_run_ref	ms_run[2]
+MTD	assay[2]-protocol_refs	protocol[1]
+MTD	assay[2]-parameters	[, , injection volume, 5 uL]
+MTD	study_variable[1]	0
+MTD	study_variable[1]-assay_refs	assay[1]
+MTD	study_variable[1]-ms_run_refs	ms_run[1]
+MTD	study_variable[1]-average_function	[MS, MS:1002962, mean, ]
+MTD	study_variable[1]-variation_function	[MS, MS:1002885, standard error, ]
+MTD	study_variable[1]-description	Hepatocytes day 0 after treatment
+MTD	study_variable[2]	1
+MTD	study_variable[2]-assay_refs	assay[2]
+MTD	study_variable[2]-ms_run_refs	ms_run[2]
+MTD	study_variable[2]-average_function	[MS, MS:1002962, mean, ]
+MTD	study_variable[2]-variation_function	[MS, MS:1002885, standard error, ]
+MTD	study_variable[2]-description	Hepatocytes day 1 after treatment
+MTD	study_variable_group[1]	[, , time after treatment, ]
+MTD	study_variable_group[1]-description	Time after treatment
+MTD	study_variable_group[1]-type	[STATO, STATO:0000228, ordinal variable, ]
+MTD	study_variable_group[1]-datatype	xsd:integer
+MTD	study_variable_group[1]-unit	[UO, UO:0000033, day, ]
+MTD	study_variable_group[1]-study_variable_refs	study_variable[1]|study_variable[2]
+MTD	protocol[1]-name	extraction
+MTD	protocol[1]-type	[MSIO, MSIO:0000141, metabolite extraction, ]
+MTD	protocol[1]-description	Cells were extracted with cold methanol and the supernatant was collected after centrifugation.
+MTD	protocol[1]-parameters	[, , extraction solvent, [CHEBI, CHEBI:17790, methanol, ]]|[, , extraction temperature, -20 C]
+MTD	custom[1]	[, , study design, minimal example]
+MTD	cv[1]-label	MS
+MTD	cv[1]-full_name	PSI-MS controlled vocabulary
+MTD	cv[1]-version	4.2.6
+MTD	cv[1]-uri	https://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo
+MTD	cv[2]-label	UO
+MTD	cv[2]-full_name	Units of Measurement Ontology
+MTD	cv[2]-version	2026-07-31
+MTD	cv[2]-uri	http://purl.obolibrary.org/obo/uo.owl
+MTD	cv[3]-label	NCBITaxon
+MTD	cv[3]-full_name	NCBI organismal classification
+MTD	cv[3]-version	2026-07-12
+MTD	cv[3]-uri	http://purl.obolibrary.org/obo/ncbitaxon.owl
+MTD	cv[4]-label	BTO
+MTD	cv[4]-full_name	BRENDA tissue / enzyme source
+MTD	cv[4]-version	2021-10-26
+MTD	cv[4]-uri	http://purl.obolibrary.org/obo/bto.owl
+MTD	cv[5]-label	CL
+MTD	cv[5]-full_name	Cell Ontology
+MTD	cv[5]-version	2026-06-08
+MTD	cv[5]-uri	http://purl.obolibrary.org/obo/cl.owl
+MTD	cv[6]-label	DOID
+MTD	cv[6]-full_name	Human Disease Ontology
+MTD	cv[6]-version	2026-09-30
+MTD	cv[6]-uri	http://purl.obolibrary.org/obo/doid.owl
+MTD	cv[7]-label	NCIT
+MTD	cv[7]-full_name	NCI Thesaurus OBO Edition
+MTD	cv[7]-version	26.02d
+MTD	cv[7]-uri	http://purl.obolibrary.org/obo/ncit.owl
+MTD	cv[8]-label	STATO
+MTD	cv[8]-full_name	The Statistical Methods Ontology
+MTD	cv[8]-version	2026-04-20
+MTD	cv[8]-uri	http://purl.obolibrary.org/obo/stato.owl
+MTD	cv[9]-label	MSIO
+MTD	cv[9]-full_name	Metabolomics Standards Initiative Ontology (MSIO)
+MTD	cv[9]-version	1.0.1
+MTD	cv[9]-uri	https://raw.githubusercontent.com/MSI-Metabolomics-Standards-Initiative/MSIO/master/releases/latest_release/MSIO-merged-reasoned.owl
+MTD	cv[10]-label	CHEBI
+MTD	cv[10]-full_name	Chemical Entities of Biological Interest
+MTD	cv[10]-version	256
+MTD	cv[10]-uri	http://purl.obolibrary.org/obo/chebi.owl
+MTD	cv[11]-label	PRIDE
+MTD	cv[11]-full_name	PRIDE Controlled Vocabulary
+MTD	cv[11]-version	2026-09-22
+MTD	cv[11]-uri	http://purl.obolibrary.org/obo/pride.owl
+MTD	database[1]	[, , no database, null]
+MTD	database[1]-prefix	null
+MTD	database[1]-version	Unknown
+MTD	database[1]-uri	null
+MTD	small_molecule-quantification_unit	[PRIDE, PRIDE:0000330, Arbitrary quantification unit, ]
+MTD	small_molecule_feature-quantification_unit	[MS, MS:1001844, MS1 feature area, ]
+
+COM	Summary: one row per aligned feature group. No identification was performed, so identifier columns are null.
+SMH	SML_ID	SMF_ID_REFS	database_identifier	chemical_formula	smiles	inchi	chemical_name	uri	theoretical_neutral_mass	adduct_ions	reliability	best_id_confidence_measure	best_id_confidence_value	abundance_assay[1]	abundance_assay[2]	abundance_study_variable[1]	abundance_study_variable[2]	abundance_variation_study_variable[1]	abundance_variation_study_variable[2]
+SML	1	1	null	null	null	null	null	null	null	[M+H]1+	4	null	null	152340.5	98765.0	152340.5	98765.0	NaN	NaN
+SML	2	2	null	null	null	null	null	null	null	null	4	null	null	4210.0	null	4210.0	null	NaN	null
+
+COM	Features: SME_ID_REFS and SME_ID_REF_ambiguity_code are null, as there is no evidence table.
+SFH	SMF_ID	SME_ID_REFS	SME_ID_REF_ambiguity_code	adduct_ion	isotopomer	exp_mass_to_charge	charge	retention_time_in_seconds	retention_time_in_seconds_start	retention_time_in_seconds_end	abundance_assay[1]	abundance_assay[2]
+SMF	1	null	null	[M+H]1+	null	116.0703	1	95.4	92.1	99.0	152340.5	98765.0
+SMF	2	null	null	null	null	245.1102	null	310.8	307.5	314.2	4210.0	null

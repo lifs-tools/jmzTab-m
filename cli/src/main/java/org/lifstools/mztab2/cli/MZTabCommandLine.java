@@ -27,11 +27,17 @@ import org.lifstools.mztab2.html.MzTabHtmlWriter;
 import org.lifstools.mztab2.html.PlotlyMode;
 import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.io.MzTabNonValidatingWriter;
+import org.lifstools.mztab2.io.upgrade.MzTabUpgrader;
+import org.lifstools.mztab2.io.upgrade.UpgradeCheck;
+import org.lifstools.mztab2.io.upgrade.UpgradeOptions;
+import org.lifstools.mztab2.io.upgrade.UpgradeResult;
+import org.lifstools.mztab2.io.upgrade.UpgradeStatus;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.ValidationMessage;
 import static org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum.ERROR;
 import static org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum.WARN;
 import org.lifstools.mztab2.validation.CvMappingValidator;
+import org.lifstools.mztab2.validation.SemanticUpgradeCheck;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -69,6 +75,8 @@ public class MZTabCommandLine {
 
     private static final String HTML_OPT = "toHtml";
     private static final String HTML_PLOTLY_OPT = "htmlPlotly";
+    private static final String UPGRADE_OPT = "upgrade";
+    private static final String UPGRADE_ALLOW_WARNINGS_OPT = "upgradeAllowWarnings";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(
         MZTabCommandLine.class);
@@ -137,6 +145,8 @@ public class MZTabCommandLine {
         String checkSemanticOpt = addCheckSemanticOption(options);
         addHtmlOption(options);
         addHtmlPlotlyOption(options);
+        addUpgradeOption(options);
+        addUpgradeAllowWarningsOption(options);
         CvLookupOptions.addTo(options);
 
         //TODO add option to set whether extra terms not defined in mapping file create a warning or error
@@ -235,6 +245,25 @@ public class MZTabCommandLine {
             + "bundles it into the report, 'cdn' keeps the report small, the report then loads Plotly from "
             + "cdn.plot.ly when opened, 'none' omits the plots.");
         return HTML_PLOTLY_OPT;
+    }
+
+    protected static String addUpgradeOption(Options options) {
+        Option upgrade = new Option(null, UPGRADE_OPT, true,
+            "Example: -c in.mzTab --upgrade [out.mzTab]. Upgrades the mzTab-M 2.0 file given with -c to mzTab-M 2.1, "
+            + "changing only the lines that must change. Without a file name, <inFile stem>-2.1<inFile extension> "
+            + "is written to the current directory. The file is written only if its validation (structural, and "
+            + "semantic with -s) has no error and no warning that the input did not already have.");
+        upgrade.setOptionalArg(true);
+        upgrade.setArgName("file");
+        options.addOption(upgrade);
+        return UPGRADE_OPT;
+    }
+
+    protected static String addUpgradeAllowWarningsOption(Options options) {
+        options.addOption(null, UPGRADE_ALLOW_WARNINGS_OPT, false,
+            "Example: --upgradeAllowWarnings. With --upgrade, writes the upgraded file even if warnings that the "
+            + "input already had remain in it.");
+        return UPGRADE_ALLOW_WARNINGS_OPT;
     }
 
     protected static String addLevelOption(Options options) {
@@ -383,6 +412,30 @@ public class MZTabCommandLine {
         PrintStream outFile, MZTabErrorType.Level level, String checkSemanticOpt,
         boolean toJson, boolean fromJson) throws URISyntaxException, JAXBException, IllegalArgumentException, IOException {
         boolean errorsOrWarnings = false;
+        if (line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT) && !line.hasOption(UPGRADE_OPT)) {
+            LOGGER.error("--{} needs --{}", UPGRADE_ALLOW_WARNINGS_OPT, UPGRADE_OPT);
+            return true;
+        }
+        if (line.hasOption(UPGRADE_OPT)) {
+            if (!line.hasOption(checkOpt)) {
+                LOGGER.error("--{} needs the input file given with -{}", UPGRADE_OPT, checkOpt);
+                return true;
+            }
+            List<String> conflicting = new ArrayList<>();
+            if (toJson) {
+                conflicting.add("--toJson");
+            }
+            if (fromJson) {
+                conflicting.add("--fromJson");
+            }
+            if (line.hasOption(HTML_OPT)) {
+                conflicting.add("--" + HTML_OPT);
+            }
+            if (!conflicting.isEmpty()) {
+                LOGGER.error("--{} cannot be used together with {}", UPGRADE_OPT, String.join(", ", conflicting));
+                return true;
+            }
+        }
         if (line.hasOption(checkOpt)) {
             String value = line.getOptionValue(checkOpt);
             if (value == null) {
@@ -403,6 +456,9 @@ public class MZTabCommandLine {
                     LOGGER.error("{}", ex.getMessage());
                     return true;
                 }
+            }
+            if (line.hasOption(UPGRADE_OPT)) {
+                return handleUpgrade(line, inFile, outFile, level, checkSemanticOpt, policy);
             }
             PlotlyMode plotlyMode = PlotlyMode.INLINE;
             if (line.hasOption(HTML_PLOTLY_OPT)) {
@@ -533,30 +589,12 @@ public class MZTabCommandLine {
         List<ValidationMessage> collected) throws JAXBException, MalformedURLException, URISyntaxException {
         boolean errorsOrWarnings = false;
         if (line.hasOption(checkSemanticOpt)) {
-            String semValue = line.getOptionValue(
-                checkSemanticOpt);
             URI mappingFile;
-            if (semValue != null) {
-//                if (!"mappingFile".equals(semValues[0])) {
-//                    LOGGER.error("Please use the checkSemantic option as follows, if you want to supply a custom mapping file: '-checkSemantic mappingFile=<path/to/mappingfile.xml>'");
-//                    return true;
-//                }
-                // read file from path
-                File mapping = new File(semValue.trim()).getAbsoluteFile();
-                if (!mapping.isFile() || !mapping.canRead()) {
-                    LOGGER.error(
-                        "Mapping file '{}' does not exist or is not readable; semantic validation was not run.",
-                        mapping);
-                    return true;
-                }
-                mappingFile = mapping.toURI();
-            } else {
-                LOGGER.info(
-                    "Using default mapping file from classpath: /mappings/mzTab-M-mapping.xml");
-                // read default file
-                mappingFile = CvMappingValidator.class.getResource(
-                    "/mappings/mzTab-M-mapping.xml").
-                    toURI();
+            try {
+                mappingFile = resolveMappingFile(line.getOptionValue(checkSemanticOpt));
+            } catch (IllegalArgumentException ex) {
+                LOGGER.error("{}; semantic validation was not run.", ex.getMessage());
+                return true;
             }
             if (mzTabParser.getMZTabFile() == null) {
                 LOGGER.error(
@@ -644,6 +682,114 @@ public class MZTabCommandLine {
             }
         }
         return errorsOrWarnings;
+    }
+
+    /**
+     * The mapping file of the semantic validation.
+     *
+     * @param value the argument of -s, or null for the default mapping file
+     * @return the mapping file
+     * @throws IllegalArgumentException if the given file does not exist or is not readable
+     * @throws URISyntaxException if the default mapping file has no valid URI
+     */
+    protected static URI resolveMappingFile(String value) throws URISyntaxException {
+        if (value != null) {
+            File mapping = new File(value.trim()).getAbsoluteFile();
+            if (!mapping.isFile() || !mapping.canRead()) {
+                throw new IllegalArgumentException("Mapping file '" + mapping + "' does not exist or is not readable");
+            }
+            return mapping.toURI();
+        }
+        LOGGER.info("Using default mapping file from classpath: /mappings/mzTab-M-mapping.xml");
+        return CvMappingValidator.class.getResource("/mappings/mzTab-M-mapping.xml").toURI();
+    }
+
+    /**
+     * The default upgrade output: the input's file name with {@code -2.1} before its
+     * extension, in the current directory (like --toHtml).
+     *
+     * @param input the input file
+     * @return e.g. {@code lipidomics-example-2.1.mzTab} for {@code lipidomics-example.mzTab}
+     */
+    protected static File defaultUpgradeFile(File input) {
+        String name = input.getName();
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? new File(name.substring(0, dot) + "-2.1" + name.substring(dot)) : new File(name + "-2.1");
+    }
+
+    /**
+     * Runs --upgrade on the -c file and prints its messages at the -l level.
+     *
+     * @return whether the upgrade was refused
+     */
+    protected static boolean handleUpgrade(CommandLine line, File inFile, PrintStream out,
+        MZTabErrorType.Level level, String checkSemanticOpt, LookupPolicy policy) throws URISyntaxException, MalformedURLException {
+        String target = line.getOptionValue(UPGRADE_OPT);
+        File outputFile = target == null || target.isBlank() ? defaultUpgradeFile(inFile) : new File(target.trim());
+        List<UpgradeCheck> checks = new ArrayList<>();
+        if (line.hasOption(checkSemanticOpt)) {
+            try {
+                checks.add(new SemanticUpgradeCheck(resolveMappingFile(line.getOptionValue(checkSemanticOpt)).toURL(),
+                    policy));
+            } catch (IllegalArgumentException ex) {
+                LOGGER.error("{}; the file was not upgraded.", ex.getMessage());
+                return true;
+            }
+        }
+        UpgradeOptions options = new UpgradeOptions(line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT), checks);
+        LOGGER.info("Upgrading '{}' to mzTab-M 2.1", inFile.getAbsolutePath());
+        UpgradeResult result;
+        try {
+            result = new MzTabUpgrader().upgrade(inFile.toPath(), outputFile.toPath(), options);
+        } catch (IOException ex) {
+            LOGGER.error("The file '{}' was not upgraded: {}", inFile.getAbsolutePath(), ex.toString());
+            return true;
+        } catch (RuntimeException ex) {
+            LOGGER.error("The upgrade of '" + inFile.getAbsolutePath() + "' failed with exception: ", ex);
+            return true;
+        }
+        // every level is collected; -l only filters what is printed
+        for (MZTabError message : result.upgradeMessages()) {
+            if (shown(message.getType().getLevel(), level)) {
+                out.print(message);
+            }
+        }
+        // Once the output was validated, the upgrade messages quote each input warning
+        // (Warn-2084) and each blocking message (Error-2086), at a level that is shown
+        // whenever the quoted message is: they are not printed twice. Only the errors of
+        // an input that could not be read, before any output, are printed as they are.
+        if (result.outputMessages().isEmpty()) {
+            for (List<ValidationMessage> messages : List.of(result.inputWarnings(), result.blockingMessages())) {
+                for (ValidationMessage message : messages) {
+                    if (shown(levelOf(message), level)) {
+                        out.println(message.getCode() != null ? message.getCode().strip() : message.toString());
+                    }
+                }
+            }
+        }
+        out.flush();
+        switch (result.status()) {
+            case UPGRADED -> LOGGER.info("Wrote mzTab-M 2.1 file to {}", outputFile.getAbsolutePath());
+            case NOT_NEEDED -> LOGGER.info("Nothing was written.");
+            case REFUSED -> LOGGER.error("The file '{}' was not upgraded.", inFile.getAbsolutePath());
+        }
+        return result.status() == UpgradeStatus.REFUSED;
+    }
+
+    private static MZTabErrorType.Level levelOf(ValidationMessage message) {
+        if (message.getMessageType() == null) {
+            return MZTabErrorType.Level.Info;
+        }
+        return switch (message.getMessageType()) {
+            case ERROR -> MZTabErrorType.Level.Error;
+            case WARN -> MZTabErrorType.Level.Warn;
+            case INFO -> MZTabErrorType.Level.Info;
+        };
+    }
+
+    /** Whether a message of the given level is printed at the -l level. */
+    private static boolean shown(MZTabErrorType.Level messageLevel, MZTabErrorType.Level level) {
+        return messageLevel.compareTo(level) >= 0;
     }
 
     /**

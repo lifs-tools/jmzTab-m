@@ -266,6 +266,40 @@ The small molecule (SML) detail panel draws each SMILES of the row, and the evid
 
 Building the project needs Node.js only for this module; Maven installs it into `html/.node`. `-Dskip.npm -Dskip.installnodenpm` skips that and reuses an existing build of the viewer.
 
+=== Upgrading an mzTab-M 2.0 file to 2.1
+
+To convert an mzTab-M 2.0 file to 2.1, give it with `-c` and add `--upgrade`:
+
+  java -jar jmztabm-cli-<VERSION>.jar -c examples/lipidomics-example.mzTab --upgrade
+
+This writes `lipidomics-example-2.1.mzTab` to the current directory. Give a path to write elsewhere: `--upgrade out/new.mzTab`. The input is never changed, and the output must not be the input. Files that declare an mzTab-M 2.0 version (`2.0.<n>-M`) are upgraded. A file that already declares an mzTab-M 2.1 version (`2.1.<n>-M`) is reported as not needing an upgrade (Info-2085), and no file is written; any other version is refused. The native binary `jmztabm-validator` accepts the same options.
+
+Lines that the upgrade does not need to touch are copied byte for byte, with their line endings and in their order. These changes are made, and each is reported as an Info message (2075 to 2078, 2080 to 2083):
+
+* `mzTab-version` is set to `2.1.0-M`; if it is not the first metadata line, it is moved there.
+* `mzTab-profile` is added, inferred from the sections that have rows (`M`, `M+S`, `M+F`, `M+F+E`, `M+S+F+E`, ...). `M+S+F` is allowed but discouraged by the specification, and is reported when it is inferred.
+* `study_variable[n]-factors` lines are replaced by comments, `COM<TAB>mzTab-M 2.0 study_variable[n]-factors<TAB><value>`, since 2.1 has study variable groups instead of factors. If every study variable has at most one factor, the file has no study variable groups yet and each factor value equals the name of its study variable (ignoring case and surrounding blanks), each distinct factor becomes one `study_variable_group[k]` that holds the study variables with that factor. The decision is made for the whole file: if one factor does not map, none of them does, and all are only kept as comments.
+* One `study_variable_group[k] [, , undefined, ]` is added that holds all study variables that are in no group.
+* Tabs after the last column (the Warn-1045 of the parser) are removed.
+* An SML section whose rows are all placeholders, i.e. only the SML_ID and the reliability are set, is removed, as xcms exports of feature-only files have it.
+
+CAUTION: factors that are kept only as a comment (Warn-2079) are data that the 2.1 file does not hold. A program that reads and rewrites the file drops the comments, so the factors are lost. Check these messages and, if you need the factors, define study variable groups yourself.
+
+Input and output are validated like a file given with `-c`, always at level Info; `-l` only filters which messages are printed and does not change whether the file is written. The output is written only if it has no error and no warning that the input did not already have. The upgrade removes the warnings Warn-2072 (the file declares mzTab-M 2.0), Warn-1045 (tabs after the last column) and, by removing a placeholder SML section, Warn-2056. If the input has other warnings, which the upgrade does not remove, the upgrade is refused, so that you see them first; give `--upgradeAllowWarnings` to upgrade anyway. The warnings of the input then stay in the output, and no new one is allowed. Errors of the input always stop the upgrade. With `-s`, the output is also validated semantically.
+
+Messages Warn-2079 (factors kept as a comment) and Error-2086 (refused) are listed with the others in the report. The exit code is 0 if the file was upgraded or needs no upgrade. It is 1 if the upgrade was refused, and also if it could not be started: `--upgrade` without the input given with `-c`, `--upgrade` together with `--toJson`, `--fromJson` or `--toHtml`, `--upgradeAllowWarnings` without `--upgrade`, an invalid lookup option or a missing mapping file with `-s`, or an I/O error while reading or writing a file.
+
+From Java (artifact `org.lifs-tools:jmztabm-io`, package `org.lifstools.mztab2.io.upgrade`):
+
+[source,java]
+----
+UpgradeResult result = new MzTabUpgrader()
+        .upgrade(Path.of("in.mzTab"), Path.of("out.mzTab"), UpgradeOptions.defaults());
+if (result.status() == UpgradeStatus.REFUSED) {
+    result.upgradeMessages().forEach(System.out::println);
+}
+----
+
 == Running the Web Application for Validation
 
 The validator web application code has been moved into a separate project: https://github.com/lifs-tools/jmzTab-m-webapp
