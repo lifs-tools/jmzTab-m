@@ -171,6 +171,8 @@ public class MzTabFileParser {
     public MZTabErrorList parse(OutputStream out, MZTabErrorType.Level level,
         int maxErrorCount) throws IOException {
         long start = System.nanoTime();
+        MZTabException stopped = null;
+        MZTabError stoppedBy = null;
         LOGGER.debug("Parsing {} ({} bytes)", tabFile, sizeOf(tabFile));
         try {
             context = new MZTabParserContext();
@@ -188,9 +190,10 @@ public class MzTabFileParser {
             }
         } catch (MZTabException e) {
             // the error is printed with the error list below, after its line
-            // is resolved; the stack trace is for diagnosis (--verbose)
-            LOGGER.debug("Parsing stopped: {}", e.getMessage(), e);
-            errorList.addFatal(reportableError(e, -1));
+            // is resolved; the stack trace is logged then, once (--verbose)
+            stopped = e;
+            stoppedBy = reportableError(e, -1);
+            errorList.addFatal(stoppedBy);
         } catch (MZTabErrorOverflowException e) {
             printStackTrace(e, out);
             if(e.getMessage() != null) {
@@ -201,6 +204,12 @@ public class MzTabFileParser {
         } finally {
             resolveLinesFromLocations();
             attachLineLocations();
+        }
+        if (stopped != null && LOGGER.isDebugEnabled()) {
+            // a failure of the parser: the trace of the exception it wraps
+            Throwable trace = stoppedBy.getType() == LogicalErrorType.ParserFailure
+                && stopped.getCause() != null ? stopped.getCause() : stopped;
+            LOGGER.debug("Parsing stopped: {}", stoppedBy.describe().strip(), trace);
         }
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("Parsed {} lines in {} ms: {} SML, {} SMF, {} SME rows; {} messages, {} of them errors",
@@ -264,7 +273,6 @@ public class MzTabFileParser {
 
     private MZTabException failure(RuntimeException e, int lineNumber,
         ValidationLocation location) {
-        LOGGER.debug("Parser failure at line {}", lineNumber, e);
         return new MZTabException(parserFailure(e, lineNumber).location(location), e);
     }
 
@@ -367,10 +375,21 @@ public class MzTabFileParser {
         return errorList;
     }
 
+    /**
+     * The section of a line, or null if its prefix is not one of mzTab-M:
+     * the protein, peptide and PSM sections of mzTab 1.0 are reported like
+     * any other unknown prefix.
+     */
     private Section getSection(String line) {
         String[] items = line.split("\\s*" + TAB + "\\s*");
-        String section = items[0].trim();
-        return Section.findSection(section);
+        Section section = Section.findSection(items[0].trim());
+        if (section == null) {
+            return null;
+        }
+        return switch (section) {
+            case Protein_Header, Protein, Peptide_Header, Peptide, PSM_Header, PSM -> null;
+            default -> section;
+        };
     }
 
     /**

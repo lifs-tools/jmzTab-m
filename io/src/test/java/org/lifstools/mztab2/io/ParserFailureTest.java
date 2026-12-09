@@ -119,4 +119,20 @@ class ParserFailureTest {
             parser.getErrorList().toString());
         assertTrue(printed().contains("Error Overflow"), printed());
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+        "MTD\tcolunit-small_molecule_evidence\t", "SML\t"})
+    void mzTab10SectionIsALinePrefixError(String after) throws IOException {
+        // a protein table of mzTab 1.0 is not part of mzTab-M: before or after
+        // the small molecule tables, a file error at its line
+        String file = insertAfter(resource(LIPIDOMICS_EXAMPLE), after, "PRH\taccession\tdescription");
+        Path path = Files.writeString(tempDir.resolve("prh.mztab"), file);
+        MzTabFileParser parser = new MzTabFileParser(path.toFile());
+        parser.parse(out, MZTabErrorType.Level.Info, 500);
+        assertTrue(errorsOf(parser, LogicalErrorType.ParserFailure).isEmpty(), printed());
+        assertTrue(errorsOf(parser, LogicalErrorType.LineOrder).isEmpty(), printed());
+        MZTabError prefix = single(parser, FormatErrorType.LinePrefix);
+        assertEquals(lineOf(file, "PRH\t"), prefix.getLineNumber());
+    }
 }
