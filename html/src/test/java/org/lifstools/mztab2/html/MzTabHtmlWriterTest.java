@@ -230,14 +230,27 @@ public class MzTabHtmlWriterTest {
         String extra = "<style>:root{--accent:#16628F}</style>";
         assertTrue(html.contains(extra));
         assertTrue(html.indexOf(extra) > html.indexOf("</style>"));
+        // the extra block begins immediately after the viewer's own
+        assertTrue(html.contains("</style>" + extra));
+        assertEquals(html.indexOf("</style>") + "</style>".length(), html.indexOf(extra));
     }
 
     @Test
     public void extraCssWithClosingTagIsRefused() {
         for (String css : List.of("a{}</style><script>x</script>", "a{}</STYLE >")) {
-            assertThrows(IllegalStateException.class, () -> render(
-                    HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE).withExtraCss(css), null, List.of()));
+            // refused by the options themselves, before any writer or target file exists
+            assertThrows(IllegalArgumentException.class,
+                    () -> HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE).withExtraCss(css));
         }
+    }
+
+    @Test
+    public void optionsToStringShowsTheExtraCssLengthNotItsContent() {
+        String css = "x".repeat(1234) + "SECRET";
+        String s = HtmlReportOptions.defaults().withExtraCss(css).toString();
+        assertTrue(s.contains("extraCss=<1240 chars>"), s);
+        assertFalse(s.contains("SECRET"));
+        assertTrue(HtmlReportOptions.defaults().toString().contains("extraCss=null"));
     }
 
     @Test
