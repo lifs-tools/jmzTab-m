@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PLOTS_DISABLED, plot } from "../../../main/ts/ui/plot";
+import { PLOTS_DISABLED, isDark, plot } from "../../../main/ts/ui/plot";
 
 type Handler = (ev: unknown) => void;
 type Win = { Plotly?: unknown; matchMedia?: unknown };
@@ -204,5 +204,61 @@ describe("plot", () => {
     plot(c, [{ type: "bar", y: [1] }], { height: 260 });
     expect(c.textContent).toBe(PLOTS_DISABLED);
     expect(c.style.height).toBe("");
+  });
+});
+
+describe("host theme", () => {
+  const root = document.documentElement;
+  const media = (dark: boolean) => {
+    win.matchMedia = () => ({ matches: dark });
+  };
+  afterEach(() => {
+    root.style.removeProperty("color-scheme");
+    root.style.removeProperty("--fg");
+    root.style.removeProperty("--border");
+  });
+
+  it("isDarkHonoursColorSchemeLightOverMedia", () => {
+    media(true);
+    root.style.setProperty("color-scheme", "light");
+    expect(isDark()).toBe(false);
+    root.style.setProperty("color-scheme", "only light");
+    expect(isDark()).toBe(false);
+  });
+
+  it("isDarkHonoursColorSchemeDarkOverMedia", () => {
+    media(false);
+    root.style.setProperty("color-scheme", "dark");
+    expect(isDark()).toBe(true);
+    root.style.setProperty("color-scheme", "only dark");
+    expect(isDark()).toBe(true);
+  });
+
+  it("isDarkFallsBackToMediaForLightDark", () => {
+    root.style.setProperty("color-scheme", "light dark");
+    media(true);
+    expect(isDark()).toBe(true);
+    media(false);
+    expect(isDark()).toBe(false);
+  });
+
+  it("layoutUsesOverriddenFgAndBorder", () => {
+    stubPlotly();
+    root.style.setProperty("--fg", " #112233 ");
+    root.style.setProperty("--border", "#445566");
+    plot(attached(), [], { yaxis: {} });
+    const layout = react.mock.calls[0][2];
+    expect(layout.font.color).toBe("#112233");
+    expect(layout.xaxis.gridcolor).toBe("#445566");
+    expect(layout.yaxis.zerolinecolor).toBe("#445566");
+    expect(layout.yaxis.linecolor).toBe("#445566");
+  });
+
+  it("layoutFallsBackToConstantsForTheScheme", () => {
+    stubPlotly();
+    media(true);
+    plot(attached(), [], {});
+    expect(react.mock.calls[0][2].font.color).toBe("#e6e8ec");
+    expect(react.mock.calls[0][2].xaxis.gridcolor).toBe("#353a45");
   });
 });

@@ -365,7 +365,19 @@ describe("route bridge", () => {
   it("postsTheInitialRoute", () => {
     const post = frame();
     mount(loadFixture("lipidomics-2.1.json"), "#/smf/1");
+    expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenLastCalledWith(msg("#/smf/1"), "*");
+  });
+
+  it("postsOnceAfterAnInAppNavigation", () => {
+    const post = frame();
+    mount(loadFixture("lipidomics-2.1.json"), "#/overview");
+    post.mockClear();
+    tab("sme").click();
+    // jsdom does not always fire the hashchange a real navigation causes
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0][0]).toEqual(msg("#/sme"));
   });
 
   it("postsAfterAHashChange", () => {

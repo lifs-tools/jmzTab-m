@@ -13,8 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { postRoute } from "../embed";
 import { buildModel, type ReportData, type ViewModel } from "../data/model";
+import { postRoute } from "../embed";
 import { formatHash, parseHash, type Route } from "../router";
 import { buildSearchIndex, search, type SearchHit, type SearchIndex } from "../search";
 import { el, link } from "./dom";
