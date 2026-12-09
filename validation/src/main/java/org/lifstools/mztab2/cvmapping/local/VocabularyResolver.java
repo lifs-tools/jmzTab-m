@@ -15,6 +15,8 @@
  */
 package org.lifstools.mztab2.cvmapping.local;
 
+import org.lifstools.mztab2.model.ValidationLocation;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -180,7 +182,8 @@ public final class VocabularyResolver implements AncestorSource {
             CV kept = first.putIfAbsent(key(cv.getLabel()), cv);
             if (kept != null) {
                 messages.add(new MZTabError(CrossCheckErrorType.CvDeclaredTwice, -1, kept.getLabel(),
-                    versionOrNone(kept), versionOrNone(cv)));
+                    versionOrNone(kept), versionOrNone(cv)).location(cv.getId() == null ? null
+                    : Locations.metadataKey("cv[" + cv.getId() + "]-label")));
             }
         }
         this.declared = first;
@@ -221,8 +224,33 @@ public final class VocabularyResolver implements AncestorSource {
      */
     public List<MZTabError> messages() {
         synchronized (messages) {
+            // each message names its vocabulary's label first
+            for (MZTabError message : messages) {
+                if (message.getLocation() == null && !message.getValues().isEmpty()) {
+                    message.location(locationOf(message.getValues().get(0)));
+                }
+            }
             return List.copyOf(messages);
         }
+    }
+
+    /**
+     * Where the file declares a vocabulary: its {@code cv[n]-version}, or
+     * its {@code cv[n]-label} if it declares no version.
+     *
+     * @param label the vocabulary's cv label
+     * @return the location, or null if the file has no cv entry for it
+     */
+    ValidationLocation locationOf(String label) {
+        return label == null ? null : entryLocation(declared.get(key(label)));
+    }
+
+    private static ValidationLocation entryLocation(CV cv) {
+        if (cv == null || cv.getId() == null) {
+            return null;
+        }
+        boolean versioned = cv.getVersion() != null && !cv.getVersion().isBlank();
+        return Locations.metadataKey("cv[" + cv.getId() + "]-" + (versioned ? "version" : "label"));
     }
 
     /** A cv entry's version for Warn-3023, "(none)" if it has none (final review M3). */
@@ -577,6 +605,9 @@ public final class VocabularyResolver implements AncestorSource {
         }
 
         private Answer failed(VocabularyUnavailableException e) {
+            if (e.error().getLocation() == null) {
+                e.error().location(locationOf(name));
+            }
             return term -> {
                 throw e;
             };

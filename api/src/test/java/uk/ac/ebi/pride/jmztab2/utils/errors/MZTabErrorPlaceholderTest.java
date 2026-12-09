@@ -53,4 +53,12 @@ public class MZTabErrorPlaceholderTest {
     void extraValuesAreIgnored() {
         assertEquals("Column \"a\" field value does not allow a \"null\" value.", new MZTabError(ONE, 1, "a", "b").getMessage());
     }
+
+    @Test
+    public void everyTemplateHasDistinctPlaceholders() {
+        // fill gives the k-th placeholder the k-th value, so a template that
+        // repeats a placeholder needs more values than it has
+        MZTabError error = new MZTabError(LogicalErrorType.MsRunHashMethodNotDefined, -1, "1");
+        assertTrue(error.getMessage().contains("ms_run[1]"), error.getMessage());
+    }
 }

@@ -4,6 +4,7 @@ import org.lifstools.mztab2.model.ValidationLocation;
 import org.lifstools.mztab2.model.ValidationMessage;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -199,6 +200,42 @@ public class MZTabError implements Serializable {
      */
     public int getLineNumber() {
         return lineNumber;
+    }
+
+    /**
+     * Sets the line, e.g. when the parser finds the line of a message that
+     * was made without one from its location.
+     *
+     * @param lineNumber the line, counted from 1
+     * @return this error
+     */
+    public MZTabError lineNumber(int lineNumber) {
+        this.lineNumber = lineNumber;
+        return this;
+    }
+
+    /**
+     * The values filled into the message template, in order.
+     *
+     * @return the values, read-only
+     */
+    public List<String> getValues() {
+        return Collections.unmodifiableList(values);
+    }
+
+    /**
+     * The error as printed for users: like {@link #toString()}, but an error
+     * without a line names its location ({@link Locations#describe}) instead
+     * of "line -1".
+     *
+     * @return the printed form, ending with a line separator
+     */
+    public String describe() {
+        if (lineNumber > 0) {
+            return toString();
+        }
+        return "[" + type.getLevel() + "-" + type.getCode() + "] "
+            + Locations.describe(location) + ": " + message + NEW_LINE;
     }
 
     /**

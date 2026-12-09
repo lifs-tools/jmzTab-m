@@ -5,9 +5,21 @@
         <resetJUL>true</resetJUL>
     </contextListener>
 
+    <!-- validation output and messages: INFO and above -->
     <appender name="console" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>INFO</level>
+        </filter>
         <encoder>
             <pattern>%msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- what the parser and the validators do (with verbose or logLevel
+         DEBUG/TRACE): to the terminal's stderr, never into the output -->
+    <appender name="debug-stderr" class="org.lifstools.mztab2.cli.RealStderrAppender">
+        <encoder>
+            <pattern>%-5level %logger{0}: %msg%n</pattern>
         </encoder>
     </appender>
 
@@ -15,6 +27,7 @@
 
     <root level="${LOG_LEVEL:-INFO}">
         <appender-ref ref="console"/>
+        <appender-ref ref="debug-stderr"/>
     </root>
 
 </configuration>
