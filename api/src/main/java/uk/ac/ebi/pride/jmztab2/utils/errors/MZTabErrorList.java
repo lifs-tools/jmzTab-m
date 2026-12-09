@@ -124,6 +124,14 @@ public class MZTabErrorList {
             throw new MZTabErrorOverflowException();
         }
 
+        if (LOGGER.isTraceEnabled()) {
+            String caller = StackWalker.getInstance().walk(frames -> frames.
+                map(StackWalker.StackFrame::getClassName).
+                filter(name -> !name.equals(MZTabErrorList.class.getName())).
+                findFirst().orElse("?"));
+            LOGGER.trace("Message from {}: {}", caller.substring(caller.
+                lastIndexOf('.') + 1), error.toString().strip());
+        }
         return errorList.add(error);
     }
     

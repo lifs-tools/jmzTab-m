@@ -35,6 +35,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -93,6 +94,7 @@ public class MzTabFileParser {
 
     private MZTabErrorList errorList;
     private IntConsumer stageHook;
+    private int linesRead;
 
     /**
      * MS run identifier (MRI) as defined by the HUPO-PSI USI specification:
@@ -167,6 +169,8 @@ public class MzTabFileParser {
      */
     public MZTabErrorList parse(OutputStream out, MZTabErrorType.Level level,
         int maxErrorCount) throws IOException {
+        long start = System.nanoTime();
+        LOGGER.debug("Parsing {} ({} bytes)", tabFile, sizeOf(tabFile));
         try {
             context = new MZTabParserContext();
             errorList = new MZTabErrorList(level, maxErrorCount);
@@ -175,7 +179,7 @@ public class MzTabFileParser {
                 // check() reports a failure in its line loop at that line
                 check();
                 stage(STAGE_REFINE);
-                refine();
+                timed("refine", () -> refine());
             } catch (MZTabErrorOverflowException e) {
                 throw e;
             } catch (RuntimeException e) {
@@ -196,6 +200,13 @@ public class MzTabFileParser {
         } finally {
             resolveLinesFromLocations();
             attachLineLocations();
+        }
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Parsed {} lines in {} ms: {} SML, {} SMF, {} SME rows; {} messages, {} of them errors",
+                linesRead, millisSince(start), lineIndex.rowCount(SectionEnum.SML),
+                lineIndex.rowCount(SectionEnum.SMF), lineIndex.rowCount(SectionEnum.SME),
+                errorList.size(), errorList.getErrorList().stream().filter(e -> e.getType().
+                    getLevel() == MZTabErrorType.Level.Error).count());
         }
 
         errorList.print(out);
@@ -254,6 +265,45 @@ public class MzTabFileParser {
         ValidationLocation location) {
         LOGGER.debug("Parser failure at line {}", lineNumber, e);
         return new MZTabException(parserFailure(e, lineNumber).location(location), e);
+    }
+
+    /** A step after the lines, which may stop the parser. */
+    @FunctionalInterface
+    private interface Step {
+
+        void run() throws MZTabException;
+    }
+
+    private void timed(String name, Step step) throws MZTabException {
+        long start = System.nanoTime();
+        int before = errorList.size();
+        step.run();
+        LOGGER.debug("{}: {} messages, {} ms", name, errorList.size() - before,
+            millisSince(start));
+    }
+
+    private static long millisSince(long start) {
+        return (System.nanoTime() - start) / 1_000_000;
+    }
+
+    private static long sizeOf(URI uri) {
+        return uri != null && "file".equals(uri.getScheme()) ? new File(uri).length() : -1;
+    }
+
+    private void logSectionEnd(Section section, int first, int last) {
+        if (section != null && LOGGER.isDebugEnabled()) {
+            SectionEnum key = SectionEnum.valueOf(section.getPrefix());
+            LOGGER.debug("Section {} ends at line {}: lines {}-{}, {} rows", section.getPrefix(),
+                last, first, last, lineIndex.rowCount(key));
+        }
+    }
+
+    private void logHeader(Section section, int lineNumber, MZTabColumnFactory factory) {
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Header {} at line {}: {} columns, {} optional", section.getPrefix(),
+                lineNumber, factory.getColumnMapping().size(),
+                factory.getOptionalColumnMapping().size());
+        }
     }
 
     /** For tests: called with each line, then the stages after the lines. */
@@ -492,6 +542,10 @@ public class MzTabFileParser {
                 .mapToInt(Map.Entry::getValue).min();
         }
 
+        int rowCount(SectionEnum section) {
+            return rowCounts[section.ordinal()];
+        }
+
         OptionalInt lineOfSection(SectionEnum section) {
             int line = sectionLines[section.ordinal()];
             return line == 0 ? OptionalInt.empty() : OptionalInt.of(line);
@@ -648,6 +702,9 @@ public class MzTabFileParser {
 
         String line;
         int highWaterMark = 1;
+        Section lastSection = null;
+        int lastSectionStart = 0;
+        int lastSectionLine = 0;
         int lineNumber = 0;
         Section section;
         try (BufferedReader reader = readFile(tabFile)) {
@@ -689,6 +746,13 @@ public class MzTabFileParser {
                         throw new MZTabException(sectionLineOrderError);
                     }
 
+                    if (section != lastSection) {
+                        logSectionEnd(lastSection, lastSectionStart, lastSectionLine);
+                        LOGGER.debug("Section {} starts at line {}", section.getPrefix(), lineNumber);
+                        lastSection = section;
+                        lastSectionStart = lineNumber;
+                    }
+                    lastSectionLine = lineNumber;
                     highWaterMark = section.getLevel();
 
                     switch (highWaterMark) {
@@ -709,6 +773,7 @@ public class MzTabFileParser {
                             smhParser = new SMHLineParser(context, mtdParser.
                                 getMetadata());
                             smhParser.parse(lineNumber, line, errorList);
+                            logHeader(Section.Small_Molecule_Header, lineNumber, smhParser.getFactory());
                             smlPositionMapping = new PositionMapping(smhParser.
                                 getFactory(), line);
 
@@ -747,6 +812,7 @@ public class MzTabFileParser {
                             sfhParser = new SFHLineParser(context, mtdParser.
                                 getMetadata());
                             sfhParser.parse(lineNumber, line, errorList);
+                            logHeader(Section.Small_Molecule_Feature_Header, lineNumber, sfhParser.getFactory());
                             smfPositionMapping = new PositionMapping(sfhParser.
                                 getFactory(), line);
 
@@ -785,6 +851,7 @@ public class MzTabFileParser {
                             sehParser = new SEHLineParser(context, mtdParser.
                                 getMetadata());
                             sehParser.parse(lineNumber, line, errorList);
+                            logHeader(Section.Small_Molecule_Evidence_Header, lineNumber, sehParser.getFactory());
                             smePositionMapping = new PositionMapping(sehParser.
                                 getFactory(), line);
 
@@ -832,8 +899,10 @@ public class MzTabFileParser {
 
         }
 
+        linesRead = lineNumber;
+        logSectionEnd(lastSection, lastSectionStart, lastSectionLine);
         stage(STAGE_AFTER_LINES);
-        mtdParser.refineNormalMetadata();
+        timed("refineNormalMetadata", () -> mtdParser.refineNormalMetadata());
 
         // Warnings and infos do not prevent the model; with isEmpty() a file
         // got a model at level Error but none at level Info.
@@ -969,16 +1038,20 @@ public class MzTabFileParser {
             }
             // Determine/verify the mzTab-profile and enforce the profile-driven
             // table presence, cross-reference and conditional-field rules.
-            for (MZTabError profileError : new MzTabProfileValidator().
+            long profileStart = System.nanoTime();
+            List<MZTabError> profileErrors = new MzTabProfileValidator().
                 validateProfile(mzTabFile.getMetadata(),
                     smallMoleculeSummaryMap, smallMoleculeFeatureMap,
-                    smallMoleculeEvidenceMap)) {
+                    smallMoleculeEvidenceMap);
+            for (MZTabError profileError : profileErrors) {
                 errorList.add(profileError);
             }
+            LOGGER.debug("profile validation: {} messages, {} ms",
+                profileErrors.size(), millisSince(profileStart));
         }
         // after the model: a missing reference between metadata elements is
         // an error, but does not prevent reading the file
-        mtdParser.refineReferences();
+        timed("refineReferences", () -> mtdParser.refineReferences());
 
     }
 
