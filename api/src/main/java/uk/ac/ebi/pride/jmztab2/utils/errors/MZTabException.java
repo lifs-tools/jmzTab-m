@@ -21,7 +21,12 @@ public class MZTabException extends Exception {
      * <p>Constructor for MZTabException.</p>
      *
      * @param message a {@link java.lang.String} object.
+     * @deprecated an exception without an {@link MZTabError} has no error code
+     * and no line; the parser reports its message as
+     * {@link FormatErrorType#LineNotParsed}. Use
+     * {@link #MZTabException(MZTabError)} instead.
      */
+    @Deprecated
     public MZTabException(String message) {
         super(message);
     }

@@ -27,6 +27,7 @@ public class MZTabExceptionTest {
     /**
      * Test of getError method, of class MZTabException.
      */
+    @SuppressWarnings("deprecation")
     @Test
     public void testGetErrorForStringMessage() {
         MZTabException instance = new MZTabException("Just a test message");
