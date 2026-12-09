@@ -161,7 +161,7 @@ public class MzTabFileParser {
             // not closed: the stream belongs to the caller (the CLI passes
             // System.out), and the error list is written to it below
             printStackTrace(e, out);
-            errorList.add(e.getError());
+            errorList.add(reportableError(e, -1));
         } catch (MZTabErrorOverflowException e) {
             printStackTrace(e, out);
             if(e.getMessage() != null) {
@@ -180,6 +180,24 @@ public class MzTabFileParser {
                     getBytes());
         }
         return errorList;
+    }
+
+    /**
+     * The error to report for an exception that stopped the parser: its own
+     * error or, for an exception made from a message only, the message as
+     * {@link FormatErrorType#LineNotParsed} at the given line. The error list
+     * does not take a null error.
+     *
+     * @param e the exception that stopped the parser
+     * @param lineNumber the line the parser stopped at, or -1 if not known
+     * @return the error to report, never null
+     */
+    static MZTabError reportableError(MZTabException e, int lineNumber) {
+        if (e.getError() != null) {
+            return e.getError();
+        }
+        return new MZTabError(FormatErrorType.LineNotParsed, lineNumber,
+            String.valueOf(e.getMessage()));
     }
 
     private static void printStackTrace(Exception e, OutputStream out) {
@@ -629,6 +647,13 @@ public class MzTabFileParser {
                     throw new MZTabException(new MZTabError(
                         LogicalErrorType.NULL,
                         lineNumber, subString(line)), npe);
+                } catch (MZTabException e) {
+                    if (e.getError() == null) {
+                        // made from a message only: report it at this line
+                        throw new MZTabException(reportableError(e,
+                            lineNumber), e);
+                    }
+                    throw e;
                 }
             }
 

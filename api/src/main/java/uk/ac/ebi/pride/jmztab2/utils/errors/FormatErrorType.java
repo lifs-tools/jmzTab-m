@@ -231,12 +231,18 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType TrailingEmptyCells = createWarn(Format, "TrailingEmptyCells");
 
+    /**
+     * Constant <code>LineNotParsed</code>: the parser stopped at a line with
+     * a message that has no error type of its own.
+     */
+    public static final MZTabErrorType LineNotParsed = createError(Format, "LineNotParsed");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, MZTabVersionUnsupported, ChemicalStructureSyntax, DatabasePrefix,
-        TrailingEmptyCells
+        TrailingEmptyCells, LineNotParsed
     };
 
     public static MZTabErrorType[] getValues() {
