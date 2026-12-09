@@ -84,8 +84,9 @@ These lines go to stderr, so they never end up in the validation output or in th
   java -jar jmztabm-cli-<VERSION>.jar -c examples/MTBLS263.mztab --verbose
 
 `--logLevel Trace` adds each metadata key, each checked CV parameter and each message with the class that
-reported it; `--logLevel Debug` and `Trace` also show the debug log of the libraries. The environment
-variable `LOG_LEVEL` sets the initial log level of everything.
+added it; `--logLevel Debug` and `Trace` also show the debug log of the libraries. The environment
+variable `LOG_LEVEL` sets the initial level of the libraries; the parser and the validators log at INFO
+unless `--verbose` or `--logLevel` is given.
 
 === Converting to JSON
 
