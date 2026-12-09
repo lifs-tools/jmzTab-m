@@ -26,8 +26,8 @@ class FixTextCoverageTest {
     @Test
     void allTypesAreCovered() {
         // + 6 format, 1 logical and 1 cross check types of #250
-        // + 1 format LineNotParsed (1046)
-        assertEquals(132, allTypes().count());
+        // + 1 format LineNotParsed (1046) + 1 logical ParserFailure (2087)
+        assertEquals(133, allTypes().count());
     }
 
     @ParameterizedTest

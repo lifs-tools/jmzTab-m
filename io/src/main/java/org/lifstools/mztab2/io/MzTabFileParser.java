@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
+import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -99,8 +100,13 @@ public class MzTabFileParser {
     private URI tabFile;
 
     private MZTabErrorList errorList;
+    private IntConsumer stageHook;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MzTabFileParser.class);
+    /** Stage of {@link #stageHook}: after the lines, before the model is built. */
+    static final int STAGE_AFTER_LINES = -1;
+    /** Stage of {@link #stageHook}: before {@code refine()}. */
+    static final int STAGE_REFINE = -2;
     /**
      * Messages about a missing property of an element: when the property's
      * key is not in the file, they are reported at the element's first line.
@@ -166,8 +172,16 @@ public class MzTabFileParser {
             context = new MZTabParserContext();
             errorList = new MZTabErrorList(level, maxErrorCount);
             lineIndex = new LineIndex();
-            check();
-            refine();
+            try {
+                // check() reports a failure in its line loop at that line
+                check();
+                stage(STAGE_REFINE);
+                refine();
+            } catch (MZTabErrorOverflowException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                throw failure(e, -1, Locations.section(SectionEnum.MTD));
+            }
         } catch (MZTabException e) {
             // the error is printed with the error list below, after its line
             // is resolved; the stack trace is for diagnosis (--verbose)
@@ -210,6 +224,48 @@ public class MzTabFileParser {
         }
         return new MZTabError(FormatErrorType.LineNotParsed, lineNumber,
             String.valueOf(e.getMessage()));
+    }
+
+    /**
+     * Error-2087 for an unexpected exception of the parser: the exception's
+     * class, its message and the first stack frame in jmzTab-m.
+     *
+     * @param e the exception
+     * @param lineNumber the line the parser was at, or -1
+     * @return the error
+     */
+    static MZTabError parserFailure(RuntimeException e, int lineNumber) {
+        String frame = "unknown";
+        for (StackTraceElement element : e.getStackTrace()) {
+            String className = element.getClassName();
+            if (className.startsWith("org.lifstools.")
+                || className.startsWith("uk.ac.ebi.pride.jmztab2.")) {
+                frame = className.substring(className.lastIndexOf('.') + 1)
+                    + "." + element.getMethodName() + ":" + element.getLineNumber();
+                break;
+            }
+        }
+        String message = e.getMessage() == null || e.getMessage().isBlank()
+            ? "no message" : e.getMessage();
+        return new MZTabError(LogicalErrorType.ParserFailure, lineNumber,
+            e.getClass().getSimpleName(), message, frame);
+    }
+
+    private MZTabException failure(RuntimeException e, int lineNumber,
+        ValidationLocation location) {
+        LOGGER.debug("Parser failure at line {}", lineNumber, e);
+        return new MZTabException(parserFailure(e, lineNumber).location(location), e);
+    }
+
+    /** For tests: called with each line, then the stages after the lines. */
+    void stageHook(IntConsumer hook) {
+        this.stageHook = hook;
+    }
+
+    private void stage(int stage) {
+        if (stageHook != null) {
+            stageHook.accept(stage);
+        }
     }
 
     private static void printStackTrace(Exception e, OutputStream out) {
@@ -593,6 +649,7 @@ public class MzTabFileParser {
                     if (MZTabStringUtils.isEmpty(line)) {
                         continue;
                     }
+                    stage(lineNumber);
 
                     if (line.startsWith(Section.Comment.getPrefix())) {
                         lineIndex.record(lineNumber, SectionEnum.COM);
@@ -745,10 +802,11 @@ public class MzTabFileParser {
                             throw new IllegalArgumentException(
                                 "Unknown section level " + highWaterMark);
                     }
-                } catch (NullPointerException npe) {
-                    throw new MZTabException(new MZTabError(
-                        LogicalErrorType.NULL,
-                        lineNumber, subString(line)), npe);
+                } catch (MZTabErrorOverflowException e) {
+                    throw e;
+                } catch (RuntimeException e) {
+                    throw failure(e, lineNumber, lineIndex.locationOf(
+                        lineNumber, null));
                 } catch (MZTabException e) {
                     if (e.getError() == null) {
                         // made from a message only: report it at this line
@@ -761,6 +819,7 @@ public class MzTabFileParser {
 
         }
 
+        stage(STAGE_AFTER_LINES);
         mtdParser.refineNormalMetadata();
         // mzTab-M 2.0 requires the small molecule summary section; profiles
         // without it came with mzTab-M 2.1 (#297)
