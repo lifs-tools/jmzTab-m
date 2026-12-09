@@ -258,7 +258,7 @@ public class MZTabErrorList {
         }
 
         for (MZTabError e : errorList) {
-            out.write(e.toString().
+            out.write(e.describe().
                 getBytes());
         }
     }
