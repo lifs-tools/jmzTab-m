@@ -27,6 +27,7 @@ import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.io.MzTabNonValidatingWriter;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.ValidationMessage;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
 import static org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum.ERROR;
 import static org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum.WARN;
 import org.lifstools.mztab2.validation.CvMappingValidator;
@@ -40,6 +41,8 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Instant;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Properties;
@@ -67,6 +70,8 @@ public class MZTabCommandLine {
     private static final String HTML_OPT = "toHtml";
     private static final String HTML_PLOTLY_OPT = "htmlPlotly";
 
+    // ValidationMessage.code holds MZTabError.toString(): "[Warn-1043] line 12: ..."
+    private static final Pattern MESSAGE_CODE = Pattern.compile("^(\\[[A-Za-z]+-\\d+\\])");
     private static final Logger LOGGER = LoggerFactory.getLogger(
         MZTabCommandLine.class);
 
@@ -569,6 +574,8 @@ public class MZTabCommandLine {
                     return false;
                 }).
                 collect(Collectors.toList());
+            // lines for the output, the JSON and the HTML report
+            resolveLines(validationMessages, mzTabParser);
             collected.addAll(validationMessages);
             long nErrorsOrWarnings = validationMessages.stream().
                 filter((validationMessage) ->
@@ -580,12 +587,11 @@ public class MZTabCommandLine {
             errorsOrWarnings = nErrorsOrWarnings > 0;
             if (outFile != null) {
                 for (ValidationMessage message : validationMessages) {
-                    outFile.print(message);
-                    outFile.println();
+                    outFile.println(describe(message));
                 }
             } else {
                 for (ValidationMessage message : validationMessages) {
-                    LOGGER.error("{}", message);
+                    LOGGER.error("{}", describe(message));
                 }
             }
             if (!validationMessages.isEmpty()) {
@@ -601,6 +607,55 @@ public class MZTabCommandLine {
             }
         }
         return errorsOrWarnings;
+    }
+
+    /**
+     * Gives semantic messages without a line the line of their location in
+     * the file the parser read.
+     *
+     * @param messages the messages, changed in place
+     * @param parser the parser of the file
+     */
+    static void resolveLines(List<ValidationMessage> messages, MzTabFileParser parser) {
+        for (ValidationMessage message : messages) {
+            if (message.getLineNumber() == null || message.getLineNumber() <= 0) {
+                parser.lineOf(message.getLocation()).ifPresent(
+                    line -> message.setLineNumber((long) line));
+            }
+        }
+    }
+
+    /**
+     * A semantic message on one line, like the structural ones:
+     * {@code [Warn-3005] line 12: message (rule id)}, with the location instead
+     * of the line when there is none, and the suggestion on a second line.
+     *
+     * @param message the message
+     * @return the text, without a final line separator
+     */
+    static String describe(ValidationMessage message) {
+        String code = null;
+        if (message.getCode() != null) {
+            Matcher m = MESSAGE_CODE.matcher(message.getCode());
+            if (m.find()) {
+                code = m.group(1);
+            }
+        }
+        if (code == null) {
+            code = "[" + (message.getMessageType() == null ? "?"
+                : message.getMessageType().name()) + "]";
+        }
+        String where = message.getLineNumber() != null && message.getLineNumber() > 0
+            ? "line " + message.getLineNumber() : Locations.describe(message.getLocation());
+        StringBuilder sb = new StringBuilder(code).append(' ').append(where).append(": ").
+            append(message.getMessage());
+        if (message.getRuleId() != null) {
+            sb.append(" (rule ").append(message.getRuleId()).append(')');
+        }
+        if (message.getSuggestion() != null && !message.getSuggestion().isBlank()) {
+            sb.append('\n').append("  ").append(message.getSuggestion());
+        }
+        return sb.toString();
     }
 
     /**
