@@ -1,0 +1,125 @@
+/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.OptionalInt;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import static org.lifstools.mztab2.io.FixtureEdits.*;
+import org.lifstools.mztab2.model.ValidationMessage;
+import org.lifstools.mztab2.model.ValidationLocation.SectionEnum;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+
+/**
+ * The parser finds the line of a message made without one from its
+ * location, and prints messages without a line by their location.
+ */
+class LineResolutionTest {
+
+    @TempDir
+    Path tempDir;
+
+    private String base() throws IOException {
+        // mzTab-version 2.0.0-M at line 2, no mzTab-profile
+        return resource(LIPIDOMICS_EXAMPLE);
+    }
+
+    @Test
+    void keyLocationGetsKeyLine() throws IOException {
+        String file = base();
+        MZTabError e = single(parse(tempDir, file), LogicalErrorType.MzTabVersionMismatch);
+        assertEquals(lineOf(file, "MTD\tmzTab-version\t"), e.getLineNumber());
+    }
+
+    @Test
+    void missingPropertyOfPresentElementGetsElementLine() throws IOException {
+        String file = removeLine(base(), "MTD\tassay[1]-ms_run_ref\t");
+        MZTabError e = errorsOf(parse(tempDir, file), LogicalErrorType.NotDefineInMetadata)
+            .stream().filter(x -> x.getValues().get(0).equals("assay[1]-ms_run_ref"))
+            .findFirst().orElseThrow();
+        assertEquals(lineOf(file, "MTD\tassay[1]"), e.getLineNumber());
+    }
+
+    @Test
+    void sectionOnlyHasNoLine() throws IOException {
+        MZTabError e = single(parse(tempDir, base()), LogicalErrorType.ProfileInferred);
+        assertEquals(-1, e.getLineNumber());
+    }
+
+    @Test
+    void lineOfKeyTableCellAndHeader() throws IOException {
+        String file = base();
+        MzTabFileParser parser = parse(tempDir, file);
+        assertEquals(OptionalInt.of(lineOf(file, "MTD\tquantification_method\t")),
+            parser.lineOf(Locations.metadataKey("quantification_method")));
+        // the second SMF row; there is no 20th
+        int firstRow = lineOf(file, "SMF\t");
+        assertEquals(OptionalInt.of(firstRow + 1),
+            parser.lineOf(Locations.tableCell(SectionEnum.SMF, 1, "exp_mass_to_charge")));
+        assertEquals(OptionalInt.empty(),
+            parser.lineOf(Locations.tableCell(SectionEnum.SMF, 19, "exp_mass_to_charge")));
+        assertEquals(OptionalInt.of(lineOf(file, "SMH\t")),
+            parser.lineOf(Locations.section(SectionEnum.SMH)));
+        assertEquals(OptionalInt.empty(), parser.lineOf(Locations.section(SectionEnum.MTD)));
+        assertEquals(OptionalInt.empty(), parser.lineOf(Locations.metadataKey("no_such_key")));
+        assertEquals(OptionalInt.empty(), parser.lineOf(null));
+    }
+
+    @Test
+    void jsonLineNumberResolved() throws IOException {
+        String file = base();
+        MzTabFileParser parser = parse(tempDir, file);
+        ValidationMessage message = MZTabErrorList.convertToValidationMessages(
+            parser.getErrorList()).stream()
+            .filter(m -> m.getCode().startsWith("[Warn-2072]")).findFirst().orElseThrow();
+        assertEquals((long) lineOf(file, "MTD\tmzTab-version\t"), message.getLineNumber());
+    }
+
+    @Test
+    void msDialLikeFileHasNoLineMinusOne() throws IOException {
+        String file = insertAfter(base(), "MTD\tassay[1]-ms_run_ref\t",
+            "MTD\tassay[1]-custom[1]\t[MS, MS:4000088, batch label, 1]");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        parse(tempDir, file, out);
+        String printed = out.toString(StandardCharsets.UTF_8);
+        assertTrue(printed.contains("[Warn-2072] line 2: "), printed);
+        assertTrue(printed.contains("[Info-2052] metadata section: "), printed);
+        assertFalse(printed.contains("line -1"), printed);
+    }
+
+    @Test
+    void fatalErrorWithoutLineIsDescribed() throws IOException {
+        // Error-2033 stops the parser in refine(), after the line loop
+        String file = insertAfter(base(), "MTD\tms_run[1]-location\t",
+            "MTD\tms_run[1]-hash\tdeadbeef");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        MzTabFileParser parser = parse(tempDir, file, out);
+        MZTabError e = single(parser, LogicalErrorType.MsRunHashMethodNotDefined);
+        assertEquals(lineOf(file, "MTD\tms_run[1]-hash\t"), e.getLineNumber());
+        assertFalse(out.toString(StandardCharsets.UTF_8).contains("line -1"),
+            out.toString(StandardCharsets.UTF_8));
+    }
+}
