@@ -400,6 +400,12 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType UpgradeRefused = createError(Category.Logical, "UpgradeRefused");
 
+    /**
+     * Constant <code>ParserFailure</code>: an unexpected exception of the
+     * parser, a problem of jmzTab-m rather than of the file.
+     */
+    public static final MZTabErrorType ParserFailure = createError(Category.Logical, "ParserFailure");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -415,7 +421,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         ReferenceBeforeDefinition, MzTabVersionMismatch,
         StudyVariableNameNotParameter,
         DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype,
-        UpgradeVersion, UpgradeVersionMoved, UpgradeProfile, UpgradeFactorsToGroup, UpgradeFactorsRemoved, UpgradeNullFactors, UpgradeDefaultGroup, UpgradeTrailingCells, UpgradePlaceholderSml, UpgradeInputWarning, UpgradeNotNeeded, UpgradeRefused
+        UpgradeVersion, UpgradeVersionMoved, UpgradeProfile, UpgradeFactorsToGroup, UpgradeFactorsRemoved, UpgradeNullFactors, UpgradeDefaultGroup, UpgradeTrailingCells, UpgradePlaceholderSml, UpgradeInputWarning, UpgradeNotNeeded, UpgradeRefused,
+        ParserFailure
     };
     
     public static MZTabErrorType[] getValues() {
