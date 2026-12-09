@@ -276,7 +276,7 @@ This writes `lipidomics-example-2.1.mzTab` to the current directory. Give a path
 
 Lines that the upgrade does not need to touch are copied byte for byte, with their line endings and in their order. These changes are made, and each is reported as an Info message (2075 to 2078, 2080 to 2083):
 
-* `mzTab-version` is set to `2.1.0-M`; if it is not the first metadata line, it is moved there.
+* `mzTab-version` is set to `2.1.0-M`; if it is not the first metadata line, it is moved there. mzTab-M 2.1 requires it there: in a file that declares 2.1, a metadata or table line before it is Error-2087.
 * `mzTab-profile` is added, inferred from the sections that have rows (`M`, `M+S`, `M+F`, `M+F+E`, `M+S+F+E`, ...). `M+S+F` is allowed but discouraged by the specification, and is reported when it is inferred.
 * `study_variable[n]-factors` lines are replaced by comments, `COM<TAB>mzTab-M 2.0 study_variable[n]-factors<TAB><value>`, since 2.1 has study variable groups instead of factors. If every study variable has at most one factor, the file has no study variable groups yet and each factor value equals the name of its study variable (ignoring case and surrounding blanks), each distinct factor becomes one `study_variable_group[k]` that holds the study variables with that factor. The decision is made for the whole file: if one factor does not map, none of them does, and all are only kept as comments.
 * One `study_variable_group[k] [, , undefined, ]` is added that holds all study variables that are in no group.
