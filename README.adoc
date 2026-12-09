@@ -77,6 +77,16 @@ To run a semantic validation based on a controlled vocabulary term mapping file,
 
   java -jar jmztabm-cli-<VERSION>.jar -c examples/MTBLS263.mztab -level Info -s cv-mapping/mzTab-M-mapping.xml
 
+To see what the parser and the validators do, step by step (sections, table headers, the steps after
+reading the lines, each mapping rule, with the number of messages and the time taken), add `--verbose`.
+These lines go to stderr, so they never end up in the validation output or in the `-o` file:
+
+  java -jar jmztabm-cli-<VERSION>.jar -c examples/MTBLS263.mztab --verbose
+
+`--logLevel Trace` adds each metadata key, each checked CV parameter and each message with the class that
+reported it; `--logLevel Debug` and `Trace` also show the debug log of the libraries. The environment
+variable `LOG_LEVEL` sets the initial log level of everything.
+
 === Semantic validation with local controlled vocabularies
 
 The semantic validation looks up the terms of the file in the controlled vocabularies (CVs) it uses, e.g. whether `MS:1000073` is a kind of ion source. By default (`--cvSource local`), the terms are looked up in the vocabulary releases that the file declares in its `cv[1-n]-version` entries. Each release is downloaded once into a local cache and indexed there, so a later run, also without network, checks the file against the same releases and gives the same result.
