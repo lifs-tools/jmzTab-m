@@ -879,6 +879,38 @@ public class VocabularyResolverTest {
             }""".formatted(f.server.base(), releases);
     }
 
+    // ---- locations: the cv entry the message is about ----
+
+    @Test
+    public void error3017IsAtTheVersionOfItsCvEntry() throws Exception {
+        Fixture f = new Fixture(Reason.NO_SUCH_RELEASE, Set.of(V100));
+        VocabularyResolver resolver = f.resolver(false, cv("MSIO", "1.0.1").id(1), cv("MS", V100).id(2));
+
+        VocabularyUnavailableException e = assertThrows(VocabularyUnavailableException.class,
+            () -> resolver.ancestors(ESI));
+
+        assertEquals("cv[2]-version", e.error().getLocation().getMetadataKey());
+    }
+
+    @Test
+    public void undeclaredVersionIsAtTheLabelOfItsCvEntry() throws Exception {
+        Fixture f = new Fixture(Reason.NO_SUCH_RELEASE, Set.of());
+        VocabularyResolver resolver = f.resolver(false, cv("MS", "").id(3));
+        resolver.ancestors(ESI);
+
+        MZTabError info = only(resolver.messages());
+        assertEquals(CrossCheckErrorType.CvVersionNotDeclared, info.getType());
+        assertEquals("cv[3]-label", info.getLocation().getMetadataKey());
+    }
+
+    @Test
+    public void aSecondCvEntryIsReportedAtItsOwnLabel() throws Exception {
+        Fixture f = new Fixture(Reason.NO_SUCH_RELEASE, Set.of());
+        VocabularyResolver resolver = f.resolver(false, cv("MS", V150).id(1), cv("ms", V200).id(2));
+
+        assertEquals("cv[2]-label", only(resolver.messages()).getLocation().getMetadataKey());
+    }
+
     // ---- assertions ----
 
     private static void assertLatest(VocabularyResolver resolver, String declaredOriginal) {

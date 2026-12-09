@@ -300,8 +300,12 @@ public class CvMappingValidator implements Validator<MzTab> {
         final Set<String> unavailable = new HashSet<>();
         for (CvMappingRule rule : mapping.getCvMappingRuleList().
             getCvMappingRule()) {
-            messages.addAll(handleRule(context, rule, errorIfTermNotInRule,
-                unavailable));
+            long ruleStart = System.nanoTime();
+            List<ValidationMessage> ruleMessages = handleRule(context, rule,
+                errorIfTermNotInRule, unavailable);
+            messages.addAll(ruleMessages);
+            log.debug("Rule {}: {} messages, {} ms", rule.getId(), ruleMessages.
+                size(), (System.nanoTime() - ruleStart) / 1_000_000);
             if (!unavailable.isEmpty()) {
                 log.debug("Skipping the remaining rules after rule {}: a vocabulary cannot be had",
                     rule.getId());
@@ -412,6 +416,13 @@ public class CvMappingValidator implements Validator<MzTab> {
         String path = rule.getCvElementPath();
         List<Pair<Pointer, Parameter>> selection = JxPathElement.
             toList(context, path, Parameter.class);
+        log.debug("Rule {}: {} objects at {}", rule.getId(), selection.size(), path);
+        if (log.isTraceEnabled()) {
+            for (Pair<Pointer, Parameter> pair : selection) {
+                log.trace("Rule {}: checking {} at {}", rule.getId(), pair.getValue().
+                    getCvAccession(), pair.getKey().asPath());
+            }
+        }
 
         if (selection.isEmpty() && isTableAbsent((MzTab) context.
             getContextBean(), path)) {

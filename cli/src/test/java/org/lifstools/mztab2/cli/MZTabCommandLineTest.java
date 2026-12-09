@@ -194,6 +194,19 @@ public class MZTabCommandLineTest {
     }
 
     @Test
+    public void semanticMessagesAreOneLine() throws Exception {
+        File file = resource("/metabolomics/xcms-test-export.mztab");
+        Path mapping = Files.writeString(tempDir.resolve("mapping.xml"), MAPPING);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+
+        validateSemantics(file, mapping.toString(), bytes);
+        String output = bytes.toString("UTF-8");
+        assertFalse(output.contains("class ValidationMessage {"), output);
+        assertTrue(output.lines().anyMatch(l -> l.matches(
+            "^\\[(Error|Warn|Info)-\\d+\\] .+: .+ \\(rule sample_disease_must\\)$")), output);
+    }
+
+    @Test
     public void missingMappingFileFailsWithoutAnException() throws Exception {
         File file = resource("/metabolomics/lipidomics-example.mzTab");
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -284,6 +297,21 @@ public class MZTabCommandLineTest {
 
         assertEquals("CV MS: 4.2.15 (OLS) from OLS (version 4.2.15), not re-runnable",
             CvLookupOptions.reportLine(ols));
+    }
+
+    @Test
+    public void error3017IsAtTheLineOfTheCvVersion() throws Exception {
+        // offline with an empty cache: MS 3.54.0 of cv[1]-version cannot be had
+        Path cache = Files.createDirectories(tempDir.resolve("empty-cache"));
+        String file = minimal();
+        int versionLine = Files.readAllLines(Path.of(file)).indexOf("MTD\tcv[1]-version\t3.54.0") + 1;
+        assertTrue(versionLine > 0);
+
+        Run run = run("-c", file, "-s", msMapping(), "--cvOffline", "--cvCache", cache.toString());
+
+        String unavailable = run.lines().stream().filter(l -> l.contains("[Error-3017]")).findFirst()
+            .orElseThrow(() -> new AssertionError(run.output));
+        assertTrue(unavailable.startsWith("[Error-3017] line " + versionLine + ": "), unavailable);
     }
 
     @Test

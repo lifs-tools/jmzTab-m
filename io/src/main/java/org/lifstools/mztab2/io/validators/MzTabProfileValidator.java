@@ -23,6 +23,9 @@ import org.lifstools.mztab2.model.MzTabProfile;
 import org.lifstools.mztab2.model.SmallMoleculeEvidence;
 import org.lifstools.mztab2.model.SmallMoleculeFeature;
 import org.lifstools.mztab2.model.SmallMoleculeSummary;
+import org.lifstools.mztab2.model.ValidationLocation;
+import org.lifstools.mztab2.model.ValidationLocation.SectionEnum;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 
@@ -50,15 +53,27 @@ public class MzTabProfileValidator {
     private static final String SMF_LABEL = "small molecule feature (SMF)";
     private static final String SME_LABEL = "small molecule evidence (SME)";
     private static final String IDENTIFICATION_LABEL = "small molecule evidence (SME)";
+    // where the profile messages are: the declared profile, or, when none is
+    // declared, the metadata section
+    private static final ValidationLocation PROFILE_KEY = Locations.metadataKey(
+        Metadata.JSON_PROPERTY_MZ_TAB_PROFILE);
+    private static final ValidationLocation METADATA = Locations.section(SectionEnum.MTD);
+    // table columns of the row messages
+    private static final String SMF_ID_REFS = "SMF_ID_REFS";
+    private static final String SME_ID_REFS = "SME_ID_REFS";
+    private static final String SME_ID_REF_AMBIGUITY_CODE = "SME_ID_REF_ambiguity_code";
 
     /**
      * Validate the profile of the given metadata against the sections actually
      * present in the file.
      *
      * @param metadata the parsed metadata
-     * @param smallMoleculeSummaryMap the parsed SML rows (may be empty)
-     * @param smallMoleculeFeatureMap the parsed SMF rows (may be empty)
-     * @param smallMoleculeEvidenceMap the parsed SME rows (may be empty)
+     * @param smallMoleculeSummaryMap the parsed SML rows (may be empty), keyed
+     * by their line in the file: the keys are the lines of row messages
+     * @param smallMoleculeFeatureMap the parsed SMF rows (may be empty), keyed
+     * by their line in the file
+     * @param smallMoleculeEvidenceMap the parsed SME rows (may be empty), keyed
+     * by their line in the file
      * @return the list of profile validation errors, may be empty
      */
     public List<MZTabError> validateProfile(Metadata metadata,
@@ -153,14 +168,17 @@ public class MzTabProfileValidator {
         MzTabProfile profile = inferProfile(hasSml, hasSmf, hasSme);
         if (profile == null) {
             String label = hasSml ? "M+S+E" : "M+E";
-            errors.add(new MZTabError(LogicalErrorType.ProfileUnsupportedCombination, -1, label));
+            errors.add(new MZTabError(LogicalErrorType.ProfileUnsupportedCombination, -1, label).
+                location(METADATA));
             return label;
         }
         if (profile == MzTabProfile.M_S_F) {
             // tolerated but discouraged
-            errors.add(new MZTabError(LogicalErrorType.ProfileMSFDiscouraged, -1));
+            errors.add(new MZTabError(LogicalErrorType.ProfileMSFDiscouraged, -1).
+                location(METADATA));
         } else {
-            errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, profile.getValue()));
+            errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, profile.getValue()).
+                location(METADATA));
         }
         return profile.getValue();
     }
@@ -182,7 +200,8 @@ public class MzTabProfileValidator {
                 break;
             case M_S_F:
                 expectSml = true; expectSmf = true; expectSme = false;
-                errors.add(new MZTabError(LogicalErrorType.ProfileMSFDeclared, -1));
+                errors.add(new MZTabError(LogicalErrorType.ProfileMSFDeclared, -1).
+                    location(PROFILE_KEY));
                 break;
             case M_F_E:
                 expectSml = false; expectSmf = true; expectSme = true;
@@ -201,10 +220,10 @@ public class MzTabProfileValidator {
         String label, List<MZTabError> errors) {
         if (expected && !present) {
             errors.add(new MZTabError(LogicalErrorType.ProfileTableMissing, -1,
-                declared.getValue(), label));
+                declared.getValue(), label).location(PROFILE_KEY));
         } else if (!expected && present) {
             errors.add(new MZTabError(LogicalErrorType.ProfileTableForbidden, -1,
-                declared.getValue(), label));
+                declared.getValue(), label).location(PROFILE_KEY));
         }
     }
 
@@ -243,11 +262,16 @@ public class MzTabProfileValidator {
     private void conditionalField(boolean present, boolean required,
         String fieldName, String sectionLabel, String effectiveLabel,
         List<MZTabError> errors) {
+        // id_confidence_measure[1-n] and database[1-n] are lists of elements
+        ValidationLocation location = Metadata.JSON_PROPERTY_ID_CONFIDENCE_MEASURE.
+            equals(fieldName) || Metadata.JSON_PROPERTY_DATABASE.equals(fieldName)
+                ? Locations.metadataGroup(fieldName) : Locations.metadataKey(fieldName);
         if (required && !present) {
-            errors.add(new MZTabError(LogicalErrorType.NotDefineInMetadata, -1, fieldName));
+            errors.add(new MZTabError(LogicalErrorType.NotDefineInMetadata, -1, fieldName).
+                location(location));
         } else if (!required && present) {
             errors.add(new MZTabError(LogicalErrorType.ProfileFieldMismatch, -1,
-                fieldName, effectiveLabel, sectionLabel));
+                fieldName, effectiveLabel, sectionLabel).location(location));
         }
     }
 
@@ -256,27 +280,29 @@ public class MzTabProfileValidator {
         Map<Integer, SmallMoleculeFeature> smfMap, List<MZTabError> errors) {
 
         if (hasSml) {
-            for (SmallMoleculeSummary sml : smlMap.values()) {
+            for (Map.Entry<Integer, SmallMoleculeSummary> row : smlMap.entrySet()) {
+                SmallMoleculeSummary sml = row.getValue();
                 boolean hasRefs = sml.getSmfIdRefs() != null && !sml.getSmfIdRefs().isEmpty();
                 if (!hasSmf && hasRefs) {
                     // M+S: no feature section, so SMF_ID_REFS MUST be null.
                     errors.add(new MZTabError(LogicalErrorType.ProfileSmfIdRefsForbidden,
-                        -1, String.valueOf(sml.getSmlId())));
+                        row.getKey(), String.valueOf(sml.getSmlId())).column(SMF_ID_REFS));
                 } else if (hasSmf && !hasRefs) {
                     // M+S+F and M+S+F+E: each summary MUST reference at least one feature.
                     errors.add(new MZTabError(LogicalErrorType.ProfileSmfIdRefsRequired,
-                        -1, String.valueOf(sml.getSmlId())));
+                        row.getKey(), String.valueOf(sml.getSmlId())).column(SMF_ID_REFS));
                 }
             }
         }
 
         if (hasSmf) {
-            for (SmallMoleculeFeature smf : smfMap.values()) {
+            for (Map.Entry<Integer, SmallMoleculeFeature> row : smfMap.entrySet()) {
+                SmallMoleculeFeature smf = row.getValue();
                 boolean hasRefs = smf.getSmeIdRefs() != null && !smf.getSmeIdRefs().isEmpty();
                 if (!hasSme && hasRefs) {
                     // M+F and M+S+F: no evidence section, so SME_ID_REFS MUST be null.
                     errors.add(new MZTabError(LogicalErrorType.ProfileSmeIdRefsForbidden,
-                        -1, String.valueOf(smf.getSmfId())));
+                        row.getKey(), String.valueOf(smf.getSmfId())).column(SME_ID_REFS));
                 }
                 // A feature without SME_ID_REFS is an unidentified feature and is
                 // legitimate even when an evidence section is present, so there is
@@ -285,7 +311,8 @@ public class MzTabProfileValidator {
                 // Ambiguity code MUST be null when SME_ID_REFS is null.
                 if (!hasRefs && smf.getSmeIdRefAmbiguityCode() != null) {
                     errors.add(new MZTabError(LogicalErrorType.ProfileAmbiguityCodeMustBeNull,
-                        -1, String.valueOf(smf.getSmfId())));
+                        row.getKey(), String.valueOf(smf.getSmfId())).
+                        column(SME_ID_REF_AMBIGUITY_CODE));
                 }
             }
         }

@@ -412,6 +412,12 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType AssayNameMissing = createError(Category.Logical, "AssayNameMissing");
 
+    /**
+     * Constant <code>ParserFailure</code>: an unexpected exception of the
+     * parser, a problem of jmzTab-m rather than of the file.
+     */
+    public static final MZTabErrorType ParserFailure = createError(Category.Logical, "ParserFailure");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -429,7 +435,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype,
         MzTabVersionNotFirst,
         UpgradeVersion, UpgradeVersionMoved, UpgradeProfile, UpgradeFactorsToGroup, UpgradeFactorsRemoved, UpgradeNullFactors, UpgradeDefaultGroup, UpgradeTrailingCells, UpgradePlaceholderSml, UpgradeInputWarning, UpgradeNotNeeded, UpgradeRefused,
-        AssayNameMissing
+        AssayNameMissing,
+        ParserFailure
     };
     
     public static MZTabErrorType[] getValues() {
