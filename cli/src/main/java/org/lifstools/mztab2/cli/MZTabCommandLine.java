@@ -722,14 +722,6 @@ public class MZTabCommandLine {
     }
 
     /**
-     * The mapping file of the semantic validation.
-     *
-     * @param value the argument of -s, or null for the default mapping file
-     * @return the mapping file
-     * @throws IllegalArgumentException if the given file does not exist or is not readable
-     * @throws URISyntaxException if the default mapping file has no valid URI
-     */
-    /**
      * Gives semantic messages without a line the line of their location in
      * the file the parser read.
      *
@@ -778,6 +770,14 @@ public class MZTabCommandLine {
         return sb.toString();
     }
 
+    /**
+     * The mapping file of the semantic validation.
+     *
+     * @param value the argument of -s, or null for the default mapping file
+     * @return the mapping file
+     * @throws IllegalArgumentException if the given file does not exist or is not readable
+     * @throws URISyntaxException if the default mapping file has no valid URI
+     */
     protected static URI resolveMappingFile(String value) throws URISyntaxException {
         if (value != null) {
             File mapping = new File(value.trim()).getAbsoluteFile();

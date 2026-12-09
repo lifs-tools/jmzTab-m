@@ -122,4 +122,34 @@ class LineResolutionTest {
         assertFalse(out.toString(StandardCharsets.UTF_8).contains("line -1"),
             out.toString(StandardCharsets.UTF_8));
     }
+
+    @Test
+    void fatalErrorIsPrintedWhenTheListIsFull() throws IOException {
+        // the fatal Error-2033 arrives after other messages
+        String file = insertAfter(base(), "MTD\tms_run[1]-location\t",
+            "MTD\tms_run[1]-hash\tdeadbeef");
+        Path path = java.nio.file.Files.writeString(tempDir.resolve("full.mztab"), file);
+        // the messages before it fill the list exactly
+        int before = parse(tempDir, file).getErrorList().size() - 1;
+        assertTrue(before > 0);
+        for (int max = before; max <= before + 1; max++) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            MzTabFileParser parser = new MzTabFileParser(path.toFile());
+            parser.parse(out, uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Level.Info, max);
+            String printed = out.toString(StandardCharsets.UTF_8);
+            assertTrue(printed.contains("[Error-2033] line " + lineOf(file, "MTD\tms_run[1]-hash\t")),
+                "max " + max + ": " + printed);
+        }
+    }
+
+    @Test
+    void missingReferenceGetsTheLineOfItsKey() throws IOException {
+        // the key is in the file: its line, not the element's first line
+        String file = insertAfter(removeLine(base(), "MTD\tstudy_variable[1]-assay_refs\t"),
+            "MTD\tstudy_variable[1]\t", "MTD\tstudy_variable[1]-assay_refs\tassay[1]|assay[7]");
+        MZTabError e = errorsOf(parse(tempDir, file), LogicalErrorType.NotDefineInMetadata)
+            .stream().filter(x -> x.getValues().get(0).startsWith("study_variable[1]-assay_refs"))
+            .findFirst().orElseThrow();
+        assertEquals(lineOf(file, "MTD\tstudy_variable[1]-assay_refs\t"), e.getLineNumber());
+    }
 }

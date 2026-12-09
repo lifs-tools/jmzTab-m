@@ -189,7 +189,7 @@ public class MzTabFileParser {
             // the error is printed with the error list below, after its line
             // is resolved; the stack trace is for diagnosis (--verbose)
             LOGGER.debug("Parsing stopped: {}", e.getMessage(), e);
-            errorList.add(reportableError(e, -1));
+            errorList.addFatal(reportableError(e, -1));
         } catch (MZTabErrorOverflowException e) {
             printStackTrace(e, out);
             if(e.getMessage() != null) {
@@ -406,11 +406,6 @@ public class MzTabFileParser {
     }
 
     /**
-     * Gives each error that names a parsed line and has no location yet a new
-     * location for that line, with the error's column where the line is a
-     * table header or data row.
-     */
-    /**
      * The line of a location in the file parsed last: the first line of a
      * metadata key, the line of a table row, or the line of a header. A
      * location of a whole metadata section or group has no line.
@@ -463,8 +458,12 @@ public class MzTabFileParser {
             OptionalInt line = lineOf(error.getLocation());
             if (line.isEmpty() && ELEMENT_FALLBACK.contains(error.getType())
                 && !error.getValues().isEmpty()) {
-                Matcher element = INDEXED_ELEMENT.matcher(error.getValues().get(0));
-                if (element.lookingAt()) {
+                // the value is the key, maybe followed by a tab and the reference
+                String value = error.getValues().get(0);
+                int tab = value.indexOf('\t');
+                line = lineIndex.lineOfKey(tab < 0 ? value : value.substring(0, tab));
+                Matcher element = INDEXED_ELEMENT.matcher(value);
+                if (line.isEmpty() && element.lookingAt()) {
                     line = lineIndex.lineOfElement(element.group());
                 }
             }
@@ -472,6 +471,11 @@ public class MzTabFileParser {
         }
     }
 
+    /**
+     * Gives each error that names a parsed line and has no location yet a new
+     * location for that line, with the error's column where the line is a
+     * table header or data row.
+     */
     private void attachLineLocations() {
         if (errorList == null || lineIndex == null) {
             return;
@@ -711,6 +715,7 @@ public class MzTabFileParser {
             while ((line = reader.readLine()) != null) {
                 try {
                     lineNumber++;
+                    linesRead = lineNumber;
                     // a UTF-8 byte order mark is not part of the first line
                     if (lineNumber == 1 && line.startsWith(BYTE_ORDER_MARK)) {
                         line = line.substring(BYTE_ORDER_MARK.length());

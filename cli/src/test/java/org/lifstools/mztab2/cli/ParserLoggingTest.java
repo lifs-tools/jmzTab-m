@@ -153,6 +153,26 @@ class ParserLoggingTest {
         assertFalse(debug.isEmpty());
     }
 
+    @Test
+    void summaryAfterFatalErrorCountsTheLines() throws Exception {
+        level(Level.DEBUG);
+        // a metadata line after the tables stops the line loop (LineOrder)
+        File file = example();
+        Files.writeString(file.toPath(), Files.readString(file.toPath()) + "MTD\tdescription\tlate\n");
+        new MzTabFileParser(file).parse(new ByteArrayOutputStream(), MZTabErrorType.Level.Info, 500);
+        List<String> debug = messages(Level.DEBUG, ".MzTabFileParser");
+        assertTrue(debug.stream().anyMatch(m -> m.startsWith("Parsed ") && !m.startsWith("Parsed 0 ")),
+            debug.toString());
+    }
+
+    @Test
+    void overflowLogsNoUnresolvedLines() throws Exception {
+        level(Level.INFO);
+        new MzTabFileParser(example()).parse(new ByteArrayOutputStream(), MZTabErrorType.Level.Info, 1);
+        assertTrue(appender.list.stream().noneMatch(e -> e.getFormattedMessage().contains("line -1")),
+            appender.list.toString());
+    }
+
     private static final String MAPPING = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         + "<CvMapping modelName=\"test\" modelURI=\"https://example.org/model\" modelVersion=\"2.0.0\">\n"
         + "  <CvReferenceList><CvReference cvName=\"DOID\" cvIdentifier=\"DOID\"/></CvReferenceList>\n"

@@ -84,6 +84,19 @@ public class MZTabErrorList {
     }
 
     /**
+     * Adds the error that stopped the parser, also when the list is full: it
+     * says why the validation ended and must be reported.
+     *
+     * @param error the error, not null
+     */
+    public void addFatal(MZTabError error) {
+        if (error == null) {
+            throw new NullPointerException("Can not add a null error into list.");
+        }
+        errorList.add(error);
+    }
+
+    /**
      * A limit max capacity list, if contains a couple of
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError} objects. If
      * overflow, system will raise
@@ -119,8 +132,8 @@ public class MZTabErrorList {
         }
 
         if (errorList.size() >= maxErrorCount) {
+            // the messages are printed by the caller, with their lines
             LOGGER.error("Max error count of {} reached!", maxErrorCount);
-            LOGGER.error("{}", this.toString());
             throw new MZTabErrorOverflowException();
         }
 
