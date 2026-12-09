@@ -16,6 +16,7 @@
 package org.lifstools.mztab2.html;
 
 import java.time.Clock;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -31,11 +32,24 @@ public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFi
         String extraCss) {
 
     /**
-     * Validates the required components.
+     * Validates the required components and refuses extra CSS that contains {@code </style}.
      */
     public HtmlReportOptions {
         Objects.requireNonNull(plotly, "plotly");
         Objects.requireNonNull(clock, "clock");
+        if (extraCss != null && extraCss.toLowerCase(Locale.ROOT).contains("</style")) {
+            throw new IllegalArgumentException("extraCss contains </style and cannot be inlined safely");
+        }
+    }
+
+    /**
+     * @return a description that shows the length of the extra CSS instead of its (possibly very large) content
+     */
+    @Override
+    public String toString() {
+        return "HtmlReportOptions[plotly=" + plotly + ", title=" + title + ", sourceFileName=" + sourceFileName
+                + ", clock=" + clock + ", extraCss=" + (extraCss == null ? "null" : "<" + extraCss.length() + " chars>")
+                + "]";
     }
 
     /**
@@ -81,6 +95,7 @@ public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFi
      * @param css a stylesheet written in a second {@code <style>} element after the viewer's own, so it can
      * override the viewer's CSS variables; it may embed fonts as {@code data:} URLs. Must not contain
      * {@code </style}.
+     * @throws IllegalArgumentException if the CSS contains {@code </style}
      * @return a copy with the given extra CSS
      */
     public HtmlReportOptions withExtraCss(String css) {
