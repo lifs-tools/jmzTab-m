@@ -414,6 +414,27 @@ class MzTabUpgraderTest {
     }
 
     @Test
+    void anUpgradedFileWithAMovedVersionLineHasItFirst() throws IOException {
+        // mzTab-M 2.1 requires the version line first (#327); a 2.0 input is not held to it
+        Path in = replace(copy(LIPIDOMICS_EXAMPLE),
+            "MTD\tmzTab-version\t2.0.0-M\nMTD\tmzTab-ID\tISAS-2018-1234\n",
+            "MTD\tmzTab-ID\tISAS-2018-1234\nMTD\tmzTab-version\t2.0.0-M\n");
+        List<MZTabError> input = parse(in).getErrorList().getErrorList();
+        assertTrue(input.stream().noneMatch(e -> e.getType() == LogicalErrorType.MzTabVersionNotFirst), input.toString());
+        assertEquals(1, input.stream().filter(e -> e.getType() == LogicalErrorType.MzTabVersionMismatch).count(),
+            input.toString());
+        Path out = dir.resolve("out.mzTab");
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        assertEquals(1, ofType(result, LogicalErrorType.UpgradeVersionMoved).size(), describe(result));
+        List<MZTabError> output = parse(out).getErrorList().getErrorList();
+        assertTrue(output.stream().noneMatch(e -> e.getType() == LogicalErrorType.MzTabVersionNotFirst),
+            output.toString());
+    }
+
+    @Test
     void messagesCiteOutputLines() throws IOException {
         Path in = replace(copy(LIPIDOMICS_EXAMPLE), "MTD\tstudy_variable[1]-assay_refs\tassay[1]\n",
             "MTD\tstudy_variable[1]-assay_refs\tassay[1]\nMTD\tstudy_variable[1]-factors\t[, , treatment, none]\n");
