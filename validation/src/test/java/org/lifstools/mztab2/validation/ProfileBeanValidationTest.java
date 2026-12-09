@@ -89,6 +89,26 @@ public class ProfileBeanValidationTest {
         assertEquals(List.of(), profileDependentViolations(mzTab));
     }
 
+    /**
+     * A parameter without a value, an assay without a name and a database
+     * with the uri null are valid (#306), so the bean validator reports
+     * nothing for the profile examples.
+     */
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = ClassPathFile.class, names = {
+        "PROFILE_M", "PROFILE_MS", "PROFILE_MF", "PROFILE_MFE",
+        "OFFICIAL_PROFILE_M", "OFFICIAL_PROFILE_MS", "OFFICIAL_PROFILE_MF",
+        "OFFICIAL_PROFILE_MFE"})
+    void theBeanValidatorReportsNothingForAFileOfEachProfile(ClassPathFile resource) throws IOException {
+        MzTabFileParser parser = new MzTabFileParser(
+            new File(EXTRACT_FILES.getBaseDir(), resource.fileName()));
+        parser.parse(new ByteArrayOutputStream(), MZTabErrorType.Level.Error, 100);
+        MzTab mzTab = parser.getMZTabFile();
+        assertNotNull(mzTab, parser.getErrorList()::toString);
+        assertEquals(List.of(), new MzTabBeanValidator().validate(mzTab).stream().
+            map(ValidationMessage::getMessage).collect(Collectors.toList()));
+    }
+
     @Test
     void profileDependentElementsMayBeMissing() {
         MzTab mzTab = new MzTab().metadata(new Metadata().
