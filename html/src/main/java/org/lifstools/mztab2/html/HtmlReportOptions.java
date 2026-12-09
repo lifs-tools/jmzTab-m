@@ -25,8 +25,10 @@ import java.util.Objects;
  * @param title the report title, or null to derive it from the mzTab metadata
  * @param sourceFileName the name of the source file, or null
  * @param clock the clock used for the generation timestamp
+ * @param extraCss a stylesheet written after the viewer's own, or null
  */
-public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFileName, Clock clock) {
+public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFileName, Clock clock,
+        String extraCss) {
 
     /**
      * Validates the required components.
@@ -37,10 +39,10 @@ public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFi
     }
 
     /**
-     * @return the default options: INLINE, no title, no source file, system UTC clock
+     * @return the default options: INLINE, no title, no source file, system UTC clock, no extra CSS
      */
     public static HtmlReportOptions defaults() {
-        return new HtmlReportOptions(PlotlyMode.INLINE, null, null, Clock.systemUTC());
+        return new HtmlReportOptions(PlotlyMode.INLINE, null, null, Clock.systemUTC(), null);
     }
 
     /**
@@ -48,7 +50,7 @@ public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFi
      * @return a copy with the given Plotly mode
      */
     public HtmlReportOptions withPlotly(PlotlyMode m) {
-        return new HtmlReportOptions(m, title, sourceFileName, clock);
+        return new HtmlReportOptions(m, title, sourceFileName, clock, extraCss);
     }
 
     /**
@@ -56,7 +58,7 @@ public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFi
      * @return a copy with the given title
      */
     public HtmlReportOptions withTitle(String t) {
-        return new HtmlReportOptions(plotly, t, sourceFileName, clock);
+        return new HtmlReportOptions(plotly, t, sourceFileName, clock, extraCss);
     }
 
     /**
@@ -64,7 +66,7 @@ public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFi
      * @return a copy with the given source file name
      */
     public HtmlReportOptions withSourceFileName(String s) {
-        return new HtmlReportOptions(plotly, title, s, clock);
+        return new HtmlReportOptions(plotly, title, s, clock, extraCss);
     }
 
     /**
@@ -72,6 +74,16 @@ public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFi
      * @return a copy with the given clock
      */
     public HtmlReportOptions withClock(Clock c) {
-        return new HtmlReportOptions(plotly, title, sourceFileName, c);
+        return new HtmlReportOptions(plotly, title, sourceFileName, c, extraCss);
+    }
+
+    /**
+     * @param css a stylesheet written in a second {@code <style>} element after the viewer's own, so it can
+     * override the viewer's CSS variables; it may embed fonts as {@code data:} URLs. Must not contain
+     * {@code </style}.
+     * @return a copy with the given extra CSS
+     */
+    public HtmlReportOptions withExtraCss(String css) {
+        return new HtmlReportOptions(plotly, title, sourceFileName, clock, css);
     }
 }

@@ -253,6 +253,8 @@ MzTabHtmlWriter writer = new MzTabHtmlWriter(HtmlReportOptions.defaults()
 writer.write(mzTab, messages, Path.of("x.mzTab.html"));
 ----
 
+`withExtraCss(String)` adds a second stylesheet after the viewer's own, so a host application can override the viewer's CSS variables. It may embed fonts as `data:` URLs (the report's content security policy allows `font-src data:`). The CSS must not contain `</style`; the writer refuses it.
+
 `write` creates missing parent directories; with `mzTab` null the report has only the messages. The report has these tabs:
 
 * Overview: a summary of the study, the design table (assays and study variables) and the abundance distribution;
