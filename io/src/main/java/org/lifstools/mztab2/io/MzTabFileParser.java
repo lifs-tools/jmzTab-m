@@ -95,6 +95,7 @@ public class MzTabFileParser {
      * a format suffix.
      */
     private static final Pattern MS_RUN_IDENTIFIER = Pattern.compile("^mzspec:[^:]+:.+$");
+    private static final String BYTE_ORDER_MARK = "\uFEFF";
     private MZTabParserContext context;
     // where each parsed line belongs, for the locations of its errors
     private LineIndex lineIndex;
@@ -464,6 +465,10 @@ public class MzTabFileParser {
             while ((line = reader.readLine()) != null) {
                 try {
                     lineNumber++;
+                    // a UTF-8 byte order mark is not part of the first line
+                    if (lineNumber == 1 && line.startsWith(BYTE_ORDER_MARK)) {
+                        line = line.substring(BYTE_ORDER_MARK.length());
+                    }
 
                     if (MZTabStringUtils.isEmpty(line)) {
                         continue;

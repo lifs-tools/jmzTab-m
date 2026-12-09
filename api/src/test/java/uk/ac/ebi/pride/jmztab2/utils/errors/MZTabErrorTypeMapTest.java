@@ -55,8 +55,9 @@ public class MZTabErrorTypeMapTest {
         // + 2 cross check CV term lookup types (3024, 3025) + 3 logical reference checks
         // + 1 logical StudyVariableFactorsRemoved + 1 logical ReferenceBeforeDefinition
         // + 1 logical MzTabVersionMismatch + 1 logical StudyVariableNameNotParameter
-        // + 7 format (1039-1045) + 3 logical (2069-2071) + 1 cross check Smiles (#250).
-        assertEquals(141, result.size());
+        // + 7 format (1039-1045) + 3 logical (2069-2071) + 1 cross check Smiles (#250)
+        // + 1 logical ProfileMSFDeclared (2073) + 12 logical upgrade messages (2075-2086).
+        assertEquals(154, result.size());
     }
     
 }

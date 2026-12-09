@@ -114,6 +114,35 @@ public class MzTabProfileValidator {
     }
 
     /**
+     * Infer the profile from the sections present.
+     *
+     * @param hasSml true if an SML section is present
+     * @param hasSmf true if an SMF section is present
+     * @param hasSme true if an SME section is present
+     * @return the profile for the six legal combinations, or null for the
+     * prohibited combinations M+E and M+S+E
+     */
+    public static MzTabProfile inferProfile(boolean hasSml, boolean hasSmf, boolean hasSme) {
+        int code = (hasSml ? 4 : 0) | (hasSmf ? 2 : 0) | (hasSme ? 1 : 0);
+        switch (code) {
+            case 0:
+                return MzTabProfile.M;
+            case 4:
+                return MzTabProfile.M_S;
+            case 2:
+                return MzTabProfile.M_F;
+            case 3:
+                return MzTabProfile.M_F_E;
+            case 7:
+                return MzTabProfile.M_S_F_E;
+            case 6:
+                return MzTabProfile.M_S_F;
+            default: // 1 (M+E) and 5 (M+S+E)
+                return null;
+        }
+    }
+
+    /**
      * Infer the profile from the sections present, report prohibited and
      * discouraged combinations and emit an inferred-profile info message.
      *
@@ -121,34 +150,19 @@ public class MzTabProfileValidator {
      */
     private String inferAndReport(boolean hasSml, boolean hasSmf, boolean hasSme,
         List<MZTabError> errors) {
-        int code = (hasSml ? 4 : 0) | (hasSmf ? 2 : 0) | (hasSme ? 1 : 0);
-        switch (code) {
-            case 0: // M
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M.getValue()));
-                return MzTabProfile.M.getValue();
-            case 4: // SML -> M+S
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_S.getValue()));
-                return MzTabProfile.M_S.getValue();
-            case 2: // SMF -> M+F
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_F.getValue()));
-                return MzTabProfile.M_F.getValue();
-            case 3: // SMF+SME -> M+F+E
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_F_E.getValue()));
-                return MzTabProfile.M_F_E.getValue();
-            case 7: // SML+SMF+SME -> M+S+F+E
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_S_F_E.getValue()));
-                return MzTabProfile.M_S_F_E.getValue();
-            case 6: // SML+SMF, no SME -> M+S+F (tolerated but discouraged)
-                errors.add(new MZTabError(LogicalErrorType.ProfileMSFDiscouraged, -1));
-                return "M+S+F";
-            case 1: // SME only -> M+E (prohibited)
-                errors.add(new MZTabError(LogicalErrorType.ProfileUnsupportedCombination, -1, "M+E"));
-                return "M+E";
-            case 5: // SML+SME, no SMF -> M+S+E (prohibited)
-            default:
-                errors.add(new MZTabError(LogicalErrorType.ProfileUnsupportedCombination, -1, "M+S+E"));
-                return "M+S+E";
+        MzTabProfile profile = inferProfile(hasSml, hasSmf, hasSme);
+        if (profile == null) {
+            String label = hasSml ? "M+S+E" : "M+E";
+            errors.add(new MZTabError(LogicalErrorType.ProfileUnsupportedCombination, -1, label));
+            return label;
         }
+        if (profile == MzTabProfile.M_S_F) {
+            // tolerated but discouraged
+            errors.add(new MZTabError(LogicalErrorType.ProfileMSFDiscouraged, -1));
+        } else {
+            errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, profile.getValue()));
+        }
+        return profile.getValue();
     }
 
     private void checkTablesAgainstDeclaredProfile(MzTabProfile declared,
@@ -165,6 +179,10 @@ public class MzTabProfileValidator {
                 break;
             case M_F:
                 expectSml = false; expectSmf = true; expectSme = false;
+                break;
+            case M_S_F:
+                expectSml = true; expectSmf = true; expectSme = false;
+                errors.add(new MZTabError(LogicalErrorType.ProfileMSFDeclared, -1));
                 break;
             case M_F_E:
                 expectSml = false; expectSmf = true; expectSme = true;
@@ -244,8 +262,8 @@ public class MzTabProfileValidator {
                     // M+S: no feature section, so SMF_ID_REFS MUST be null.
                     errors.add(new MZTabError(LogicalErrorType.ProfileSmfIdRefsForbidden,
                         -1, String.valueOf(sml.getSmlId())));
-                } else if (hasSmf && hasSme && !hasRefs) {
-                    // M+S+F+E: each summary MUST reference at least one feature.
+                } else if (hasSmf && !hasRefs) {
+                    // M+S+F and M+S+F+E: each summary MUST reference at least one feature.
                     errors.add(new MZTabError(LogicalErrorType.ProfileSmfIdRefsRequired,
                         -1, String.valueOf(sml.getSmlId())));
                 }
@@ -256,7 +274,7 @@ public class MzTabProfileValidator {
             for (SmallMoleculeFeature smf : smfMap.values()) {
                 boolean hasRefs = smf.getSmeIdRefs() != null && !smf.getSmeIdRefs().isEmpty();
                 if (!hasSme && hasRefs) {
-                    // M+F: no evidence section, so SME_ID_REFS MUST be null.
+                    // M+F and M+S+F: no evidence section, so SME_ID_REFS MUST be null.
                     errors.add(new MZTabError(LogicalErrorType.ProfileSmeIdRefsForbidden,
                         -1, String.valueOf(smf.getSmfId())));
                 }

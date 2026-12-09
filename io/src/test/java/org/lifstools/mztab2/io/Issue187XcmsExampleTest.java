@@ -42,7 +42,9 @@ public class Issue187XcmsExampleTest {
     @Test
     public void parsesOptColumnsAfter213AssayColumns() throws IOException {
         File file = new File(EXTRACT_FILES.getBaseDir(), XCMS_MSIO_MTBLS4381_ONLY_SMF_TRIMMED.fileName());
-        MzTab mzTab = ColumnStructureAssertions.parseWithoutColumnErrors(file.toPath(), true);
+        MzTab mzTab = ColumnStructureAssertions.parseWithoutColumnErrors(file.toPath());
+        // not strict: the file's placeholder SML row without SMF_ID_REFS is an
+        // Error since the "at least one SMF_ID_REF" rule applies to M+S+F, too.
         assertEquals(25, mzTab.getSmallMoleculeFeature().size());
 
         String[] firstRow;

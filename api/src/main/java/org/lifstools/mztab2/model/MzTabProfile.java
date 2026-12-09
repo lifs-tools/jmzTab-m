@@ -24,6 +24,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * <li>{@code M} - metadata section only</li>
  * <li>{@code M+S} - metadata and small molecule summary section</li>
  * <li>{@code M+F} - metadata and small molecule feature section</li>
+ * <li>{@code M+S+F} - metadata, small molecule summary and small molecule feature section (permitted but discouraged)</li>
  * <li>{@code M+F+E} - metadata, small molecule feature and small molecule evidence section</li>
  * <li>{@code M+S+F+E} - metadata, small molecule summary, feature and evidence section (the classic full file)</li>
  * </ul>
@@ -35,6 +36,8 @@ public enum MzTabProfile {
   M_S(String.valueOf("M+S")),
 
   M_F(String.valueOf("M+F")),
+
+  M_S_F(String.valueOf("M+S+F")),
 
   M_F_E(String.valueOf("M+F+E")),
 
