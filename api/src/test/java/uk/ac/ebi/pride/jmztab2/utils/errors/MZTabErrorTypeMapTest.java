@@ -55,7 +55,7 @@ public class MZTabErrorTypeMapTest {
         // + 3 logical reference checks + 1 logical StudyVariableFactorsRemoved
         // + 1 logical ReferenceBeforeDefinition + 2 logical version checks (2072, 2073)
         // + 6 format (1039-1041, 1043-1045) + 1 logical (2069) + 1 cross check Smiles (#250)
-        // + 1 format LineNotParsed (1046) + 1 logical ParserFailure (2087).
+        // + 1 format LineNotParsed (1046) + 1 logical ParserFailure (2089).
         assertEquals(130, result.size());
     }
     

@@ -88,7 +88,7 @@ class ParserFailureLoggingTest {
         assertEquals(1, traces.size(), appender.list.toString());
         ILoggingEvent trace = traces.get(0);
         assertEquals("java.lang.IllegalStateException", trace.getThrowableProxy().getClassName());
-        assertTrue(trace.getFormattedMessage().contains("[Error-2087]"), trace.getFormattedMessage());
+        assertTrue(trace.getFormattedMessage().contains("[Error-2089]"), trace.getFormattedMessage());
         assertFalse(trace.getFormattedMessage().contains("line -1"), trace.getFormattedMessage());
     }
 }

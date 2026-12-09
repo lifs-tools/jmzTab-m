@@ -247,7 +247,7 @@ public class MzTabFileParser {
     }
 
     /**
-     * Error-2087 for an unexpected exception of the parser: the exception's
+     * Error-2089 for an unexpected exception of the parser: the exception's
      * class, its message and the first stack frame in jmzTab-m.
      *
      * @param e the exception
