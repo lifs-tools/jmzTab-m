@@ -246,7 +246,7 @@ public class MzTabFileParser {
     }
 
     /**
-     * Error-2087 for an unexpected exception of the parser: the exception's
+     * Error-2089 for an unexpected exception of the parser: the exception's
      * class, its message and the first stack frame in jmzTab-m.
      *
      * @param e the exception
@@ -372,6 +372,22 @@ public class MzTabFileParser {
      */
     public MZTabErrorList getErrorList() {
         return errorList;
+    }
+
+    /**
+     * mzTab-M 2.1 versions, 2.1.x-M, for which the mzTab-version line must be
+     * the first metadata line (#327).
+     */
+    private static final Pattern VERSION_2_1 = Pattern.compile("2\\.1\\.\\d+-M");
+
+    private static boolean isMzTabVersionLine(String line) {
+        String[] items = line.split("\\s*" + TAB + "\\s*");
+        return items.length > 1 && "mzTab-version".equals(items[1].trim());
+    }
+
+    private static boolean declares21(String line) {
+        String[] items = line.split("\\s*" + TAB + "\\s*");
+        return items.length > 2 && VERSION_2_1.matcher(items[2].trim()).matches();
     }
 
     /**
@@ -729,6 +745,10 @@ public class MzTabFileParser {
         int lastSectionStart = 0;
         int lastSectionLine = 0;
         int lineNumber = 0;
+        // mzTab-M 2.1: only comment and empty lines may precede the
+        // mzTab-version line (#327)
+        boolean versionLineSeen = false;
+        boolean otherLineSeen = false;
         Section section;
         try (BufferedReader reader = readFile(tabFile)) {
             while ((line = reader.readLine()) != null) {
@@ -761,6 +781,18 @@ public class MzTabFileParser {
                             subString(line));
                         throw new MZTabException(sectionNullError);
                     }
+                    // before the line order check, which stops at a version
+                    // line that follows a table line
+                    if (!versionLineSeen && section == Section.Metadata
+                        && isMzTabVersionLine(line)) {
+                        versionLineSeen = true;
+                        if (otherLineSeen && declares21(line)) {
+                            errorList.add(new MZTabError(
+                                LogicalErrorType.MzTabVersionNotFirst,
+                                lineNumber));
+                        }
+                    }
+                    otherLineSeen = true;
                     if (section.getLevel() < highWaterMark) {
                         Section currentSection = Section.findSection(
                             highWaterMark);

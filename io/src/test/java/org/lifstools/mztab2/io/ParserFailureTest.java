@@ -35,7 +35,7 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
- * An unexpected exception of the parser is reported as Error-2087
+ * An unexpected exception of the parser is reported as Error-2089
  * ParserFailure, never as a problem of the file and never as a crash.
  */
 class ParserFailureTest {
@@ -70,7 +70,7 @@ class ParserFailureTest {
         MzTabFileParser parser = parseFailingAt(file, 5, new IllegalStateException("boom"));
         MZTabError failure = single(parser, LogicalErrorType.ParserFailure);
         assertEquals(5, failure.getLineNumber());
-        assertEquals(2087, failure.getType().getCode());
+        assertEquals(2089, failure.getType().getCode());
         assertEquals(MZTabErrorType.Level.Error, failure.getType().getLevel());
         assertTrue(failure.getMessage().contains("IllegalStateException"), failure.getMessage());
         assertTrue(failure.getMessage().contains("boom"), failure.getMessage());
@@ -96,7 +96,7 @@ class ParserFailureTest {
         MZTabError failure = single(parser, LogicalErrorType.ParserFailure);
         assertEquals(-1, failure.getLineNumber());
         assertEquals(SectionEnum.MTD, failure.getLocation().getSection());
-        assertTrue(printed().contains("[Error-2087] metadata section: "), printed());
+        assertTrue(printed().contains("[Error-2089] metadata section: "), printed());
     }
 
     @Test
