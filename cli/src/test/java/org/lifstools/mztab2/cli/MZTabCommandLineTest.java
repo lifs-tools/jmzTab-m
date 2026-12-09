@@ -300,6 +300,21 @@ public class MZTabCommandLineTest {
     }
 
     @Test
+    public void error3017IsAtTheLineOfTheCvVersion() throws Exception {
+        // offline with an empty cache: MS 3.54.0 of cv[1]-version cannot be had
+        Path cache = Files.createDirectories(tempDir.resolve("empty-cache"));
+        String file = minimal();
+        int versionLine = Files.readAllLines(Path.of(file)).indexOf("MTD\tcv[1]-version\t3.54.0") + 1;
+        assertTrue(versionLine > 0);
+
+        Run run = run("-c", file, "-s", msMapping(), "--cvOffline", "--cvCache", cache.toString());
+
+        String unavailable = run.lines().stream().filter(l -> l.contains("[Error-3017]")).findFirst()
+            .orElseThrow(() -> new AssertionError(run.output));
+        assertTrue(unavailable.startsWith("[Error-3017] line " + versionLine + ": "), unavailable);
+    }
+
+    @Test
     public void cvForceTurnsAMissingReleaseIntoAWarning() throws Exception {
         Path cache = prefilledMs(LISTED_MS);
         Path resources = Files.writeString(tempDir.resolve("resources.json"), USER_MS.formatted("DOTTED", LISTED_MS));
