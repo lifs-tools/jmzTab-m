@@ -38,11 +38,14 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
@@ -96,6 +99,15 @@ public class MzTabFileParser {
     private URI tabFile;
 
     private MZTabErrorList errorList;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MzTabFileParser.class);
+    /**
+     * Messages about a missing property of an element: when the property's
+     * key is not in the file, they are reported at the element's first line.
+     */
+    private static final Set<MZTabErrorType> ELEMENT_FALLBACK = Set.of(
+        LogicalErrorType.NotDefineInMetadata);
+    private static final Pattern INDEXED_ELEMENT = Pattern.compile("\\w+\\[\\d+\\]");
     private MZTabParserContext context;
     // where each parsed line belongs, for the locations of its errors
     private LineIndex lineIndex;
@@ -157,10 +169,9 @@ public class MzTabFileParser {
             check();
             refine();
         } catch (MZTabException e) {
-            out.write(e.getMessage().getBytes());
-            // not closed: the stream belongs to the caller (the CLI passes
-            // System.out), and the error list is written to it below
-            printStackTrace(e, out);
+            // the error is printed with the error list below, after its line
+            // is resolved; the stack trace is for diagnosis (--verbose)
+            LOGGER.debug("Parsing stopped: {}", e.getMessage(), e);
             errorList.add(reportableError(e, -1));
         } catch (MZTabErrorOverflowException e) {
             printStackTrace(e, out);
@@ -170,6 +181,7 @@ public class MzTabFileParser {
                 out.write(("Error Overflow exception did not contain a message!" + NEW_LINE).getBytes());
             }
         } finally {
+            resolveLinesFromLocations();
             attachLineLocations();
         }
 
@@ -293,6 +305,68 @@ public class MzTabFileParser {
      * location for that line, with the error's column where the line is a
      * table header or data row.
      */
+    /**
+     * The line of a location in the file parsed last: the first line of a
+     * metadata key, the line of a table row, or the line of a header. A
+     * location of a whole metadata section or group has no line.
+     *
+     * @param location a location, may be null
+     * @return the line, counted from 1, or empty if the location has no line
+     * or nothing was parsed
+     */
+    public OptionalInt lineOf(ValidationLocation location) {
+        if (location == null || lineIndex == null) {
+            return OptionalInt.empty();
+        }
+        if (location.getMetadataKey() != null) {
+            return lineIndex.lineOfKey(location.getMetadataKey());
+        }
+        SectionEnum section = location.getSection();
+        if (section == null) {
+            return OptionalInt.empty();
+        }
+        switch (section) {
+            case SML:
+            case SMF:
+            case SME:
+                return location.getRowIndex() == null ? OptionalInt.empty()
+                    : lineIndex.lineOfRow(section, location.getRowIndex());
+            case SMH:
+            case SFH:
+            case SEH:
+                return lineIndex.lineOfSection(section);
+            default:
+                return OptionalInt.empty();
+        }
+    }
+
+    /**
+     * Gives messages made without a line (by the validators that run on the
+     * model) the line of their location. A message about a missing property
+     * of an element that is in the file (e.g. assay[1]-ms_run_ref) gets the
+     * element's first line; other messages without such a line keep -1 and
+     * are printed with their location.
+     */
+    private void resolveLinesFromLocations() {
+        if (errorList == null || lineIndex == null) {
+            return;
+        }
+        for (MZTabError error : errorList.getErrorList()) {
+            if (error.getLineNumber() > 0 || error.getLocation() == null) {
+                continue;
+            }
+            OptionalInt line = lineOf(error.getLocation());
+            if (line.isEmpty() && ELEMENT_FALLBACK.contains(error.getType())
+                && !error.getValues().isEmpty()) {
+                Matcher element = INDEXED_ELEMENT.matcher(error.getValues().get(0));
+                if (element.lookingAt()) {
+                    line = lineIndex.lineOfElement(element.group());
+                }
+            }
+            line.ifPresent(error::lineNumber);
+        }
+    }
+
     private void attachLineLocations() {
         if (errorList == null || lineIndex == null) {
             return;
@@ -325,11 +399,18 @@ public class MzTabFileParser {
         // 0-based row index per SML/SMF/SME line
         private int[] rowIndices = new int[INITIAL_CAPACITY];
         private final Map<Integer, String> metadataKeys = new HashMap<>();
+        // first line of each metadata key
+        private final Map<String, Integer> keyLines = new HashMap<>();
         private final int[] rowCounts = new int[SECTIONS.length];
+        // first line per section; 0 = section not in the file
+        private final int[] sectionLines = new int[SECTIONS.length];
 
         void record(int lineNumber, SectionEnum section) {
             ensureCapacity(lineNumber);
             sections[lineNumber] = (byte) (section.ordinal() + 1);
+            if (sectionLines[section.ordinal()] == 0) {
+                sectionLines[section.ordinal()] = lineNumber;
+            }
         }
 
         void recordRow(int lineNumber, SectionEnum section) {
@@ -340,6 +421,40 @@ public class MzTabFileParser {
         void recordMetadataKey(int lineNumber, String key) {
             record(lineNumber, SectionEnum.MTD);
             metadataKeys.put(lineNumber, key);
+            keyLines.putIfAbsent(key, lineNumber);
+        }
+
+        OptionalInt lineOfKey(String key) {
+            Integer line = keyLines.get(key);
+            return line == null ? OptionalInt.empty() : OptionalInt.of(line);
+        }
+
+        /** The first line of an indexed element, e.g. assay[1]. */
+        OptionalInt lineOfElement(String element) {
+            String prefix = element + "-";
+            return keyLines.entrySet().stream()
+                .filter(e -> e.getKey().equals(element) || e.getKey().startsWith(prefix))
+                .mapToInt(Map.Entry::getValue).min();
+        }
+
+        OptionalInt lineOfSection(SectionEnum section) {
+            int line = sectionLines[section.ordinal()];
+            return line == 0 ? OptionalInt.empty() : OptionalInt.of(line);
+        }
+
+        /** The line of a table row, from its 0-based index. */
+        OptionalInt lineOfRow(SectionEnum section, int rowIndex) {
+            int first = sectionLines[section.ordinal()];
+            if (first == 0 || rowIndex < 0 || rowIndex >= rowCounts[section.ordinal()]) {
+                return OptionalInt.empty();
+            }
+            byte code = (byte) (section.ordinal() + 1);
+            for (int line = first; line < sections.length; line++) {
+                if (sections[line] == code && rowIndices[line] == rowIndex) {
+                    return OptionalInt.of(line);
+                }
+            }
+            return OptionalInt.empty();
         }
 
         /**
