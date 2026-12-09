@@ -399,6 +399,12 @@ public final class LogicalErrorType extends MZTabErrorType {
      * Constant <code>UpgradeRefused</code>
      */
     public static final MZTabErrorType UpgradeRefused = createError(Category.Logical, "UpgradeRefused");
+    /**
+     * Constant <code>AssayNameMissing</code>: an assay is defined by its
+     * other lines, but the line with its name, <code>assay[1-n]</code>, is
+     * missing (#336).
+     */
+    public static final MZTabErrorType AssayNameMissing = createError(Category.Logical, "AssayNameMissing");
 
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
@@ -415,7 +421,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         ReferenceBeforeDefinition, MzTabVersionMismatch,
         StudyVariableNameNotParameter,
         DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype,
-        UpgradeVersion, UpgradeVersionMoved, UpgradeProfile, UpgradeFactorsToGroup, UpgradeFactorsRemoved, UpgradeNullFactors, UpgradeDefaultGroup, UpgradeTrailingCells, UpgradePlaceholderSml, UpgradeInputWarning, UpgradeNotNeeded, UpgradeRefused
+        UpgradeVersion, UpgradeVersionMoved, UpgradeProfile, UpgradeFactorsToGroup, UpgradeFactorsRemoved, UpgradeNullFactors, UpgradeDefaultGroup, UpgradeTrailingCells, UpgradePlaceholderSml, UpgradeInputWarning, UpgradeNotNeeded, UpgradeRefused,
+        AssayNameMissing
     };
     
     public static MZTabErrorType[] getValues() {

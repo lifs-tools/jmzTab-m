@@ -26,7 +26,10 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
 
 /**
- * Validates that the assay section is present in metadata.
+ * Validates that the assay section is present in metadata, and that every
+ * assay has a name and an ms_run_ref. A missing name is
+ * {@link LogicalErrorType#AssayNameMissing}, reported at the first line of the
+ * assay.
  *
  * @author nilshoffmann
  */
@@ -46,9 +49,13 @@ public class AssayValidator implements RefiningValidator<Metadata> {
             // the name is mandatory; reported from 2.1.0 on, which is the
             // next major release of jmzTab-m (#250)
             if (assayMap.get(id).getName() == null || assayMap.get(id).getName().isBlank()) {
+                // the assay is defined by its other lines; report the
+                // missing name at the first of them (#336)
+                String element = Metadata.JSON_PROPERTY_ASSAY + "[" + id + "]";
                 errorList.add(new MZTabError(
-                        LogicalErrorType.NotDefineInMetadata, -1,
-                        Metadata.JSON_PROPERTY_ASSAY + "[" + id + "]").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_ASSAY)));
+                        LogicalErrorType.AssayNameMissing,
+                        parserContext.getAssayFirstLine(id),
+                        element, element).location(Locations.metadataKey(element)));
             }
             if (assayMap.get(id).
                     getMsRunRef() == null || assayMap.get(id).
