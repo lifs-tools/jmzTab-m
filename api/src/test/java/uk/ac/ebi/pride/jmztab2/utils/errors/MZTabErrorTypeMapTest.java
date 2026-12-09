@@ -57,9 +57,10 @@ public class MZTabErrorTypeMapTest {
         // + 1 logical MzTabVersionMismatch + 1 logical StudyVariableNameNotParameter
         // + 7 format (1039-1045) + 3 logical (2069-2071) + 1 cross check Smiles (#250)
         // + 1 logical ProfileMSFDeclared (2073) + 12 logical upgrade messages (2075-2086)
+        // + 1 logical MzTabVersionNotFirst (2087).
         // + 1 logical AssayNameMissing (2088, #336)
         // + 1 format LineNotParsed (1046).
-        assertEquals(156, result.size());
+        assertEquals(157, result.size());
     }
     
 }

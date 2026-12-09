@@ -49,7 +49,7 @@ public final class MzTabHtmlWriter {
     private static final String DEFAULT_TITLE = "mzTab-M report";
     // blob: images are page-created (no network); Plotly's "Download plot as PNG" rasterises through one
     private static final String CSP_BASE = "default-src 'none'; script-src 'unsafe-inline'%s; "
-            + "style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+            + "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -179,6 +179,10 @@ public final class MzTabHtmlWriter {
         // Resolve (and validate) all resources before writing anything.
         String viewerCss = Resources.viewerCss();
         String viewerJs = Resources.viewerJs();
+        String extraCss = options.extraCss();
+        if (extraCss != null) {
+            requireNoBreakout(extraCss, "</style", "extra CSS");
+        }
         String plotlyJs = mode == PlotlyMode.INLINE ? Resources.plotlyJs() : null;
         String plotlySri = mode == PlotlyMode.CDN ? Resources.plotlySri() : null;
         String plotlyVersion = mode == PlotlyMode.NONE ? null : Resources.plotlyVersion();
@@ -193,6 +197,11 @@ public final class MzTabHtmlWriter {
         w.write("<style>");
         w.write(viewerCss);
         w.write("</style>");
+        if (extraCss != null) {
+            w.write("<style>");
+            w.write(extraCss);
+            w.write("</style>");
+        }
         t.writeBefore(w, Slot.NOTICES);
         w.write(notices(mode, plotlyVersion, smilesDrawerVersion));
         t.writeBefore(w, Slot.PLOTLY);

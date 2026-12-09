@@ -89,12 +89,9 @@ public class StudyVariableFactorsTest {
     }
 
     @Test
-    void factorsOfA21FileAreReportedWhereverTheVersionLineIs() throws IOException {
-        // the factors line comes before the mzTab-version line
-        String version = "MTD\tmzTab-version\t2.1.0-M\n";
-        String text = withLine("2.1.0-M", "MTD\tmzTab-version", FACTORS);
-        assertTrue(text.contains(version + FACTORS + "\n"));
-        MZTabErrorList errors = parse(text.replace(version + FACTORS + "\n", FACTORS + "\n" + version));
+    void factorsOfA21FileAreReported() throws IOException {
+        // the mzTab-version line stays first (#327), the factors line follows it
+        MZTabErrorList errors = parse(withLine("2.1.0-M", "MTD\tmzTab-version", FACTORS));
         List<MZTabError> removed = ofType(errors, LogicalErrorType.StudyVariableFactorsRemoved);
         assertEquals(1, removed.size(), errors.toString());
         assertEquals(MZTabErrorType.Level.Warn, removed.get(0).getType().getLevel());

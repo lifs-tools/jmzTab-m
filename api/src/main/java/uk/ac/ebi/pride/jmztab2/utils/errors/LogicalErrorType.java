@@ -350,6 +350,12 @@ public final class LogicalErrorType extends MZTabErrorType {
      * study variable group is not supported (mzTab-M 2.1, #250).
      */
     public static final MZTabErrorType StudyVariableGroupDatatype = createError(Category.Logical, "StudyVariableGroupDatatype");
+    /**
+     * Constant <code>MzTabVersionNotFirst</code>: in a file that declares
+     * mzTab-M 2.1, a line other than a comment comes before the mzTab-version
+     * line (mzTab-M 2.1 "First metadata line", checklist G-FILE-10, #327).
+     */
+    public static final MZTabErrorType MzTabVersionNotFirst = createError(Category.Logical, "MzTabVersionNotFirst");
 
     /**
      * Constant <code>UpgradeVersion</code>
@@ -421,6 +427,7 @@ public final class LogicalErrorType extends MZTabErrorType {
         ReferenceBeforeDefinition, MzTabVersionMismatch,
         StudyVariableNameNotParameter,
         DatabaseIdentifierPrefix, StudyVariableValueDatatype, StudyVariableGroupDatatype,
+        MzTabVersionNotFirst,
         UpgradeVersion, UpgradeVersionMoved, UpgradeProfile, UpgradeFactorsToGroup, UpgradeFactorsRemoved, UpgradeNullFactors, UpgradeDefaultGroup, UpgradeTrailingCells, UpgradePlaceholderSml, UpgradeInputWarning, UpgradeNotNeeded, UpgradeRefused,
         AssayNameMissing
     };

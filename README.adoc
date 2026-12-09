@@ -266,6 +266,16 @@ The small molecule (SML) detail panel draws each SMILES of the row, and the evid
 
 Building the project needs Node.js only for this module; Maven installs it into `html/.node`. `-Dskip.npm -Dskip.installnodenpm` skips that and reuses an existing build of the viewer.
 
+==== Embedding the report
+
+A host application can theme the report and follow the view it shows.
+
+`withExtraCss(String)` adds a second stylesheet after the viewer's own, so a host application can override the viewer's CSS variables. It may embed fonts as `data:` URLs (the report's content security policy allows `font-src data:`). The CSS must not contain `</style`; `withExtraCss` throws an `IllegalArgumentException` for it. The variables are the custom properties declared on `:root` in `html/src/main/ts/style.css` (colours, status colours and the heat map ramp, with the dark values in a `prefers-color-scheme: dark` block of the same file); too many to list here, and a change to their names is announced in the release notes. Because that dark block still applies for users whose operating system is dark, a theme should override every variable it depends on, and may set `:root { color-scheme: light; }` to keep the page light. Plots and structure drawings follow `--fg`, `--border` and the page's `color-scheme`.
+
+In a frame, the report posts `{source: "mztab-m-report", version: 1, type: "route", hash}` to its parent window on the initial render and after every view change. `hash` is the route the report settled on, so it is normalised: a link to a section the file does not have arrives as `#/overview`. It is one of `#/overview`, `#/messages`, `#/metadata`, `#/mtd/<element>/<n>` (a metadata element and its index), `#/sml`, `#/smf` or `#/sme`, the last three optionally followed by `/<n>`, the number of the row whose detail is shown. A host may follow the hash in its own URL, and open the report at a view by putting the hash into the frame URL. Outside a frame nothing is sent. The report never reads messages.
+
+A receiver should accept a message only if `event.source` is the frame's `contentWindow`, `event.origin` is the string `"null"` (the origin of a sandboxed frame without `allow-same-origin`), and `source`, `version` and `type` have the values above.
+
 === Upgrading an mzTab-M 2.0 file to 2.1
 
 To convert an mzTab-M 2.0 file to 2.1, give it with `-c` and add `--upgrade`:
@@ -276,7 +286,7 @@ This writes `lipidomics-example-2.1.mzTab` to the current directory. Give a path
 
 Lines that the upgrade does not need to touch are copied byte for byte, with their line endings and in their order. These changes are made, and each is reported as an Info message (2075 to 2078, 2080 to 2083):
 
-* `mzTab-version` is set to `2.1.0-M`; if it is not the first metadata line, it is moved there.
+* `mzTab-version` is set to `2.1.0-M`; if it is not the first metadata line, it is moved there. mzTab-M 2.1 requires it there: in a file that declares 2.1, a metadata or table line before it is Error-2087.
 * `mzTab-profile` is added, inferred from the sections that have rows (`M`, `M+S`, `M+F`, `M+F+E`, `M+S+F+E`, ...). `M+S+F` is allowed but discouraged by the specification, and is reported when it is inferred.
 * `study_variable[n]-factors` lines are replaced by comments, `COM<TAB>mzTab-M 2.0 study_variable[n]-factors<TAB><value>`, since 2.1 has study variable groups instead of factors. If every study variable has at most one factor, the file has no study variable groups yet and each factor value equals the name of its study variable (ignoring case and surrounding blanks), each distinct factor becomes one `study_variable_group[k]` that holds the study variables with that factor. The decision is made for the whole file: if one factor does not map, none of them does, and all are only kept as comments.
 * One `study_variable_group[k] [, , undefined, ]` is added that holds all study variables that are in no group.

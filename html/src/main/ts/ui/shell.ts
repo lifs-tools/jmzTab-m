@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { buildModel, type ReportData, type ViewModel } from "../data/model";
+import { postRoute } from "../embed";
 import { formatHash, parseHash, type Route } from "../router";
 import { buildSearchIndex, search, type SearchHit, type SearchIndex } from "../search";
 import { el, link } from "./dom";
@@ -290,6 +291,7 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
     updateTrail(route, origin);
     show(route);
     lastHash = formatHash(route);
+    postRoute(lastHash);
     return lastHash;
   }
   function navigate(r: Route, origin: Origin): void {
