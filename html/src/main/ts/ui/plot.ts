@@ -30,7 +30,7 @@ type ClickEvent = { points?: Array<{ customdata?: unknown }> };
 type PlotElement = HTMLElement & { on?: (event: string, cb: (ev: ClickEvent) => void) => void };
 
 const TRANSPARENT = "rgba(0,0,0,0)";
-/** Matches --fg and --border in style.css. */
+/** Fallbacks, matching --fg and --border in style.css; a host theme's own --fg/--border win (see cssVar). */
 const THEME = {
   light: { font: "#1d2129", grid: "#d5d9e0" },
   dark: { font: "#e6e8ec", grid: "#353a45" },
@@ -48,13 +48,36 @@ function plotly(): PlotlyApi | undefined {
   return p && typeof p.react === "function" ? p : undefined;
 }
 
+/** The root's computed property (custom or standard), trimmed; undefined when unset or unreadable. */
+function cssVar(name: string): string | undefined {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v === "" ? undefined : v;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * True for a dark page. A root `color-scheme` of exactly light/dark (optionally with "only") decides, so a
+ * host stylesheet forcing a scheme is followed; anything else defers to the OS preference.
+ */
 export function isDark(): boolean {
+  try {
+    // "only" may be serialised before or after the scheme, so compare the remaining words
+    const cs = cssVar("color-scheme")?.toLowerCase().split(/\s+/).filter((w) => w !== "only");
+    if (cs?.length === 1 && cs[0] === "light") return false;
+    if (cs?.length === 1 && cs[0] === "dark") return true;
+  } catch {
+    /* fall through to the media query */
+  }
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 /** The theme under the caller's layout; every xaxis, xaxis2, …, yaxis, … (small multiples) gets the grid colours. */
 function themed(layout: Partial<Plotly.Layout>): Partial<Plotly.Layout> {
-  const t = isDark() ? THEME.dark : THEME.light;
+  const base = isDark() ? THEME.dark : THEME.light;
+  const t = { font: cssVar("--fg") ?? base.font, grid: cssVar("--border") ?? base.grid };
   const out: Record<string, unknown> = {
     hovermode: "closest",
     paper_bgcolor: TRANSPARENT,
