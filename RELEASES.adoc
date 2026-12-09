@@ -133,6 +133,7 @@ Then build a project that uses jmzTab-m 1.0.9 with `-Pcentral.manual.testing`.
 . Empty cells (#250, fourth round): lines are split at each tab, so an empty cell is reported as such for its column (Error-2000), and a line with too few cells only once (Error-1001); before, a run of tabs counted as one, the empty cell disappeared and the line was reported twice as too short. Tabs after the last column, which many exporters add to pad lines to the same width, are ignored with the new Warn-1045, once per section. The test files of this repository are no longer padded.
 . Messages whose values contain text like `{1}` (from a cell, a term or a quoted message) are built correctly; before, building such a message could throw `ArrayIndexOutOfBoundsException` or put a value in the wrong place.
 . `assay[1-n]-custom[1-n]` lines are read; before, the first one stopped the validation with "assay does not support quantification modification!" and a `NullPointerException`.
+. An exception of the parser that has only a message is reported as the new Error-1046 at its line, instead of ending the validation with `NullPointerException: Can not add a null error into list.`; the constructor `MZTabException(String)` is deprecated.
 
 === 1.0.8 2026-11-12
 
