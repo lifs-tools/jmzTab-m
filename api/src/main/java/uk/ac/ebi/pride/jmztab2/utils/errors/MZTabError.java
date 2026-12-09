@@ -66,31 +66,32 @@ public class MZTabError implements Serializable {
         }
 
         this.values = valueList;
-        this.message = fill(0, valueList, type.getOriginal());
+        this.message = fill(valueList, type.getOriginal());
     }
 
-    /**
-     * fill "{id}" parameter list one by one.
-     */
-    private String fill(int count, List<String> values, String message) {
-        String regexp = "\\{\\w\\}";
-        Pattern pattern = Pattern.compile(regexp);
-        Matcher matcher = pattern.matcher(message);
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\w\\}");
 
-        String value;
-        if (matcher.find()) {
+    /**
+     * Fill the "{id}" placeholders of the template one by one, in one pass over
+     * the template: the k-th placeholder gets <code>values.get(k)</code>. Text in
+     * a value that looks like a placeholder is kept as it is and not replaced again.
+     */
+    private String fill(List<String> values, String template) {
+        Matcher matcher = PLACEHOLDER.matcher(template);
+        StringBuilder sb = new StringBuilder();
+        int count = 0;
+        while (matcher.find()) {
             if (count >= values.size()) {
                 throw new ArrayIndexOutOfBoundsException(
                     "Tried to replace placeholder " + (count + 1) + " but only " + values.
                         size() + " values are available for " + getClass().
                         getSimpleName() + " " + type.toString());
             }
-            value = values.get(count);
-            message = matcher.replaceFirst(Matcher.quoteReplacement(value));
-            return fill(count + 1, values, message);
-        } else {
-            return message;
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(values.get(count)));
+            count++;
         }
+        matcher.appendTail(sb);
+        return sb.toString();
     }
 
     private static final Pattern FIX_PLACEHOLDER = Pattern.compile("\\{(\\d|element|allowed)\\}");
