@@ -1730,7 +1730,6 @@ components:
       type: object
       required:
         - name
-        - value
       properties:
         id:
           type: integer
@@ -2324,7 +2323,6 @@ components:
       x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonIdentityInfo(generator = com.fasterxml.jackson.annotation.ObjectIdGenerators.PropertyGenerator.class, property = "id", scope = Assay.class)'
       type: object
       required:
-        - name
         - ms_run_ref
       properties:
         id:
@@ -2431,7 +2429,6 @@ components:
         - param
         - prefix
         - version
-        - uri
       properties:
         id:
           type: integer
