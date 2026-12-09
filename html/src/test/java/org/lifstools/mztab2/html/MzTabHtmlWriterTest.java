@@ -208,7 +208,64 @@ public class MzTabHtmlWriterTest {
     public void cspIsStrict() throws IOException {
         String csp = cspOf(render(null));
         assertEquals("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-                + "img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'", csp);
+                + "img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'", csp);
+    }
+
+    private static final String CSP_TEMPLATE = "default-src 'none'; script-src 'unsafe-inline'%s; "
+            + "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; "
+            + "base-uri 'none'; form-action 'none'";
+
+    @Test
+    public void cspAllowsDataFonts() throws IOException {
+        assertEquals(String.format(CSP_TEMPLATE, ""),
+                cspOf(render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), null, List.of())));
+        assertEquals(String.format(CSP_TEMPLATE, " https://cdn.plot.ly"),
+                cspOf(render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.CDN), null, List.of())));
+    }
+
+    @Test
+    public void extraCssFollowsViewerCss() throws IOException {
+        String html = render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE)
+                .withExtraCss(":root{--accent:#16628F}"), null, List.of());
+        String extra = "<style>:root{--accent:#16628F}</style>";
+        assertTrue(html.contains(extra));
+        assertTrue(html.indexOf(extra) > html.indexOf("</style>"));
+        // the extra block begins immediately after the viewer's own
+        assertTrue(html.contains("</style>" + extra));
+        assertEquals(html.indexOf("</style>") + "</style>".length(), html.indexOf(extra));
+    }
+
+    @Test
+    public void extraCssWithClosingTagIsRefused() {
+        for (String css : List.of("a{}</style><script>x</script>", "a{}</STYLE >")) {
+            // refused by the options themselves, before any writer or target file exists
+            assertThrows(IllegalArgumentException.class,
+                    () -> HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE).withExtraCss(css));
+        }
+    }
+
+    @Test
+    public void optionsToStringShowsTheExtraCssLengthNotItsContent() {
+        String css = "x".repeat(1234) + "SECRET";
+        String s = HtmlReportOptions.defaults().withExtraCss(css).toString();
+        assertTrue(s.contains("extraCss=<1240 chars>"), s);
+        assertFalse(s.contains("SECRET"));
+        assertTrue(HtmlReportOptions.defaults().toString().contains("extraCss=null"));
+    }
+
+    @Test
+    public void noExtraCssWritesOneStyleElement() throws IOException {
+        String html = render(HtmlReportOptions.defaults().withPlotly(PlotlyMode.NONE), null, List.of());
+        assertEquals(1, html.split("<style>", -1).length - 1);
+    }
+
+    @Test
+    public void everyWithMethodKeepsExtraCss() {
+        HtmlReportOptions base = HtmlReportOptions.defaults().withExtraCss("x{}");
+        assertEquals("x{}", base.withPlotly(PlotlyMode.CDN).extraCss());
+        assertEquals("x{}", base.withTitle("t").extraCss());
+        assertEquals("x{}", base.withSourceFileName("f").extraCss());
+        assertEquals("x{}", base.withClock(Clock.systemUTC()).extraCss());
     }
 
     @Test
