@@ -168,6 +168,23 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
     }
 
     /**
+     * Reports a header column that cannot be read and skips it: the column is
+     * not registered, its cells in the rows are not read, and the rows are
+     * still validated against the other columns (#286).
+     *
+     * @param e the exception that the column's check threw
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException again, if
+     * it carries no error to report.
+     */
+    protected void skipColumn(MZTabException e) throws MZTabException {
+        if (e.getError() == null) {
+            throw e;
+        }
+        errorList.add(e.getError());
+        factory.skipColumn();
+    }
+
+    /**
      * Refine optional columns and check, whether they were properly defined.
      * These re-validate operation will called in {@link #refine()} method.
      *
