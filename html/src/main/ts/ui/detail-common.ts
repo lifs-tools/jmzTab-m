@@ -20,6 +20,7 @@
  * panel, so the shell's detail-link handler extends the breadcrumb trail.
  */
 import type { Num, OptColumn, Param, ViewModel } from "../data/model";
+import { assayAbundanceLayout } from "../plots/assay-layout";
 import { assayAbundanceTraces } from "../plots/traces";
 import { formatHash, type Route } from "../router";
 import { cvParam } from "./cv";
@@ -111,20 +112,15 @@ export function rowLinks(m: ViewModel, view: Section, ids: number[], cls: string
   return el("ul", { class: `row-links ${cls}` }, ...items);
 }
 
-const ASSAY_LAYOUT: Partial<Plotly.Layout> = {
-  height: 260,
-  margin: { t: 10, r: 10, b: 60, l: 60 },
-  xaxis: { type: "category", automargin: true },
-  yaxis: { title: { text: "abundance" } },
-  legend: { orientation: "h", y: -0.3 },
-};
-
 /** The assay abundance bar chart of an SML or SMF row, coloured by study variable. */
 export function assayAbundancePart(m: ViewModel, values: Num[]): HTMLElement {
   const title = "Abundance per assay";
   if (m.assays.length === 0) return part(title, "abundance-assays", hint("No assays in the metadata."));
   const gd = el("div", { class: "plot assay-abundance" });
-  plot(gd, assayAbundanceTraces(m, values), { ...ASSAY_LAYOUT, showlegend: m.studyVariables.length > 1 });
+  const traces = assayAbundanceTraces(m, values);
+  // the x values in axis order: a category axis lists them as the traces first name them
+  const categories = [...new Set(traces.flatMap((t) => ((t as Partial<Plotly.PlotData>).x ?? []) as string[]))];
+  plot(gd, traces, assayAbundanceLayout(categories, m.studyVariables.length > 1));
   return part(title, "abundance-assays", gd);
 }
 
