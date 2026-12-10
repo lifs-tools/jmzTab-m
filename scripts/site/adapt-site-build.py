@@ -12,7 +12,13 @@ workflow (up to 1.0.8) cannot build their site with maven-site-plugin 3.22
 - the project has no distributionManagement/site, which site:stage needs;
 - the Fluido skin 1.x leaves ${currentYear} unresolved in the footer;
 - the copyright holder in the footers (the project's organization) is not yet
-  the LIFS Consortium members.
+  the LIFS Consortium members;
+- the "mzTab-M" link of site.xml points to the old https://github.com/HUPO-PSI/mzTab
+  instead of the specification's page.
+
+The workflow also passes -DrelativizeSiteLinks=false: the site plugin would
+otherwise make the absolute links of site.xml on github.com, the host of the
+project url, relative, which breaks them on lifs-tools.github.io.
 
 This script changes the files of the checked-out tag (never committed) to the
 setup of the current branches. A release that already has it is left as it is.
@@ -61,6 +67,8 @@ TOP_DISTRIBUTION_MANAGEMENT = re.compile(r"^    <distributionManagement>", re.MU
 END_OF_SCM = re.compile(r"^    </scm>\n", re.MULTILINE)
 TOP_ORGANIZATION = re.compile(r"^    <organization>.*?</organization>", re.MULTILINE | re.DOTALL)
 
+MZTAB_M_LINK = ("https://github.com/HUPO-PSI/mzTab\"", "https://hupo-psi.github.io/mzTab-M\"")
+
 FLUIDO_SKIN = re.compile(
     r"(<artifactId>maven-fluido-skin</artifactId>\s*<version>)1\.[^<]*(</version>)"
 )
@@ -87,14 +95,18 @@ def adapt_pom(pom: pathlib.Path) -> list:
     return changes
 
 
-def adapt_skins(source: pathlib.Path) -> list:
+def adapt_site_descriptors(source: pathlib.Path) -> list:
     changes = []
     for site_xml in sorted(source.glob("**/src/site/site.xml")):
-        text = site_xml.read_text(encoding="utf-8")
-        text, count = FLUIDO_SKIN.subn(r"\g<1>" + FLUIDO_VERSION + r"\g<2>", text)
+        original = site_xml.read_text(encoding="utf-8")
+        text, count = FLUIDO_SKIN.subn(r"\g<1>" + FLUIDO_VERSION + r"\g<2>", original)
         if count:
-            site_xml.write_text(text, encoding="utf-8")
             changes.append(f"{site_xml.relative_to(source)}: maven-fluido-skin {FLUIDO_VERSION}")
+        if MZTAB_M_LINK[0] in text:
+            text = text.replace(*MZTAB_M_LINK)
+            changes.append(f"{site_xml.relative_to(source)}: mzTab-M link {MZTAB_M_LINK[1][:-1]}")
+        if text != original:
+            site_xml.write_text(text, encoding="utf-8")
     return changes
 
 
@@ -106,7 +118,7 @@ def main(argv=None) -> int:
     pom = args.source / "pom.xml"
     if not pom.is_file():
         raise SystemExit(f"{pom}: not found")
-    changes = adapt_pom(pom) + adapt_skins(args.source)
+    changes = adapt_pom(pom) + adapt_site_descriptors(args.source)
     if changes:
         print("Adapted the site build of the release:")
         for change in changes:
