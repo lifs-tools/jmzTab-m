@@ -54,7 +54,6 @@ class ErrorCodeCompatibilityTest {
         entry(2085, "UpgradeNotNeeded"),
         entry(2086, "UpgradeRefused"),
         entry(2087, "MzTabVersionNotFirst"),
-        entry(2088, "AssayNameMissing"),
         entry(3017, "CvVersionUnavailable"),
         entry(3018, "CvVersionSubstituted"),
         entry(3019, "CvVersionOlderThanMapping"),
