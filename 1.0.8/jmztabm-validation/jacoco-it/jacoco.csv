@@ -19,13 +19,13 @@ jmzTab-m validation,org.lifstools.mztab2.cvmapping,JxPathElement,59,36,4,0,13,8,
 jmzTab-m validation,org.lifstools.mztab2.validation.handlers,AndValidationHandler,79,20,7,1,25,8,5,2,0,2
 jmzTab-m validation,org.lifstools.mztab2.validation.handlers,RuleMessages,27,16,0,0,10,6,2,1,2,1
 jmzTab-m validation,org.lifstools.mztab2.validation.handlers,OrValidationHandler,73,28,5,3,24,10,4,3,0,2
-jmzTab-m validation,org.lifstools.mztab2.validation.handlers,ResolvingCvRuleHandler,64,195,8,14,19,67,6,10,0,4
+jmzTab-m validation,org.lifstools.mztab2.validation.handlers,ResolvingCvRuleHandler,87,172,8,14,29,57,6,10,0,4
 jmzTab-m validation,org.lifstools.mztab2.validation.handlers,SharedParametersValidationHandler,223,3,8,0,42,1,5,1,1,1
 jmzTab-m validation,org.lifstools.mztab2.validation.handlers,ExtraParametersValidationHandler,131,20,9,1,27,9,7,2,2,2
 jmzTab-m validation,org.lifstools.mztab2.validation.handlers,EmptyRuleHandler,80,62,3,3,10,11,3,4,0,3
 jmzTab-m validation,org.lifstools.mztab2.validation.handlers,XorValidationHandler,126,41,6,4,35,13,5,3,0,2
-jmzTab-m validation,org.lifstools.mztab2.validation,ModelLocations,370,282,77,25,83,57,50,18,5,12
+jmzTab-m validation,org.lifstools.mztab2.validation,ModelLocations,384,268,80,22,85,55,52,16,5,12
 jmzTab-m validation,org.lifstools.mztab2.validation,MzTabBeanValidator,96,0,2,0,32,0,7,0,6,0
 jmzTab-m validation,org.lifstools.mztab2.validation,ModelLocations.Segment,0,9,0,0,0,1,0,1,0,1
 jmzTab-m validation,org.lifstools.mztab2.validation,CvDefinitionValidationHandler,79,200,5,13,16,49,6,17,2,12
-jmzTab-m validation,org.lifstools.mztab2.validation,CvMappingValidator,228,332,6,18,55,80,14,16,8,8
+jmzTab-m validation,org.lifstools.mztab2.validation,CvMappingValidator,257,303,6,18,61,74,14,16,8,8

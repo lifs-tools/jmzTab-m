@@ -282,13 +282,13 @@ public class CvMappingValidator implements Validator&lt;MzTab&gt; {
 <span class="fc" id="L282">        final List&lt;ValidationMessage&gt; messages = new ArrayList&lt;&gt;();</span>
         try {
 <span class="fc" id="L284">            applyRule(context, rule, errorOnTermNotInRule, messages);</span>
-<span class="fc" id="L285">        } catch (RuntimeException re) {</span>
-<span class="fc" id="L286">            log.warn(&quot;Rule {} could not be applied: {}&quot;, rule.getId(), re.</span>
-<span class="fc" id="L287">                toString());</span>
-<span class="fc" id="L288">            log.debug(&quot;Rule failure&quot;, re);</span>
-<span class="fc" id="L289">            messages.add(RuleMessages.atRulePath(new MZTabError(</span>
+<span class="nc" id="L285">        } catch (RuntimeException re) {</span>
+<span class="nc" id="L286">            log.warn(&quot;Rule {} could not be applied: {}&quot;, rule.getId(), re.</span>
+<span class="nc" id="L287">                toString());</span>
+<span class="nc" id="L288">            log.debug(&quot;Rule failure&quot;, re);</span>
+<span class="nc" id="L289">            messages.add(RuleMessages.atRulePath(new MZTabError(</span>
                 CrossCheckErrorType.SemanticValidationException, -1, re.
-<span class="fc" id="L291">                    getMessage()), rule));</span>
+<span class="nc" id="L291">                    getMessage()), rule));</span>
 <span class="fc" id="L292">        }</span>
 <span class="fc bfc" id="L293" title="All 2 branches covered.">        return messages.isEmpty() ? Collections.emptyList() : messages;</span>
     }

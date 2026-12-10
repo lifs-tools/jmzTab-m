@@ -117,17 +117,17 @@ public class ResolvingCvRuleHandler implements CvRuleHandler {
 <span class="fc" id="L117">                                        toUpperCase(), pair);</span>
                                     break;
                             }
-<span class="fc" id="L120">                        } catch (org.springframework.web.client.HttpClientErrorException ex) {</span>
-<span class="fc" id="L121">                            throw new IllegalArgumentException(</span>
+<span class="nc" id="L120">                        } catch (org.springframework.web.client.HttpClientErrorException ex) {</span>
+<span class="nc" id="L121">                            throw new IllegalArgumentException(</span>
                                 &quot;Could not retrieve parents for cv with label '&quot; + pair.
-<span class="fc" id="L123">                                    getValue().</span>
-<span class="fc" id="L124">                                    getCvLabel() + &quot;' and term accession '&quot; + pair.</span>
-<span class="fc" id="L125">                                    getValue().</span>
-<span class="fc" id="L126">                                    getCvAccession() + &quot;' at path &quot; + pair.</span>
-<span class="fc" id="L127">                                    getKey().</span>
-<span class="fc" id="L128">                                    asPath() + &quot;! Please check, whether the cv label and term accession in your file contain a typo or use lowercase/uppercase! Check https://www.ebi.ac.uk/ols/search?q=&quot; + pair.</span>
-<span class="fc" id="L129">                                    getValue().</span>
-<span class="fc" id="L130">                                    getCvAccession() + &quot; for details on the term!&quot;,</span>
+<span class="nc" id="L123">                                    getValue().</span>
+<span class="nc" id="L124">                                    getCvLabel() + &quot;' and term accession '&quot; + pair.</span>
+<span class="nc" id="L125">                                    getValue().</span>
+<span class="nc" id="L126">                                    getCvAccession() + &quot;' at path &quot; + pair.</span>
+<span class="nc" id="L127">                                    getKey().</span>
+<span class="nc" id="L128">                                    asPath() + &quot;! Please check, whether the cv label and term accession in your file contain a typo or use lowercase/uppercase! Check https://www.ebi.ac.uk/ols/search?q=&quot; + pair.</span>
+<span class="nc" id="L129">                                    getValue().</span>
+<span class="nc" id="L130">                                    getCvAccession() + &quot; for details on the term!&quot;,</span>
                                 ex);
 <span class="fc" id="L132">                        }</span>
 <span class="pc bpc" id="L133" title="1 of 2 branches missed.">                    } else if (cvTerm.isUseTermName()) {</span>
