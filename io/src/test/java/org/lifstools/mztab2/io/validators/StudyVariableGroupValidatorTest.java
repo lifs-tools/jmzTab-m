@@ -279,4 +279,52 @@ public class StudyVariableGroupValidatorTest {
             assertTrue(result.isEmpty(), "Expected no errors for datatype: " + datatype + " " + result);
         }
     }
+
+    /** The null marker is an unknown value of any datatype (#341). */
+    @Test
+    public void testNullMarkerIsAcceptedForEveryDatatype() {
+        String[] datatypes = {"xsd:string", "xsd:integer", "xsd:decimal", "xsd:boolean",
+            "xsd:date", "xsd:time", "xsd:dateTime", "xsd:anyURI", StudyVariableGroupValidator.PARAMETER_DATATYPE};
+        for (String datatype : datatypes) {
+            Metadata metadata = new Metadata();
+            MZTabParserContext parserContext = new MZTabParserContext();
+
+            StudyVariable known = studyVariable(1).name(
+                StudyVariableGroupValidator.PARAMETER_DATATYPE.equals(datatype) ? "[NCBITaxon, NCBITaxon:9606, Homo sapiens, ]" : "53");
+            StudyVariable unknown = studyVariable(2).name("null");
+            parserContext.addStudyVariable(metadata, known);
+            parserContext.addStudyVariable(metadata, unknown);
+            StudyVariableGroup group = new StudyVariableGroup().id(1).
+                parameter(PATO_SEX).
+                description("Age of the individual").
+                datatype(datatype).
+                addStudyVariableRefsItem(known).
+                addStudyVariableRefsItem(unknown);
+            parserContext.addStudyVariableGroup(metadata, group);
+
+            List<MZTabError> result = new StudyVariableGroupValidator().validateRefine(metadata, parserContext);
+            List<MZTabError> aboutUnknown = result.stream().
+                filter(e -> e.getMessage().contains("study_variable[2]")).toList();
+            assertTrue(aboutUnknown.isEmpty(), "Expected no errors for null with datatype " + datatype + ": " + aboutUnknown);
+        }
+    }
+
+    /** A value that is not of the datatype is still an error. */
+    @Test
+    public void testNonIntegerNameOfAnIntegerGroupIsAnError() {
+        Metadata metadata = new Metadata();
+        MZTabParserContext parserContext = new MZTabParserContext();
+        StudyVariable sv1 = studyVariable(1).name("NA");
+        parserContext.addStudyVariable(metadata, sv1);
+        StudyVariableGroup group = new StudyVariableGroup().id(1).
+            parameter(PATO_SEX).
+            description("Age of the individual").
+            datatype("xsd:integer").
+            addStudyVariableRefsItem(sv1);
+        parserContext.addStudyVariableGroup(metadata, group);
+
+        List<MZTabError> result = new StudyVariableGroupValidator().validateRefine(metadata, parserContext);
+        assertEquals(1, result.size(), result.toString());
+        assertEquals(LogicalErrorType.StudyVariableValueDatatype.getCode(), result.get(0).getType().getCode());
+    }
 }
