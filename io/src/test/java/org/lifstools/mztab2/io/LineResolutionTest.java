@@ -119,23 +119,28 @@ class LineResolutionTest {
     }
 
     @Test
-    void fatalErrorWithoutLineIsDescribed() throws IOException {
-        // Error-2033 stops the parser in refine(), after the line loop
+    void hashWithoutMethodIsAWarningAtItsLine() throws IOException {
+        // Warn-2033 comes from refine(), after the line loop; a SHOULD rule,
+        // so it keeps the model (#402)
         String file = insertAfter(base(), "MTD\tms_run[1]-location\t",
             "MTD\tms_run[1]-hash\tdeadbeef");
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         MzTabFileParser parser = parse(tempDir, file, out);
         MZTabError e = single(parser, LogicalErrorType.MsRunHashMethodNotDefined);
+        assertEquals(uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Level.Warn,
+            e.getType().getLevel());
         assertEquals(lineOf(file, "MTD\tms_run[1]-hash\t"), e.getLineNumber());
+        assertTrue(parser.getMZTabFile() != null, "a warning must not drop the model");
         assertFalse(out.toString(StandardCharsets.UTF_8).contains("line -1"),
             out.toString(StandardCharsets.UTF_8));
     }
 
     @Test
     void fatalErrorIsPrintedWhenTheListIsFull() throws IOException {
-        // the fatal Error-2033 arrives after other messages
-        String file = insertAfter(base(), "MTD\tms_run[1]-location\t",
-            "MTD\tms_run[1]-hash\tdeadbeef");
+        // the fatal LineOrder error (a metadata line after the tables)
+        // arrives after a message of the line loop (Warn-1049)
+        String file = insertAfter(insertAfter(base(), "MTD\tms_run[1]-location\t",
+            "MTD\tlab_notebook\tpage 7"), "SME\t4\t", "MTD\tcustom[99]\t[,,late,]");
         Path path = java.nio.file.Files.writeString(tempDir.resolve("full.mztab"), file);
         // the messages before it fill the list exactly
         int before = parse(tempDir, file).getErrorList().size() - 1;
@@ -145,7 +150,8 @@ class LineResolutionTest {
             MzTabFileParser parser = new MzTabFileParser(path.toFile());
             parser.parse(out, uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Level.Info, max);
             String printed = out.toString(StandardCharsets.UTF_8);
-            assertTrue(printed.contains("[Error-2033] line " + lineOf(file, "MTD\tms_run[1]-hash\t")),
+            assertTrue(printed.contains("[Error-" + LogicalErrorType.LineOrder.getCode() + "] line "
+                + lineOf(file, "MTD\tcustom[99]\t")),
                 "max " + max + ": " + printed);
         }
     }

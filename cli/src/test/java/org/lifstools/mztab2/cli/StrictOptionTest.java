@@ -63,9 +63,19 @@ class StrictOptionTest {
         return new Run(failed, output);
     }
 
-    /** An M+S+F file: one structural warning, Warn-2056, and no error. */
+    /**
+     * A valid file with one structural warning, Warn-2033 (ms_run[1]-hash
+     * without hash_method, #402), and no error.
+     */
     private String withWarning() throws IOException {
-        return resource("/metabolomics/xcms-test-export.mztab");
+        Path file = Path.of(valid());
+        String content = Files.readString(file, StandardCharsets.UTF_8).replace(
+            "MTD\tms_run[1]-scan_polarity[1]\t[MS, MS:1000130, positive scan, ]\n",
+            "MTD\tms_run[1]-scan_polarity[1]\t[MS, MS:1000130, positive scan, ]\n"
+            + "MTD\tms_run[1]-hash\tde9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3\n");
+        Path warn = tempDir.resolve("with-warning.mztab");
+        Files.writeString(warn, content, StandardCharsets.UTF_8);
+        return warn.toString();
     }
 
     /** A file with infos only. */
@@ -77,7 +87,7 @@ class StrictOptionTest {
     void levelErrorAloneLetsAWarningPass() throws Exception {
         Run run = run("-c", withWarning(), "-l", "Error");
         assertFalse(run.failed(), run.output());
-        assertFalse(run.output().contains("[Warn-2056]"), run.output());
+        assertFalse(run.output().contains("[Warn-2033]"), run.output());
     }
 
     @Test
@@ -85,7 +95,7 @@ class StrictOptionTest {
         Run run = run("-c", withWarning(), "-l", "Error", "--strict");
         assertTrue(run.failed(), run.output());
         // reported with its code and level, which --strict does not change
-        assertTrue(run.output().contains("[Warn-2056]"), run.output());
+        assertTrue(run.output().contains("[Warn-2033]"), run.output());
         assertTrue(run.output().contains("validating at level 'Warn' instead of 'Error'"), run.output());
         assertTrue(run.output().contains("Strict validation failed: 0 errors and 1 warning;"), run.output());
     }

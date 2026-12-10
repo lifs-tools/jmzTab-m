@@ -72,7 +72,7 @@ public final class LogicalErrorType extends MZTabErrorType {
     /**
      * Constant <code>MsRunHashMethodNotDefined</code>
      */
-    public static final MZTabErrorType MsRunHashMethodNotDefined = createError(Category.Logical, "MsRunHashMethodNotDefined");
+    public static final MZTabErrorType MsRunHashMethodNotDefined = createWarn(Category.Logical, "MsRunHashMethodNotDefined");
 
     /**
      * Constant <code>NotDefineInMetadata</code>
@@ -295,11 +295,11 @@ public final class LogicalErrorType extends MZTabErrorType {
     /**
      * Constant <code>InstrumentNotReferenced</code>
      */
-    public static final MZTabErrorType InstrumentNotReferenced = createError(Category.Logical, "InstrumentNotReferenced");
+    public static final MZTabErrorType InstrumentNotReferenced = createWarn(Category.Logical, "InstrumentNotReferenced");
     /**
      * Constant <code>SampleNotReferenced</code>
      */
-    public static final MZTabErrorType SampleNotReferenced = createError(Category.Logical, "SampleNotReferenced");
+    public static final MZTabErrorType SampleNotReferenced = createWarn(Category.Logical, "SampleNotReferenced");
     /**
      * Constant <code>StudyVariableFactorsRemoved</code>
      */
@@ -343,6 +343,13 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType ParserFailure = createError(Category.Logical, "ParserFailure");
 
+    /**
+     * Constant <code>NoDatabaseVersion</code>: the "no database" entry has no
+     * <code>database[1-n]-version</code>; a warning, since the version is
+     * described as mandatory where identification has been performed (#403).
+     */
+    public static final MZTabErrorType NoDatabaseVersion = createWarn(Category.Logical, "NoDatabaseVersion");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -357,7 +364,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         ReferenceBeforeDefinition, DuplicateColumnHeader, MzTabVersionMismatch, MzTab21Content,
         DatabaseIdentifierPrefix,
         AssayNameMissing,
-        ParserFailure
+        ParserFailure,
+        NoDatabaseVersion
     };
     
     public static MZTabErrorType[] getValues() {
