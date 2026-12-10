@@ -15,7 +15,20 @@ public final class Locations {
         SectionEnum.SMF, "small molecule feature",
         SectionEnum.SME, "small molecule evidence");
 
+    /** The root of a JSON path, as in {@code $.metadata.mzTab-ID}. */
+    public static final String JSON_ROOT = "$";
+
     private Locations() {
+    }
+
+    /**
+     * Location in JSON input, e.g. {@code $.metadata.ms_run[0].scan_polarity}.
+     *
+     * @param jsonPath the JSON path, starting with {@code $}
+     * @return a location with only the element path set
+     */
+    public static ValidationLocation jsonPath(String jsonPath) {
+        return new ValidationLocation().elementPath(jsonPath);
     }
 
     /**
@@ -131,7 +144,9 @@ public final class Locations {
      * ({@code instrument[2]-name}), the table cell
      * ({@code best_id_confidence_measure in small molecule summary row 2}),
      * {@code metadata section}, {@code section SMH}, the metadata group
-     * ({@code metadata assay}) or, without a location, {@code file}.
+     * ({@code metadata assay}) or, without a location, {@code file}. A
+     * location in JSON input is its JSON path, e.g.
+     * {@code $.metadata.ms_run[0].scan_polarity}.
      *
      * @param location a location, may be null
      * @return the description, never null
@@ -139,6 +154,9 @@ public final class Locations {
     public static String describe(ValidationLocation location) {
         if (location == null) {
             return "file";
+        }
+        if (location.getElementPath() != null && location.getElementPath().startsWith(JSON_ROOT)) {
+            return location.getElementPath();
         }
         if (location.getMetadataKey() != null) {
             return location.getMetadataKey();
