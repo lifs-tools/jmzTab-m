@@ -472,18 +472,8 @@ public class MZTabCommandLine {
                 }
                 LOGGER.info(value);
                 if (toJson) {
-                    File jsonFile = new File(inFile.getName() + ".json");
-                    LOGGER.info(
-                        "Writing mzTab object as json to " + jsonFile.
-                            getAbsolutePath());
-                    try {
-                        ObjectMapper objectMapper = new ObjectMapper().enable(
-                            SerializationFeature.INDENT_OUTPUT);
-                        objectMapper.
-                            writeValue(jsonFile, mzTabParser.getMZTabFile());
-                    } catch (IOException ioex) {
-                        LOGGER.error("Caught exception while writing mzTab to JSON file '" + jsonFile.getAbsolutePath() + "'", ioex);
-                    }
+                    errorsOrWarnings |= writeJson(new File(inFile.getName() + ".json"),
+                        mzTabParser.getMZTabFile(), errorList);
                 }
                 // not ||: semantic validation also runs after structural warnings
                 List<ValidationMessage> semanticMessages = new ArrayList<>();
@@ -714,6 +704,35 @@ public class MZTabCommandLine {
             .write(parser.getMZTabFile(), messages, reportFile.toPath());
         LOGGER.info("Wrote HTML report ({}) to {}", humanReadableSize(reportFile.length()),
             reportFile.getAbsolutePath());
+    }
+
+    /**
+     * Writes the model as JSON (--toJson), only if the structural validation
+     * reported no error: after an error the model is missing or incomplete,
+     * e.g. without the table that could not be read (#285). Warnings do not
+     * stop it. An existing file is left as it is when nothing is written.
+     *
+     * @param jsonFile the JSON file
+     * @param mzTab the model, null if the parser built none
+     * @param errors the messages of the structural validation
+     * @return true if no JSON was written
+     */
+    protected static boolean writeJson(File jsonFile, MzTab mzTab, MZTabErrorList errors) {
+        if (mzTab == null || errors.hasErrors()) {
+            LOGGER.error("Not writing JSON to '{}': the validation reported errors, so the model is incomplete."
+                + " Fix the errors and run --toJson again.", jsonFile.getAbsolutePath());
+            return true;
+        }
+        LOGGER.info("Writing mzTab object as json to {}", jsonFile.getAbsolutePath());
+        try {
+            new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT).writeValue(jsonFile, mzTab);
+            return false;
+        } catch (IOException | RuntimeException ex) {
+            // never "null": some exceptions have no message
+            LOGGER.error("Could not write JSON to '{}': {}", jsonFile.getAbsolutePath(),
+                ex.getMessage() == null ? ex.getClass().getName() : ex.getMessage(), ex);
+            return true;
+        }
     }
 
     /**
