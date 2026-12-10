@@ -52,7 +52,7 @@ public class StudyVariableGroupParserTest {
 
     /**
      * study-variable-group.mztab declares 2.0.0-M and defines one
-     * study_variable_group, which mzTab-M 2.1 introduced: Error-2073 (#297).
+     * study_variable_group, which mzTab-M 2.1 introduced: Error-2090 (#297).
      */
     @Test
     public void testStudyVariableGroupIn20FileIsRejected() throws Exception {
