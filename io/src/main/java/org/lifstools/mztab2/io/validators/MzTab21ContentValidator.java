@@ -27,7 +27,7 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
 /**
  * jmzTab-m 1.0.x validates mzTab-M 2.0 strictly (#297): a file that declares
  * mzTab-M 2.0 must not use the metadata that mzTab-M 2.1 introduced,
- * mzTab-profile and study_variable_group[1-n] (Error-2073). A file without
+ * mzTab-profile and study_variable_group[1-n] (Error-2090). A file without
  * the small molecule summary section is checked by the file parser. The check
  * runs once all metadata lines have been read, so the order of the
  * mzTab-version line does not matter.

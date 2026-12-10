@@ -89,7 +89,7 @@ public class MZTabFileParserTest {
             Arguments.of(LIPIDOMICS_EXAMPLE_WRONG_MSSCAN_REF, MZTabErrorType.Level.Error, 1, true),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
             // MTD-only file: mzTab-M 2.0 requires the small molecule summary
-            // section, so the file is rejected with Error-2073 (#297).
+            // section, so the file is rejected with Error-2090 (#297).
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Error, 1, true),
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Warn, 1, true),
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 1, true),

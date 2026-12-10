@@ -91,7 +91,7 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.SMLLineParser;
 public class MzTabFileParser {
 
     /**
-     * What Error-2073 names for a file that declares mzTab-M 2.0 and has no
+     * What Error-2090 names for a file that declares mzTab-M 2.0 and has no
      * small molecule summary section (#297).
      */
     private static final String NO_SUMMARY_SECTION

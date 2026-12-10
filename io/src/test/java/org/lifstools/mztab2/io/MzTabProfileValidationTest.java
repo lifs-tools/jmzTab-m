@@ -36,7 +36,7 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
  * mzTab-M 2.1 profiles in files that declare mzTab-M 2.0 are errors in
- * jmzTab-m 1.0.x (Error-2073, #297); jmzTab-m 2.1 validates the profiles.
+ * jmzTab-m 1.0.x (Error-2090, #297); jmzTab-m 2.1 validates the profiles.
  *
  * @author nilshoffmann
  */
@@ -84,7 +84,7 @@ public class MzTabProfileValidationTest {
      * jmzTab-m 1.0.x validates mzTab-M 2.0 strictly (#297). These fixtures
      * declare 2.0.0-M but use mzTab-M 2.1 profiles: an mzTab-profile line, a
      * profile without the small molecule summary section, or both. Each is an
-     * Error-2073, and the file is not read into a model.
+     * Error-2090, and the file is not read into a model.
      */
 
     @Test
