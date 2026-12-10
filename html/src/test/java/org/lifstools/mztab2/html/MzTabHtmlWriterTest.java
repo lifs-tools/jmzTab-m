@@ -294,6 +294,16 @@ public class MzTabHtmlWriterTest {
         assertEquals(1, countErrors(data));
     }
 
+    @Test
+    public void messageCauseIsLeftOutOfTheEmbeddedData() throws IOException {
+        ValidationMessage msg = new ValidationMessage().code("123").message("boom").cause("why it is a problem")
+                .suggestion("how to fix it");
+        JsonNode m = MAPPER.readTree(extractData(render(HtmlReportOptions.defaults(), null, List.of(msg))))
+                .get("messages").get(0);
+        assertFalse(m.has("cause"), m.toString());
+        assertEquals("how to fix it", m.path("suggestion").asText());
+    }
+
     private static int countErrors(JsonNode data) {
         int n = 0;
         for (JsonNode m : data.get("messages")) {

@@ -2530,6 +2530,9 @@ components:
         line_number:
           type: integer
           format: int64
+        cause:
+          type: string
+          description: Plain-language explanation of why the problem is a problem, usually the rule of the specification that it breaks.
         suggestion:
           type: string
           description: Plain-language description of how to fix the problem.
