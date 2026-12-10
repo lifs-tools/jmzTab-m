@@ -244,12 +244,19 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType JsonTypeMismatch = createError(Format, "JsonTypeMismatch");
 
+    /**
+     * Constant <code>MTDUnknownKey</code>: a metadata key whose element, or
+     * whose property of a known element, mzTab-M does not define; the line
+     * was ignored and validation goes on (#92).
+     */
+    public static final MZTabErrorType MTDUnknownKey = createWarn(Format, "MTDUnknownKey");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, ChemicalStructureSyntax, DatabasePrefix,
-        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch
+        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey
     };
 
     public static MZTabErrorType[] getValues() {
