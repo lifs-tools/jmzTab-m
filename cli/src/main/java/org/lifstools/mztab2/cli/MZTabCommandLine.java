@@ -17,7 +17,6 @@ package org.lifstools.mztab2.cli;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.LoggerContext;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import org.lifstools.mztab2.cvmapping.local.LookupPolicy;
@@ -27,6 +26,7 @@ import org.lifstools.mztab2.html.MzTabHtmlWriter;
 import org.lifstools.mztab2.html.PlotlyMode;
 import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.io.MzTabNonValidatingWriter;
+import org.lifstools.mztab2.io.json.MzTabJsonReader;
 import org.lifstools.mztab2.io.upgrade.MzTabUpgrader;
 import org.lifstools.mztab2.io.upgrade.UpgradeCheck;
 import org.lifstools.mztab2.io.upgrade.UpgradeOptions;
@@ -506,12 +506,16 @@ public class MZTabCommandLine {
                     return true;
                 }
             }
+            List<MZTabError> jsonMessages = List.of();
             if (fromJson) {
                 File tmpFile = new File(inFile.getParentFile(),
                     inFile.getName() + ".mztab");
                 LOGGER.info("Parsing '{}', converting to mzTab file: '{}'", inFile.getAbsolutePath(), tmpFile.getAbsolutePath());
                 try {
-                    MzTab mzTab = createJsonMapper().readValue(inFile, MzTab.class);
+                    MzTabJsonReader.Result read = new MzTabJsonReader(createJsonMapper()).read(inFile);
+                    // e.g. unknown keys (#284): reported with the messages of the parser
+                    jsonMessages = read.messages();
+                    MzTab mzTab = read.mzTab();
                     if (mzTab == null) {
                         // e.g. the "null" that --toJson writes for a file it
                         // could not parse
@@ -527,14 +531,15 @@ public class MZTabCommandLine {
                     // Do not continue: the JSON file itself is not mzTab and
                     // would only produce misleading validation errors.
                     LOGGER.error("Could not read '{}' as mzTab-M JSON: {}",
-                        inFile.getAbsolutePath(), ex.getMessage(), ex);
+                        inFile.getAbsolutePath(), ex.getMessage() == null
+                        ? ex.getClass().getSimpleName() : ex.getMessage(), ex);
                     return true;
                 }
             }
             LOGGER.info("Beginning validation of mztab file: {}", inFile.
                 getAbsolutePath());
             try {
-                MzTabFileParser mzTabParser = new MzTabFileParser(inFile);
+                MzTabFileParser mzTabParser = new MzTabFileParser(inFile).inputMessages(jsonMessages);
                 MZTabErrorList errorList = mzTabParser.parse(outFile, level);
                 if (!errorList.isEmpty()) {
                     long nErrorsOrWarnings = errorList.getErrorList().
@@ -597,15 +602,13 @@ public class MZTabCommandLine {
 
     /**
      * Creates the mapper used to read mzTab-M JSON. Unknown and ignored
-     * properties are tolerated.
+     * properties do not stop reading; {@link MzTabJsonReader} reports the
+     * unknown ones as Warn-1047.
      *
      * @return the object mapper
      */
     protected static ObjectMapper createJsonMapper() {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        mapper.configure(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES, false);
-        return mapper;
+        return MzTabJsonReader.createMapper();
     }
 
     protected static boolean handleSemanticValidation(CommandLine line,

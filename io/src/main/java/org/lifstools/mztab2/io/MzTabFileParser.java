@@ -95,6 +95,7 @@ public class MzTabFileParser {
     private MZTabErrorList errorList;
     private IntConsumer stageHook;
     private int linesRead;
+    private List<MZTabError> inputMessages = List.of();
 
     /**
      * MS run identifier (MRI) as defined by the HUPO-PSI USI specification:
@@ -155,6 +156,21 @@ public class MzTabFileParser {
     }
 
     /**
+     * Messages about the input that the file was converted from, e.g. the
+     * keys of mzTab-M JSON that were ignored
+     * ({@link org.lifstools.mztab2.io.json.MzTabJsonReader}). Each parse
+     * reports them first, with the same level filter and maximum as its own
+     * messages, so they are printed, counted and returned with them.
+     *
+     * @param messages the messages, not null
+     * @return this parser
+     */
+    public MzTabFileParser inputMessages(List<MZTabError> messages) {
+        this.inputMessages = List.copyOf(messages);
+        return this;
+    }
+
+    /**
      * Create a new {@code MZTabParserContext} and {@code MZTabErrorList} for
      * the given file URI. Parsing output and errors are written to the provided
      * {@link java.io.OutputStream}.
@@ -178,6 +194,7 @@ public class MzTabFileParser {
             errorList = new MZTabErrorList(level, maxErrorCount);
             lineIndex = new LineIndex();
             try {
+                errorList.addAll(inputMessages);
                 // check() reports a failure in its line loop at that line
                 check();
                 stage(STAGE_REFINE);
