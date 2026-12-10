@@ -103,10 +103,13 @@ jobs:
       # the time of the release as "Last Published" and in the copyright of
       # the javadoc; without it, Maven's reproducible default is 1980.
       # doclint: broken javadoc references do not stop the site (earlier
-      # releases do not turn it off in the reporting javadoc configuration)
+      # releases do not turn it off in the reporting javadoc configuration).
+      # relativizeSiteLinks: the absolute links of site.xml stay absolute
+      # (earlier releases do not set it in the pom)
       run: >-
         ./mvnw -B site site:stage -DskipTests -Dskip.npm -Dskip.installnodenpm
-        -Ddoclint=none -Dproject.build.outputTimestamp="$PUBLISHED"
+        -Ddoclint=none -DrelativizeSiteLinks=false
+        -Dproject.build.outputTimestamp="$PUBLISHED"
     - name: Copy the site to gh-pages
       if: env.BUILD == 'true'
       run: |
