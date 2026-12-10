@@ -61,7 +61,8 @@ public class MZTabCommandLineTest {
     }
 
     @Test
-    public void unreadableJsonFailsWithoutValidatingTheJsonAsMzTab() throws Exception {
+    public void aTypeMismatchInJsonIsError1048AndFails() throws Exception {
+        // before #285, reading stopped at the first such value with an exception and no message
         File json = unreadableJson();
         Options options = new Options();
         String checkOpt = MZTabCommandLine.addCheckOption(options);
@@ -73,10 +74,10 @@ public class MZTabCommandLineTest {
         boolean errorsOrWarnings = MZTabCommandLine.handleValidation(line, checkOpt,
             new PrintStream(bytes, true, "UTF-8"), MZTabErrorType.Level.Info, checkSemanticOpt, false, true);
 
-        assertTrue(errorsOrWarnings, "Unreadable JSON must be reported as a failure");
+        assertTrue(errorsOrWarnings, "JSON with a type mismatch must be reported as a failure");
         String output = bytes.toString("UTF-8");
-        assertFalse(output.contains("[Error-"), "JSON must not be validated as mzTab: " + output);
-        assertFalse(new File(json.getParentFile(), json.getName() + ".mztab").exists(), "No mzTab file should be written");
+        assertTrue(output.startsWith("[Error-1048] $.metadata.ms_run[0].scan_polarity: Expected a list of Parameter objects,"
+            + " found the string \"positive scan\""), output);
     }
 
     @Test

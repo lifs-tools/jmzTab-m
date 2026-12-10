@@ -237,12 +237,19 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType JsonUnknownProperty = createWarn(Format, "JsonUnknownProperty");
 
+    /**
+     * Constant <code>JsonTypeMismatch</code>: a value of mzTab-M JSON input
+     * whose type the model does not take, e.g. a string where a list of
+     * parameters is expected; it was read as null (#285).
+     */
+    public static final MZTabErrorType JsonTypeMismatch = createError(Format, "JsonTypeMismatch");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, ChemicalStructureSyntax, DatabasePrefix,
-        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty
+        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch
     };
 
     public static MZTabErrorType[] getValues() {
