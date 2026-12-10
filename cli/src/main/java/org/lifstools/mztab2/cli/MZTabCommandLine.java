@@ -64,6 +64,7 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorTypeMap;
+import uk.ac.ebi.pride.jmztab2.utils.errors.ValidationStrictness;
 
 /**
  * <p>
@@ -80,6 +81,7 @@ public class MZTabCommandLine {
     private static final String HTML_PLOTLY_OPT = "htmlPlotly";
     private static final String UPGRADE_OPT = "upgrade";
     private static final String UPGRADE_ALLOW_WARNINGS_OPT = "upgradeAllowWarnings";
+    private static final String STRICT_OPT = "strict";
 
     // ValidationMessage.code holds MZTabError.toString(): "[Warn-1043] line 12: ..."
     private static final Pattern MESSAGE_CODE = Pattern.compile("^(\\[[A-Za-z]+-\\d+\\])");
@@ -153,6 +155,7 @@ public class MZTabCommandLine {
         addHtmlPlotlyOption(options);
         addUpgradeOption(options);
         addUpgradeAllowWarningsOption(options);
+        addStrictOption(options);
         CvLookupOptions.addTo(options);
 
         //TODO add option to set whether extra terms not defined in mapping file create a warning or error
@@ -272,6 +275,48 @@ public class MZTabCommandLine {
             "Example: --upgradeAllowWarnings. With --upgrade, writes the upgraded file even if warnings that the "
             + "input already had remain in it.");
         return UPGRADE_ALLOW_WARNINGS_OPT;
+    }
+
+    protected static String addStrictOption(Options options) {
+        options.addOption(null, STRICT_OPT, false,
+            "Example: -c in.mzTab --strict. Strict validation, e.g. for repositories: the run fails (exit code 1) "
+            + "on any warning of the structural or the semantic validation, as on an error, whatever -l is "
+            + "(-l Error is raised to Warn, so that warnings are found). Info messages do not fail the run. "
+            + "The messages keep their codes and levels.");
+        return STRICT_OPT;
+    }
+
+    /**
+     * The level of the validation: with {@code --strict}, at least Warn, so
+     * that the warnings that fail a strict run are collected.
+     *
+     * @param line the command line
+     * @param level the level chosen with -l, or the default
+     * @return the level to validate at
+     */
+    protected static MZTabErrorType.Level validationLevel(CommandLine line, MZTabErrorType.Level level) {
+        if (line.hasOption(STRICT_OPT) && (level == null || level == MZTabErrorType.Level.Error)) {
+            LOGGER.info("--{}: validating at level 'Warn' instead of '{}', so that warnings are found",
+                STRICT_OPT, level == null ? MZTabErrorType.Level.Error : level);
+            return MZTabErrorType.Level.Warn;
+        }
+        return level;
+    }
+
+    /**
+     * Which messages fail the run: with {@code --strict}, errors and
+     * warnings; without it, the warnings and errors that the level lets in
+     * (Info and Warn: both; Error: errors only), as before.
+     *
+     * @param line the command line
+     * @param level the level of the validation
+     * @return the strictness of the run
+     */
+    protected static ValidationStrictness strictness(CommandLine line, MZTabErrorType.Level level) {
+        if (line.hasOption(STRICT_OPT)) {
+            return ValidationStrictness.STRICT;
+        }
+        return ValidationStrictness.forValidationLevel(level == null ? MZTabErrorType.Level.Error : level);
     }
 
     protected static String addLevelOption(Options options) {
@@ -452,6 +497,12 @@ public class MZTabCommandLine {
             LOGGER.error("--{} needs --{}", UPGRADE_ALLOW_WARNINGS_OPT, UPGRADE_OPT);
             return true;
         }
+        if (line.hasOption(STRICT_OPT) && line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT)) {
+            LOGGER.error("--{} cannot be used together with --{}", STRICT_OPT, UPGRADE_ALLOW_WARNINGS_OPT);
+            return true;
+        }
+        level = validationLevel(line, level);
+        ValidationStrictness strictness = strictness(line, level);
         if (line.hasOption(UPGRADE_OPT)) {
             if (!line.hasOption(checkOpt)) {
                 LOGGER.error("--{} needs the input file given with -{}", UPGRADE_OPT, checkOpt);
@@ -542,17 +593,8 @@ public class MZTabCommandLine {
                 MzTabFileParser mzTabParser = new MzTabFileParser(inFile).inputMessages(jsonMessages);
                 MZTabErrorList errorList = mzTabParser.parse(outFile, level);
                 if (!errorList.isEmpty()) {
-                    long nErrorsOrWarnings = errorList.getErrorList().
-                        stream().
-                        filter((error) ->
-                        {
-                            MZTabError e = error;
-                            return e.getType().
-                                    getLevel() == MZTabErrorType.Level.Error || e.
-                                            getType().
-                                            getLevel() == MZTabErrorType.Level.Warn;
-                        }).
-                        count();
+                    // the warnings and errors that fail the run
+                    long nErrorsOrWarnings = strictness.failures(errorList);
                     errorsOrWarnings = nErrorsOrWarnings > 0;
                     //these are reported to std.err already.
                     String summary = "There were " + errorList.size() + " validation messages including " + nErrorsOrWarnings + " warnings or errors during validation of your file, please check the output for details!";
@@ -563,6 +605,12 @@ public class MZTabCommandLine {
                     }
                 } else {
                     LOGGER.info("There were 0 validation messages during validation of your file!");
+                }
+                if (errorList.isTruncated()) {
+                    // every message the level lets in counts toward the maximum
+                    LOGGER.error("Validation stopped after {} messages, the maximum: the rest of the file was not validated.",
+                        errorList.getMaxErrorCount());
+                    errorsOrWarnings = true;
                 }
                 LOGGER.info(value);
                 if (toJson) {
@@ -591,6 +639,9 @@ public class MZTabCommandLine {
                         errorsOrWarnings = true;
                     }
                 }
+                if (line.hasOption(STRICT_OPT)) {
+                    logStrictVerdict(errorList, semanticMessages, errorsOrWarnings);
+                }
                 LOGGER.info("Finished validation!");
             } catch(IOException | RuntimeException ex) {
                 LOGGER.error("Validation of file '" + inFile.getAbsolutePath() + "' failed with exception: ", ex);
@@ -598,6 +649,33 @@ public class MZTabCommandLine {
             }
         }
         return errorsOrWarnings;
+    }
+
+    /**
+     * Logs the outcome of a {@code --strict} run with the number of errors
+     * and warnings of the structural and the semantic validation.
+     *
+     * @param structural the messages of the structural validation
+     * @param semantic the messages of the semantic validation
+     * @param failed whether the run failed
+     */
+    private static void logStrictVerdict(MZTabErrorList structural, List<ValidationMessage> semantic, boolean failed) {
+        long errors = structural.getErrorList().stream()
+            .filter(e -> e.getType().getLevel() == MZTabErrorType.Level.Error).count()
+            + semantic.stream().filter(m -> ValidationStrictness.levelOf(m.getMessageType()) == MZTabErrorType.Level.Error).count();
+        long warnings = structural.getErrorList().stream()
+            .filter(e -> e.getType().getLevel() == MZTabErrorType.Level.Warn).count()
+            + semantic.stream().filter(m -> ValidationStrictness.levelOf(m.getMessageType()) == MZTabErrorType.Level.Warn).count();
+        String counts = plural(errors, "error") + " and " + plural(warnings, "warning");
+        if (failed) {
+            LOGGER.error("Strict validation failed: {}; with --{}, warnings fail the run as errors do.", counts, STRICT_OPT);
+        } else {
+            LOGGER.info("Strict validation passed: {}.", counts);
+        }
+    }
+
+    private static String plural(long count, String noun) {
+        return count + " " + noun + (count == 1 ? "" : "s");
     }
 
     /**
@@ -673,13 +751,8 @@ public class MZTabCommandLine {
             // lines for the output, the JSON and the HTML report
             resolveLines(validationMessages, mzTabParser);
             collected.addAll(validationMessages);
-            long nErrorsOrWarnings = validationMessages.stream().
-                filter((validationMessage) ->
-                {
-                    return validationMessage.getMessageType() == ValidationMessage.MessageTypeEnum.ERROR || validationMessage.
-                        getMessageType() == ValidationMessage.MessageTypeEnum.WARN;
-                }).
-                count();
+            // the warnings and errors that fail the run
+            long nErrorsOrWarnings = strictness(line, level).failures(validationMessages);
             errorsOrWarnings = nErrorsOrWarnings > 0;
             if (outFile != null) {
                 for (ValidationMessage message : validationMessages) {

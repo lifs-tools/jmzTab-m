@@ -31,6 +31,17 @@ public class MZTabErrorType implements Serializable {
         Info,
         Warn,
         Error;
+
+        /**
+         * Whether this level is the given one or more severe (Info &lt; Warn
+         * &lt; Error).
+         *
+         * @param other the level to compare with, not null
+         * @return true if this level is at least {@code other}
+         */
+        public boolean isAtLeast(Level other) {
+            return compareTo(other) >= 0;
+        }
     }
 
     private Integer code;
