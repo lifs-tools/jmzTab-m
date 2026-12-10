@@ -231,12 +231,22 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
         List<?> reference, String referencePropertyName,
         List<?> toCheck, String toCheckPropertyName) throws MZTabErrorOverflowException {
         //check that array types have same element number
-        if (!toCheck.isEmpty() && reference.size() != toCheck.size()) {
+        if (!toCheck.isEmpty() && reference.size() != toCheck.size()
+            && !isSingleNullItem(reference, toCheck)) {
             errorList.add(new MZTabError(LogicalErrorType.ItemNumberMismatch,
                 lineNumber, toCheckPropertyName, "" + toCheck.
                 size(), referencePropertyName, "" + reference.
                 size()).column(toCheckPropertyName));
         }
+    }
+
+    /**
+     * A list cell that is only {@code null} is read as an empty list. Against
+     * a list with exactly one item it stands for that one item, whose value is
+     * unknown, e.g. an identification without a database identifier (#287).
+     */
+    private static boolean isSingleNullItem(List<?> reference, List<?> toCheck) {
+        return reference.isEmpty() && toCheck.size() == 1;
     }
 
     /**
