@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { buildModel, type ReportData, type ViewModel } from "../data/model";
-import { postRoute } from "../embed";
+import { bridgeVersion, listenForHost, postRoute, setHash } from "../embed";
 import { formatHash, parseHash, type Route } from "../router";
 import { buildSearchIndex, search, type SearchHit, type SearchIndex } from "../search";
 import { el, link } from "./dom";
@@ -296,7 +296,7 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
   }
   function navigate(r: Route, origin: Origin): void {
     const hash = apply(r, origin);
-    if (location.hash !== hash) location.hash = hash;
+    if (location.hash !== hash) setHash(hash);
   }
   function applyLocation(): void {
     const hash = apply(parseHash(location.hash), "external");
@@ -311,6 +311,16 @@ export function mountApp(root: HTMLElement, data: ReportData): void {
     if (location.hash !== lastHash) applyLocation();
   }
   window.addEventListener("hashchange", onHashChange, { signal });
+  // Route bridge version 2 (#333): once the host opts in, other in-report links (e.g. the message
+  // badges) go through navigate too, so that no view change adds a history entry of its own.
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (!e.defaultPrevented && bridgeVersion() === 2) followLink(e, "nav");
+    },
+    { signal },
+  );
+  listenForHost(() => postRoute(lastHash), window, signal);
   // Always render once at mount, also when the URL has no fragment (lastHash and location.hash both "").
   applyLocation();
 
