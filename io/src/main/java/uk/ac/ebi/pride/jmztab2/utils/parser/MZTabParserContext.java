@@ -62,6 +62,8 @@ public class MZTabParserContext {
     private Parameter quantificationMethod; 
     
     private SortedMap<Integer, Assay> assayMap = new TreeMap<>(); 
+    /** The number of the first metadata line of each assay, by id (#336). */
+    private final Map<Integer, Integer> assayFirstLines = new HashMap<>();
     private Parameter smallMoleculeQuantificationUnit;
     private SortedMap<Integer, MsRun> msRunMap = new TreeMap<>();
     /** The ids of the ms_runs whose location line was read, "null" included. */
@@ -881,6 +883,28 @@ public class MZTabParserContext {
         return msRun;
     }
     
+    /**
+     * Records that a metadata line of the assay was read. Only the first line
+     * of each assay is kept.
+     *
+     * @param id the id of the assay.
+     * @param lineNumber the number of the line.
+     */
+    public void addAssayLine(Integer id, int lineNumber) {
+        assayFirstLines.putIfAbsent(id, lineNumber);
+    }
+
+    /**
+     * The number of the first metadata line of the assay, whichever of its
+     * lines that is (#336).
+     *
+     * @param id the id of the assay.
+     * @return the line number, or -1 if no line of the assay was recorded.
+     */
+    public int getAssayFirstLine(Integer id) {
+        return assayFirstLines.getOrDefault(id, -1);
+    }
+
     /**
      * Whether the file has an ms_run[id]-location line. Its value may be
      * "null", which the specification requires when the location is unknown.

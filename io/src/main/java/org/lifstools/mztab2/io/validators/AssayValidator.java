@@ -26,7 +26,10 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
 
 /**
- * Validates that the assay section is present in metadata.
+ * Validates that the assay section is present in metadata, and that every
+ * assay has a name and an ms_run_ref. A missing name is
+ * {@link LogicalErrorType#AssayNameMissing}, reported at the first line of the
+ * assay.
  *
  * @author nilshoffmann
  */
@@ -43,12 +46,16 @@ public class AssayValidator implements RefiningValidator<Metadata> {
         }
 
         for (Integer id : assayMap.keySet()) {
-            // FIXME reenable for next major release
-            // if (assayMap.get(id).getName() == null || assayMap.get(id).getName().isBlank()) {
-            //     errorList.add(new MZTabError(
-            //             LogicalErrorType.NotDefineInMetadata, -1,
-            //             Metadata.JSON_PROPERTY_ASSAY + "[" + id + "]" + "\t<" + Assay.JSON_PROPERTY_NAME + ">"));
-            // }
+            // the name is mandatory in mzTab-M 2.0, too (#336, HUPO-PSI/mzTab-M#21)
+            if (assayMap.get(id).getName() == null || assayMap.get(id).getName().isBlank()) {
+                // the assay is defined by its other lines; report the
+                // missing name at the first of them
+                String element = Metadata.JSON_PROPERTY_ASSAY + "[" + id + "]";
+                errorList.add(new MZTabError(
+                        LogicalErrorType.AssayNameMissing,
+                        parserContext.getAssayFirstLine(id),
+                        element, element).location(Locations.metadataKey(element)));
+            }
             if (assayMap.get(id).
                     getMsRunRef() == null || assayMap.get(id).
                             getMsRunRef().isEmpty()) {

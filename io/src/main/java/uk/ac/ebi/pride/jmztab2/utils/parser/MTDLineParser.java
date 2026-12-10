@@ -575,6 +575,8 @@ public class MTDLineParser extends MZTabLineParser {
         // property of mzTab-M and is reported by checkProperty (Error-1009)
         id = checkIndex(defineLabel, matcher.group(3));
         property = checkProperty(element, matcher.group(5));
+        // the line a missing assay name is reported at (#336)
+        context.addAssayLine(id, lineNumber);
         addAssay(context, metadata, property, defineLabel, valueLabel, id);
     }
 

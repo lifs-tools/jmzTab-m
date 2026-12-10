@@ -331,6 +331,13 @@ public final class LogicalErrorType extends MZTabErrorType {
     public static final MZTabErrorType DatabaseIdentifierPrefix = createWarn(Category.Logical, "DatabaseIdentifierPrefix");
 
     /**
+     * Constant <code>AssayNameMissing</code>: an assay is defined by its
+     * other lines, but the line with its name, <code>assay[1-n]</code>, is
+     * missing (#336).
+     */
+    public static final MZTabErrorType AssayNameMissing = createError(Category.Logical, "AssayNameMissing");
+
+    /**
      * Constant <code>ParserFailure</code>: an unexpected exception of the
      * parser, a problem of jmzTab-m rather than of the file.
      */
@@ -349,6 +356,7 @@ public final class LogicalErrorType extends MZTabErrorType {
         UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced, StudyVariableFactorsRemoved,
         ReferenceBeforeDefinition, DuplicateColumnHeader, MzTabVersionMismatch, MzTab21Content,
         DatabaseIdentifierPrefix,
+        AssayNameMissing,
         ParserFailure
     };
     
