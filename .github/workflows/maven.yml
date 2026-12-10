@@ -35,6 +35,17 @@ jobs:
         git config --global committer.name "GitHub"
         git config --global author.email "${GITHUB_ACTOR}@users.noreply.github.com"
         git config --global author.name "${GITHUB_ACTOR}"
+    - name: Cache the Maven distribution of the wrapper
+      # the wrapper downloads Maven before any other cache is restored;
+      # Maven Central may refuse repeated downloads (HTTP 429)
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/wrapper
+        key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+    - name: Restore Maven cache
+      uses: skjolber/maven-cache-github-action@v4.0.0
+      with:
+        step: restore
     - name: Set Release version env variable
       id: version
       env:
@@ -46,10 +57,6 @@ jobs:
         VERSION=$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout | tr -d '\n')
         echo "RELEASE_VERSION=$VERSION" >> $GITHUB_ENV
         echo "version=$VERSION" >> $GITHUB_OUTPUT
-    - name: Restore Maven cache
-      uses: skjolber/maven-cache-github-action@v4.0.0
-      with:
-        step: restore
     - name: Cache Node and npm (HTML report viewer)
       uses: actions/cache@v4
       with:
@@ -127,6 +134,13 @@ jobs:
           java-version: '25'
           distribution: 'graalvm-community'
           native-image-job-reports: 'true'
+      - name: Cache the Maven distribution of the wrapper
+        # the wrapper downloads Maven before any other cache is restored;
+        # Maven Central may refuse repeated downloads (HTTP 429)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Restore Maven cache
         uses: skjolber/maven-cache-github-action@v4.0.0
         with:
@@ -217,6 +231,13 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
+      - name: Cache the Maven distribution of the wrapper
+        # the wrapper downloads Maven before any other cache is restored;
+        # Maven Central may refuse repeated downloads (HTTP 429)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Restore Maven cache
         uses: skjolber/maven-cache-github-action@v4.0.0
         with:
