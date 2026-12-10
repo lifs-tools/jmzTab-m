@@ -29,6 +29,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Objects;
+import java.util.regex.Pattern;
+import org.lifstools.mztab2.model.Comment;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import uk.ac.ebi.pride.jmztab2.model.Section;
 import org.lifstools.mztab2.io.serialization.Serializers;
 import java.util.List;
 import java.util.Collections;
@@ -56,6 +62,8 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
  */
 @Slf4j
 public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
+
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R+");
 
     private final MzTabWriterDefaults writerDefaults;
 
@@ -110,6 +118,9 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
     }
 
     void writeMzTab(MzTab mzTab, final Writer writer) throws IOException {
+        if (writerDefaults.isWriteComments()) {
+            writeComments(mzTab.getComment(), writer);
+        }
         writeMetadataWithJackson(mzTab, writer);
         MzTabProfile profile = mzTab.getMetadata() == null ? null : mzTab.
             getMetadata().getMzTabProfile();
@@ -126,6 +137,35 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
             writeSmallMoleculeEvidenceWithJackson(mzTab, writer);
         }
         writer.flush();
+    }
+
+    /**
+     * Writes the comments at the top of the file, before the metadata (#238):
+     * the model does not record where a comment was, and a comment may be
+     * placed anywhere. Comments with a line number come first, in the order
+     * of their line numbers, then the others, in list order. The line numbers
+     * are where the comments were read from; the written file has its own.
+     * A line break in a comment is written as a space, so that a comment
+     * stays one line.
+     */
+    static void writeComments(List<Comment> comments, Writer writer) throws IOException {
+        if (comments == null) {
+            return;
+        }
+        List<Comment> ordered = comments.stream().filter(Objects::nonNull)
+            .sorted(Comparator.comparing(Comment::getLineNumber,
+                Comparator.nullsLast(Comparator.naturalOrder())))
+            .toList();
+        for (Comment comment : ordered) {
+            String msg = comment.getMsg() == null ? "" : LINE_BREAK.matcher(
+                comment.getMsg().strip()).replaceAll(" ");
+            writer.write(Section.Comment.getPrefix());
+            if (!msg.isEmpty()) {
+                writer.write(MZTabConstants.TAB);
+                writer.write(msg);
+            }
+            writer.write(MZTabConstants.NEW_LINE);
+        }
     }
 
     /**
