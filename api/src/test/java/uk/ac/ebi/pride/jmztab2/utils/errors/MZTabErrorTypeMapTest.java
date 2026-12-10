@@ -63,7 +63,8 @@ public class MZTabErrorTypeMapTest {
         // + 1 format JsonUnknownProperty (1047, #284).
         // + 1 format JsonTypeMismatch (1048, #285).
         // + 1 format MTDUnknownKey (1049, #92).
-        assertEquals(161, result.size());
+        // + 1 logical NoDatabaseVersion (2091, #403)
+        assertEquals(162, result.size());
     }
     
 }

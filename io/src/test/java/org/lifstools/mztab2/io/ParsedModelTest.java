@@ -78,7 +78,7 @@ public class ParsedModelTest {
     @org.junit.jupiter.params.provider.CsvSource({
         "MTD\tms_run[1]-instrument_ref\t, 2065, instrument[1]-name",
         "MTD\tassay[1]-sample_ref\t, 2066, sample[1]"})
-    void unreferencedElementsAreErrorsThatKeepTheModel(String removedLine, int code,
+    void unreferencedElementsAreWarningsThatKeepTheModel(String removedLine, int code,
             String key) throws IOException {
         Path file = withoutLine(removedLine);
         MzTabFileParser parser = new MzTabFileParser(file.toFile());
@@ -88,7 +88,8 @@ public class ParsedModelTest {
             filter(e -> e.getType().getCode() == code).
             collect(Collectors.toList());
         assertEquals(1, found.size(), () -> errors.toString());
-        assertEquals(MZTabErrorType.Level.Error, found.get(0).getType().getLevel());
+        // optional references: a warning since #401
+        assertEquals(MZTabErrorType.Level.Warn, found.get(0).getType().getLevel());
         assertEquals(key, found.get(0).getLocation().getMetadataKey());
         assertNotNull(parser.getMZTabFile(), "a missing reference must not drop the model");
     }
