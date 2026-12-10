@@ -15,6 +15,7 @@
  */
 package uk.ac.ebi.pride.jmztab2.utils.parser;
 
+import org.lifstools.mztab2.io.ClosestKey;
 import org.lifstools.mztab2.io.validators.AssayValidator;
 import org.lifstools.mztab2.io.validators.CvValidator;
 import org.lifstools.mztab2.io.validators.DatabaseValidator;
@@ -124,8 +125,31 @@ public class MTDLineParser extends MZTabLineParser {
         if (LOGGER.isTraceEnabled()) {
             LOGGER.trace("Line {}: {}", lineNumber, items[1].trim());
         }
+        try {
+            parseNormalMetadata(defineLabel, valueLabel);
+        } catch (UnknownKeyException e) {
+            // reported as a warning, and the line is ignored (#92)
+            errorList.add(e.getError());
+        }
+    }
 
-        parseNormalMetadata(defineLabel, valueLabel);
+    /**
+     * A metadata key whose element, or whose property of a known element,
+     * mzTab-M does not define. It is reported as a warning, the line is
+     * ignored, and validation goes on (#92).
+     */
+    private static final class UnknownKeyException extends MZTabException {
+
+        UnknownKeyException(MZTabError error) {
+            super(error);
+        }
+    }
+
+    private UnknownKeyException unknownKey(String meant, Collection<Object> known) {
+        String suggestion = ClosestKey.closest(meant, known);
+        return new UnknownKeyException(new MZTabError(FormatErrorType.MTDUnknownKey,
+            lineNumber, items[1].trim(),
+            suggestion == null ? "" : " Did you mean \"" + suggestion + "\"?"));
     }
 
     /**
@@ -195,9 +219,9 @@ public class MTDLineParser extends MZTabLineParser {
         Optional<MetadataProperty> property = MetadataProperty.findProperty(element,
             propertyName);
         if (!property.isPresent()) {
-            MZTabError error = new MZTabError(FormatErrorType.MTDDefineLabel,
-                lineNumber, element.getName() + "-" + propertyName);
-            throw new MZTabException(error);
+            throw unknownKey(propertyName, Arrays.stream(MetadataProperty.values())
+                .filter(p -> p.getElement() == element)
+                .map(p -> (Object) p.getName()).toList());
         }
 
         return property.get();
@@ -384,8 +408,8 @@ public class MTDLineParser extends MZTabLineParser {
             MetadataElement element = MetadataElement.findElement(matcher.group(
                 1));
             if (element == null) {
-                throw new MZTabException(new MZTabError(
-                    FormatErrorType.MTDDefineLabel, lineNumber, defineLabel));
+                throw unknownKey(matcher.group(1), Arrays.stream(MetadataElement.values())
+                    .map(e -> (Object) e.getName()).toList());
             }
 
             switch (element) {

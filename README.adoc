@@ -77,6 +77,8 @@ To run a semantic validation based on a controlled vocabulary term mapping file,
 
   java -jar jmztabm-cli-<VERSION>.jar -c examples/MTBLS263.mztab -level Info -s cv-mapping/mzTab-M-mapping.xml
 
+A metadata key that mzTab-M does not define, e.g. `lab_notebook` or the misspelled `sample[1]-descripton`, is reported as Warn-1049 with the key that was probably meant, if one is close, e.g. `Did you mean "description"?`. The line is ignored, so its value is not in the model and not in a file written from it; information without a key of its own can be kept as a `custom[n]` parameter. A known element without its property (`sample[1]` alone is the sample's name, but `small_molecule` alone is not a key) is still an error.
+
 To see what the parser and the validators do, step by step (sections, table headers, the steps after
 reading the lines, each mapping rule, with the number of messages and the time taken), add `--verbose`.
 These lines go to stderr, so they never end up in the validation output or in the `-o` file:
