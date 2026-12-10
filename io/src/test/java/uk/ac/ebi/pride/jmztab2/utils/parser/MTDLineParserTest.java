@@ -663,12 +663,13 @@ public class MTDLineParserTest {
     }
 
     @Test
-    public void testAssayQuantificationModIsNoProperty() {
-        // mzTab 1.0 had assay[1-n]-quantification_mod[1-n], mzTab-M has not
-        MZTabException e = assertThrows(MZTabException.class, () -> parser.
-            parse(1, "MTD\tassay[1]-quantification_mod[1]\t[UNIMOD, UNIMOD:188, Label:13C(6), ]",
-                errorList));
-        assertNotNull(e.getError());
-        assertEquals(FormatErrorType.MTDDefineLabel, e.getError().getType());
+    public void testAssayQuantificationModIsNoProperty() throws MZTabException {
+        // mzTab 1.0 had assay[1-n]-quantification_mod[1-n], mzTab-M has not:
+        // an unknown key, reported as a warning, and the line is ignored (#92)
+        errorList = new MZTabErrorList(MZTabErrorType.Level.Warn);
+        parser.parse(1, "MTD\tassay[1]-quantification_mod[1]\t[UNIMOD, UNIMOD:188, Label:13C(6), ]",
+            errorList);
+        assertEquals(1, errorList.size(), errorList.toString());
+        assertEquals(FormatErrorType.MTDUnknownKey, errorList.getError(0).getType());
     }
 }

@@ -29,8 +29,9 @@ class FixTextCoverageTest {
         // + 1 format LineNotParsed (1046) + 1 logical ParserFailure (2089)
         // + 1 format JsonUnknownProperty (1047, #284)
         // + 1 format JsonTypeMismatch (1048, #285)
+        // + 1 format MTDUnknownKey (1049, #92)
         // + 1 logical AssayNameMissing (2088, #336)
-        assertEquals(136, allTypes().count());
+        assertEquals(137, allTypes().count());
     }
 
     @ParameterizedTest

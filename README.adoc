@@ -77,6 +77,31 @@ To run a semantic validation based on a controlled vocabulary term mapping file,
 
   java -jar jmztabm-cli-<VERSION>.jar -c examples/MTBLS263.mztab -level Info -s cv-mapping/mzTab-M-mapping.xml
 
+For a strict validation, e.g. by a repository that requires strict adherence to the format and to the semantic validation profile, add `--strict`: any warning of the structural or the semantic validation fails the run (exit code 1), as an error does (#395).
+
+  java -jar jmztabm-cli-<VERSION>.jar -c examples/MTBLS263.mztab -s cv-mapping/mzTab-M-mapping.xml --strict
+
+* Without `--strict`, the exit code depends on the level, as before. At Info (the default) and Warn, warnings fail the run too. With `-l Error`, warnings are not collected and do not fail it. `--strict` always validates at least at level Warn (`-l Error` is raised to Warn), so that warnings are found.
+* The run ends with a line that names the number of errors and warnings, e.g. `Strict validation failed: 0 errors and 2 warnings`.
+* Info messages never fail a run.
+* The messages keep their codes and levels: a warning is reported as `Warn-NNNN` also with `--strict`.
+* A run that stops at the maximum number of messages fails, strict or not, because the rest of the file was not validated. The maximum is 200 (`mztab.max_error_count`), and it counts every message that the level lets in, also infos and warnings.
+
+In Java, `ValidationStrictness` (package `uk.ac.ebi.pride.jmztab2.utils.errors`) applies the same rule to the messages of the structural validation (`MZTabErrorList`) and to those of the semantic validation (`ValidationMessage`). `STANDARD` fails on errors only, `STRICT` also on warnings. For a strict check, parse at level Info or Warn, because a list at level Error drops the warnings:
+
+[source,java]
+----
+MzTabFileParser parser = new MzTabFileParser(file);
+MZTabErrorList structural = parser.parse(System.err, MZTabErrorType.Level.Info);
+List<ValidationMessage> semantic = ...; // e.g. from CvMappingValidator, or List.of()
+boolean accepted = ValidationStrictness.STRICT.passes(structural, semantic);
+long failing = ValidationStrictness.STRICT.failures(structural) + ValidationStrictness.STRICT.failures(semantic);
+----
+
+`passes` is false for a list that `isTruncated()`, i.e. that stopped at its maximum. `MZTabErrorList.hasErrorsOrWarnings()` and `MZTabErrorType.Level.isAtLeast(Level)` are shortcuts for the same rule.
+
+A metadata key that mzTab-M does not define, e.g. `lab_notebook` or the misspelled `sample[1]-descripton`, is reported as Warn-1049 with the key that was probably meant, if one is close, e.g. `Did you mean "description"?`. The line is ignored, so its value is not in the model and not in a file written from it; information without a key of its own can be kept as a `custom[n]` parameter. A known element without its property (`sample[1]` alone is the sample's name, but `small_molecule` alone is not a key) is still an error.
+
 To see what the parser and the validators do, step by step (sections, table headers, the steps after
 reading the lines, each mapping rule, with the number of messages and the time taken), add `--verbose`.
 These lines go to stderr, so they never end up in the validation output or in the `-o` file:

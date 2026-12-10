@@ -15,6 +15,7 @@
  */
 package org.lifstools.mztab2.io.json;
 
+import org.lifstools.mztab2.io.ClosestKey;
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonStreamContext;
@@ -33,10 +34,8 @@ import java.net.URL;
 import java.time.temporal.Temporal;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
@@ -51,7 +50,6 @@ class JsonProblemHandler extends DeserializationProblemHandler {
 
     private static final Pattern PLAIN_KEY = Pattern.compile("[A-Za-z_][A-Za-z0-9_\\-]*");
     /** Keys at most this far apart (after normalizing) are suggested. */
-    private static final int MAX_DISTANCE = 2;
     /** Longer values are shortened in messages. */
     private static final int MAX_VALUE_CHARS = 80;
 
@@ -66,7 +64,7 @@ class JsonProblemHandler extends DeserializationProblemHandler {
         JsonDeserializer<?> deserializer, Object beanOrClass, String propertyName) throws IOException {
         int line = p.currentTokenLocation().getLineNr();
         String suggestion = deserializer == null ? null
-            : closest(propertyName, deserializer.getKnownPropertyNames());
+            : ClosestKey.closest(propertyName, deserializer.getKnownPropertyNames());
         messages.add(new MZTabError(FormatErrorType.JsonUnknownProperty, -1, propertyName,
             String.valueOf(line), suggestion == null ? "" : " Did you mean \"" + suggestion + "\"?")
             .location(Locations.jsonPath(pathOfValue(p))));
@@ -305,57 +303,5 @@ class JsonProblemHandler extends DeserializationProblemHandler {
             sb.append(parts.get(i));
         }
         return sb.toString();
-    }
-
-    /**
-     * The known key that the unknown one most likely means: the same apart
-     * from case, '_', '-' and '.', or at most {@value #MAX_DISTANCE} edits
-     * from it after that.
-     *
-     * @param key the unknown key
-     * @param known the keys of the object
-     * @return the known key, or null if none is close
-     */
-    static String closest(String key, Collection<Object> known) {
-        if (known == null) {
-            return null;
-        }
-        String normalized = normalize(key);
-        String best = null;
-        int bestDistance = MAX_DISTANCE + 1;
-        for (Object candidate : known) {
-            String name = String.valueOf(candidate);
-            int distance = distance(normalized, normalize(name));
-            if (distance < bestDistance && distance < normalized.length() / 2 + 1) {
-                best = name;
-                bestDistance = distance;
-            }
-        }
-        return best;
-    }
-
-    private static String normalize(String key) {
-        return key.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-    }
-
-    /** Levenshtein distance. */
-    private static int distance(String a, String b) {
-        int[] previous = new int[b.length() + 1];
-        int[] current = new int[b.length() + 1];
-        for (int j = 0; j <= b.length(); j++) {
-            previous[j] = j;
-        }
-        for (int i = 1; i <= a.length(); i++) {
-            current[0] = i;
-            for (int j = 1; j <= b.length(); j++) {
-                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
-                current[j] = Math.min(Math.min(current[j - 1] + 1, previous[j] + 1),
-                    previous[j - 1] + cost);
-            }
-            int[] swap = previous;
-            previous = current;
-            current = swap;
-        }
-        return previous[b.length()];
     }
 }

@@ -122,7 +122,7 @@ public class DeclaredVersionTest {
         List<MZTabError> content = ofType(errors, LogicalErrorType.MzTab21Content);
         assertEquals(1, content.size(), errors.toString());
         assertEquals(MZTabErrorType.Level.Error, content.get(0).getType().getLevel());
-        assertEquals(2073, content.get(0).getType().getCode());
+        assertEquals(2090, content.get(0).getType().getCode());
         assertTrue(content.get(0).getMessage().contains("mzTab-profile"), content.get(0).getMessage());
     }
 

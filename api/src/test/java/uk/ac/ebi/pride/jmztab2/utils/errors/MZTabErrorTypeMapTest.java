@@ -53,13 +53,14 @@ public class MZTabErrorTypeMapTest {
         // 100 base error types + 1 format (MZTabProfile) + 10 logical profile types
         // + 1 logical DuplicateColumnHeader + 1 cross check (CvAccessionMalformed)
         // + 3 logical reference checks + 1 logical StudyVariableFactorsRemoved
-        // + 1 logical ReferenceBeforeDefinition + 2 logical version checks (2072, 2073)
+        // + 1 logical ReferenceBeforeDefinition + 2 logical version checks (2072, 2090)
         // + 6 format (1039-1041, 1043-1045) + 1 logical (2069) + 1 cross check Smiles (#250)
         // + 1 format LineNotParsed (1046) + 1 logical ParserFailure (2089).
         // + 1 format JsonUnknownProperty (1047, #284).
         // + 1 format JsonTypeMismatch (1048, #285).
+        // + 1 format MTDUnknownKey (1049, #92).
         // + 1 logical AssayNameMissing (2088, #336).
-        assertEquals(133, result.size());
+        assertEquals(134, result.size());
     }
     
 }
