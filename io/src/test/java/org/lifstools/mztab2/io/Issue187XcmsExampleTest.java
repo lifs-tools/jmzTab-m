@@ -42,7 +42,9 @@ public class Issue187XcmsExampleTest {
     @Test
     public void parsesOptColumnsAfter213AssayColumns() throws IOException {
         File file = new File(EXTRACT_FILES.getBaseDir(), XCMS_MSIO_MTBLS4381_ONLY_SMF_TRIMMED.fileName());
-        MzTab mzTab = ColumnStructureAssertions.parseWithoutColumnErrors(file.toPath(), true);
+        // column structure only: the xcms export has no id_confidence_measure,
+        // which mzTab-M 2.0 makes mandatory (Error-2008, #416)
+        MzTab mzTab = ColumnStructureAssertions.parseWithoutColumnErrors(file.toPath(), false);
         assertEquals(25, mzTab.getSmallMoleculeFeature().size());
 
         String[] firstRow;
