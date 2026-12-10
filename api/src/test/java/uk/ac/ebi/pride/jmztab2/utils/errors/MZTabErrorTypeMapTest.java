@@ -57,7 +57,8 @@ public class MZTabErrorTypeMapTest {
         // + 6 format (1039-1041, 1043-1045) + 1 logical (2069) + 1 cross check Smiles (#250)
         // + 1 format LineNotParsed (1046) + 1 logical ParserFailure (2089).
         // + 1 format JsonUnknownProperty (1047, #284).
-        assertEquals(131, result.size());
+        // + 1 format JsonTypeMismatch (1048, #285).
+        assertEquals(132, result.size());
     }
     
 }

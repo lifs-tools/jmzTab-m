@@ -28,7 +28,8 @@ class FixTextCoverageTest {
         // + 6 format, 1 logical and 1 cross check types of #250
         // + 1 format LineNotParsed (1046) + 1 logical ParserFailure (2089)
         // + 1 format JsonUnknownProperty (1047, #284)
-        assertEquals(134, allTypes().count());
+        // + 1 format JsonTypeMismatch (1048, #285)
+        assertEquals(135, allTypes().count());
     }
 
     @ParameterizedTest
