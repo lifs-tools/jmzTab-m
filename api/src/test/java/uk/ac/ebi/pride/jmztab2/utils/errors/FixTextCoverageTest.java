@@ -34,6 +34,15 @@ class FixTextCoverageTest {
 
     @ParameterizedTest
     @MethodSource("allTypes")
+    void everyTypeHasACause(MZTabErrorType t) {
+        // exported as ValidationMessage.cause (#245)
+        String cause = t.getCause();
+        assertNotNull(cause, "no _cause_ for code " + t.getCode());
+        assertFalse(cause.isBlank(), "blank _cause_ for code " + t.getCode());
+    }
+
+    @ParameterizedTest
+    @MethodSource("allTypes")
     void everyTypeHasAnAsciiFixThatOnlyUsesKnownPlaceholders(MZTabErrorType t) {
         String fix = t.getFix();
         assertNotNull(fix, "no _fix_ for code " + t.getCode());

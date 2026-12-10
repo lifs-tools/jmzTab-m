@@ -292,6 +292,7 @@ public class MZTabError implements Serializable {
             messageType(level).
             message(getMessage()).
             code(toString()).
+            cause(getType().getCause()).
             suggestion(getSuggestion()).
             ruleId(getRuleId()).
             location(getLocation());

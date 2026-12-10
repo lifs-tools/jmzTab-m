@@ -36,6 +36,7 @@ import org.hibernate.validator.constraints.*;
   ValidationMessage.JSON_PROPERTY_MESSAGE_TYPE,
   ValidationMessage.JSON_PROPERTY_MESSAGE,
   ValidationMessage.JSON_PROPERTY_LINE_NUMBER,
+  ValidationMessage.JSON_PROPERTY_CAUSE,
   ValidationMessage.JSON_PROPERTY_SUGGESTION,
   ValidationMessage.JSON_PROPERTY_RULE_ID,
   ValidationMessage.JSON_PROPERTY_LOCATION
@@ -135,6 +136,10 @@ public class ValidationMessage {
   public static final String JSON_PROPERTY_LINE_NUMBER = "line_number";
   @jakarta.annotation.Nullable
   private Long lineNumber;
+
+  public static final String JSON_PROPERTY_CAUSE = "cause";
+  @jakarta.annotation.Nullable
+  private String cause;
 
   public static final String JSON_PROPERTY_SUGGESTION = "suggestion";
   @jakarta.annotation.Nullable
@@ -284,6 +289,32 @@ public class ValidationMessage {
     this.lineNumber = lineNumber;
   }
 
+  public ValidationMessage cause(@jakarta.annotation.Nullable String cause) {
+    
+    this.cause = cause;
+    return this;
+  }
+
+  /**
+   * Plain-language explanation of why the problem is a problem, usually the rule of the specification that it breaks.
+   * @return cause
+   */
+  @jakarta.annotation.Nullable
+
+  @JsonProperty(value = JSON_PROPERTY_CAUSE, required = false)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
+
+  public String getCause() {
+    return cause;
+  }
+
+
+  @JsonProperty(value = JSON_PROPERTY_CAUSE, required = false)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
+  public void setCause(@jakarta.annotation.Nullable String cause) {
+    this.cause = cause;
+  }
+
   public ValidationMessage suggestion(@jakarta.annotation.Nullable String suggestion) {
     
     this.suggestion = suggestion;
@@ -378,6 +409,7 @@ public class ValidationMessage {
         Objects.equals(this.messageType, validationMessage.messageType) &&
         Objects.equals(this.message, validationMessage.message) &&
         Objects.equals(this.lineNumber, validationMessage.lineNumber) &&
+        Objects.equals(this.cause, validationMessage.cause) &&
         Objects.equals(this.suggestion, validationMessage.suggestion) &&
         Objects.equals(this.ruleId, validationMessage.ruleId) &&
         Objects.equals(this.location, validationMessage.location);
@@ -385,7 +417,7 @@ public class ValidationMessage {
 
   @Override
   public int hashCode() {
-    return Objects.hash(code, category, messageType, message, lineNumber, suggestion, ruleId, location);
+    return Objects.hash(code, category, messageType, message, lineNumber, cause, suggestion, ruleId, location);
   }
 
   @Override
@@ -397,6 +429,7 @@ public class ValidationMessage {
     sb.append("    messageType: ").append(toIndentedString(messageType)).append("\n");
     sb.append("    message: ").append(toIndentedString(message)).append("\n");
     sb.append("    lineNumber: ").append(toIndentedString(lineNumber)).append("\n");
+    sb.append("    cause: ").append(toIndentedString(cause)).append("\n");
     sb.append("    suggestion: ").append(toIndentedString(suggestion)).append("\n");
     sb.append("    ruleId: ").append(toIndentedString(ruleId)).append("\n");
     sb.append("    location: ").append(toIndentedString(location)).append("\n");

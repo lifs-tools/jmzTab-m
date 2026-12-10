@@ -32,6 +32,7 @@ public class MZTabErrorFixTest {
             .fixContext("instrument[1]-name", "MS:1000031 (instrument model) or one of its child terms")
             .toValidationMessage();
         assertEquals("instrument_name_may", vm.getRuleId());
+        assertEquals(CrossCheckErrorType.CvTermNotAllowed.getCause(), vm.getCause());
         assertSame(where, vm.getLocation());
         assertEquals("Replace the term [MS, MS:1000040, m/z, ] on instrument[1]-name with a term the validation profile allows: MS:1000031 (instrument model) or one of its child terms.",
             vm.getSuggestion());
