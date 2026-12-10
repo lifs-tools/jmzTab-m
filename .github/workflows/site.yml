@@ -68,6 +68,12 @@ jobs:
         ref: ${{ env.TAG }}
         path: source
         lfs: 'true'
+    - name: Adapt the site build of an earlier release
+      if: env.BUILD == 'true'
+      # releases up to 1.0.8 predate this workflow: their site setup does not
+      # build with the current maven-site-plugin (Doxia 2); no change for
+      # later releases
+      run: python3 -I tools/scripts/site/adapt-site-build.py --source source
     - name: Check out gh-pages
       uses: actions/checkout@v7
       with:
@@ -95,10 +101,12 @@ jobs:
         USERNAME: ${{ github.actor }}
         PASSWORD: ${{ secrets.GITHUB_TOKEN }}
       # the time of the release as "Last Published" and in the copyright of
-      # the javadoc; without it, Maven's reproducible default is 1980
+      # the javadoc; without it, Maven's reproducible default is 1980.
+      # doclint: broken javadoc references do not stop the site (earlier
+      # releases do not turn it off in the reporting javadoc configuration)
       run: >-
         ./mvnw -B site site:stage -DskipTests -Dskip.npm -Dskip.installnodenpm
-        -Dproject.build.outputTimestamp="$PUBLISHED"
+        -Ddoclint=none -Dproject.build.outputTimestamp="$PUBLISHED"
     - name: Copy the site to gh-pages
       if: env.BUILD == 'true'
       run: |
