@@ -20,6 +20,7 @@
  * panel, so the shell's detail-link handler extends the breadcrumb trail.
  */
 import type { Num, OptColumn, Param, ViewModel } from "../data/model";
+import { setHash } from "../embed";
 import { assayAbundanceTraces } from "../plots/traces";
 import { formatHash, type Route } from "../router";
 import { cvParam } from "./cv";
@@ -135,7 +136,7 @@ export function assayAbundancePart(m: ViewModel, values: Num[]): HTMLElement {
  */
 export function openRow(from: HTMLElement, route: Route): void {
   if (!from.isConnected) {
-    location.hash = formatHash(route);
+    setHash(formatHash(route));
     return;
   }
   const a = link(route, "");

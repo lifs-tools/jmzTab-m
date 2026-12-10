@@ -15,6 +15,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MessageJson, ReportData } from "../../../main/ts/data/model";
+import { resetBridge } from "../../../main/ts/embed";
 import { link } from "../../../main/ts/ui/dom";
 import { mountApp, resetDetailRenderers, setDetailRenderers } from "../../../main/ts/ui/shell";
 import { loadFixture } from "../data/fixtures";
@@ -360,7 +361,18 @@ describe("route bridge", () => {
     Object.defineProperty(window, "parent", { value: { postMessage: post }, configurable: true });
     return post;
   };
-  afterEach(() => Object.defineProperty(window, "parent", { value: window, configurable: true }));
+  afterEach(() => {
+    Object.defineProperty(window, "parent", { value: window, configurable: true });
+    resetBridge();
+  });
+  /** The host's opt-in to version 2, sent by the (mocked) parent window. */
+  const optIn = (source: unknown = window.parent) => {
+    const e = new Event("message");
+    Object.defineProperty(e, "data", { value: { source: "mztab-m-host", version: 2, type: "bridge" } });
+    Object.defineProperty(e, "source", { value: source });
+    window.dispatchEvent(e);
+  };
+  const v2 = (hash: string) => ({ ...msg(hash), version: 2 });
 
   it("postsTheInitialRoute", () => {
     const post = frame();
@@ -393,6 +405,60 @@ describe("route bridge", () => {
     mount(loadFixture("smf-only-2.1.json"), "#/sme/1");
     expect(location.hash).toBe("#/overview");
     expect(post).toHaveBeenLastCalledWith(msg("#/overview"), "*");
+  });
+
+  it("version2PostsTheCurrentRouteOnTheOptIn", () => {
+    const post = frame();
+    mount(loadFixture("lipidomics-2.1.json"), "#/smf/1");
+    post.mockClear();
+    optIn();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenLastCalledWith(v2("#/smf/1"), "*");
+  });
+
+  it("version2NavigatesWithoutAddingHistoryEntries", () => {
+    const post = frame();
+    mount(loadFixture("lipidomics-2.1.json"), "#/overview");
+    optIn();
+    const entries = history.length;
+    tab("sme").click();
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(location.hash).toBe("#/sme");
+    document.querySelector<HTMLElement>("tbody tr")!.click();
+    expect(location.hash).toMatch(/^#\/sme\/\d+$/);
+    expect(history.length).toBe(entries);
+    expect(post).toHaveBeenLastCalledWith(v2(location.hash), "*");
+  });
+
+  it("version1StillAddsHistoryEntries", () => {
+    frame();
+    mount(loadFixture("lipidomics-2.1.json"), "#/overview");
+    const entries = history.length;
+    tab("sme").click();
+    expect(location.hash).toBe("#/sme");
+    expect(history.length).toBe(entries + 1);
+  });
+
+  it("version2RoutesOtherInReportLinksThroughTheReport", () => {
+    frame();
+    mount(loadFixture("lipidomics-2.1.json"), "#/overview");
+    optIn();
+    const a = link({ view: "metadata" }, "metadata");
+    document.querySelector("header")!.appendChild(a);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    a.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(location.hash).toBe("#/metadata");
+  });
+
+  it("ignoresAnOptInFromAnotherWindow", () => {
+    const post = frame();
+    mount(loadFixture("lipidomics-2.1.json"), "#/overview");
+    post.mockClear();
+    optIn({});
+    tab("sme").click();
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(post).toHaveBeenLastCalledWith(msg("#/sme"), "*");
   });
 
   it("postsNothingUnframed", () => {
