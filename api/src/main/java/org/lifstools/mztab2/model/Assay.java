@@ -53,7 +53,7 @@ public class Assay {
   private Integer id;
 
   public static final String JSON_PROPERTY_NAME = "name";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private String name;
 
   public static final String JSON_PROPERTY_CUSTOM = "custom";
@@ -102,7 +102,7 @@ public class Assay {
     this.id = id;
   }
 
-  public Assay name(@jakarta.annotation.Nonnull String name) {
+  public Assay name(@jakarta.annotation.Nullable String name) {
     
     this.name = name;
     return this;
@@ -112,10 +112,9 @@ public class Assay {
    * The assay name.
    * @return name
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
 
-  @JsonProperty(value = JSON_PROPERTY_NAME, required = true)
+  @JsonProperty(value = JSON_PROPERTY_NAME, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public String getName() {
@@ -123,9 +122,9 @@ public class Assay {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_NAME, required = true)
+  @JsonProperty(value = JSON_PROPERTY_NAME, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setName(@jakarta.annotation.Nonnull String name) {
+  public void setName(@jakarta.annotation.Nullable String name) {
     this.name = name;
   }
 

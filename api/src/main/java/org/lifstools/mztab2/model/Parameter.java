@@ -56,7 +56,7 @@ public class Parameter {
   private String name;
 
   public static final String JSON_PROPERTY_VALUE = "value";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private String value = "";
 
   public Parameter() {
@@ -168,7 +168,7 @@ public class Parameter {
     this.name = name;
   }
 
-  public Parameter value(@jakarta.annotation.Nonnull String value) {
+  public Parameter value(@jakarta.annotation.Nullable String value) {
     
     this.value = value;
     return this;
@@ -178,10 +178,9 @@ public class Parameter {
    * Get value
    * @return value
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
 
-  @JsonProperty(value = JSON_PROPERTY_VALUE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_VALUE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public String getValue() {
@@ -189,9 +188,9 @@ public class Parameter {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_VALUE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_VALUE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setValue(@jakarta.annotation.Nonnull String value) {
+  public void setValue(@jakarta.annotation.Nullable String value) {
     this.value = value;
   }
 

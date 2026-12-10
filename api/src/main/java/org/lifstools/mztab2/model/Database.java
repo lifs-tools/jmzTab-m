@@ -59,7 +59,7 @@ public class Database {
   private String version;
 
   public static final String JSON_PROPERTY_URI = "uri";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private URI uri;
 
   public Database() {
@@ -174,7 +174,7 @@ public class Database {
     this.version = version;
   }
 
-  public Database uri(@jakarta.annotation.Nonnull URI uri) {
+  public Database uri(@jakarta.annotation.Nullable URI uri) {
     
     this.uri = uri;
     return this;
@@ -184,11 +184,10 @@ public class Database {
    * The URI to the online database.
    * @return uri
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_URI, required = true)
+  @JsonProperty(value = JSON_PROPERTY_URI, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public URI getUri() {
@@ -196,9 +195,9 @@ public class Database {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_URI, required = true)
+  @JsonProperty(value = JSON_PROPERTY_URI, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setUri(@jakarta.annotation.Nonnull URI uri) {
+  public void setUri(@jakarta.annotation.Nullable URI uri) {
     this.uri = uri;
   }
 
