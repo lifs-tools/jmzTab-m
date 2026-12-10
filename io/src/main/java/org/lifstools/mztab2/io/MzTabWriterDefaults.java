@@ -84,6 +84,30 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
  */
 public class MzTabWriterDefaults {
 
+    private boolean writeComments = true;
+
+    /**
+     * Whether the writer writes the comments of the file ({@code COM} lines),
+     * at the top of the file, before the metadata (#238). True by default.
+     *
+     * @return true if comments are written.
+     */
+    public boolean isWriteComments() {
+        return writeComments;
+    }
+
+    /**
+     * Sets whether the writer writes the comments of the file. Pass false
+     * to leave them out, as writers before 2.1.0 and 1.0.9 did.
+     *
+     * @param writeComments true to write comments, false to leave them out.
+     * @return these defaults.
+     */
+    public MzTabWriterDefaults writeComments(boolean writeComments) {
+        this.writeComments = writeComments;
+        return this;
+    }
+
     /**
      * Create a default csv mapper instance.
      *
