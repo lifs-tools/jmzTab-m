@@ -538,6 +538,10 @@
     </dependencies>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- keep the absolute links of site.xml: maven-site-plugin would make
+        those on the host of the project url (github.com) relative, which
+        breaks them on https://lifs-tools.github.io/jmzTab-m/ -->
+        <relativizeSiteLinks>false</relativizeSiteLinks>
         <!--<maven.compiler.source>1.8</maven.compiler.source>-->
         <!--<maven.compiler.target>1.8</maven.compiler.target>-->
         <java.version>24</java.version>
