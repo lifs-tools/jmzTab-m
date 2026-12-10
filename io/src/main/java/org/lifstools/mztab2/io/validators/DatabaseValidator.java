@@ -65,7 +65,11 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
                     }
                 }
                 if (db.getVersion() == null) {
-                    errorList.add(new MZTabError(
+                    // for "no database" only a warning (#403)
+                    errorList.add("no database".equals(db.getParam().getName())
+                            ? new MZTabError(LogicalErrorType.NoDatabaseVersion, -1,
+                                    db.getId() + "").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_DATABASE))
+                            : new MZTabError(
                             LogicalErrorType.NotDefineInMetadata, -1,
                             Metadata.JSON_PROPERTY_DATABASE + "[" + db.getId() + "]-" + Database.JSON_PROPERTY_VERSION).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_DATABASE)));
                 }

@@ -688,10 +688,11 @@ public class MzTabFileParser {
 
         Metadata metadata = mzTabFile.getMetadata();
 
-        //If ms_run[1-n]-hash is present,  ms_run[1-n]-hash_method SHOULD also be present
+        // If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also
+        // be present: a warning, which keeps the model (#402)
         for (MsRun msRun : metadata.getMsRun()) {
             if (msRun.getHash() != null && msRun.getHashMethod() == null) {
-                throw new MZTabException(new MZTabError(
+                errorList.add(new MZTabError(
                     LogicalErrorType.MsRunHashMethodNotDefined, -1, msRun.
                         getId().
                         toString()).location(Locations.metadataKey(

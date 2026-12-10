@@ -217,9 +217,12 @@ public class MzTabProfileValidator {
         boolean hasSmf, boolean hasSme, boolean identificationPerformed,
         String effectiveLabel, List<MZTabError> errors) {
 
-        // quantification_method: required when SML or SMF present.
+        // mzTab-M 2.0 makes quantification_method, id_confidence_measure[1-n]
+        // and database[1-n] mandatory without a condition (#416); the 2.1
+        // draft makes them depend on the tables present.
+        // quantification_method: mandatory.
         conditionalField(metadata.getQuantificationMethod() != null,
-            hasSml || hasSmf, Metadata.JSON_PROPERTY_QUANTIFICATION_METHOD,
+            true, Metadata.JSON_PROPERTY_QUANTIFICATION_METHOD,
             SML_LABEL + "/" + SMF_LABEL, effectiveLabel, errors);
 
         // small_molecule-quantification_unit: required when SML present.
@@ -232,16 +235,17 @@ public class MzTabProfileValidator {
             hasSmf, Metadata.JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT,
             SMF_LABEL, effectiveLabel, errors);
 
-        // id_confidence_measure[1-n]: required when SME present.
+        // id_confidence_measure[1-n]: mandatory.
         conditionalField(metadata.getIdConfidenceMeasure() != null
             && !metadata.getIdConfidenceMeasure().isEmpty(),
-            hasSme, Metadata.JSON_PROPERTY_ID_CONFIDENCE_MEASURE,
+            true, Metadata.JSON_PROPERTY_ID_CONFIDENCE_MEASURE,
             SME_LABEL, effectiveLabel, errors);
 
-        // database[1-n]: required when identification was performed.
+        // database[1-n]: mandatory; "no database" when no identification
+        // was performed.
         conditionalField(metadata.getDatabase() != null
             && !metadata.getDatabase().isEmpty(),
-            identificationPerformed, Metadata.JSON_PROPERTY_DATABASE,
+            true, Metadata.JSON_PROPERTY_DATABASE,
             IDENTIFICATION_LABEL, effectiveLabel, errors);
     }
 

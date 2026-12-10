@@ -62,13 +62,19 @@ public class StudyVariableValidatorTest {
         parserContext.addAssay(metadata, metadata.getAssay().get(1));
         parserContext.addStudyVariable(metadata, metadata.getStudyVariable().get(0));
         StudyVariableValidator instance = new StudyVariableValidator();
+        // mzTab-M 2.0: the description is mandatory for a single study
+        // variable too (#416)
         List<MZTabError> expResult = Arrays.asList(
                 new MZTabError(
-                        LogicalErrorType.SingleStudyVariableName, -1)
+                        LogicalErrorType.SingleStudyVariableName, -1),
+                new MZTabError(
+                        LogicalErrorType.NotDefineInMetadata, -1,
+                        Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[1]-" + StudyVariable.JSON_PROPERTY_DESCRIPTION)
         );
         List<MZTabError> result = instance.validateRefine(metadata, parserContext);
         assertEquals(expResult.size(), result.size());
         assertEquals(expResult.get(0).toString(), result.get(0).toString());
+        assertEquals(expResult.get(1).toString(), result.get(1).toString());
     }
 
     @Test
@@ -131,7 +137,12 @@ public class StudyVariableValidatorTest {
         parserContext.addStudyVariable(metadata, metadata.getStudyVariable().get(0));
         parserContext.addStudyVariable(metadata, metadata.getStudyVariable().get(1));
         StudyVariableValidator instance = new StudyVariableValidator();
+        // mzTab-M 2.0: "undefined" is only for a single study variable, so
+        // each "undefined" among several is reported (#416)
         List<MZTabError> expResult = Arrays.asList(
+                new MZTabError(
+                        LogicalErrorType.UndefinedStudyVariableNameOnceOnly, -1,
+                        Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + 1 + "]" + "\t<" + StudyVariable.JSON_PROPERTY_NAME+">"),
                 new MZTabError(
                         LogicalErrorType.UndefinedStudyVariableNameOnceOnly, -1,
                         Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + 2 + "]" + "\t<" + StudyVariable.JSON_PROPERTY_NAME+">")
@@ -139,6 +150,7 @@ public class StudyVariableValidatorTest {
         List<MZTabError> result = instance.validateRefine(metadata, parserContext);
         assertEquals(expResult.size(), result.size());
         assertEquals(expResult.get(0).toString(), result.get(0).toString());
+        assertEquals(expResult.get(1).toString(), result.get(1).toString());
     }
 
     /**

@@ -73,8 +73,14 @@ public class StudyVariableValidator implements RefiningValidator<Metadata> {
                     errorList.add(new MZTabError(
                             LogicalErrorType.SingleStudyVariableName, -1).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));
                 }
+                // mzTab-M 2.0: study_variable[1-n]-description is mandatory,
+                // also for a single study variable (#416)
+                if (sv != null && sv.getDescription() == null) {
+                    errorList.add(new MZTabError(
+                            LogicalErrorType.NotDefineInMetadata, -1,
+                            Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + sv.getId() + "]-" + StudyVariable.JSON_PROPERTY_DESCRIPTION).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));
+                }
             } else {
-                boolean undefinedDefined = false;
                 for (Integer id : svMap.keySet()) {
                     StudyVariable sv = svMap.get(id);
                     if (sv == null) {
@@ -87,15 +93,14 @@ public class StudyVariableValidator implements RefiningValidator<Metadata> {
                                     LogicalErrorType.NotDefineInMetadata, -1,
                                     Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + id + "]" + "\t<" + StudyVariable.JSON_PROPERTY_NAME + ">").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));
                         } else {
-                            if (sv.getName().equals("undefined")) {
-                                if (undefinedDefined) {
-                                    errorList.add(new MZTabError(
-                                            LogicalErrorType.UndefinedStudyVariableNameOnceOnly, -1,
-                                            Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + id + "]" + "\t<" + StudyVariable.JSON_PROPERTY_NAME
-                                            + ">").location(Locations.metadataKey(Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + id + "]")));
-                                } else {
-                                    undefinedDefined = true;
-                                }
+                            // mzTab-M 2.0: "undefined" is only for the single
+                            // study variable of software that does not
+                            // capture study variables (#416)
+                            if (sv.getName().equals("undefined") && svMap.size() > 1) {
+                                errorList.add(new MZTabError(
+                                        LogicalErrorType.UndefinedStudyVariableNameOnceOnly, -1,
+                                        Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + id + "]" + "\t<" + StudyVariable.JSON_PROPERTY_NAME
+                                        + ">").location(Locations.metadataKey(Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + id + "]")));
                             }
                         }
                         if (sv.

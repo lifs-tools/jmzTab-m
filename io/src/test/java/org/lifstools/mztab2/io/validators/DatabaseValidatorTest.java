@@ -64,14 +64,28 @@ public class DatabaseValidatorTest {
                 1 + "", "my illegal prefix"), new MZTabError(
                 LogicalErrorType.NotDefineInMetadata, -1,
                 Metadata.JSON_PROPERTY_DATABASE + "[" + 1 + "]-" + Database.JSON_PROPERTY_URI),
-                new MZTabError(
-                        LogicalErrorType.NotDefineInMetadata, -1,
-                        Metadata.JSON_PROPERTY_DATABASE + "[" + 1 + "]-" + Database.JSON_PROPERTY_VERSION));
+                new MZTabError(LogicalErrorType.NoDatabaseVersion, -1, 1 + ""));
         List<MZTabError> result = instance.validateRefine(metadata, parserContext);
         assertEquals(expResult.size(), result.size());
         assertEquals(expResult.get(0).toString(), result.get(0).toString());
         assertEquals(expResult.get(1).toString(), result.get(1).toString());
         assertEquals(expResult.get(2).toString(), result.get(2).toString());
+    }
+
+    /**
+     * A "no database" entry without a version is a warning only (#403); a
+     * real database without a version stays an error.
+     */
+    @Test
+    public void noDatabaseWithoutVersionIsAWarning() {
+        Metadata metadata = new Metadata();
+        metadata.addDatabaseItem(new Database().id(1).param(new Parameter().name("no database")).prefix("null"));
+        List<MZTabError> result = new DatabaseValidator().validateRefine(metadata, new MZTabParserContext());
+        assertEquals(1, result.size(), result::toString);
+        assertEquals(LogicalErrorType.NoDatabaseVersion, result.get(0).getType());
+        assertEquals(uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Level.Warn,
+                result.get(0).getType().getLevel());
+        assertEquals(2091, result.get(0).getType().getCode());
     }
 
     /**
