@@ -1,0 +1,540 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MzTabWriterDefaults.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io</a> &gt; <span class="el_source">MzTabWriterDefaults.java</span></div><h1>MzTabWriterDefaults.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonGenerator.Feature;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.dataformat.csv.CsvFactory;
+import com.fasterxml.jackson.dataformat.csv.CsvMapper;
+import com.fasterxml.jackson.dataformat.csv.CsvParser;
+import com.fasterxml.jackson.dataformat.csv.CsvSchema;
+import org.lifstools.mztab2.io.formats.AssayFormat;
+import org.lifstools.mztab2.io.formats.ContactFormat;
+import org.lifstools.mztab2.io.formats.CvFormat;
+import org.lifstools.mztab2.io.formats.DatabaseFormat;
+import org.lifstools.mztab2.io.formats.InstrumentFormat;
+import org.lifstools.mztab2.io.formats.MetadataFormat;
+import org.lifstools.mztab2.io.formats.MsRunFormat;
+import org.lifstools.mztab2.io.formats.ParameterFormat;
+import org.lifstools.mztab2.io.formats.PublicationFormat;
+import org.lifstools.mztab2.io.formats.SampleFormat;
+import org.lifstools.mztab2.io.formats.SampleProcessingFormat;
+import org.lifstools.mztab2.io.formats.SmallMoleculeEvidenceFormat;
+import org.lifstools.mztab2.io.formats.SmallMoleculeFeatureFormat;
+import org.lifstools.mztab2.io.formats.SmallMoleculeSummaryFormat;
+import org.lifstools.mztab2.io.formats.SoftwareFormat;
+import org.lifstools.mztab2.io.formats.StudyVariableFormat;
+import org.lifstools.mztab2.io.formats.StudyVariableGroupFormat;
+import org.lifstools.mztab2.io.formats.UriFormat;
+import org.lifstools.mztab2.io.serialization.Serializers;
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.CV;
+import org.lifstools.mztab2.model.Contact;
+import org.lifstools.mztab2.model.Database;
+import org.lifstools.mztab2.model.Instrument;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MsRun;
+import org.lifstools.mztab2.model.MzTab;
+import org.lifstools.mztab2.model.OptColumnMapping;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.Publication;
+import org.lifstools.mztab2.model.Sample;
+import org.lifstools.mztab2.model.SampleProcessing;
+import org.lifstools.mztab2.model.SmallMoleculeEvidence;
+import org.lifstools.mztab2.model.SmallMoleculeFeature;
+import org.lifstools.mztab2.model.SmallMoleculeSummary;
+import org.lifstools.mztab2.model.Software;
+import org.lifstools.mztab2.model.StudyVariable;
+import org.lifstools.mztab2.model.StudyVariableGroup;
+import org.lifstools.mztab2.model.Uri;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.IntStream;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeColumn;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeEvidenceColumn;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeFeatureColumn;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+
+/**
+ * Default mapper and schema definitions for writing of mzTab files using the
+ * Jackson CSV mapper.
+ *
+ * @author nilshoffmann
+ */
+<span class="fc" id="L85">public class MzTabWriterDefaults {</span>
+
+    /**
+     * Create a default csv mapper instance.
+     *
+     * @return the csv mapper
+     */
+    public CsvMapper defaultMapper() {
+<span class="fc" id="L93">        CsvFactory factory = new CsvFactory();</span>
+<span class="fc" id="L94">        factory.disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);</span>
+<span class="fc" id="L95">        factory.enable(JsonGenerator.Feature.IGNORE_UNKNOWN);</span>
+<span class="fc" id="L96">        CsvMapper mapper = new CsvMapper(factory);</span>
+<span class="fc" id="L97">        mapper.configure(Feature.IGNORE_UNKNOWN, true);</span>
+<span class="fc" id="L98">        mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);</span>
+<span class="fc" id="L99">        return mapper;</span>
+    }
+
+    /**
+     * Create a metadata section csv mapper. This registers mixins for
+     * serialization of all objects that are part of the metadata section.
+     *
+     * @return the metadata section csv mapper.
+     */
+    public CsvMapper metadataMapper() {
+<span class="fc" id="L109">        CsvMapper mapper = defaultMapper();</span>
+<span class="fc" id="L110">        mapper.addMixIn(Metadata.class, MetadataFormat.class);</span>
+<span class="fc" id="L111">        mapper.addMixIn(Assay.class, AssayFormat.class);</span>
+<span class="fc" id="L112">        mapper.addMixIn(Contact.class, ContactFormat.class);</span>
+<span class="fc" id="L113">        mapper.addMixIn(Publication.class, PublicationFormat.class);</span>
+<span class="fc" id="L114">        mapper.addMixIn(Instrument.class, InstrumentFormat.class);</span>
+<span class="fc" id="L115">        mapper.addMixIn(Sample.class, SampleFormat.class);</span>
+<span class="fc" id="L116">        mapper.addMixIn(SampleProcessing.class, SampleProcessingFormat.class);</span>
+<span class="fc" id="L117">        mapper.addMixIn(Software.class, SoftwareFormat.class);</span>
+<span class="fc" id="L118">        mapper.addMixIn(StudyVariable.class, StudyVariableFormat.class);</span>
+<span class="fc" id="L119">        mapper.addMixIn(StudyVariableGroup.class, StudyVariableGroupFormat.class);</span>
+<span class="fc" id="L120">        mapper.addMixIn(MsRun.class, MsRunFormat.class);</span>
+<span class="fc" id="L121">        mapper.addMixIn(Database.class, DatabaseFormat.class);</span>
+<span class="fc" id="L122">        mapper.addMixIn(Parameter.class, ParameterFormat.class);</span>
+<span class="fc" id="L123">        mapper.addMixIn(CV.class, CvFormat.class);</span>
+<span class="fc" id="L124">        mapper.addMixIn(Uri.class, UriFormat.class);</span>
+<span class="fc" id="L125">        return mapper;</span>
+    }
+
+    /**
+     * Creates the csv schema for the metadata section (column names, value
+     * separators, array element separators, etc.).
+     *
+     * @param mapper the configured csv mapper
+     * @return the metadata csv schema
+     */
+    public CsvSchema metaDataSchema(CsvMapper mapper) {
+<span class="fc" id="L136">        CsvSchema.Builder builder = mapper.schema().</span>
+<span class="fc" id="L137">                builder();</span>
+<span class="fc" id="L138">        return builder.addColumn(&quot;PREFIX&quot;,</span>
+                CsvSchema.ColumnType.STRING).
+<span class="fc" id="L140">                addColumn(&quot;KEY&quot;,</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L142">                addArrayColumn(&quot;VALUES&quot;, MZTabConstants.BAR_S).</span>
+<span class="fc" id="L143">                build().</span>
+<span class="fc" id="L144">                withAllowComments(true).</span>
+<span class="fc" id="L145">                withArrayElementSeparator(MZTabConstants.BAR_S).</span>
+<span class="fc" id="L146">                withNullValue(MZTabConstants.NULL).</span>
+<span class="fc" id="L147">                withUseHeader(false).</span>
+<span class="fc" id="L148">                withoutQuoteChar().</span>
+<span class="fc" id="L149">                withoutEscapeChar().</span>
+<span class="fc" id="L150">                withLineSeparator(MZTabConstants.NEW_LINE).</span>
+<span class="fc" id="L151">                withColumnSeparator(MZTabConstants.TAB);</span>
+    }
+
+    /**
+     * Create a small molecule summary section csv mapper. This registers mixins
+     * for serialization of all objects that are part of the small molecule
+     * summary section.
+     *
+     * @return the small molecule summary section csv mapper.
+     */
+    public CsvMapper smallMoleculeSummaryMapper() {
+<span class="fc" id="L162">        CsvMapper mapper = metadataMapper();</span>
+<span class="fc" id="L163">        mapper.addMixIn(SmallMoleculeSummary.class,</span>
+                SmallMoleculeSummaryFormat.class);
+<span class="fc" id="L165">        return mapper;</span>
+    }
+
+    /**
+     * Create a small molecule feature section csv mapper. This registers mixins
+     * for serialization of all objects that are part of the small molecule
+     * feature section.
+     *
+     * @return the small molecule feature section csv mapper.
+     */
+    public CsvMapper smallMoleculeFeatureMapper() {
+<span class="fc" id="L176">        CsvMapper mapper = metadataMapper();</span>
+<span class="fc" id="L177">        mapper.addMixIn(SmallMoleculeFeature.class,</span>
+                SmallMoleculeFeatureFormat.class);
+<span class="fc" id="L179">        return mapper;</span>
+    }
+
+    /**
+     * Create a small molecule evidence section csv mapper. This registers
+     * mixins for serialization of all objects that are part of the small
+     * molecule evidence section.
+     *
+     * @return the small molecule evidence section csv mapper.
+     */
+    public CsvMapper smallMoleculeEvidenceMapper() {
+<span class="fc" id="L190">        CsvMapper mapper = metadataMapper();</span>
+<span class="fc" id="L191">        mapper.addMixIn(SmallMoleculeEvidence.class,</span>
+                SmallMoleculeEvidenceFormat.class);
+<span class="fc" id="L193">        return mapper;</span>
+    }
+
+    /**
+     * Apply the default csv schema to the provided builder.
+     *
+     * @param builder the builder to use for schema configuration
+     * @return the configured csv schema
+     */
+    public CsvSchema defaultSchemaForBuilder(CsvSchema.Builder builder) {
+<span class="fc" id="L203">        return builder.</span>
+<span class="fc" id="L204">                build().</span>
+<span class="fc" id="L205">                withAllowComments(true).</span>
+<span class="fc" id="L206">                withArrayElementSeparator(MZTabConstants.BAR_S).</span>
+<span class="fc" id="L207">                withNullValue(MZTabConstants.NULL).</span>
+<span class="fc" id="L208">                withUseHeader(true).</span>
+<span class="fc" id="L209">                withoutQuoteChar().</span>
+<span class="fc" id="L210">                withoutEscapeChar().</span>
+<span class="fc" id="L211">                withLineSeparator(MZTabConstants.NEW_LINE).</span>
+<span class="fc" id="L212">                withColumnSeparator(MZTabConstants.TAB);</span>
+    }
+
+    /**
+     * Creates the csv schema (column names and types) for the small molecule
+     * summary section.
+     *
+     * @param mapper the csv mapper
+     * @param mzTabFile the mztab object
+     * @return the configured csv schema for the small molecule summary section
+     * @throws MZTabException
+     */
+    public CsvSchema smallMoleculeSummarySchema(CsvMapper mapper,
+            MzTab mzTabFile) throws MZTabException {
+<span class="fc" id="L226">        CsvSchema.Builder builder = mapper.schema().</span>
+<span class="fc" id="L227">                builder();</span>
+<span class="fc" id="L228">        builder.addColumn(SmallMoleculeSummary.HeaderPrefixEnum.SMH.getValue(),</span>
+                CsvSchema.ColumnType.STRING).
+<span class="fc" id="L230">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.SML_ID).
+<span class="fc" id="L232">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L234">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.SMF_ID_REFS).
+<span class="fc" id="L236">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L238">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.DATABASE_IDENTIFIER).
+<span class="fc" id="L240">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L242">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.CHEMICAL_FORMULA).
+<span class="fc" id="L244">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L246">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.SMILES).
+<span class="fc" id="L248">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L250">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.INCHI).
+<span class="fc" id="L252">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L254">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.CHEMICAL_NAME).
+<span class="fc" id="L256">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L258">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.URI).
+<span class="fc" id="L260">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L262">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.THEOR_NEUTRAL_MASS).
+<span class="fc" id="L264">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L266">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.ADDUCT_IONS).
+<span class="fc" id="L268">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L270">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.RELIABILITY).
+<span class="fc" id="L272">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L274">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.BEST_ID_CONFIDENCE_MEASURE).
+<span class="fc" id="L276">                        getHeader(), CsvSchema.ColumnType.STRING).</span>
+<span class="fc" id="L277">                addColumn(SmallMoleculeColumn.Stable.columnFor(</span>
+                        SmallMoleculeColumn.Stable.BEST_ID_CONFIDENCE_VALUE).
+<span class="fc" id="L279">                        getHeader(), CsvSchema.ColumnType.NUMBER_OR_STRING);</span>
+
+<span class="pc" id="L281">        Metadata metadata = Optional.ofNullable(mzTabFile.getMetadata()).orElseThrow(() -&gt; new MZTabException(new MZTabError(</span>
+                LogicalErrorType.NoMetadataSection, -1)));
+
+<span class="fc" id="L284">        List&lt;SmallMoleculeSummary&gt; smsList = Optional.ofNullable(mzTabFile.getSmallMoleculeSummary()).orElse(Collections.emptyList());</span>
+        //orElseThrow(() -&gt; new MZTabException(new MZTabError(
+        //            LogicalErrorType.NoSmallMoleculeSummarySection, -1)));
+
+<span class="fc" id="L288">        metadata.</span>
+<span class="fc" id="L289">                getAssay().</span>
+<span class="fc" id="L290">                forEach((assay)</span>
+                        -&gt; {
+<span class="fc" id="L292">                    builder.addColumn(</span>
+                            SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_ASSAY + &quot;[&quot; + assay.
+<span class="fc" id="L294">                                    getId() + &quot;]&quot;,</span>
+                            CsvSchema.ColumnType.NUMBER_OR_STRING);
+<span class="fc" id="L296">                });</span>
+<span class="fc" id="L297">        metadata.</span>
+<span class="fc" id="L298">                getStudyVariable().</span>
+<span class="fc" id="L299">                forEach((studyVariable)</span>
+                        -&gt; {
+<span class="fc" id="L301">                    builder.addColumn(</span>
+                            SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_STUDY_VARIABLE + &quot;[&quot; + studyVariable.
+<span class="fc" id="L303">                                    getId() + &quot;]&quot;, CsvSchema.ColumnType.NUMBER_OR_STRING);</span>
+<span class="fc" id="L304">                });</span>
+<span class="fc" id="L305">        metadata.</span>
+<span class="fc" id="L306">                getStudyVariable().</span>
+<span class="fc" id="L307">                forEach((studyVariable)</span>
+                        -&gt; {
+<span class="fc" id="L309">                    builder.addColumn(</span>
+                            SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_VARIATION_STUDY_VARIABLE + &quot;[&quot; + studyVariable.
+<span class="fc" id="L311">                                    getId() + &quot;]&quot;,</span>
+                            CsvSchema.ColumnType.NUMBER_OR_STRING);
+<span class="fc" id="L313">                });</span>
+<span class="fc" id="L314">        Map&lt;String, OptColumnMapping&gt; optColumns = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L315">        smsList.</span>
+<span class="fc" id="L316">                forEach((SmallMoleculeSummary sms)</span>
+                        -&gt; {
+<span class="fc" id="L318">                    Optional.ofNullable(sms.getOpt()).</span>
+<span class="fc" id="L319">                            orElse(Collections.emptyList()).</span>
+<span class="fc" id="L320">                            forEach((ocm)</span>
+                                    -&gt; {
+<span class="fc" id="L322">                                optColumns.putIfAbsent(Serializers.</span>
+<span class="fc" id="L323">                                        printOptColumnMapping(ocm),</span>
+                                        ocm);
+<span class="fc" id="L325">                            });</span>
+<span class="fc" id="L326">                });</span>
+<span class="fc" id="L327">        optColumns.keySet().</span>
+<span class="fc" id="L328">                forEach((key)</span>
+                        -&gt; {
+<span class="fc" id="L330">                    builder.addColumn(key, CsvSchema.ColumnType.NUMBER_OR_STRING);</span>
+<span class="fc" id="L331">                });</span>
+<span class="fc" id="L332">        return defaultSchemaForBuilder(builder);</span>
+    }
+
+    /**
+     * Creates the csv schema (column names and types) for the small molecule
+     * feature section.
+     *
+     * @param mapper the csv mapper
+     * @param mzTabFile the mztab object
+     * @return the configured csv schema for the small molecule feature section
+     * @throws MZTabException
+     */
+    public CsvSchema smallMoleculeFeatureSchema(CsvMapper mapper,
+            MzTab mzTabFile) throws MZTabException {
+<span class="fc" id="L346">        CsvSchema.Builder builder = mapper.schema().</span>
+<span class="fc" id="L347">                builder();</span>
+<span class="fc" id="L348">        builder.addColumn(SmallMoleculeFeature.HeaderPrefixEnum.SFH.getValue(),</span>
+                CsvSchema.ColumnType.STRING).
+<span class="fc" id="L350">                addColumn(SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                        SmallMoleculeFeatureColumn.Stable.SMF_ID).
+<span class="fc" id="L352">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L354">                addColumn(SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                        SmallMoleculeFeatureColumn.Stable.SME_ID_REFS).
+<span class="fc" id="L356">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L358">                addColumn(</span>
+<span class="fc" id="L359">                        SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                                SmallMoleculeFeatureColumn.Stable.SME_ID_REF_AMBIGUITY_CODE).
+<span class="fc" id="L361">                                getHeader(), CsvSchema.ColumnType.NUMBER_OR_STRING).</span>
+<span class="fc" id="L362">                addColumn(SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                        SmallMoleculeFeatureColumn.Stable.ADDUCT_ION).
+<span class="fc" id="L364">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L366">                addColumn(SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                        SmallMoleculeFeatureColumn.Stable.ISOTOPOMER).
+<span class="fc" id="L368">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L370">                addColumn(SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                        SmallMoleculeFeatureColumn.Stable.EXP_MASS_TO_CHARGE).
+<span class="fc" id="L372">                        getHeader(), CsvSchema.ColumnType.NUMBER_OR_STRING).</span>
+<span class="fc" id="L373">                addColumn(SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                        SmallMoleculeFeatureColumn.Stable.CHARGE).
+<span class="fc" id="L375">                        getHeader(),</span>
+                        CsvSchema.ColumnType.NUMBER_OR_STRING).
+<span class="fc" id="L377">                addColumn(</span>
+<span class="fc" id="L378">                        SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                                SmallMoleculeFeatureColumn.Stable.RETENTION_TIME_IN_SECONDS).
+<span class="fc" id="L380">                                getHeader(), CsvSchema.ColumnType.NUMBER_OR_STRING).</span>
+<span class="fc" id="L381">                addColumn(</span>
+<span class="fc" id="L382">                        SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                                SmallMoleculeFeatureColumn.Stable.RETENTION_TIME_IN_SECONDS_START).
+<span class="fc" id="L384">                                getHeader(), CsvSchema.ColumnType.NUMBER_OR_STRING).</span>
+<span class="fc" id="L385">                addColumn(</span>
+<span class="fc" id="L386">                        SmallMoleculeFeatureColumn.Stable.columnFor(</span>
+                                SmallMoleculeFeatureColumn.Stable.RETENTION_TIME_IN_SECONDS_END).
+<span class="fc" id="L388">                                getHeader(), CsvSchema.ColumnType.NUMBER_OR_STRING);</span>
+<span class="fc" id="L389">        Metadata metadata = Optional.ofNullable(mzTabFile.getMetadata()).orElseThrow(</span>
+<span class="nc" id="L390">                () -&gt; new MZTabException(new MZTabError(</span>
+                        LogicalErrorType.NoMetadataSection, -1)));
+<span class="fc" id="L392">        Optional.ofNullable(metadata.</span>
+<span class="fc" id="L393">                getAssay()).</span>
+<span class="fc" id="L394">                ifPresent((assayList)</span>
+<span class="fc" id="L395">                        -&gt; assayList.forEach((assay)</span>
+                        -&gt; {
+<span class="fc" id="L397">                    builder.addColumn(</span>
+                            SmallMoleculeFeature.JSON_PROPERTY_ABUNDANCE_ASSAY + &quot;[&quot; + assay.
+<span class="fc" id="L399">                                    getId() + &quot;]&quot;,</span>
+                            CsvSchema.ColumnType.NUMBER_OR_STRING);
+<span class="fc" id="L401">                })</span>
+                );
+
+<span class="fc" id="L404">        Map&lt;String, OptColumnMapping&gt; optColumns = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L405">        mzTabFile.getSmallMoleculeFeature().</span>
+<span class="fc" id="L406">                forEach((SmallMoleculeFeature smf)</span>
+                        -&gt; {
+<span class="fc" id="L408">                    Optional.ofNullable(smf.getOpt()).</span>
+<span class="fc" id="L409">                            orElse(Collections.emptyList()).</span>
+<span class="fc" id="L410">                            forEach((ocm)</span>
+                                    -&gt; {
+<span class="fc" id="L412">                                optColumns.putIfAbsent(Serializers.</span>
+<span class="fc" id="L413">                                        printOptColumnMapping(ocm),</span>
+                                        ocm);
+<span class="fc" id="L415">                            });</span>
+<span class="fc" id="L416">                });</span>
+<span class="fc" id="L417">        optColumns.keySet().</span>
+<span class="fc" id="L418">                forEach((key)</span>
+                        -&gt; {
+<span class="fc" id="L420">                    builder.addColumn(key, CsvSchema.ColumnType.NUMBER_OR_STRING);</span>
+<span class="fc" id="L421">                });</span>
+<span class="fc" id="L422">        return defaultSchemaForBuilder(builder);</span>
+    }
+
+    /**
+     * Creates the csv schema (column names and types) for the small molecule
+     * feature section.
+     *
+     * @param mapper the csv mapper
+     * @param mzTabFile the mztab object
+     * @return the configured csv schema for the small molecule feature section
+     * @throws MZTabException
+     */
+    public CsvSchema smallMoleculeEvidenceSchema(CsvMapper mapper,
+            MzTab mzTabFile) throws MZTabException {
+<span class="fc" id="L436">        CsvSchema.Builder builder = mapper.schema().</span>
+<span class="fc" id="L437">                builder();</span>
+<span class="fc" id="L438">        builder.addColumn(SmallMoleculeEvidence.HeaderPrefixEnum.SEH.getValue(),</span>
+                CsvSchema.ColumnType.STRING).
+<span class="fc" id="L440">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.SME_ID).
+<span class="fc" id="L442">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L444">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.EVIDENCE_INPUT_ID).
+<span class="fc" id="L446">                        getHeader(), CsvSchema.ColumnType.NUMBER_OR_STRING).</span>
+<span class="fc" id="L447">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.DATABASE_IDENTIFIER).
+<span class="fc" id="L449">                        getHeader(), CsvSchema.ColumnType.STRING).</span>
+<span class="fc" id="L450">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.CHEMICAL_FORMULA).
+<span class="fc" id="L452">                        getHeader(), CsvSchema.ColumnType.STRING).</span>
+<span class="fc" id="L453">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.SMILES).
+<span class="fc" id="L455">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L457">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.INCHI).
+<span class="fc" id="L459">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L461">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.CHEMICAL_NAME).
+<span class="fc" id="L463">                        getHeader(), CsvSchema.ColumnType.STRING).</span>
+<span class="fc" id="L464">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.URI).
+<span class="fc" id="L466">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L468">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.DERIVATIZED_FORM).
+<span class="fc" id="L470">                        getHeader(), CsvSchema.ColumnType.STRING).</span>
+<span class="fc" id="L471">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.ADDUCT_ION).
+<span class="fc" id="L473">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L475">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.EXP_MASS_TO_CHARGE).
+<span class="fc" id="L477">                        getHeader(), CsvSchema.ColumnType.NUMBER_OR_STRING).</span>
+<span class="fc" id="L478">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.CHARGE).
+<span class="fc" id="L480">                        getHeader(),</span>
+                        CsvSchema.ColumnType.NUMBER_OR_STRING).
+<span class="fc" id="L482">                addColumn(</span>
+<span class="fc" id="L483">                        SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                                SmallMoleculeEvidenceColumn.Stable.THEORETICAL_MASS_TO_CHARGE).
+<span class="fc" id="L485">                                getHeader(), CsvSchema.ColumnType.NUMBER_OR_STRING).</span>
+<span class="fc" id="L486">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.SPECTRA_REF).
+<span class="fc" id="L488">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING).
+<span class="fc" id="L490">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.IDENTIFICATION_METHOD).
+<span class="fc" id="L492">                        getHeader(), CsvSchema.ColumnType.STRING).</span>
+<span class="fc" id="L493">                addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                        SmallMoleculeEvidenceColumn.Stable.MS_LEVEL).
+<span class="fc" id="L495">                        getHeader(),</span>
+                        CsvSchema.ColumnType.STRING);
+<span class="fc" id="L497">        Metadata metadata = Optional.ofNullable(mzTabFile.getMetadata()).orElseThrow(()</span>
+<span class="nc" id="L498">                -&gt; new MZTabException(new MZTabError(</span>
+                        LogicalErrorType.NoMetadataSection, -1)));
+<span class="fc" id="L500">        Optional.ofNullable(metadata.</span>
+<span class="fc" id="L501">                getIdConfidenceMeasure()).</span>
+<span class="fc" id="L502">                ifPresent((parameterList)</span>
+                        -&gt; {
+<span class="fc" id="L504">                    IntStream.range(0, parameterList.</span>
+<span class="fc" id="L505">                            size()).</span>
+<span class="fc" id="L506">                            forEachOrdered(i</span>
+                                    -&gt; {
+<span class="fc" id="L508">                                builder.</span>
+<span class="fc" id="L509">                                        addColumn(</span>
+                                                SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE + &quot;[&quot; + (i + 1) + &quot;]&quot;,
+                                                CsvSchema.ColumnType.NUMBER_OR_STRING);
+<span class="fc" id="L512">                            });</span>
+
+<span class="fc" id="L514">                });</span>
+<span class="fc" id="L515">        builder.addColumn(SmallMoleculeEvidenceColumn.Stable.columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.RANK).
+<span class="fc" id="L517">                getHeader(),</span>
+                CsvSchema.ColumnType.NUMBER_OR_STRING);
+<span class="fc" id="L519">        Map&lt;String, OptColumnMapping&gt; optColumns = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L520">        mzTabFile.getSmallMoleculeEvidence().</span>
+<span class="fc" id="L521">                forEach((SmallMoleculeEvidence sme)</span>
+                        -&gt; {
+<span class="fc" id="L523">                    Optional.ofNullable(sme.getOpt()).</span>
+<span class="fc" id="L524">                            orElse(Collections.emptyList()).</span>
+<span class="fc" id="L525">                            forEach((ocm)</span>
+                                    -&gt; {
+<span class="fc" id="L527">                                optColumns.putIfAbsent(Serializers.</span>
+<span class="fc" id="L528">                                        printOptColumnMapping(ocm),</span>
+                                        ocm);
+<span class="fc" id="L530">                            });</span>
+<span class="fc" id="L531">                });</span>
+<span class="fc" id="L532">        optColumns.keySet().</span>
+<span class="fc" id="L533">                forEach((key)</span>
+                        -&gt; {
+<span class="fc" id="L535">                    builder.addColumn(key, CsvSchema.ColumnType.NUMBER_OR_STRING);</span>
+<span class="fc" id="L536">                });</span>
+<span class="fc" id="L537">        return defaultSchemaForBuilder(builder);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

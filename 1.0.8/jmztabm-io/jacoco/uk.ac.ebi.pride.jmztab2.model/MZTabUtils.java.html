@@ -1,0 +1,911 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MZTabUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.model</a> &gt; <span class="el_source">MZTabUtils.java</span></div><h1>MZTabUtils.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.model;
+
+import org.lifstools.mztab2.model.IndexedElement;
+import org.lifstools.mztab2.model.IndexedElementImpl;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MsRun;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.Publication;
+import org.lifstools.mztab2.model.PublicationItem;
+import org.lifstools.mztab2.model.SpectraRef;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.*;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabStringUtils.*;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
+
+/**
+ * Provide a couple of functions for translating, parsing and printing formatted strings
+ * defined in the mzTab specification.
+ *
+ * @author qingwei
+ * @author nilshoffmann
+ * @since 30/01/13
+ *
+ */
+<span class="nc" id="L54">public class MZTabUtils {</span>
+    
+<span class="fc" id="L56">    private static final Logger LOGGER = LoggerFactory.getLogger(</span>
+        MZTabUtils.class);
+
+    /**
+     * If ratios are included and the denominator is zero, the &quot;INF&quot; value MUST
+     * be used. If the result leads to calculation errors (for example 0/0),
+     * this MUST be reported as &quot;not a number&quot; (&quot;NaN&quot;).
+     *
+     * @see #parseDouble(String)
+     * @param value a {@link java.lang.Double} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String printDouble(Double value) {
+<span class="nc bnc" id="L69" title="All 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L70">            return NULL;</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        } else if (value.equals(Double.NaN)) {</span>
+<span class="nc" id="L72">            return CALCULATE_ERROR;</span>
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        } else if (value.equals(Double.POSITIVE_INFINITY)) {</span>
+<span class="nc" id="L74">            return INFINITY;</span>
+        } else {
+<span class="nc" id="L76">            return value.toString();</span>
+        }
+    }
+
+    /**
+     * Parse the target string, and check is obey the email format or not. If
+     * not, return null.
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String parseEmail(String target) {
+<span class="fc" id="L88">        target = parseString(target);</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L90">            return null;</span>
+        }
+        
+<span class="fc" id="L93">        String regexp = REGEX_EMAIL;</span>
+<span class="fc" id="L94">        Pattern pattern = Pattern.compile(regexp);</span>
+<span class="fc" id="L95">        Matcher matcher = pattern.matcher(target);</span>
+        
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        return matcher.find() ? target : null;</span>
+    }
+    
+    /**
+     * Parse the target string, and check is obey the orcid format or not. If
+     * not, return null.
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String parseOrcid(String target) {
+<span class="nc" id="L108">        target = parseString(target);</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L110">            return null;</span>
+        }
+        
+<span class="nc" id="L113">        String regexp = REGEX_ORCID;</span>
+<span class="nc" id="L114">        Pattern pattern = Pattern.compile(regexp);</span>
+<span class="nc" id="L115">        Matcher matcher = pattern.matcher(target);</span>
+
+<span class="nc bnc" id="L117" title="All 2 branches missed.">        return matcher.find() ? target : null;</span>
+    }
+
+    /**
+     * Parse the target string, and check it follows the mzTab Version format.
+     * If not, return null.
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String parseMzTabVersion(String target) {
+<span class="fc" id="L128">        target = parseString(target);</span>
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L130">            return null;</span>
+        }
+        
+<span class="fc" id="L133">        Pattern versionPattern = Pattern.compile(MZTabConstants.REGEX_MZTAB_M);</span>
+<span class="fc" id="L134">        Matcher m = versionPattern.matcher(target);</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        if (m.matches()) {</span>
+<span class="fc" id="L136">            Integer major = Integer.parseInt(m.group(&quot;major&quot;));</span>
+<span class="fc" id="L137">            Integer minor = Integer.parseInt(m.group(&quot;minor&quot;));</span>
+<span class="fc" id="L138">            Integer micro = Integer.parseInt(m.group(&quot;micro&quot;));</span>
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">            if (major != 2) {</span>
+<span class="nc" id="L140">                return null;</span>
+            }
+<span class="pc bpc" id="L142" title="1 of 2 branches missed.">            if (!&quot;M&quot;.equals(m.group(&quot;profile&quot;))) {</span>
+<span class="nc" id="L143">                return null;</span>
+            }
+<span class="fc" id="L145">            return target;</span>
+        }
+<span class="fc" id="L147">        return null;</span>
+    }
+
+    /**
+     * Parameters are always reported as [CV label, accession, name, value]. Any
+     * field that is not available MUST be left empty.
+     *
+     * If the name or value of param contains comma, quotes MUST be added to
+     * avoid problems. Nested double quotes are not supported.
+     *
+     * Notice: name cell never set null.
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link de.isas.mztab2.model.Parameter} object.
+     */
+    public static Parameter parseParam(String target) {
+<span class="fc" id="L163">        target = parseString(target);</span>
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (target == null) {</span>
+<span class="fc" id="L165">            return null;</span>
+        }
+        
+        try {
+<span class="fc" id="L169">            target = target.substring(target.indexOf(&quot;[&quot;) + 1, target.</span>
+<span class="fc" id="L170">                lastIndexOf(&quot;]&quot;));</span>
+<span class="fc" id="L171">            String[] tokens = target.split(REGEX_PARAM_SPLIT, -1);</span>
+            
+<span class="fc bfc" id="L173" title="All 2 branches covered.">            if (tokens.length == 4) {</span>
+<span class="fc" id="L174">                String cvLabel = tokens[0].trim();</span>
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">                if(cvLabel.contains(&quot;\&quot;&quot;)) {</span>
+<span class="nc" id="L176">                    cvLabel = removeDoubleQuotes(cvLabel);</span>
+                }
+                
+<span class="fc" id="L179">                String accession = tokens[1].trim();</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">                if(accession.contains(&quot;\&quot;&quot;)) {</span>
+<span class="nc" id="L181">                    accession = removeDoubleQuotes(accession);</span>
+                }
+                
+<span class="fc" id="L184">                String name = tokens[2].trim();</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">                if (name.contains(&quot;\&quot;&quot;)) {  //We remove the escaping because it will be written back in the writer</span>
+<span class="fc" id="L186">                    name = removeDoubleQuotes(name);</span>
+                }
+                
+<span class="fc bfc" id="L189" title="All 2 branches covered.">                if (isEmpty(name)) {</span>
+<span class="fc" id="L190">                    return null;</span>
+                }
+                
+<span class="fc" id="L193">                String value = tokens[3].trim();</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">                if (value.contains(&quot;\&quot;&quot;)) {  //We remove the escaping because it will be written back in the writer</span>
+<span class="fc" id="L195">                    value = removeDoubleQuotes(value);</span>
+                }
+<span class="fc bfc" id="L197" title="All 2 branches covered.">                if (isEmpty(value)) {</span>
+<span class="fc" id="L198">                    value = null;</span>
+                }
+                
+<span class="pc bpc" id="L201" title="1 of 4 branches missed.">                if (isEmpty(cvLabel) &amp;&amp; isEmpty(accession)) {</span>
+<span class="fc" id="L202">                    return new Parameter().name(name).</span>
+<span class="fc" id="L203">                        value(value);</span>
+                } else {
+<span class="fc" id="L205">                    return new Parameter().cvLabel(cvLabel).</span>
+<span class="fc" id="L206">                        cvAccession(accession).</span>
+<span class="fc" id="L207">                        name(name).</span>
+<span class="fc" id="L208">                        value(value);</span>
+                }
+            }
+<span class="fc" id="L211">        } catch (IndexOutOfBoundsException e) {</span>
+<span class="fc" id="L212">            return null;</span>
+<span class="fc" id="L213">        }</span>
+        
+<span class="fc" id="L215">        return null;</span>
+        
+    }
+
+    /**
+     * Multiple identifiers MUST be separated by splitChar.
+     *
+     * @param splitChar a char.
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.util.List} object.
+     */
+    public static List&lt;String&gt; parseStringList(char splitChar, String target) {
+<span class="fc" id="L227">        List&lt;String&gt; list = new ArrayList&lt;&gt;(splitChar);</span>
+        
+<span class="fc" id="L229">        target = parseString(target);</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L231">            return list;</span>
+        }
+
+        // regular express reserved keywords escape
+<span class="fc" id="L235">        StringBuilder sb = new StringBuilder();</span>
+<span class="pc bpc" id="L236" title="1 of 2 branches missed.">        switch (splitChar) {</span>
+            case '.':
+            case '$':
+            case '^':
+            case '{':
+            case '}':
+            case '[':
+            case ']':
+            case '(':
+            case ')':
+            case '|':
+            case '*':
+            case '+':
+            case '?':
+            case '\\':
+<span class="fc" id="L251">                sb.append(&quot;\\&quot;).</span>
+<span class="fc" id="L252">                    append(splitChar);</span>
+<span class="fc" id="L253">                break;</span>
+            default:
+<span class="nc" id="L255">                sb.append(splitChar);</span>
+        }
+        
+<span class="fc" id="L258">        String[] items = target.split(sb.toString());</span>
+<span class="fc" id="L259">        Collections.addAll(list, items);</span>
+        
+<span class="fc" id="L261">        return list.stream().</span>
+<span class="fc" id="L262">            map(value -&gt;</span>
+<span class="fc" id="L263">                value.trim()).</span>
+<span class="fc" id="L264">            collect(Collectors.toList());</span>
+    }
+
+    /**
+     * parse the target into a {@link org.lifstools.mztab2.model.IndexedElement}
+     * object.
+     *
+     * @param target a {@link java.lang.String} object.
+     * @param element a {@link uk.ac.ebi.pride.jmztab2.model.MetadataElement}
+     * object.
+     * @return a {@link org.lifstools.mztab2.model.IndexedElement} object.
+     */
+    public static IndexedElement parseIndexedElement(String target,
+        MetadataElement element) {
+<span class="fc" id="L278">        target = parseString(target);</span>
+<span class="fc bfc" id="L279" title="All 2 branches covered.">        if (target == null) {</span>
+<span class="fc" id="L280">            return null;</span>
+        }
+        
+        // the whole value, so that &quot;assay[1], assay[2]&quot; is not read as assay[1]
+<span class="fc" id="L284">        Pattern pattern = Pattern.compile(element + &quot;\\[(\\d+)\\]&quot;);</span>
+<span class="fc" id="L285">        Matcher matcher = pattern.matcher(target);</span>
+<span class="fc bfc" id="L286" title="All 2 branches covered.">        if (matcher.matches()) {</span>
+<span class="fc" id="L287">            Integer id = Integer.parseInt(matcher.group(1));</span>
+<span class="fc" id="L288">            IndexedElement p = new IndexedElementImpl(id, element);</span>
+<span class="fc" id="L289">            return p;</span>
+        } else {
+<span class="fc" id="L291">            return null;</span>
+        }
+    }
+
+    /**
+     * Parse the target into a {@link org.lifstools.mztab2.model.IndexedElement} list.
+     * target is a '|' separated list of entries. The list is empty if an entry
+     * is not an element of the given type, or is empty, as in &quot;assay[1]|&quot;.
+     *
+     * @param target a {@link java.lang.String} object.
+     * @param element a {@link uk.ac.ebi.pride.jmztab2.model.MetadataElement}
+     * object.
+     * @return a {@link java.util.List} object.
+     */
+    public static List&lt;IndexedElement&gt; parseRefList(String target,
+        MetadataElement element) {
+<span class="fc" id="L307">        List&lt;IndexedElement&gt; indexedElementList = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L308">        target = parseString(target);</span>
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L310">            return indexedElementList;</span>
+        }
+        // limit -1 keeps a trailing empty entry
+<span class="fc" id="L313">        List&lt;String&gt; list = Arrays.asList(target.split(Pattern.quote(</span>
+            MZTabConstants.BAR_S), -1));
+
+        IndexedElement indexedElement;
+<span class="fc bfc" id="L317" title="All 2 branches covered.">        for (String item : list) {</span>
+<span class="fc" id="L318">            indexedElement = parseIndexedElement(item, element);</span>
+<span class="fc bfc" id="L319" title="All 2 branches covered.">            if (indexedElement == null) {</span>
+<span class="fc" id="L320">                indexedElementList.clear();</span>
+<span class="fc" id="L321">                return indexedElementList;</span>
+            }
+<span class="fc" id="L323">            indexedElementList.add(indexedElement);</span>
+<span class="fc" id="L324">        }</span>
+<span class="fc" id="L325">        return indexedElementList;</span>
+    }
+
+    /**
+     * A list of '|' separated parameters
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.util.List} object.
+     */
+    public static List&lt;Parameter&gt; parseParamList(String target) {
+<span class="fc" id="L335">        List&lt;String&gt; list = parseStringList(BAR, target);</span>
+        
+        Parameter param;
+<span class="fc" id="L338">        SplitList&lt;Parameter&gt; paramList = new SplitList&lt;&gt;(BAR);</span>
+<span class="fc bfc" id="L339" title="All 2 branches covered.">        for (String item : list) {</span>
+<span class="fc" id="L340">            param = parseParam(item);</span>
+<span class="fc bfc" id="L341" title="All 2 branches covered.">            if (param == null) {</span>
+<span class="fc" id="L342">                paramList.clear();</span>
+<span class="fc" id="L343">                return paramList;</span>
+            } else {
+<span class="fc" id="L345">                paramList.add(param);</span>
+            }
+<span class="fc" id="L347">        }</span>
+        
+<span class="fc" id="L349">        return paramList;</span>
+    }
+
+    /**
+     * A '|' delimited list of GO accessions
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.util.List} object.
+     */
+    public static List&lt;String&gt; parseGOTermList(String target) {
+<span class="nc" id="L359">        List&lt;String&gt; list = parseStringList(COMMA, target);</span>
+        
+<span class="nc" id="L361">        List&lt;String&gt; goList = new SplitList&lt;&gt;(COMMA);</span>
+<span class="nc bnc" id="L362" title="All 2 branches missed.">        for (String item : list) {</span>
+<span class="nc" id="L363">            item = parseString(item);</span>
+<span class="nc bnc" id="L364" title="All 2 branches missed.">            if (item.startsWith(&quot;GO:&quot;)) {</span>
+<span class="nc" id="L365">                goList.add(item);</span>
+            } else {
+<span class="nc" id="L367">                goList.clear();</span>
+<span class="nc" id="L368">                break;</span>
+            }
+<span class="nc" id="L370">        }</span>
+        
+<span class="nc" id="L372">        return goList;</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * parseInteger.&lt;/p&gt;
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.Integer} object.
+     */
+    public static Integer parseInteger(String target) {
+<span class="fc" id="L383">        target = parseString(target);</span>
+<span class="pc bpc" id="L384" title="1 of 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L385">            return null;</span>
+        }
+        
+        Integer integer;
+        
+        try {
+<span class="fc" id="L391">            integer = Integer.parseInt(target);</span>
+<span class="nc" id="L392">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L393">            integer = null;</span>
+<span class="fc" id="L394">        }</span>
+        
+<span class="fc" id="L396">        return integer;</span>
+    }
+
+    /**
+     * NOTICE: If ratios are included and the denominator is zero, the &quot;INF&quot;
+     * value MUST be used. If the result leads to calculation errors (for
+     * example 0/0), this MUST be reported as &quot;not a number&quot; (&quot;NaN&quot;).
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.Double} object.
+     */
+    public static Double parseDouble(String target) {
+<span class="fc" id="L408">        target = parseString(target);</span>
+<span class="pc bpc" id="L409" title="1 of 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L410">            return null;</span>
+        }
+        
+        Double value;
+        try {
+<span class="fc" id="L415">            value = Double.parseDouble(target);</span>
+<span class="fc" id="L416">        } catch (NumberFormatException e) {</span>
+<span class="pc bpc" id="L417" title="2 of 3 branches missed.">            switch (target) {</span>
+                case CALCULATE_ERROR:
+<span class="nc" id="L419">                    value = Double.NaN;</span>
+<span class="nc" id="L420">                    break;</span>
+                case INFINITY:
+<span class="nc" id="L422">                    value = Double.POSITIVE_INFINITY;</span>
+<span class="nc" id="L423">                    break;</span>
+                default:
+<span class="fc" id="L425">                    value = null;</span>
+                    break;
+            }
+<span class="fc" id="L428">        }</span>
+        
+<span class="fc" id="L430">        return value;</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * parseLong.&lt;/p&gt;
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.Long} object.
+     */
+    public static Long parseLong(String target) {
+<span class="nc" id="L441">        target = parseString(target);</span>
+<span class="nc bnc" id="L442" title="All 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L443">            return null;</span>
+        }
+        
+        try {
+<span class="nc" id="L447">            return Long.parseLong(target);</span>
+<span class="nc" id="L448">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L449">            return null;</span>
+        }
+    }
+
+    /**
+     * &lt;p&gt;
+     * parseDoubleList.&lt;/p&gt;
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.util.List} object.
+     */
+    public static List&lt;Double&gt; parseDoubleList(String target) {
+<span class="fc" id="L461">        List&lt;String&gt; list = parseStringList(BAR, target);</span>
+        
+        Double value;
+<span class="fc" id="L464">        List&lt;Double&gt; valueList = new ArrayList&lt;&gt;(BAR);</span>
+<span class="fc bfc" id="L465" title="All 2 branches covered.">        for (String item : list) {</span>
+<span class="fc" id="L466">            value = parseDouble(item);</span>
+<span class="pc bpc" id="L467" title="1 of 2 branches missed.">            if (value == null) {</span>
+<span class="nc" id="L468">                valueList.clear();</span>
+<span class="nc" id="L469">                break;</span>
+            } else {
+<span class="fc" id="L471">                valueList.add(value);</span>
+            }
+<span class="fc" id="L473">        }</span>
+        
+<span class="fc" id="L475">        return valueList;</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * parseIntegerList.&lt;/p&gt;
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.util.List} object.
+     */
+    public static List&lt;Integer&gt; parseIntegerList(String target) {
+<span class="fc" id="L486">        List&lt;String&gt; list = parseStringList(BAR, target);</span>
+        
+        Integer value;
+<span class="fc" id="L489">        List&lt;Integer&gt; valueList = new ArrayList&lt;&gt;(BAR);</span>
+<span class="fc bfc" id="L490" title="All 2 branches covered.">        for (String item : list) {</span>
+<span class="fc" id="L491">            value = parseInteger(item);</span>
+<span class="pc bpc" id="L492" title="1 of 2 branches missed.">            if (value == null) {</span>
+<span class="nc" id="L493">                valueList.clear();</span>
+<span class="nc" id="L494">                break;</span>
+            } else {
+<span class="fc" id="L496">                valueList.add(value);</span>
+            }
+<span class="fc" id="L498">        }</span>
+        
+<span class="fc" id="L500">        return valueList;</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * parseURI.&lt;/p&gt;
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.net.URI} object.
+     */
+    public static URI parseURI(String target) {
+<span class="fc" id="L511">        target = parseString(target);</span>
+<span class="pc bpc" id="L512" title="1 of 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L513">            return null;</span>
+        }
+        
+        URI uri;
+        
+        try {
+<span class="fc" id="L519">            uri = new URI(target);</span>
+<span class="fc" id="L520">        } catch (URISyntaxException e) {</span>
+<span class="fc" id="L521">            uri = null;</span>
+<span class="fc" id="L522">        }</span>
+        
+<span class="fc" id="L524">        return uri;</span>
+    }
+
+    /**
+     * A publication on this unit. PubMed ids must be prefixed by &quot;pubmed:&quot;,
+     * DOIs by &quot;doi:&quot;. Multiple identifiers MUST be separated by &quot;|&quot;.
+     *
+     * @param publication a {@link de.isas.mztab2.model.Publication} object.
+     * @param lineNumber the line number while parsing.
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link de.isas.mztab2.model.Publication} object.
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException in case of
+     * parsing or formatting issues of the publication string.
+     */
+    public static Publication parsePublicationItems(Publication publication,
+        int lineNumber, String target) throws MZTabException {
+<span class="fc" id="L540">        List&lt;String&gt; list = parseStringList(BAR, target);</span>
+        
+        PublicationItem.TypeEnum type;
+        String accession;
+        PublicationItem item;
+<span class="fc bfc" id="L545" title="All 2 branches covered.">        for (String pub : list) {</span>
+<span class="fc" id="L546">            pub = parseString(pub);</span>
+<span class="fc bfc" id="L547" title="All 2 branches covered.">            if (pub == null) {</span>
+                // an empty item: reported as an invalid publication
+<span class="fc" id="L549">                publication.getPublicationItems().</span>
+<span class="fc" id="L550">                    clear();</span>
+<span class="fc" id="L551">                return publication;</span>
+            }
+            // split at the first ':' only, a DOI may contain ':' itself;
+            // only the type is case-insensitive, the accession is kept as
+            // written (#249)
+<span class="fc" id="L556">            int colon = pub.indexOf(COLON);</span>
+<span class="pc bpc" id="L557" title="1 of 2 branches missed.">            String[] items = colon &lt; 0 ? new String[]{pub} : new String[]{</span>
+<span class="fc" id="L558">                pub.substring(0, colon), pub.substring(colon + 1)};</span>
+<span class="pc bpc" id="L559" title="2 of 4 branches missed.">            if (items.length == 2 &amp;&amp; !items[1].trim().isEmpty()) {</span>
+                try {
+<span class="fc" id="L561">                    type = PublicationItem.TypeEnum.fromValue(items[0].</span>
+<span class="fc" id="L562">                        toLowerCase(Locale.ROOT));</span>
+<span class="pc bpc" id="L563" title="1 of 2 branches missed.">                    if (type == null) {</span>
+<span class="nc" id="L564">                        throw new MZTabException(new MZTabError(</span>
+                            FormatErrorType.Publication, lineNumber, target, pub));
+                    }
+                
+<span class="fc" id="L568">                    accession = items[1].trim();</span>
+<span class="fc bfc" id="L569" title="All 2 branches covered.">                    if (type == PublicationItem.TypeEnum.PUBMED</span>
+<span class="fc bfc" id="L570" title="All 2 branches covered.">                        &amp;&amp; accession.indexOf(COLON) &gt;= 0) {</span>
+                        // a PubMed id has no ':', e.g. &quot;/&quot; instead of &quot;|&quot;
+                        // before the next item
+<span class="fc" id="L573">                        throw new MZTabException(new MZTabError(</span>
+                            FormatErrorType.Publication, lineNumber, target, pub));
+                    }
+<span class="fc bfc" id="L576" title="All 2 branches covered.">                    if (type == PublicationItem.TypeEnum.DOI</span>
+<span class="fc bfc" id="L577" title="All 2 branches covered.">                        &amp;&amp; accession.indexOf(COLON) &gt;= 0</span>
+<span class="fc bfc" id="L578" title="All 2 branches covered.">                        &amp;&amp; !accession.startsWith(&quot;10.&quot;)) {</span>
+                        // only a DOI itself (10.…) may contain ':'; a DOI
+                        // URL or a doubled &quot;doi:&quot; stays invalid, as in 1.0.6
+<span class="fc" id="L581">                        throw new MZTabException(new MZTabError(</span>
+                            FormatErrorType.Publication, lineNumber, target, pub));
+                    }
+<span class="fc" id="L584">                    item = new PublicationItem().type(type).</span>
+<span class="fc" id="L585">                        accession(accession);</span>
+<span class="fc" id="L586">                    publication.addPublicationItemsItem(item);</span>
+<span class="fc" id="L587">                } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L588">                    throw new MZTabException(new MZTabError(</span>
+                        FormatErrorType.Publication, lineNumber, target, pub));
+<span class="fc" id="L590">                }</span>
+            } else {
+<span class="nc" id="L592">                throw new MZTabException(new MZTabError(</span>
+                    FormatErrorType.Publication, lineNumber, target, pub));
+            }
+            
+<span class="fc" id="L596">        }</span>
+        
+<span class="fc" id="L598">        return publication;</span>
+    }
+
+    /**
+     * Parse a {@link de.isas.mztab2.model.SpectraRef} list.
+     *
+     * @param context a
+     * {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
+     * @param metadata a {@link de.isas.mztab2.model.Metadata} object.
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.util.List} object.
+     */
+    public static List&lt;SpectraRef&gt; parseSpectraRefList(
+        MZTabParserContext context, Metadata metadata, String target) {
+<span class="fc" id="L612">        List&lt;String&gt; list = parseStringList(BAR, target);</span>
+<span class="fc" id="L613">        List&lt;SpectraRef&gt; refList = new ArrayList&lt;&gt;();</span>
+        
+<span class="fc" id="L615">        Pattern pattern = Pattern.compile(&quot;ms_run\\[(\\d+)\\]:(.*)&quot;);</span>
+        Matcher matcher;
+        Integer ms_file_id;
+        String reference;
+        SpectraRef ref;
+<span class="fc bfc" id="L620" title="All 2 branches covered.">        for (String item : list) {</span>
+<span class="fc" id="L621">            matcher = pattern.matcher(item.trim());</span>
+<span class="pc bpc" id="L622" title="1 of 2 branches missed.">            if (matcher.find()) {</span>
+<span class="fc" id="L623">                ms_file_id = Integer.parseInt(matcher.group(1));</span>
+<span class="fc" id="L624">                reference = matcher.group(2);</span>
+                
+<span class="fc" id="L626">                MsRun msRun = context.getMsRunMap().</span>
+<span class="fc" id="L627">                    get(ms_file_id);</span>
+<span class="pc bpc" id="L628" title="1 of 2 branches missed.">                if (msRun == null) {</span>
+<span class="nc" id="L629">                    ref = null;</span>
+                } else {
+<span class="fc" id="L631">                    ref = new SpectraRef().msRun(msRun).</span>
+<span class="fc" id="L632">                        reference(reference);</span>
+                }
+                
+<span class="pc bpc" id="L635" title="1 of 2 branches missed.">                if (ref == null) {</span>
+<span class="nc" id="L636">                    refList.clear();</span>
+<span class="nc" id="L637">                    break;</span>
+                } else {
+<span class="fc" id="L639">                    refList.add(ref);</span>
+                }
+            }
+<span class="fc" id="L642">        }</span>
+        
+<span class="fc" id="L644">        return refList;</span>
+    }
+
+    /**
+     * Solve the conflict about minus char between modification position and
+     * CHEMMOD charge. For example: 13-CHEMMOD:-159
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String translateMinusToUnicode(String target) {
+<span class="nc" id="L655">        Pattern pattern = Pattern.compile(&quot;(CHEMMOD:.*)(-)(.*)&quot;);</span>
+<span class="nc" id="L656">        Matcher matcher = pattern.matcher(target);</span>
+<span class="nc" id="L657">        StringBuilder sb = new StringBuilder();</span>
+<span class="nc bnc" id="L658" title="All 2 branches missed.">        if (matcher.find()) {</span>
+<span class="nc" id="L659">            sb.append(matcher.group(1));</span>
+<span class="nc" id="L660">            sb.append(&quot;&amp;minus;&quot;);</span>
+<span class="nc" id="L661">            sb.append(matcher.group(3));</span>
+            
+        } else {
+<span class="nc" id="L664">            sb.append(target);</span>
+        }
+<span class="nc" id="L666">        return sb.toString();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * translateMinusInCVtoUnicode.&lt;/p&gt;
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String translateMinusInCVtoUnicode(String target) {
+<span class="nc" id="L677">        Pattern pattern = Pattern.compile(&quot;\\[([^\\[\\]]+)\\]&quot;);</span>
+<span class="nc" id="L678">        Matcher matcher = pattern.matcher(target);</span>
+        
+<span class="nc" id="L680">        StringBuilder sb = new StringBuilder();</span>
+        
+<span class="nc" id="L682">        int start = 0;</span>
+        int end;
+<span class="nc bnc" id="L684" title="All 2 branches missed.">        while (matcher.find()) {</span>
+<span class="nc" id="L685">            end = matcher.start(1);</span>
+<span class="nc" id="L686">            sb.append(target.substring(start, end));</span>
+<span class="nc" id="L687">            sb.append(matcher.group(1).</span>
+<span class="nc" id="L688">                replaceAll(&quot;-&quot;, &quot;&amp;minus;&quot;));</span>
+<span class="nc" id="L689">            start = matcher.end(1);</span>
+        }
+<span class="nc" id="L691">        sb.append(target.substring(start, target.length()));</span>
+        
+<span class="nc" id="L693">        return sb.toString();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * translateUnicodeCVTermMinus.&lt;/p&gt;
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String translateUnicodeCVTermMinus(String target) {
+<span class="nc" id="L704">        return target.replaceAll(&quot;&amp;minus;&quot;, &quot;-&quot;);</span>
+    }
+
+    /**
+     * Solve the conflict about minus char between modification position and
+     * CHEMMOD charge. For example: 13-CHEMMOD:-159
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String translateUnicodeToMinus(String target) {
+<span class="nc" id="L715">        Pattern pattern = Pattern.compile(&quot;(.*CHEMMOD:.*)(&amp;minus;)(.*)&quot;);</span>
+<span class="nc" id="L716">        Matcher matcher = pattern.matcher(target);</span>
+<span class="nc bnc" id="L717" title="All 2 branches missed.">        if (matcher.find()) {</span>
+<span class="nc" id="L718">            StringBuilder sb = new StringBuilder();</span>
+            
+<span class="nc" id="L720">            sb.append(matcher.group(1));</span>
+<span class="nc" id="L721">            sb.append(&quot;-&quot;);</span>
+<span class="nc" id="L722">            sb.append(matcher.group(3));</span>
+            
+<span class="nc" id="L724">            return sb.toString();</span>
+        } else {
+<span class="nc" id="L726">            return target;</span>
+        }
+    }
+
+    /**
+     * locate param label [label, accession, name, value], translate ',' to '\t'
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String translateCommaToTab(String target) {
+<span class="nc" id="L737">        Pattern pattern = Pattern.compile(&quot;\\[([^\\[\\]]+)\\]&quot;);</span>
+<span class="nc" id="L738">        Matcher matcher = pattern.matcher(target);</span>
+        
+<span class="nc" id="L740">        StringBuilder sb = new StringBuilder();</span>
+        
+<span class="nc" id="L742">        int start = 0;</span>
+        int end;
+<span class="nc bnc" id="L744" title="All 2 branches missed.">        while (matcher.find()) {</span>
+<span class="nc" id="L745">            end = matcher.start(1);</span>
+<span class="nc" id="L746">            sb.append(target.substring(start, end));</span>
+<span class="nc" id="L747">            sb.append(matcher.group(1).</span>
+<span class="nc" id="L748">                replaceAll(&quot;,&quot;, &quot;\t&quot;));</span>
+<span class="nc" id="L749">            start = matcher.end(1);</span>
+        }
+<span class="nc" id="L751">        sb.append(target.substring(start, target.length()));</span>
+        
+<span class="nc" id="L753">        return sb.toString();</span>
+    }
+
+    /**
+     * solve the conflict about comma char which used in split modification and
+     * split cv param components.
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String translateTabToComma(String target) {
+<span class="nc" id="L764">        Pattern pattern = Pattern.compile(&quot;\\[([^\\[\\]]+)\\]&quot;);</span>
+<span class="nc" id="L765">        Matcher matcher = pattern.matcher(target);</span>
+        
+<span class="nc" id="L767">        StringBuilder sb = new StringBuilder();</span>
+        
+<span class="nc" id="L769">        int start = 0;</span>
+        int end;
+<span class="nc bnc" id="L771" title="All 2 branches missed.">        while (matcher.find()) {</span>
+<span class="nc" id="L772">            end = matcher.start(1);</span>
+<span class="nc" id="L773">            sb.append(target.substring(start, end));</span>
+<span class="nc" id="L774">            sb.append(matcher.group(1).</span>
+<span class="nc" id="L775">                replaceAll(&quot;\t&quot;, &quot;,&quot;));</span>
+<span class="nc" id="L776">            start = matcher.end(1);</span>
+        }
+<span class="nc" id="L778">        sb.append(target.substring(start, target.length()));</span>
+        
+<span class="nc" id="L780">        return sb.toString();</span>
+    }
+
+    //Solve the problem for Neutral losses in CvTerm format
+    /**
+     * &lt;p&gt;
+     * translateMinusToTab.&lt;/p&gt;
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String translateMinusToTab(String target) {
+<span class="nc" id="L792">        Pattern pattern = Pattern.compile(&quot;\\[([^\\[\\]]+)\\]&quot;);</span>
+<span class="nc" id="L793">        Matcher matcher = pattern.matcher(target);</span>
+        
+<span class="nc" id="L795">        StringBuilder sb = new StringBuilder();</span>
+        
+<span class="nc" id="L797">        int start = 0;</span>
+        int end;
+<span class="nc bnc" id="L799" title="All 2 branches missed.">        while (matcher.find()) {</span>
+<span class="nc" id="L800">            end = matcher.start(1);</span>
+<span class="nc" id="L801">            sb.append(target.substring(start, end));</span>
+<span class="nc" id="L802">            sb.append(matcher.group(1).</span>
+<span class="nc" id="L803">                replaceAll(&quot;-&quot;, &quot;\t&quot;));</span>
+<span class="nc" id="L804">            start = matcher.end(1);</span>
+        }
+<span class="nc" id="L806">        sb.append(target.substring(start, target.length()));</span>
+        
+<span class="nc" id="L808">        return sb.toString();</span>
+        
+    }
+    
+    private static String replaceLast(String string, String toReplace,
+        String replacement) {
+<span class="nc" id="L814">        int pos = string.lastIndexOf(toReplace);</span>
+<span class="nc bnc" id="L815" title="All 2 branches missed.">        if (pos &gt; -1) {</span>
+<span class="nc" id="L816">            return string.substring(0, pos)</span>
+                + replacement
+<span class="nc" id="L818">                + string.substring(pos + toReplace.length(), string.length());</span>
+        }
+<span class="nc" id="L820">        return string;</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * translateLastToTab.&lt;/p&gt;
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String translateLastToTab(String target) {
+<span class="nc" id="L831">        Pattern pattern = Pattern.compile(&quot;\\[([^\\[\\]]+)\\]&quot;);</span>
+<span class="nc" id="L832">        Matcher matcher = pattern.matcher(target);</span>
+        
+<span class="nc" id="L834">        StringBuilder sb = new StringBuilder();</span>
+        
+<span class="nc" id="L836">        int start = 0;</span>
+        int end;
+<span class="nc bnc" id="L838" title="All 2 branches missed.">        while (matcher.find()) {</span>
+<span class="nc" id="L839">            end = matcher.start(1);</span>
+<span class="nc" id="L840">            sb.append(target.substring(start, end));</span>
+<span class="nc" id="L841">            sb.append(replaceLast(matcher.group(1), &quot;-&quot;, &quot;\t&quot;));</span>
+<span class="nc" id="L842">            start = matcher.end(1);</span>
+        }
+<span class="nc" id="L844">        sb.append(target.substring(start, target.length()));</span>
+        
+<span class="nc" id="L846">        return sb.toString();</span>
+        
+    }
+
+    /**
+     * solve the conflict about comma char which used in split modification and
+     * split cv param components.
+     *
+     * @param target a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String translateTabToMinus(String target) {
+<span class="nc" id="L858">        Pattern pattern = Pattern.compile(&quot;\\[([^\\[\\]]+)\\]&quot;);</span>
+<span class="nc" id="L859">        Matcher matcher = pattern.matcher(target);</span>
+        
+<span class="nc" id="L861">        StringBuilder sb = new StringBuilder();</span>
+        
+<span class="nc" id="L863">        int start = 0;</span>
+        int end;
+<span class="nc bnc" id="L865" title="All 2 branches missed.">        while (matcher.find()) {</span>
+<span class="nc" id="L866">            end = matcher.start(1);</span>
+<span class="nc" id="L867">            sb.append(target.substring(start, end));</span>
+<span class="nc" id="L868">            sb.append(matcher.group(1).</span>
+<span class="nc" id="L869">                replaceAll(&quot;\t&quot;, &quot;-&quot;));</span>
+<span class="nc" id="L870">            start = matcher.end(1);</span>
+        }
+<span class="nc" id="L872">        sb.append(target.substring(start, target.length()));</span>
+        
+<span class="nc" id="L874">        return sb.toString();</span>
+    }
+
+    /**
+     * If there exists reserved characters in value, like comma, the string need
+     * to be escape. However the escaping char is not store because it will be
+     * write back in the writer. Nested double quotes are not supported.
+     *
+     * @param value a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String removeDoubleQuotes(String value) {
+        
+<span class="pc bpc" id="L887" title="1 of 2 branches missed.">        if (value != null) {</span>
+            int length;
+            int count;
+            
+<span class="fc" id="L891">            value = value.trim();</span>
+<span class="fc" id="L892">            length = value.length();</span>
+            
+<span class="fc" id="L894">            value = value.replaceAll(&quot;\&quot;&quot;, &quot;&quot;);</span>
+<span class="fc" id="L895">            count = length - value.length();</span>
+            
+<span class="pc bpc" id="L897" title="1 of 2 branches missed.">            if (isEmpty(value)) {</span>
+<span class="nc" id="L898">                value = null;</span>
+            }
+            
+<span class="fc bfc" id="L901" title="All 2 branches covered.">            if (count &gt; 2) {</span>
+<span class="fc" id="L902">                LOGGER.warn(</span>
+                    &quot;Nested double quotes in value, &quot; + count + &quot; occurrences have been replaced.&quot;);
+            }
+        }
+        
+<span class="fc" id="L907">        return value;</span>
+    }
+    
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

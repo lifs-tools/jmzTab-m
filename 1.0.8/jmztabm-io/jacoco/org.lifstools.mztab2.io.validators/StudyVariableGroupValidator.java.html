@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StudyVariableGroupValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.validators</a> &gt; <span class="el_source">StudyVariableGroupValidator.java</span></div><h1>StudyVariableGroupValidator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2019 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.validators;
+
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.StudyVariable;
+import org.lifstools.mztab2.model.StudyVariableGroup;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.SortedMap;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
+
+/**
+ * Validates that each study_variable_group entry has the required fields, that
+ * optional fields conform to spec constraints, and that its study_variable_refs
+ * reference defined study variables. Once study variable groups are defined,
+ * every study variable MUST belong to exactly one group.
+ *
+ * @author nilshoffmann
+ */
+<span class="fc" id="L40">public class StudyVariableGroupValidator implements RefiningValidator&lt;Metadata&gt; {</span>
+
+    private static final String STATO_CV_LABEL = &quot;STATO&quot;;
+<span class="fc" id="L43">    private static final List&lt;String&gt; VALID_XSD_DATATYPES = Arrays.asList(</span>
+        &quot;xsd:string&quot;, &quot;xsd:integer&quot;, &quot;xsd:decimal&quot;, &quot;xsd:boolean&quot;,
+        &quot;xsd:date&quot;, &quot;xsd:time&quot;, &quot;xsd:dateTime&quot;, &quot;xsd:anyURI&quot;
+    );
+
+    @Override
+    public List&lt;MZTabError&gt; validateRefine(Metadata metadata,
+        MZTabParserContext parserContext) {
+<span class="fc" id="L51">        SortedMap&lt;Integer, StudyVariableGroup&gt; svgMap = parserContext.</span>
+<span class="fc" id="L52">            getStudyVariableGroupMap();</span>
+<span class="fc" id="L53">        SortedMap&lt;Integer, StudyVariable&gt; svMap = parserContext.</span>
+<span class="fc" id="L54">            getStudyVariableMap();</span>
+<span class="fc" id="L55">        List&lt;MZTabError&gt; errorList = new LinkedList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (svgMap.isEmpty()) {</span>
+<span class="fc" id="L58">            return errorList;</span>
+        }
+
+        // how often each study variable is referenced across all groups
+<span class="fc" id="L62">        Map&lt;Integer, Integer&gt; referenceCount = new HashMap&lt;&gt;();</span>
+
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        for (Integer id : svgMap.keySet()) {</span>
+<span class="fc" id="L65">            StudyVariableGroup svg = svgMap.get(id);</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">            if (svg == null) {</span>
+<span class="nc" id="L67">                errorList.add(new MZTabError(</span>
+                    LogicalErrorType.NotDefineInMetadata, -1,
+<span class="nc" id="L69">                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + &quot;[&quot; + id + &quot;]&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));</span>
+<span class="nc" id="L70">                continue;</span>
+            }
+
+<span class="fc bfc" id="L73" title="All 2 branches covered.">            if (svg.getParameter() == null) {</span>
+<span class="fc" id="L74">                errorList.add(new MZTabError(</span>
+                    LogicalErrorType.NotDefineInMetadata, -1,
+                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + &quot;[&quot; + id + &quot;]&quot;
+<span class="fc" id="L77">                    + &quot;\t&lt;&quot; + StudyVariableGroup.JSON_PROPERTY_PARAMETER + &quot;&gt;&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));</span>
+            }
+
+<span class="pc bpc" id="L80" title="1 of 4 branches missed.">            if (svg.getDescription() == null || svg.getDescription().isEmpty()) {</span>
+<span class="fc" id="L81">                errorList.add(new MZTabError(</span>
+                    LogicalErrorType.NotDefineInMetadata, -1,
+                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + &quot;[&quot; + id + &quot;]-&quot;
+<span class="fc" id="L84">                    + StudyVariableGroup.JSON_PROPERTY_DESCRIPTION).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));</span>
+            }
+
+            // type MUST be from STATO if provided
+<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (svg.getType() != null</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">                &amp;&amp; (svg.getType().getCvLabel() == null</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">                    || !STATO_CV_LABEL.equals(svg.getType().getCvLabel()))) {</span>
+<span class="fc" id="L91">                errorList.add(new MZTabError(</span>
+                    LogicalErrorType.NotDefineInMetadata, -1,
+                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + &quot;[&quot; + id + &quot;]-&quot;
+                    + StudyVariableGroup.JSON_PROPERTY_TYPE
+<span class="fc" id="L95">                    + &quot; (MUST be a STATO ontology term, e.g. [STATO, STATO:0000252, categorical variable, ])&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));</span>
+            }
+
+            // datatype MUST be one of the xsd: values if provided
+<span class="pc bpc" id="L99" title="1 of 4 branches missed.">            if (svg.getDatatype() != null &amp;&amp; !svg.getDatatype().isEmpty()</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">                &amp;&amp; !VALID_XSD_DATATYPES.contains(svg.getDatatype())) {</span>
+<span class="fc" id="L101">                errorList.add(new MZTabError(</span>
+                    LogicalErrorType.NotDefineInMetadata, -1,
+                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + &quot;[&quot; + id + &quot;]-&quot;
+                    + StudyVariableGroup.JSON_PROPERTY_DATATYPE
+<span class="fc" id="L105">                    + &quot; (MUST be one of: &quot; + String.join(&quot;, &quot;, VALID_XSD_DATATYPES) + &quot;)&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));</span>
+            }
+
+            // every group MUST reference at least one study variable
+<span class="fc" id="L109">            List&lt;StudyVariable&gt; refs = svg.getStudyVariableRefs();</span>
+<span class="pc bpc" id="L110" title="1 of 4 branches missed.">            if (refs == null || refs.isEmpty()) {</span>
+<span class="fc" id="L111">                errorList.add(new MZTabError(</span>
+                    LogicalErrorType.NotDefineInMetadata, -1,
+                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + &quot;[&quot; + id + &quot;]-&quot;
+<span class="fc" id="L114">                    + StudyVariableGroup.JSON_PROPERTY_STUDY_VARIABLE_REFS).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));</span>
+<span class="fc" id="L115">                continue;</span>
+            }
+
+            // every referenced study variable MUST be defined; replace the id-only
+            // reference with the resolved study variable.
+<span class="fc bfc" id="L120" title="All 2 branches covered.">            for (int i = 0; i &lt; refs.size(); i++) {</span>
+<span class="fc" id="L121">                Integer refId = refs.get(i).getId();</span>
+<span class="fc" id="L122">                StudyVariable referenced = svMap.get(refId);</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">                if (referenced == null) {</span>
+<span class="fc" id="L124">                    errorList.add(new MZTabError(</span>
+                        LogicalErrorType.NotDefineInMetadata, -1,
+                        Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + &quot;[&quot; + id + &quot;]-&quot;
+                        + StudyVariableGroup.JSON_PROPERTY_STUDY_VARIABLE_REFS
+<span class="fc" id="L128">                        + &quot;\t&quot; + Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + refId + &quot;]&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));</span>
+                } else {
+<span class="fc" id="L130">                    refs.set(i, referenced);</span>
+<span class="fc" id="L131">                    referenceCount.merge(refId, 1, Integer::sum);</span>
+                }
+            }
+<span class="fc" id="L134">        }</span>
+
+        // once groups are defined, every study variable MUST belong to exactly
+        // one group.
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        for (Integer svId : svMap.keySet()) {</span>
+<span class="fc" id="L139">            int count = referenceCount.getOrDefault(svId, 0);</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">            if (count == 0) {</span>
+<span class="fc" id="L141">                errorList.add(new MZTabError(</span>
+                    LogicalErrorType.StudyVariableNotDefined, -1,
+                    Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + svId + &quot;]&quot;
+<span class="fc" id="L144">                    + &quot; is not referenced by any study_variable_group[n]-study_variable_refs&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">            } else if (count &gt; 1) {</span>
+<span class="nc" id="L146">                errorList.add(new MZTabError(</span>
+                    LogicalErrorType.DuplicationID, -1,
+                    Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + svId + &quot;]&quot;
+<span class="nc" id="L149">                    + &quot; is referenced by more than one study_variable_group&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));</span>
+            }
+<span class="fc" id="L151">        }</span>
+
+<span class="fc" id="L153">        return errorList;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

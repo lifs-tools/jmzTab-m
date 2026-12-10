@@ -1,0 +1,1877 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MZTabParserContext.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">MZTabParserContext.java</span></div><h1>MZTabParserContext.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.CV;
+import org.lifstools.mztab2.model.ColumnParameterMapping;
+import org.lifstools.mztab2.model.Contact;
+import org.lifstools.mztab2.model.Database;
+import org.lifstools.mztab2.model.Instrument;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MsRun;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.Publication;
+import org.lifstools.mztab2.model.PublicationItem;
+import org.lifstools.mztab2.model.Sample;
+import org.lifstools.mztab2.model.SampleProcessing;
+import org.lifstools.mztab2.model.Software;
+import org.lifstools.mztab2.model.StudyVariable;
+import org.lifstools.mztab2.model.StudyVariableGroup;
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import lombok.Data;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabStringUtils.isEmpty;
+
+/**
+ * &lt;p&gt;MZTabParserContext is used to keep track of indexed elements and interrelations during parsing.&lt;/p&gt;
+ *
+ * @author nilshoffmann
+ * @since 11/09/17
+ * 
+ */
+@Data
+public class MZTabParserContext {
+    private SortedMap&lt;Integer, SampleProcessing&gt; sampleProcessingMap = new TreeMap&lt;&gt;(); 
+    private SortedMap&lt;Integer, Instrument&gt; instrumentMap = new TreeMap&lt;&gt;(); 
+    private SortedMap&lt;Integer, Software&gt; softwareMap = new TreeMap&lt;&gt;(); 
+
+    private SortedMap&lt;Integer, Publication&gt; publicationMap = new TreeMap&lt;&gt;(); 
+    private SortedMap&lt;Integer, Contact&gt; contactMap = new TreeMap&lt;&gt;();
+    private Parameter quantificationMethod; 
+    
+    private SortedMap&lt;Integer, Assay&gt; assayMap = new TreeMap&lt;&gt;(); 
+    private Parameter smallMoleculeQuantificationUnit;
+    private SortedMap&lt;Integer, MsRun&gt; msRunMap = new TreeMap&lt;&gt;();
+    private SortedMap&lt;Integer, Parameter&gt; customItemMap = new TreeMap&lt;&gt;(); 
+    private SortedMap&lt;Integer, Parameter&gt; derivatizationItemMap = new TreeMap&lt;&gt;();
+    private SortedMap&lt;Integer, Parameter&gt; idConfidenceMeasureMap = new TreeMap&lt;&gt;(); 
+    
+    private SortedMap&lt;Integer, Sample&gt; sampleMap = new TreeMap&lt;&gt;();
+    private SortedMap&lt;Integer, StudyVariable&gt; studyVariableMap = new TreeMap&lt;&gt;();
+    private SortedMap&lt;Integer, StudyVariableGroup&gt; studyVariableGroupMap = new TreeMap&lt;&gt;();
+    private SortedMap&lt;Integer, CV&gt; cvMap = new TreeMap&lt;&gt;();
+    private SortedMap&lt;Integer, Database&gt; databaseMap = new TreeMap&lt;&gt;();
+    private List&lt;ColumnParameterMapping&gt; smallMoleculeColUnitList = new ArrayList&lt;&gt;();
+    private List&lt;ColumnParameterMapping&gt; smallMoleculeFeatureColUnitList = new ArrayList&lt;&gt;();
+    private List&lt;ColumnParameterMapping&gt; smallMoleculeEvidenceColUnitList = new ArrayList&lt;&gt;();
+    private Map&lt;String, String&gt; colUnitMap = new HashMap&lt;&gt;();
+    private List&lt;ForwardReference&gt; forwardReferences = new ArrayList&lt;&gt;();
+
+    /**
+     * Records a reference to an element that is not defined yet; see
+     * {@link #resolveForwardReferences(Metadata)}.
+     *
+     * @param reference the reference
+     */
+    public void addForwardReference(ForwardReference reference) {
+<span class="fc" id="L87">        forwardReferences.add(reference);</span>
+<span class="fc" id="L88">    }</span>
+
+    /**
+     * Sets the references that were read before the element they refer to,
+     * now that the metadata section has been read. References to elements
+     * that are still not defined stay unset.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     */
+    public void resolveForwardReferences(Metadata metadata) {
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        for (ForwardReference reference : forwardReferences) {</span>
+<span class="fc" id="L99">            Integer referrerId = reference.getReferrerId();</span>
+<span class="pc bpc" id="L100" title="1 of 4 branches missed.">            switch (reference.getTarget()) {</span>
+                case INSTRUMENT:
+<span class="fc" id="L102">                    Instrument instrument = instrumentMap.get(reference.getTargetId());</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">                    if (instrument != null) {</span>
+<span class="fc" id="L104">                        addMsRunInstrumentRef(metadata, referrerId, instrument);</span>
+                    }
+                    break;
+                case SAMPLE:
+<span class="fc" id="L108">                    Sample sample = sampleMap.get(reference.getTargetId());</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">                    if (sample != null) {</span>
+<span class="fc" id="L110">                        addAssaySample(metadata, referrerId, sample);</span>
+                    }
+                    break;
+                case MS_RUN:
+<span class="fc" id="L114">                    MsRun msRun = msRunMap.get(reference.getTargetId());</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">                    if (msRun != null) {</span>
+<span class="fc" id="L116">                        addAssayMsRun(metadata, referrerId, msRun);</span>
+                    }
+                    break;
+                default:
+<span class="nc" id="L120">                    throw new IllegalArgumentException(</span>
+<span class="nc" id="L121">                        &quot;Unsupported reference target: &quot; + reference.getTarget());</span>
+            }
+<span class="fc" id="L123">        }</span>
+<span class="fc" id="L124">    }</span>
+
+    /**
+     * Add a sample to metadata. Samples are NOT MANDATORY in mzTab, since many software packages cannot determine what
+     * type of sample was analysed (e.g. whether biological or technical replication was performed).
+     *
+     * @param sample SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Sample} object.
+     */
+    public Sample addSample(Metadata metadata, Sample sample) {
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        if (sample == null) {</span>
+<span class="nc" id="L136">            throw new IllegalArgumentException(&quot;Sample should not be null&quot;);</span>
+        }
+
+<span class="fc" id="L139">        this.sampleMap.put(sample.getId(), sample);</span>
+<span class="fc" id="L140">        metadata.addSampleItem(sample);</span>
+<span class="fc" id="L141">        return sample;</span>
+    }
+
+    /**
+     * Add a sample[id]-species into sample.
+     *
+     * @param id SHOULD be positive integer.
+     * @param species if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Sample} object.
+     */
+    public Sample addSampleSpecies(Metadata metadata, Integer id, Parameter species) {
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L154">            throw new IllegalArgumentException(&quot;Sample id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L156">        Sample sample = sampleMap.get(id);</span>
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">        if (species == null) {</span>
+<span class="nc" id="L158">            return sample;</span>
+        }
+
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        if (sample == null) {</span>
+<span class="fc" id="L162">            sample = new Sample();</span>
+<span class="fc" id="L163">            sample.id(id);</span>
+<span class="fc" id="L164">            sample.addSpeciesItem(species);</span>
+<span class="fc" id="L165">            sampleMap.put(id, sample);</span>
+<span class="fc" id="L166">            metadata.addSampleItem(sample);</span>
+        } else {
+<span class="fc" id="L168">            sample.addSpeciesItem(species);</span>
+        }
+<span class="fc" id="L170">        return sample;</span>
+    }
+
+    /**
+     * Add a sample[id]-tissue into sample.
+     *
+     * @param id SHOULD be positive integer.
+     * @param tissue if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Sample} object.
+     */
+    public Sample addSampleTissue(Metadata metadata, Integer id, Parameter tissue) {
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L183">            throw new IllegalArgumentException(&quot;Sample id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L185">        Sample sample = sampleMap.get(id);</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">        if (tissue == null) {</span>
+<span class="nc" id="L187">            return sample;</span>
+        }
+
+<span class="pc bpc" id="L190" title="1 of 2 branches missed.">        if (sample == null) {</span>
+<span class="nc" id="L191">            sample = new Sample();</span>
+<span class="nc" id="L192">            sample.id(id);</span>
+<span class="nc" id="L193">            sample.addTissueItem(tissue);</span>
+<span class="nc" id="L194">            sampleMap.put(id, sample);</span>
+<span class="nc" id="L195">            metadata.addSampleItem(sample);</span>
+        } else {
+<span class="fc" id="L197">            sample.addTissueItem(tissue);</span>
+        }
+<span class="fc" id="L199">        return sample;</span>
+    }
+
+    /**
+     * Add a sample[id]-cell_type into sample.
+     *
+     * @param id SHOULD be positive integer.
+     * @param cellType if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Sample} object.
+     */
+    public Sample addSampleCellType(Metadata metadata, Integer id, Parameter cellType) {
+<span class="pc bpc" id="L211" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L212">            throw new IllegalArgumentException(&quot;Sample id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L214">        Sample sample = sampleMap.get(id);</span>
+<span class="pc bpc" id="L215" title="1 of 2 branches missed.">        if (cellType == null) {</span>
+<span class="nc" id="L216">            return sample;</span>
+        }
+
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">        if (sample == null) {</span>
+<span class="nc" id="L220">            sample = new Sample();</span>
+<span class="nc" id="L221">            sample.id(id);</span>
+<span class="nc" id="L222">            sample.addCellTypeItem(cellType);</span>
+<span class="nc" id="L223">            sampleMap.put(id, sample);</span>
+<span class="nc" id="L224">            metadata.addSampleItem(sample);</span>
+        } else {
+<span class="fc" id="L226">            sample.addCellTypeItem(cellType);</span>
+        }
+<span class="fc" id="L228">        return sample;</span>
+    }
+
+    /**
+     * Add a sample[id]-disease into sample.
+     *
+     * @param id SHOULD be positive integer.
+     * @param disease if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Sample} object.
+     */
+    public Sample addSampleDisease(Metadata metadata, Integer id, Parameter disease) {
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L241">            throw new IllegalArgumentException(&quot;Sample id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L243">        Sample sample = sampleMap.get(id);</span>
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">        if (disease == null) {</span>
+<span class="nc" id="L245">            return sample;</span>
+        }
+
+<span class="pc bpc" id="L248" title="1 of 2 branches missed.">        if (sample == null) {</span>
+<span class="nc" id="L249">            sample = new Sample();</span>
+<span class="nc" id="L250">            sample.id(id);</span>
+<span class="nc" id="L251">            sample.addDiseaseItem(disease);</span>
+<span class="nc" id="L252">            sampleMap.put(id, sample);</span>
+<span class="nc" id="L253">            metadata.addSampleItem(sample);</span>
+        } else {
+<span class="fc" id="L255">            sample.addDiseaseItem(disease);</span>
+        }
+<span class="fc" id="L257">        return sample;</span>
+    }
+
+    /**
+     * Add a sample[id]-description into sample.
+     *
+     * @param id SHOULD be positive integer.
+     * @param description if empty ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Sample} object.
+     */
+    public Sample addSampleDescription(Metadata metadata, Integer id, String description) {
+<span class="pc bpc" id="L269" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L270">            throw new IllegalArgumentException(&quot;Sample id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L273">        Sample sample = sampleMap.get(id);</span>
+<span class="pc bpc" id="L274" title="1 of 2 branches missed.">        if (isEmpty(description)) {</span>
+<span class="nc" id="L275">            return sample;</span>
+        }
+
+<span class="fc bfc" id="L278" title="All 2 branches covered.">        if (sample == null) {</span>
+<span class="fc" id="L279">            sample = new Sample();</span>
+<span class="fc" id="L280">            sample.id(id);</span>
+<span class="fc" id="L281">            sample.setDescription(description);</span>
+<span class="fc" id="L282">            sampleMap.put(id, sample);</span>
+<span class="fc" id="L283">            metadata.addSampleItem(sample);</span>
+        } else {
+<span class="fc" id="L285">            sample.setDescription(description);</span>
+        }
+<span class="fc" id="L287">        return sample;</span>
+    }
+
+    /**
+     * Add a sample[id]-custom into sample. Add a custom parameter for sample.
+     *
+     * @param id SHOULD be positive integer.
+     * @param custom if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Sample} object.
+     */
+    public Sample addSampleCustom(Metadata metadata, Integer id, Parameter custom) {
+<span class="pc bpc" id="L299" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L300">            throw new IllegalArgumentException(&quot;Sample id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L302">        Sample sample = sampleMap.get(id);</span>
+<span class="fc bfc" id="L303" title="All 2 branches covered.">        if (custom == null) {</span>
+<span class="fc" id="L304">            return sample;</span>
+        }
+
+<span class="pc bpc" id="L307" title="1 of 2 branches missed.">        if (sample == null) {</span>
+<span class="nc" id="L308">            sample = new Sample();</span>
+<span class="nc" id="L309">            sample.id(id);</span>
+<span class="nc" id="L310">            sample.addCustomItem(custom);</span>
+<span class="nc" id="L311">            sampleMap.put(id, sample);</span>
+<span class="nc" id="L312">            metadata.addSampleItem(sample);</span>
+        } else {
+<span class="fc" id="L314">            sample.addCustomItem(custom);</span>
+        }
+<span class="fc" id="L316">        return sample;</span>
+    }
+
+    /**
+     * Add a sample_processing[id]. A list of parameters describing a sample processing step.
+     * The order of the data_processing items should reflect the order these processing steps
+     * were performed in. If multiple parameters are given for a step these MUST be separated by a &quot;|&quot;.
+     *
+     * @param id SHOULD be positive integer.
+     * @param sampleProcessing if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.SampleProcessing} object.
+     */
+    public SampleProcessing addSampleProcessing(Metadata metadata, Integer id, List&lt;Parameter&gt; sampleProcessing) {
+<span class="pc bpc" id="L330" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L331">            throw new IllegalArgumentException(&quot;Sample id should be greater than 0!&quot;);</span>
+        }
+<span class="pc bpc" id="L333" title="1 of 2 branches missed.">        if (sampleProcessing == null) {</span>
+<span class="nc" id="L334">            return null;</span>
+        }
+
+//        sampleProcessing.setSplitChar(BAR);
+<span class="fc" id="L338">        SampleProcessing sp = new SampleProcessing();</span>
+<span class="fc" id="L339">        sp.id(id);</span>
+<span class="fc" id="L340">        sp.sampleProcessing(sampleProcessing);</span>
+<span class="fc" id="L341">        metadata.addSampleProcessingItem(sp);</span>
+<span class="fc" id="L342">        sampleProcessingMap.put(id, sp);</span>
+<span class="fc" id="L343">        return sp;</span>
+    }
+
+    /**
+     * Add a processing parameter to sample_processing[id]
+     *
+     * @param id SHOULD be positive integer.
+     * @param param if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.SampleProcessing} object.
+     */
+    public SampleProcessing addSampleProcessingParameter(Metadata metadata, Integer id, Parameter param) {
+<span class="nc bnc" id="L355" title="All 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L356">            throw new IllegalArgumentException(&quot;Sample processing id should be greater than 0!&quot;);</span>
+        }
+<span class="nc" id="L358">        SampleProcessing sampleProcessing = sampleProcessingMap.get(id);</span>
+<span class="nc bnc" id="L359" title="All 2 branches missed.">        if (param == null) {</span>
+<span class="nc" id="L360">            return sampleProcessing;</span>
+        }
+
+<span class="nc bnc" id="L363" title="All 2 branches missed.">        if (sampleProcessing == null) {</span>
+<span class="nc" id="L364">            sampleProcessing = new SampleProcessing();</span>
+<span class="nc" id="L365">            sampleProcessing.id(id);</span>
+<span class="nc" id="L366">            sampleProcessing.addSampleProcessingItem(param);</span>
+<span class="nc" id="L367">            sampleProcessingMap.put(id, sampleProcessing);</span>
+<span class="nc" id="L368">            metadata.addSampleProcessingItem(sampleProcessing);</span>
+        } else {
+<span class="nc" id="L370">            sampleProcessing.addSampleProcessingItem(param);</span>
+        }
+<span class="nc" id="L372">        return sampleProcessing;</span>
+    }
+
+    /**
+     * Add a instrument[id] to metadata.
+     *
+     * @param instrument SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Instrument} object.
+     */
+    public Instrument addInstrument(Metadata metadata, Instrument instrument) {
+<span class="pc bpc" id="L383" title="1 of 2 branches missed.">        if (instrument == null) {</span>
+<span class="nc" id="L384">            throw new IllegalArgumentException(&quot;Instrument should not be null&quot;);</span>
+        }
+<span class="fc" id="L386">        instrumentMap.put(instrument.getId(), instrument);</span>
+<span class="fc" id="L387">        metadata.addInstrumentItem(instrument);</span>
+<span class="fc" id="L388">        return instrument;</span>
+    }
+
+    /**
+     * Add a parameter for instrument[id]-name
+     *
+     * @param id SHOULD be positive integer.
+     * @param name if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Instrument} object.
+     */
+    public Instrument addInstrumentName(Metadata metadata, Integer id, Parameter name) {
+<span class="pc bpc" id="L400" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L401">            throw new IllegalArgumentException(&quot;Instrument id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L403">        Instrument instrument = instrumentMap.get(id);</span>
+<span class="fc bfc" id="L404" title="All 2 branches covered.">        if (name == null) {</span>
+<span class="fc" id="L405">            return instrument;</span>
+        }
+
+<span class="pc bpc" id="L408" title="1 of 2 branches missed.">        if (instrument == null) {</span>
+<span class="fc" id="L409">            instrument = new Instrument();</span>
+<span class="fc" id="L410">            instrument.id(id);</span>
+<span class="fc" id="L411">            instrument.name(name);</span>
+<span class="fc" id="L412">            instrumentMap.put(id, instrument);</span>
+<span class="fc" id="L413">            metadata.addInstrumentItem(instrument);</span>
+        } else {
+<span class="nc" id="L415">            instrument.name(name);</span>
+        }
+<span class="fc" id="L417">        return instrument;</span>
+    }
+
+    /**
+     * Add a parameter for instrument[id]-source
+     *
+     * @param id SHOULD be positive integer.
+     * @param source if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Instrument} object.
+     */
+    public Instrument addInstrumentSource(Metadata metadata, Integer id, Parameter source) {
+<span class="pc bpc" id="L429" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L430">            throw new IllegalArgumentException(&quot;Instrument id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L432">        Instrument instrument = instrumentMap.get(id);</span>
+<span class="pc bpc" id="L433" title="1 of 2 branches missed.">        if (source == null) {</span>
+<span class="nc" id="L434">            return instrument;</span>
+        }
+
+<span class="fc bfc" id="L437" title="All 2 branches covered.">        if (instrument == null) {</span>
+<span class="fc" id="L438">            instrument = new Instrument();</span>
+<span class="fc" id="L439">            instrument.id(id);</span>
+<span class="fc" id="L440">            instrument.setSource(source);</span>
+<span class="fc" id="L441">            instrumentMap.put(id, instrument);</span>
+<span class="fc" id="L442">            metadata.addInstrumentItem(instrument);</span>
+        } else {
+<span class="fc" id="L444">            instrument.setSource(source);</span>
+        }
+<span class="fc" id="L446">        return instrument;</span>
+    }
+
+    /**
+     * Add a parameter for instrument[id]-analyzer[i]
+     *
+     * @param id SHOULD be positive integer.
+     * @param analyzer if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Instrument} object.
+     */
+    public Instrument addInstrumentAnalyzer(Metadata metadata, Integer id, Parameter analyzer) {
+<span class="pc bpc" id="L458" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L459">            throw new IllegalArgumentException(&quot;Instrument id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L461">        Instrument instrument = instrumentMap.get(id);</span>
+<span class="fc bfc" id="L462" title="All 2 branches covered.">        if (analyzer == null) {</span>
+<span class="fc" id="L463">            return instrument;</span>
+        }
+
+<span class="pc bpc" id="L466" title="1 of 2 branches missed.">        if (instrument == null) {</span>
+<span class="nc" id="L467">            instrument = new Instrument();</span>
+<span class="nc" id="L468">            instrument.id(id);</span>
+<span class="nc" id="L469">            instrument.addAnalyzerItem(analyzer);</span>
+<span class="nc" id="L470">            instrumentMap.put(id, instrument);</span>
+<span class="nc" id="L471">            metadata.addInstrumentItem(instrument);</span>
+        } else {
+<span class="fc" id="L473">            instrument.addAnalyzerItem(analyzer);</span>
+        }
+<span class="fc" id="L475">        return instrument;</span>
+    }
+
+    /**
+     * Add a parameter for instrument[id]-detector
+     *
+     * @param id SHOULD be positive integer.
+     * @param detector if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Instrument} object.
+     */
+    public Instrument addInstrumentDetector(Metadata metadata, Integer id, Parameter detector) {
+<span class="pc bpc" id="L487" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L488">            throw new IllegalArgumentException(&quot;Instrument id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L491">        Instrument instrument = instrumentMap.get(id);</span>
+<span class="pc bpc" id="L492" title="1 of 2 branches missed.">        if (detector == null) {</span>
+<span class="nc" id="L493">            return instrument;</span>
+        }
+
+<span class="fc bfc" id="L496" title="All 2 branches covered.">        if (instrument == null) {</span>
+<span class="fc" id="L497">            instrument = new Instrument();</span>
+<span class="fc" id="L498">            instrument.id(id);</span>
+<span class="fc" id="L499">            instrument.setDetector(detector);</span>
+<span class="fc" id="L500">            instrumentMap.put(id, instrument);</span>
+<span class="fc" id="L501">            metadata.addInstrumentItem(instrument);</span>
+        } else {
+<span class="fc" id="L503">            instrument.setDetector(detector);</span>
+        }
+<span class="fc" id="L505">        return instrument;</span>
+    }
+
+    /**
+     * Add a software to metadata, which used to analyze the data and obtain the reported results.
+     *
+     * @param software SHOULD NOT be null
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Software} object.
+     */
+    public Software addSoftware(Metadata metadata, Software software) {
+<span class="pc bpc" id="L516" title="1 of 2 branches missed.">        if (software == null) {</span>
+<span class="nc" id="L517">            throw new IllegalArgumentException(&quot;Software should not be null&quot;);</span>
+        }
+
+<span class="fc" id="L520">        softwareMap.put(software.getId(), software);</span>
+<span class="fc" id="L521">        metadata.addSoftwareItem(software);</span>
+<span class="fc" id="L522">        return software;</span>
+    }
+
+    /**
+     * Add a software[id] parameter. The parameter's value SHOULD contain the software's version.
+     * The order (numbering) should reflect the order in which the tools were used.
+     *
+     * @param id SHOULD be positive integer.
+     * @param param if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Software} object.
+     */
+    public Software addSoftwareParameter(Metadata metadata, Integer id, Parameter param) {
+<span class="pc bpc" id="L535" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L536">            throw new IllegalArgumentException(&quot;Software id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L538">        Software software = softwareMap.get(id);</span>
+<span class="fc bfc" id="L539" title="All 2 branches covered.">        if (param == null) {</span>
+<span class="fc" id="L540">            return software;</span>
+        }
+
+<span class="pc bpc" id="L543" title="1 of 2 branches missed.">        if (software == null) {</span>
+<span class="fc" id="L544">            software = new Software();</span>
+<span class="fc" id="L545">            software.id(id);</span>
+<span class="fc" id="L546">            software.setParameter(param);</span>
+<span class="fc" id="L547">            softwareMap.put(id, software);</span>
+<span class="fc" id="L548">            metadata.addSoftwareItem(software);</span>
+        } else {
+<span class="nc" id="L550">            software.setParameter(param);</span>
+        }
+<span class="fc" id="L552">        return software;</span>
+    }
+
+    /**
+     * Add a software[id]-setting. This field MAY occur multiple times for a single software.
+     * The value of this field is deliberately set as a String, since there currently do not
+     * exist cvParameters for every possible setting.
+     *
+     * @param id SHOULD be positive integer.
+     * @param setting if empty ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Software} object.
+     */
+    public Software addSoftwareSetting(Metadata metadata, Integer id, String setting) {
+<span class="pc bpc" id="L566" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L567">            throw new IllegalArgumentException(&quot;Software id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L569">        Software software = softwareMap.get(id);</span>
+<span class="pc bpc" id="L570" title="1 of 2 branches missed.">        if (isEmpty(setting)) {</span>
+<span class="nc" id="L571">            return software;</span>
+        }
+
+<span class="fc bfc" id="L574" title="All 2 branches covered.">        if (software == null) {</span>
+<span class="fc" id="L575">            software = new Software();</span>
+<span class="fc" id="L576">            software.id(id);</span>
+<span class="fc" id="L577">            software.addSettingItem(setting);</span>
+<span class="fc" id="L578">            softwareMap.put(id, software);</span>
+<span class="fc" id="L579">            metadata.addSoftwareItem(software);</span>
+        } else  {
+<span class="fc" id="L581">            software.addSettingItem(setting);</span>
+        }
+<span class="fc" id="L583">        return software;</span>
+    }
+
+    /**
+     * Add a publiction to metadata. A publication associated with this file. Several publications can be given by
+     * indicating the number in the square brackets after &quot;publication&quot;. PubMed ids must be prefixed by &quot;pubmed:&quot;,
+     * DOIs by &quot;doi:&quot;. Multiple identifiers MUST be separated by &quot;|&quot;.
+     *
+     * @param publication SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Publication} object.
+     */
+    public Publication addPublication(Metadata metadata, Publication publication) {
+<span class="pc bpc" id="L596" title="1 of 2 branches missed.">        if (publication == null) {</span>
+<span class="nc" id="L597">            throw new IllegalArgumentException(&quot;Publication should not be null&quot;);</span>
+        }
+<span class="fc" id="L599">        publicationMap.put(publication.getId(), publication);</span>
+<span class="fc" id="L600">        metadata.addPublicationItem(publication);</span>
+<span class="fc" id="L601">        return publication;</span>
+    }
+
+    /**
+     * Add a publication item to metadata. PubMed ids must be prefixed by &quot;pubmed:&quot;, DOIs by &quot;doi:&quot;.
+     * Multiple identifiers MUST be separated by &quot;|&quot;.
+     *
+     * @param id SHOULD be positive integer.
+     * @param type SHOULD NOT be null.
+     * @param accession SHOULD NOT set empty.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Publication} object.
+     */
+    public Publication addPublicationItem(Metadata metadata, Integer id, PublicationItem.TypeEnum type, String accession) {
+<span class="nc bnc" id="L615" title="All 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L616">            throw new IllegalArgumentException(&quot;Publication id should be greater than 0!&quot;);</span>
+        }
+<span class="nc bnc" id="L618" title="All 2 branches missed.">        if (type == null) {</span>
+<span class="nc" id="L619">            throw new NullPointerException(&quot;Publication type should not be null&quot;);</span>
+        }
+<span class="nc bnc" id="L621" title="All 2 branches missed.">        if (isEmpty(accession)) {</span>
+<span class="nc" id="L622">            throw new IllegalArgumentException(&quot;Publication accession should not be empty.&quot;);</span>
+        }
+
+<span class="nc" id="L625">        Publication publication = publicationMap.get(id);</span>
+<span class="nc bnc" id="L626" title="All 2 branches missed.">        if (publication == null) {</span>
+<span class="nc" id="L627">            publication = new Publication();</span>
+<span class="nc" id="L628">            publication.id(id);</span>
+<span class="nc" id="L629">            publication.addPublicationItemsItem(new PublicationItem().type(type).accession(accession));</span>
+<span class="nc" id="L630">            publicationMap.put(id, publication);</span>
+<span class="nc" id="L631">            metadata.addPublicationItem(publication);</span>
+        } else {
+<span class="nc" id="L633">            publication.addPublicationItemsItem(new PublicationItem().type(type).accession(accession));</span>
+        }
+<span class="nc" id="L635">        return publication;</span>
+    }
+
+    /**
+     * Add a couple of publication items into publication[id]. Several publications can be given by
+     * indicating the number in the square brackets after &quot;publication&quot;. PubMed ids must be prefixed by &quot;pubmed:&quot;,
+     * DOIs by &quot;doi:&quot;. Multiple identifiers MUST be separated by &quot;|&quot;.
+     *
+     * @param id SHOULD be positive integer.
+     * @param items SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Publication} object.
+     */
+    public Publication addPublicationItems(Metadata metadata, Integer id, Collection&lt;PublicationItem&gt; items) {
+<span class="nc bnc" id="L649" title="All 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L650">            throw new IllegalArgumentException(&quot;Publication id should be greater than 0!&quot;);</span>
+        }
+<span class="nc bnc" id="L652" title="All 2 branches missed.">        if (items == null) {</span>
+<span class="nc" id="L653">            throw new NullPointerException(&quot;Publication items should not be null&quot;);</span>
+        }
+
+<span class="nc" id="L656">        Publication publication = publicationMap.get(id);</span>
+<span class="nc bnc" id="L657" title="All 2 branches missed.">        if (publication == null) {</span>
+<span class="nc" id="L658">            publication = new Publication();</span>
+<span class="nc" id="L659">            publication.id(id);</span>
+<span class="nc" id="L660">            publication.setPublicationItems(new ArrayList&lt;&gt;(items));</span>
+<span class="nc" id="L661">            publicationMap.put(id, publication);</span>
+<span class="nc" id="L662">            metadata.addPublicationItem(publication);</span>
+        } else {
+<span class="nc" id="L664">            publication.setPublicationItems(new ArrayList&lt;&gt;(items));</span>
+        }
+<span class="nc" id="L666">        return publication;</span>
+    }
+
+    /**
+     * Add a contact into metadata.
+     *
+     * @param contact SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Contact} object.
+     */
+    public Contact addContact(Metadata metadata, Contact contact) {
+<span class="nc bnc" id="L677" title="All 2 branches missed.">        if (contact == null) {</span>
+<span class="nc" id="L678">            throw new IllegalArgumentException(&quot;Contact should not be null&quot;);</span>
+        }
+
+<span class="nc" id="L681">        contactMap.put(contact.getId(), contact);</span>
+<span class="nc" id="L682">        metadata.addContactItem(contact);</span>
+<span class="nc" id="L683">        return contact;</span>
+    }
+
+    /**
+     * Add contact[id]-name. Several contacts can be given by indicating the number in the square brackets
+     * after &quot;contact&quot;. A contact has to be supplied in the format [first name] [initials] [last name] (see example).
+     *
+     * @param id SHOULD be positive integer.
+     * @param name SHOULD NOT set empty.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Contact} object.
+     */
+    public Contact addContactName(Metadata metadata, Integer id, String name) {
+<span class="pc bpc" id="L696" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L697">            throw new IllegalArgumentException(&quot;Contact id should be greater than 0!&quot;);</span>
+        }
+<span class="pc bpc" id="L699" title="1 of 2 branches missed.">        if (isEmpty(name)) {</span>
+<span class="nc" id="L700">            throw new IllegalArgumentException(&quot;Contact name should not be empty.&quot;);</span>
+        }
+
+<span class="fc" id="L703">        Contact contact = contactMap.get(id);</span>
+<span class="pc bpc" id="L704" title="1 of 2 branches missed.">        if (contact == null) {</span>
+<span class="fc" id="L705">            contact = new Contact();</span>
+<span class="fc" id="L706">            contact.id(id);</span>
+<span class="fc" id="L707">            contact.setName(name);</span>
+<span class="fc" id="L708">            contactMap.put(id, contact);</span>
+<span class="fc" id="L709">            metadata.addContactItem(contact);</span>
+        } else {
+<span class="nc" id="L711">            contact.setName(name);</span>
+        }
+<span class="fc" id="L713">        return contact;</span>
+    }
+
+    /**
+     * Add contact[id]-affiliation.
+     *
+     * @param id SHOULD be positive integer.
+     * @param affiliation SHOULD NOT set empty.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Contact} object.
+     */
+    public Contact addContactAffiliation(Metadata metadata, Integer id, String affiliation) {
+<span class="pc bpc" id="L725" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L726">            throw new IllegalArgumentException(&quot;Contact id should be greater than 0!&quot;);</span>
+        }
+<span class="pc bpc" id="L728" title="1 of 2 branches missed.">        if (isEmpty(affiliation)) {</span>
+<span class="nc" id="L729">            throw new IllegalArgumentException(&quot;Contact affiliation should not be empty.&quot;);</span>
+        }
+
+<span class="fc" id="L732">        Contact contact = contactMap.get(id);</span>
+<span class="fc bfc" id="L733" title="All 2 branches covered.">        if (contact == null) {</span>
+<span class="fc" id="L734">            contact = new Contact();</span>
+<span class="fc" id="L735">            contact.id(id);</span>
+<span class="fc" id="L736">            contact.setAffiliation(affiliation);</span>
+<span class="fc" id="L737">            contactMap.put(id, contact);</span>
+<span class="fc" id="L738">            metadata.addContactItem(contact);</span>
+        } else {
+<span class="fc" id="L740">            contact.setAffiliation(affiliation);</span>
+        }
+<span class="fc" id="L742">        return contact;</span>
+    }
+
+    /**
+     * Add contact[id]-email
+     *
+     * @param id SHOULD be positive integer.
+     * @param email SHOULD NOT set empty.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Contact} object.
+     */
+    public Contact addContactEmail(Metadata metadata, Integer id, String email) {
+<span class="pc bpc" id="L754" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L755">            throw new IllegalArgumentException(&quot;Contact id should be greater than 0!&quot;);</span>
+        }
+<span class="pc bpc" id="L757" title="1 of 2 branches missed.">        if (isEmpty(email)) {</span>
+<span class="nc" id="L758">            throw new IllegalArgumentException(&quot;Contact email should not be empty.&quot;);</span>
+        }
+
+<span class="fc" id="L761">        Contact contact = contactMap.get(id);</span>
+<span class="pc bpc" id="L762" title="1 of 2 branches missed.">        if (contact == null) {</span>
+<span class="nc" id="L763">            contact = new Contact();</span>
+<span class="nc" id="L764">            contact.id(id);</span>
+<span class="nc" id="L765">            contact.setEmail(email);</span>
+<span class="nc" id="L766">            contactMap.put(id, contact);</span>
+<span class="nc" id="L767">            metadata.addContactItem(contact);</span>
+        } else {
+<span class="fc" id="L769">            contact.setEmail(email);</span>
+        }
+<span class="fc" id="L771">        return contact;</span>
+    }
+    
+        /**
+     * Add contact[id]-email
+     *
+     * @param id SHOULD be positive integer.
+     * @param orcid SHOULD NOT set empty.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Contact} object.
+     */
+    public Contact addContactOrcid(Metadata metadata, Integer id, String orcid) {
+<span class="nc bnc" id="L783" title="All 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L784">            throw new IllegalArgumentException(&quot;Contact id should be greater than 0!&quot;);</span>
+        }
+
+<span class="nc" id="L787">        Contact contact = contactMap.get(id);</span>
+<span class="nc bnc" id="L788" title="All 2 branches missed.">        if (contact == null) {</span>
+<span class="nc" id="L789">            contact = new Contact();</span>
+<span class="nc" id="L790">            contact.id(id);</span>
+<span class="nc" id="L791">            contact.setOrcid(orcid);</span>
+<span class="nc" id="L792">            contactMap.put(id, contact);</span>
+<span class="nc" id="L793">            metadata.addContactItem(contact);</span>
+        } else {
+<span class="nc" id="L795">            contact.setOrcid(orcid);</span>
+        }
+<span class="nc" id="L797">        return contact;</span>
+    }
+
+    /**
+     * Add a ms_run[id] into metadata. An MS run is effectively one run (or set of runs on pre-fractionated samples)
+     * on an MS instrument, and is referenced from assay in different contexts.
+     *
+     * @param msRun SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRun(Metadata metadata, MsRun msRun) {
+<span class="pc bpc" id="L809" title="1 of 2 branches missed.">        if (msRun == null) {</span>
+<span class="nc" id="L810">            throw new IllegalArgumentException(&quot;MsRun should not be null&quot;);</span>
+        }
+
+<span class="fc" id="L813">        msRunMap.put(msRun.getId(), msRun);</span>
+<span class="fc" id="L814">        metadata.addMsRunItem(msRun);</span>
+<span class="fc" id="L815">        return msRun;</span>
+    }
+
+    /**
+     * Add ms_run[id]-format into metadata. A parameter specifying the data format of the external MS data file.
+     *
+     * @param id SHOULD be positive integer.
+     * @param format if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunFormat(Metadata metadata, Integer id, Parameter format) {
+<span class="pc bpc" id="L827" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L828">            throw new IllegalArgumentException(&quot;ms_run id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L830">        MsRun msRun = msRunMap.get(id);</span>
+<span class="fc bfc" id="L831" title="All 2 branches covered.">        if (format == null) {</span>
+<span class="fc" id="L832">            return msRun;</span>
+        }
+
+<span class="fc bfc" id="L835" title="All 2 branches covered.">        if (msRun == null) {</span>
+<span class="fc" id="L836">            msRun = new MsRun();</span>
+<span class="fc" id="L837">            msRun.id(id);</span>
+<span class="fc" id="L838">            msRun.setFormat(format);</span>
+<span class="fc" id="L839">            msRunMap.put(id, msRun);</span>
+<span class="fc" id="L840">            metadata.addMsRunItem(msRun);</span>
+        } else {
+<span class="fc" id="L842">            msRun.setFormat(format);</span>
+        }
+<span class="fc" id="L844">        return msRun;</span>
+    }
+
+    /**
+     * Add ms_run[id]-location into metadata. Location of the external data file. If the actual location
+     * of the MS run is unknown, a &quot;null&quot; MUST be used as a place holder value.
+     *
+     * @param id SHOULD be positive integer.
+     * @param location if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunLocation(Metadata metadata, Integer id, URI location) {
+<span class="pc bpc" id="L857" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L858">            throw new IllegalArgumentException(&quot;ms_run id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L861">        MsRun msRun = msRunMap.get(id);</span>
+<span class="fc bfc" id="L862" title="All 2 branches covered.">        if (msRun == null) {</span>
+<span class="fc" id="L863">            msRun = new MsRun();</span>
+<span class="fc" id="L864">            msRun.id(id);</span>
+<span class="fc bfc" id="L865" title="All 2 branches covered.">            msRun.setLocation(location==null?null:location);</span>
+<span class="fc" id="L866">            msRunMap.put(id, msRun);</span>
+<span class="fc" id="L867">            metadata.addMsRunItem(msRun);</span>
+        } else {
+<span class="fc" id="L869">            msRun.setLocation(location);</span>
+        }
+<span class="fc" id="L871">        return msRun;</span>
+    }
+    
+    /**
+     * Add ms_run[id]-instrument_ref into metadata. Reference to a commonly used instrument.
+     * 
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param instrument if null ignore operation.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunInstrumentRef(Metadata metadata, Integer id, Instrument instrument) {
+<span class="pc bpc" id="L883" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L884">            throw new IllegalArgumentException(&quot;ms_run id should be greater than 0!&quot;);</span>
+        }
+        
+<span class="pc bpc" id="L887" title="1 of 2 branches missed.">        if (instrument==null) {</span>
+<span class="nc" id="L888">            throw new IllegalArgumentException(&quot;instrument must not be null!&quot;);</span>
+        }
+
+<span class="fc" id="L891">        MsRun msRun = msRunMap.get(id);</span>
+<span class="pc bpc" id="L892" title="1 of 2 branches missed.">        if (msRun == null) {</span>
+<span class="nc" id="L893">            msRun = new MsRun();</span>
+<span class="nc" id="L894">            msRun.id(id);</span>
+<span class="nc" id="L895">            msRun.setInstrumentRef(instrument);</span>
+<span class="nc" id="L896">            msRunMap.put(id, msRun);</span>
+<span class="nc" id="L897">            metadata.addMsRunItem(msRun);</span>
+        } else {
+<span class="fc" id="L899">            msRun.setInstrumentRef(instrument);</span>
+        }
+<span class="fc" id="L901">        return msRun;</span>
+    }
+
+    /**
+     * Add ms_run[id]-id_format into metadata. Parameter specifying the id format used in the external data file.
+     *
+     * @param id SHOULD be positive integer.
+     * @param idFormat if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunIdFormat(Metadata metadata, Integer id, Parameter idFormat) {
+<span class="pc bpc" id="L913" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L914">            throw new IllegalArgumentException(&quot;ms_run id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L916">        MsRun msRun = msRunMap.get(id);</span>
+<span class="pc bpc" id="L917" title="1 of 2 branches missed.">        if (idFormat == null) {</span>
+<span class="nc" id="L918">            return msRun;</span>
+        }
+
+<span class="pc bpc" id="L921" title="1 of 2 branches missed.">        if (msRun == null) {</span>
+<span class="nc" id="L922">            msRun = new MsRun();</span>
+<span class="nc" id="L923">            msRun.id(id);</span>
+<span class="nc" id="L924">            msRun.setIdFormat(idFormat);</span>
+<span class="nc" id="L925">            msRunMap.put(id, msRun);</span>
+<span class="nc" id="L926">            metadata.addMsRunItem(msRun);</span>
+        } else {
+<span class="fc" id="L928">            msRun.setIdFormat(idFormat);</span>
+        }
+<span class="fc" id="L930">        return msRun;</span>
+    }
+
+    /**
+     * Add ms_run[id]-fragmentation_method into metadata. A list of &quot;|&quot; separated parameters describing
+     * all the types of fragmentation used in a given ms run.
+     *
+     * @param id SHOULD be positive integer.
+     * @param fragmentationMethod if null ignore operation.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunFragmentationMethod(Metadata metadata, Integer id, Parameter fragmentationMethod) {
+<span class="pc bpc" id="L943" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L944">            throw new IllegalArgumentException(&quot;ms_run id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L946">        MsRun msRun = msRunMap.get(id);</span>
+<span class="fc bfc" id="L947" title="All 2 branches covered.">        if (fragmentationMethod == null) {</span>
+<span class="fc" id="L948">            return msRun;</span>
+        }
+
+<span class="pc bpc" id="L951" title="1 of 2 branches missed.">        if (msRun == null) {</span>
+<span class="nc" id="L952">            msRun = new MsRun();</span>
+<span class="nc" id="L953">            msRun.id(id);</span>
+<span class="nc" id="L954">            msRun.addFragmentationMethodItem(fragmentationMethod);</span>
+<span class="nc" id="L955">            msRunMap.put(id, msRun);</span>
+<span class="nc" id="L956">            metadata.addMsRunItem(msRun);</span>
+        } else {
+<span class="fc" id="L958">            msRun.addFragmentationMethodItem(fragmentationMethod);</span>
+        }
+<span class="fc" id="L960">        return msRun;</span>
+    }
+
+    /**
+     * &lt;p&gt;addMsRunHash.&lt;/p&gt;
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id a {@link java.lang.Integer} object.
+     * @param hash a {@link java.lang.String} object.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunHash(Metadata metadata, Integer id, String hash) {
+<span class="pc bpc" id="L972" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L973">            throw new IllegalArgumentException(&quot;ms_run id should be greater than 0!&quot;);</span>
+        }
+<span class="pc bpc" id="L975" title="1 of 2 branches missed.">        if (isEmpty(hash)) {</span>
+<span class="nc" id="L976">            throw new IllegalArgumentException(&quot;ms_run hash should not be empty.&quot;);</span>
+        }
+
+<span class="fc" id="L979">        MsRun msRun = msRunMap.get(id);</span>
+<span class="pc bpc" id="L980" title="1 of 2 branches missed.">        if (msRun == null) {</span>
+<span class="nc" id="L981">            msRun = new MsRun();</span>
+<span class="nc" id="L982">            msRun.id(id);</span>
+<span class="nc" id="L983">            msRun.setHash(hash);</span>
+<span class="nc" id="L984">            msRunMap.put(id, msRun);</span>
+<span class="nc" id="L985">            metadata.addMsRunItem(msRun);</span>
+        } else {
+<span class="fc" id="L987">            msRun.setHash(hash);</span>
+        }
+<span class="fc" id="L989">        return msRun;</span>
+    }
+
+    /**
+     * &lt;p&gt;addMsRunHashMethod.&lt;/p&gt;
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id a {@link java.lang.Integer} object.
+     * @param hashMethod a {@link org.lifstools.mztab2.model.Parameter} object.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunHashMethod(Metadata metadata, Integer id, Parameter hashMethod) {
+<span class="pc bpc" id="L1001" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1002">            throw new IllegalArgumentException(&quot;ms_run id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1004">        MsRun msRun = msRunMap.get(id);</span>
+<span class="pc bpc" id="L1005" title="1 of 2 branches missed.">        if (hashMethod == null) {</span>
+<span class="nc" id="L1006">            return msRun;</span>
+        }
+
+<span class="pc bpc" id="L1009" title="1 of 2 branches missed.">        if (msRun == null) {</span>
+<span class="nc" id="L1010">            msRun = new MsRun();</span>
+<span class="nc" id="L1011">            msRun.id(id);</span>
+<span class="nc" id="L1012">            msRun.setHashMethod(hashMethod);</span>
+<span class="nc" id="L1013">            msRunMap.put(id, msRun);</span>
+<span class="nc" id="L1014">            metadata.addMsRunItem(msRun);</span>
+        } else {
+<span class="fc" id="L1016">            msRun.setHashMethod(hashMethod);</span>
+        }
+<span class="fc" id="L1018">        return msRun;</span>
+    }
+    
+    /**
+     * &lt;p&gt;addMsRunScanPolarity.&lt;/p&gt;
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id a {@link java.lang.Integer} object.
+     * @param scanPolarity a {@link org.lifstools.mztab2.model.Parameter} object.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunScanPolarity(Metadata metadata, Integer id, Parameter scanPolarity) {
+<span class="pc bpc" id="L1030" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1031">            throw new IllegalArgumentException(&quot;ms_run id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1033">        MsRun msRun = msRunMap.get(id);</span>
+<span class="pc bpc" id="L1034" title="1 of 2 branches missed.">        if (scanPolarity == null) {</span>
+<span class="nc" id="L1035">            return msRun;</span>
+        }
+
+<span class="pc bpc" id="L1038" title="1 of 2 branches missed.">        if (msRun == null) {</span>
+<span class="nc" id="L1039">            msRun = new MsRun();</span>
+<span class="nc" id="L1040">            msRun.id(id);</span>
+<span class="nc" id="L1041">            msRun.addScanPolarityItem(scanPolarity);</span>
+<span class="nc" id="L1042">            msRunMap.put(id, msRun);</span>
+<span class="nc" id="L1043">            metadata.addMsRunItem(msRun);</span>
+        } else {
+<span class="fc" id="L1045">            msRun.addScanPolarityItem(scanPolarity);</span>
+        }
+<span class="fc" id="L1047">        return msRun;</span>
+    }
+
+    /**
+     * Add a assay into metadata. The application of a measurement about the sample (in this case through MS) -
+     * producing values about small molecules, peptides or proteins. One assay is typically mapped to one MS run
+     * in the case of label-free MS analysis or multiple assays are mapped to one MS run for multiplexed techniques,
+     * along with a description of the label or tag applied.
+     *
+     * @param assay SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Assay} object.
+     */
+    public Assay addAssay(Metadata metadata, Assay assay) {
+<span class="pc bpc" id="L1061" title="1 of 2 branches missed.">        if (assay == null) {</span>
+<span class="nc" id="L1062">            throw new IllegalArgumentException(&quot;Assay should not be null&quot;);</span>
+        }
+
+<span class="fc" id="L1065">        assayMap.put(assay.getId(), assay);</span>
+<span class="fc" id="L1066">        metadata.addAssayItem(assay);</span>
+<span class="fc" id="L1067">        return assay;</span>
+    }
+    
+    /**
+     * Add a assay[id]-custom[i] into metadata. The application of a measurement about the sample (in this case through MS) -
+     * producing values about small molecules, peptides or proteins. One assay is typically mapped to one MS run
+     * in the case of label-free MS analysis or multiple assays are mapped to one MS run for multiplexed techniques,
+     * along with a description of the label or tag applied.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD NOT be null.
+     * @param param the parameter.
+     * @return a {@link org.lifstools.mztab2.model.Assay} object.
+     */
+    public Assay addAssayCustom(Metadata metadata, Integer id, Parameter param) {
+<span class="nc bnc" id="L1082" title="All 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1083">            throw new IllegalArgumentException(&quot;assay id should be greater than 0!&quot;);</span>
+        }
+        
+<span class="nc" id="L1086">        Assay assay = assayMap.get(id);</span>
+<span class="nc bnc" id="L1087" title="All 2 branches missed.">        if (assay == null) {</span>
+<span class="nc" id="L1088">            assay = new Assay();</span>
+<span class="nc" id="L1089">            assay.id(id);</span>
+<span class="nc" id="L1090">            assay.addCustomItem(param);</span>
+<span class="nc" id="L1091">            assayMap.put(id, assay);</span>
+<span class="nc" id="L1092">            metadata.addAssayItem(assay);</span>
+        } else {
+<span class="nc" id="L1094">            assay.addCustomItem(param);</span>
+        }
+<span class="nc" id="L1096">        return assay;</span>
+    }
+    
+        /**
+     * Add a assay[id]-external_uri into metadata. The application of a measurement about the sample (in this case through MS) -
+     * producing values about small molecules, peptides or proteins. One assay is typically mapped to one MS run
+     * in the case of label-free MS analysis or multiple assays are mapped to one MS run for multiplexed techniques,
+     * along with a description of the label or tag applied.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id the id of the assay element.
+     * @param location SHOULD NOT be null.
+     * @return a {@link org.lifstools.mztab2.model.Assay} object.
+     */
+    public Assay addAssayExternalUri(Metadata metadata, Integer id, URI location) {
+<span class="nc bnc" id="L1111" title="All 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1112">            throw new IllegalArgumentException(&quot;assay id should be greater than 0!&quot;);</span>
+        }
+
+<span class="nc" id="L1115">        Assay assay = assayMap.get(id);</span>
+<span class="nc bnc" id="L1116" title="All 2 branches missed.">        if (assay == null) {</span>
+<span class="nc" id="L1117">            assay = new Assay();</span>
+<span class="nc" id="L1118">            assay.id(id);</span>
+<span class="nc bnc" id="L1119" title="All 2 branches missed.">            assay.setExternalUri(location==null?null:location);</span>
+<span class="nc" id="L1120">            assayMap.put(id, assay);</span>
+<span class="nc" id="L1121">            metadata.addAssayItem(assay);</span>
+        } else {
+<span class="nc" id="L1123">            assay.setExternalUri(location);</span>
+        }
+<span class="nc" id="L1125">        return assay;</span>
+    }
+
+    /**
+     * Add assay[id]-sample_ref into metadata. An association from a given assay to the sample analysed.
+     *
+     * @param id SHOULD be positive integer.
+     * @param sample SHOULD NOT be null, and SHOULD be defined in metadata first.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Assay} object.
+     */
+    public Assay addAssaySample(Metadata metadata, Integer id, Sample sample) {
+<span class="pc bpc" id="L1137" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1138">            throw new IllegalArgumentException(&quot;assay id should be greater than 0!&quot;);</span>
+        }
+<span class="pc bpc" id="L1140" title="1 of 2 branches missed.">        if (sample == null) {</span>
+<span class="nc" id="L1141">            throw new NullPointerException(&quot;assay sample_ref should not be null.&quot;);</span>
+        }
+<span class="pc bpc" id="L1143" title="1 of 2 branches missed.">        if (! sampleMap.containsValue(sample)) {</span>
+<span class="nc" id="L1144">            throw new IllegalArgumentException(&quot;Sample not defined in metadata.&quot;);</span>
+        }
+
+<span class="fc" id="L1147">        Assay assay = assayMap.get(id);</span>
+<span class="fc bfc" id="L1148" title="All 2 branches covered.">        if (assay == null) {</span>
+<span class="fc" id="L1149">            assay = new Assay();</span>
+<span class="fc" id="L1150">            assay.id(id);</span>
+<span class="fc" id="L1151">            assay.setSampleRef(sample);</span>
+<span class="fc" id="L1152">            assayMap.put(id, assay);</span>
+<span class="fc" id="L1153">            metadata.addAssayItem(assay);</span>
+        } else {
+<span class="fc" id="L1155">            assay.setSampleRef(sample);</span>
+        }
+<span class="fc" id="L1157">        return assay;</span>
+    }
+
+    /**
+     * Add assay[id]-ms_run_ref into metadata. An association from a given assay to the source MS run.
+     *
+     * @param id SHOULD be positive integer.
+     * @param msRun SHOULD NOT be null, and SHOULD be defined in metadata first.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.Assay} object.
+     */
+    public Assay addAssayMsRun(Metadata metadata, Integer id, MsRun msRun) {
+<span class="pc bpc" id="L1169" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1170">            throw new IllegalArgumentException(&quot;assay id should be greater than 0!&quot;);</span>
+        }
+<span class="pc bpc" id="L1172" title="1 of 2 branches missed.">        if (msRun == null) {</span>
+<span class="nc" id="L1173">            throw new NullPointerException(&quot;assay ms_run_ref should not be null.&quot;);</span>
+        }
+<span class="pc bpc" id="L1175" title="1 of 2 branches missed.">        if (! msRunMap.containsValue(msRun)) {</span>
+<span class="nc" id="L1176">            throw new IllegalArgumentException(&quot;ms_run should be defined in metadata first.&quot;);</span>
+        }
+
+<span class="fc" id="L1179">        Assay assay = assayMap.get(id);</span>
+<span class="fc bfc" id="L1180" title="All 2 branches covered.">        if (assay == null) {</span>
+<span class="fc" id="L1181">            assay = new Assay();</span>
+<span class="fc" id="L1182">            assay.id(id);</span>
+<span class="fc" id="L1183">            assay.addMsRunRefItem(msRun);</span>
+<span class="fc" id="L1184">            assayMap.put(id, assay);</span>
+<span class="fc" id="L1185">            metadata.addAssayItem(assay);</span>
+        } else {
+<span class="fc" id="L1187">            assay.addMsRunRefItem(msRun);</span>
+        }
+<span class="fc" id="L1189">        return assay;</span>
+    }
+
+    /**
+     * Add a study variable into metadata. The variables about which the final results of a study are reported, which
+     * may have been derived following averaging across a group of replicate measurements (assays). In files where assays
+     * are reported, study variables have references to assays. The same concept has been defined by others as &quot;experimental factor&quot;.
+     *
+     * @param studyVariable SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     */
+    public StudyVariable addStudyVariable(Metadata metadata, StudyVariable studyVariable) {
+<span class="pc bpc" id="L1202" title="1 of 2 branches missed.">        if (studyVariable == null) {</span>
+<span class="nc" id="L1203">            throw new IllegalArgumentException(&quot;StudyVariable should not be null&quot;);</span>
+        }
+<span class="fc" id="L1205">        studyVariableMap.put(studyVariable.getId(), studyVariable);</span>
+<span class="fc" id="L1206">        metadata.addStudyVariableItem(studyVariable);</span>
+<span class="fc" id="L1207">        return studyVariable;</span>
+    }
+
+    /**
+     * Add a study_variable[id]-assay_refs. Comma-separated references to the IDs of assays grouped in the study variable.
+     *
+     * @param id SHOULD be positive integer.
+     * @param assay SHOULD NOT be null, and should be defined in metadata first.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     */
+    public StudyVariable addStudyVariableAssay(Metadata metadata, Integer id, Assay assay) {
+<span class="nc bnc" id="L1219" title="All 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1220">            throw new IllegalArgumentException(&quot;study variable id should be greater than 0!&quot;);</span>
+        }
+<span class="nc bnc" id="L1222" title="All 2 branches missed.">        if (assay == null) {</span>
+<span class="nc" id="L1223">            throw new NullPointerException(&quot;study_variable[n]-assay_ref should not be null.&quot;);</span>
+        }
+<span class="nc bnc" id="L1225" title="All 2 branches missed.">        if (! assayMap.containsValue(assay)) {</span>
+<span class="nc" id="L1226">            throw new IllegalArgumentException(&quot;assay should be defined in metadata first&quot;);</span>
+        }
+
+<span class="nc" id="L1229">        StudyVariable studyVariable = studyVariableMap.get(id);</span>
+<span class="nc bnc" id="L1230" title="All 2 branches missed.">        if (studyVariable == null) {</span>
+<span class="nc" id="L1231">            studyVariable = new StudyVariable();</span>
+<span class="nc" id="L1232">            studyVariable.id(id);</span>
+<span class="nc" id="L1233">            studyVariable.addAssayRefsItem(assay);</span>
+<span class="nc" id="L1234">            studyVariableMap.put(id, studyVariable);</span>
+<span class="nc" id="L1235">            metadata.addStudyVariableItem(studyVariable);</span>
+        } else {
+<span class="nc" id="L1237">            studyVariable.addAssayRefsItem(assay);</span>
+        }
+<span class="nc" id="L1239">        return studyVariable;</span>
+    }
+
+    /**
+     * Add a study_variable[id]-assay_refs entry. The referenced assay may be
+     * defined later in the metadata section, so only its id is recorded here;
+     * resolution and validation happen after the whole metadata section has been
+     * parsed (see StudyVariableValidator).
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer (study variable id).
+     * @param assayRef the referenced assay (id only).
+     * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     */
+    public StudyVariable addStudyVariableAssayRef(Metadata metadata, Integer id, Assay assayRef) {
+<span class="pc bpc" id="L1254" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1255">            throw new IllegalArgumentException(&quot;study variable id should be greater than 0!&quot;);</span>
+        }
+<span class="pc bpc" id="L1257" title="1 of 2 branches missed.">        if (assayRef == null) {</span>
+<span class="nc" id="L1258">            throw new NullPointerException(&quot;study_variable[n]-assay_refs should not be null.&quot;);</span>
+        }
+<span class="fc" id="L1260">        StudyVariable studyVariable = studyVariableMap.get(id);</span>
+<span class="fc bfc" id="L1261" title="All 2 branches covered.">        if (studyVariable == null) {</span>
+<span class="fc" id="L1262">            studyVariable = new StudyVariable();</span>
+<span class="fc" id="L1263">            studyVariable.id(id);</span>
+<span class="fc" id="L1264">            studyVariableMap.put(id, studyVariable);</span>
+<span class="fc" id="L1265">            metadata.addStudyVariableItem(studyVariable);</span>
+        }
+<span class="fc" id="L1267">        studyVariable.addAssayRefsItem(assayRef);</span>
+<span class="fc" id="L1268">        return studyVariable;</span>
+    }
+
+    /**
+     * Add a study_variable[id]-description. A textual description of the study variable.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param description if empty ignore operation.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     */
+    public StudyVariable addStudyVariableDescription(Metadata metadata, Integer id, String description) {
+<span class="pc bpc" id="L1280" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1281">            throw new IllegalArgumentException(&quot;study variable id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1283">        StudyVariable studyVariable = studyVariableMap.get(id);</span>
+<span class="pc bpc" id="L1284" title="1 of 2 branches missed.">        if (isEmpty(description)) {</span>
+<span class="nc" id="L1285">            return studyVariable;</span>
+        }
+
+<span class="fc bfc" id="L1288" title="All 2 branches covered.">        if (studyVariable == null) {</span>
+<span class="fc" id="L1289">            studyVariable = new StudyVariable();</span>
+<span class="fc" id="L1290">            studyVariable.id(id);</span>
+<span class="fc" id="L1291">            metadata.addStudyVariableItem(studyVariable);</span>
+        }
+
+<span class="fc" id="L1294">        studyVariable.setDescription(description);</span>
+<span class="fc" id="L1295">        studyVariableMap.put(id, studyVariable);</span>
+<span class="fc" id="L1296">        return studyVariable;</span>
+    }
+    
+    /**
+     * Add study_variable[id]-factors (mzTab-M 2.0; replaced by
+     * study_variable_group in 2.1). Parameters further refining what is known
+     * about the study design.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id id SHOULD be positive integer.
+     * @param factors the study variable factor parameters to add.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     */
+    public StudyVariable addStudyVariableFactors(Metadata metadata, Integer id, List&lt;Parameter&gt; factors) {
+<span class="pc bpc" id="L1310" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1311">            throw new IllegalArgumentException(&quot;study variable id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1313">        StudyVariable studyVariable = studyVariableMap.get(id);</span>
+<span class="pc bpc" id="L1314" title="1 of 4 branches missed.">        if (factors == null || factors.isEmpty()) {</span>
+<span class="fc" id="L1315">            return studyVariable;</span>
+        }
+
+<span class="fc bfc" id="L1318" title="All 2 branches covered.">        if (studyVariable == null) {</span>
+<span class="fc" id="L1319">            studyVariable = new StudyVariable();</span>
+<span class="fc" id="L1320">            studyVariable.id(id);</span>
+<span class="fc" id="L1321">            metadata.addStudyVariableItem(studyVariable);</span>
+        }
+
+<span class="fc" id="L1324">        factors.forEach(studyVariable::addFactorsItem);</span>
+<span class="fc" id="L1325">        studyVariableMap.put(id, studyVariable);</span>
+<span class="fc" id="L1326">        return studyVariable;</span>
+    }
+    
+    /**
+     * Add a study_variable[id]-variation_function. This is a Parameter detailing how the
+     * reported study variable abundances have been calculated.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param checkParameter the parameter.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     */
+    public StudyVariable addStudyVariableVariationFunction(Metadata metadata, Integer id,
+        Parameter checkParameter) {
+<span class="pc bpc" id="L1340" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1341">            throw new IllegalArgumentException(&quot;study variable id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1343">        StudyVariable studyVariable = studyVariableMap.get(id);</span>
+<span class="pc bpc" id="L1344" title="1 of 2 branches missed.">        if (checkParameter == null) {</span>
+<span class="nc" id="L1345">            return studyVariable;</span>
+        }
+<span class="pc bpc" id="L1347" title="1 of 2 branches missed.">        if (studyVariable == null) {</span>
+<span class="nc" id="L1348">            studyVariable = new StudyVariable();</span>
+<span class="nc" id="L1349">            studyVariable.id(id);</span>
+<span class="nc" id="L1350">            studyVariable.setVariationFunction(checkParameter);</span>
+<span class="nc" id="L1351">            studyVariableMap.put(id, studyVariable);</span>
+<span class="nc" id="L1352">            metadata.addStudyVariableItem(studyVariable);</span>
+        } else {
+<span class="fc" id="L1354">            studyVariable.setVariationFunction(checkParameter);</span>
+        }
+<span class="fc" id="L1356">        return studyVariable;</span>
+    }
+    
+    /**
+     * Add a study_variable[id]-average_function. This is a Parameter detailing how the
+     * reported study variable abundances have been calculated.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param checkParameter the parameter.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     */
+    public StudyVariable addStudyVariableAverageFunction(Metadata metadata, Integer id,
+        Parameter checkParameter) {
+<span class="pc bpc" id="L1370" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1371">            throw new IllegalArgumentException(&quot;study variable id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1373">        StudyVariable studyVariable = studyVariableMap.get(id);</span>
+<span class="pc bpc" id="L1374" title="1 of 2 branches missed.">        if (checkParameter == null) {</span>
+<span class="nc" id="L1375">            return studyVariable;</span>
+        }
+<span class="pc bpc" id="L1377" title="1 of 2 branches missed.">        if (studyVariable == null) {</span>
+<span class="nc" id="L1378">            studyVariable = new StudyVariable();</span>
+<span class="nc" id="L1379">            studyVariable.id(id);</span>
+<span class="nc" id="L1380">            studyVariable.setAverageFunction(checkParameter);</span>
+<span class="nc" id="L1381">            studyVariableMap.put(id, studyVariable);</span>
+<span class="nc" id="L1382">            metadata.addStudyVariableItem(studyVariable);</span>
+        } else {
+<span class="fc" id="L1384">            studyVariable.setAverageFunction(checkParameter);</span>
+        }
+<span class="fc" id="L1386">        return studyVariable;</span>
+    }
+
+    /**
+     * Add a study_variable_group into metadata.
+     *
+     * @param studyVariableGroup SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
+     */
+    public StudyVariableGroup addStudyVariableGroup(Metadata metadata,
+        StudyVariableGroup studyVariableGroup) {
+<span class="pc bpc" id="L1398" title="1 of 2 branches missed.">        if (studyVariableGroup == null) {</span>
+<span class="nc" id="L1399">            throw new IllegalArgumentException(&quot;StudyVariableGroup should not be null&quot;);</span>
+        }
+<span class="fc" id="L1401">        studyVariableGroupMap.put(studyVariableGroup.getId(), studyVariableGroup);</span>
+<span class="fc" id="L1402">        metadata.addStudyVariableGroupItem(studyVariableGroup);</span>
+<span class="fc" id="L1403">        return studyVariableGroup;</span>
+    }
+
+    /**
+     * Add a study_variable_group[id]-description.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param description if empty, ignore operation.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
+     */
+    public StudyVariableGroup addStudyVariableGroupDescription(Metadata metadata,
+        Integer id, String description) {
+<span class="pc bpc" id="L1416" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1417">            throw new IllegalArgumentException(&quot;study_variable_group id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1419">        StudyVariableGroup svg = studyVariableGroupMap.get(id);</span>
+<span class="pc bpc" id="L1420" title="1 of 2 branches missed.">        if (isEmpty(description)) {</span>
+<span class="nc" id="L1421">            return svg;</span>
+        }
+<span class="pc bpc" id="L1423" title="1 of 2 branches missed.">        if (svg == null) {</span>
+<span class="nc" id="L1424">            svg = new StudyVariableGroup();</span>
+<span class="nc" id="L1425">            svg.id(id);</span>
+<span class="nc" id="L1426">            metadata.addStudyVariableGroupItem(svg);</span>
+        }
+<span class="fc" id="L1428">        svg.setDescription(description);</span>
+<span class="fc" id="L1429">        studyVariableGroupMap.put(id, svg);</span>
+<span class="fc" id="L1430">        return svg;</span>
+    }
+
+    /**
+     * Add a study_variable_group[id]-type (STATO parameter).
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param type SHOULD NOT be null.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
+     */
+    public StudyVariableGroup addStudyVariableGroupType(Metadata metadata,
+        Integer id, Parameter type) {
+<span class="pc bpc" id="L1443" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1444">            throw new IllegalArgumentException(&quot;study_variable_group id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1446">        StudyVariableGroup svg = studyVariableGroupMap.get(id);</span>
+<span class="pc bpc" id="L1447" title="1 of 2 branches missed.">        if (type == null) {</span>
+<span class="nc" id="L1448">            return svg;</span>
+        }
+<span class="pc bpc" id="L1450" title="1 of 2 branches missed.">        if (svg == null) {</span>
+<span class="nc" id="L1451">            svg = new StudyVariableGroup();</span>
+<span class="nc" id="L1452">            svg.id(id);</span>
+<span class="nc" id="L1453">            svg.setType(type);</span>
+<span class="nc" id="L1454">            studyVariableGroupMap.put(id, svg);</span>
+<span class="nc" id="L1455">            metadata.addStudyVariableGroupItem(svg);</span>
+        } else {
+<span class="fc" id="L1457">            svg.setType(type);</span>
+        }
+<span class="fc" id="L1459">        return svg;</span>
+    }
+
+    /**
+     * Add a study_variable_group[id]-datatype (xsd: string).
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param datatype if empty, ignore operation.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
+     */
+    public StudyVariableGroup addStudyVariableGroupDatatype(Metadata metadata,
+        Integer id, String datatype) {
+<span class="pc bpc" id="L1472" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1473">            throw new IllegalArgumentException(&quot;study_variable_group id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1475">        StudyVariableGroup svg = studyVariableGroupMap.get(id);</span>
+<span class="pc bpc" id="L1476" title="1 of 2 branches missed.">        if (isEmpty(datatype)) {</span>
+<span class="nc" id="L1477">            return svg;</span>
+        }
+<span class="pc bpc" id="L1479" title="1 of 2 branches missed.">        if (svg == null) {</span>
+<span class="nc" id="L1480">            svg = new StudyVariableGroup();</span>
+<span class="nc" id="L1481">            svg.id(id);</span>
+<span class="nc" id="L1482">            metadata.addStudyVariableGroupItem(svg);</span>
+        }
+<span class="fc" id="L1484">        svg.setDatatype(datatype);</span>
+<span class="fc" id="L1485">        studyVariableGroupMap.put(id, svg);</span>
+<span class="fc" id="L1486">        return svg;</span>
+    }
+
+    /**
+     * Add a study_variable_group[id]-unit parameter.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param unit SHOULD NOT be null.
+     * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
+     */
+    public StudyVariableGroup addStudyVariableGroupUnit(Metadata metadata,
+        Integer id, Parameter unit) {
+<span class="pc bpc" id="L1499" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1500">            throw new IllegalArgumentException(&quot;study_variable_group id should be greater than 0!&quot;);</span>
+        }
+<span class="fc" id="L1502">        StudyVariableGroup svg = studyVariableGroupMap.get(id);</span>
+<span class="pc bpc" id="L1503" title="1 of 2 branches missed.">        if (unit == null) {</span>
+<span class="nc" id="L1504">            return svg;</span>
+        }
+<span class="pc bpc" id="L1506" title="1 of 2 branches missed.">        if (svg == null) {</span>
+<span class="nc" id="L1507">            svg = new StudyVariableGroup();</span>
+<span class="nc" id="L1508">            svg.id(id);</span>
+<span class="nc" id="L1509">            svg.setUnit(unit);</span>
+<span class="nc" id="L1510">            studyVariableGroupMap.put(id, svg);</span>
+<span class="nc" id="L1511">            metadata.addStudyVariableGroupItem(svg);</span>
+        } else {
+<span class="fc" id="L1513">            svg.setUnit(unit);</span>
+        }
+<span class="fc" id="L1515">        return svg;</span>
+    }
+
+    /**
+     * Add a study_variable_group[id]-study_variable_refs entry. The referenced
+     * study variable may be defined later in the metadata section, so only its
+     * id is recorded here; resolution and validation happen after the whole
+     * metadata section has been parsed.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer (study variable group id).
+     * @param studyVariableRef the referenced study variable (id only).
+     * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
+     */
+    public StudyVariableGroup addStudyVariableGroupStudyVariableRef(Metadata metadata,
+        Integer id, StudyVariable studyVariableRef) {
+<span class="pc bpc" id="L1531" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1532">            throw new IllegalArgumentException(&quot;study_variable_group id should be greater than 0!&quot;);</span>
+        }
+<span class="pc bpc" id="L1534" title="1 of 2 branches missed.">        if (studyVariableRef == null) {</span>
+<span class="nc" id="L1535">            throw new NullPointerException(&quot;study_variable_group[n]-study_variable_refs should not be null.&quot;);</span>
+        }
+<span class="fc" id="L1537">        StudyVariableGroup svg = studyVariableGroupMap.get(id);</span>
+<span class="pc bpc" id="L1538" title="1 of 2 branches missed.">        if (svg == null) {</span>
+<span class="nc" id="L1539">            svg = new StudyVariableGroup();</span>
+<span class="nc" id="L1540">            svg.id(id);</span>
+<span class="nc" id="L1541">            studyVariableGroupMap.put(id, svg);</span>
+<span class="nc" id="L1542">            metadata.addStudyVariableGroupItem(svg);</span>
+        }
+<span class="fc" id="L1544">        svg.addStudyVariableRefsItem(studyVariableRef);</span>
+<span class="fc" id="L1545">        return svg;</span>
+    }
+
+    /**
+     * Add a controlled vocabularies/ontologies into metadata. Define the controlled vocabularies/ontologies
+     * used in the mzTab file.
+     *
+     * @param cv SHOULD NOT be null.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @return a {@link org.lifstools.mztab2.model.CV} object.
+     */
+    public CV addCV(Metadata metadata, CV cv) {
+<span class="nc bnc" id="L1557" title="All 2 branches missed.">        if (cv == null) {</span>
+<span class="nc" id="L1558">            throw new NullPointerException(&quot;Controlled vocabularies/ontologies can not set null!&quot;);</span>
+        }
+
+<span class="nc" id="L1561">        cvMap.put(cv.getId(), cv);</span>
+<span class="nc" id="L1562">        metadata.addCvItem(cv);</span>
+<span class="nc" id="L1563">        return cv;</span>
+    }
+
+    /**
+     * Add a cv[id]-label. A string describing the labels of the controlled vocabularies/ontologies used in the mzTab file
+     *
+     * @param id SHOULD be positive integer.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param label a {@link java.lang.String} object.
+     * @return a {@link org.lifstools.mztab2.model.CV} object.
+     */
+    public CV addCVLabel(Metadata metadata, Integer id, String label) {
+<span class="pc bpc" id="L1575" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1576">            throw new IllegalArgumentException(&quot;controlled vocabularies id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L1579">        CV cv = cvMap.get(id);</span>
+<span class="pc bpc" id="L1580" title="1 of 2 branches missed.">        if (cv == null) {</span>
+<span class="fc" id="L1581">            cv = new CV();</span>
+<span class="fc" id="L1582">            cv.id(id);</span>
+<span class="fc" id="L1583">            metadata.addCvItem(cv);</span>
+        }
+
+<span class="fc" id="L1586">        cv.setLabel(label);</span>
+<span class="fc" id="L1587">        return cvMap.put(id, cv);</span>
+    }
+
+    /**
+     * Add a cv[id]-full_name. A string describing the full names of the controlled vocabularies/ontologies used in
+     * the mzTab file
+     *
+     * @param id SHOULD be positive integer.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param fullName a {@link java.lang.String} object.
+     * @return a {@link org.lifstools.mztab2.model.CV} object.
+     */
+    public CV addCVFullName(Metadata metadata, Integer id, String fullName) {
+<span class="pc bpc" id="L1600" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1601">            throw new IllegalArgumentException(&quot;controlled vocabularies id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L1604">        CV cv = cvMap.get(id);</span>
+<span class="fc bfc" id="L1605" title="All 2 branches covered.">        if (cv == null) {</span>
+<span class="fc" id="L1606">            cv = new CV();</span>
+<span class="fc" id="L1607">            cv.id(id);</span>
+<span class="fc" id="L1608">            metadata.addCvItem(cv);</span>
+        }
+
+<span class="fc" id="L1611">        cv.setFullName(fullName);</span>
+<span class="fc" id="L1612">        return cvMap.put(id, cv);</span>
+    }
+
+    /**
+     * Add a cv[id]-version. A string describing the version of the controlled vocabularies/ontologies used in
+     * the mzTab file
+     *
+     * @param id SHOULD be positive integer.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param version a {@link java.lang.String} object.
+     * @return a {@link org.lifstools.mztab2.model.CV} object.
+     */
+    public CV addCVVersion(Metadata metadata, Integer id, String version) {
+<span class="pc bpc" id="L1625" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1626">            throw new IllegalArgumentException(&quot;controlled vocabularies id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L1629">        CV cv = cvMap.get(id);</span>
+<span class="pc bpc" id="L1630" title="1 of 2 branches missed.">        if (cv == null) {</span>
+<span class="nc" id="L1631">            cv = new CV();</span>
+<span class="nc" id="L1632">            cv.id(id);</span>
+<span class="nc" id="L1633">            metadata.addCvItem(cv);</span>
+        }
+
+<span class="fc" id="L1636">        cv.setVersion(version);</span>
+<span class="fc" id="L1637">        return cvMap.put(id, cv);</span>
+    }
+
+    /**
+     * Add a cv[id]-uri. A string containing the URIs of the controlled vocabularies/ontologies used in the
+     * mzTab file
+     *
+     * @param id SHOULD be positive integer.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param uri a {@link java.lang.String} object.
+     * @return a {@link org.lifstools.mztab2.model.CV} object.
+     * @throws IllegalArgumentException if uri is not a valid URI.
+     */
+    public CV addCVURI(Metadata metadata, Integer id, String uri) {
+<span class="nc" id="L1651">        return addCVURI(metadata, id, URI.create(uri));</span>
+    }
+
+    /**
+     * Add a cv[id]-uri. The URI of the controlled vocabulary/ontology used in
+     * the mzTab file.
+     *
+     * @param id SHOULD be positive integer.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param uri the URI, may be null if the value in the file is not a valid
+     * URI.
+     * @return a {@link org.lifstools.mztab2.model.CV} object.
+     */
+    public CV addCVURI(Metadata metadata, Integer id, URI uri) {
+<span class="pc bpc" id="L1665" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1666">            throw new IllegalArgumentException(&quot;controlled vocabularies id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L1669">        CV cv = cvMap.get(id);</span>
+<span class="pc bpc" id="L1670" title="1 of 2 branches missed.">        if (cv == null) {</span>
+<span class="nc" id="L1671">            cv = new CV();</span>
+<span class="nc" id="L1672">            cv.id(id);</span>
+<span class="nc" id="L1673">            metadata.addCvItem(cv);</span>
+        }
+
+<span class="fc" id="L1676">        cv.setUri(uri);</span>
+<span class="fc" id="L1677">        return cvMap.put(id, cv);</span>
+    }
+
+    /**
+     * Defines the unit for the data reported in a column of the small molecule section. Defines the used unit for a column
+     * in the small molecule section. The format of the value has to be {column name}={Parameter defining the unit}
+     * This field MUST NOT be used to define a unit for quantification columns. The unit used for small molecule quantification
+     * values MUST be set in small_molecule-quantification_unit.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param columnName SHOULD NOT be null
+     * @param param SHOULD NOT be null
+     */
+    public void addSmallMoleculeColUnit(Metadata metadata, String columnName, Parameter param) {
+<span class="fc" id="L1691">        ColumnParameterMapping cpm = new ColumnParameterMapping();</span>
+<span class="fc" id="L1692">        cpm.columnName(columnName).param(param);</span>
+<span class="fc" id="L1693">        this.smallMoleculeColUnitList.add(cpm);</span>
+<span class="fc" id="L1694">        metadata.addColunitSmallMoleculeItem(cpm);</span>
+<span class="fc" id="L1695">    }</span>
+    
+    /**
+     * Defines the unit for the data reported in a column of the small molecule section. Defines the used unit for a column
+     * in the small molecule section. The format of the value has to be {column name}={Parameter defining the unit}
+     * This field MUST NOT be used to define a unit for quantification columns. The unit used for small molecule quantification
+     * values MUST be set in small_molecule-quantification_unit.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param columnName SHOULD NOT be null
+     * @param param SHOULD NOT be null
+     */
+    public void addSmallMoleculeFeatureColUnit(Metadata metadata, String columnName, Parameter param) {
+<span class="nc" id="L1708">        ColumnParameterMapping cpm = new ColumnParameterMapping();</span>
+<span class="nc" id="L1709">        cpm.columnName(columnName).param(param);</span>
+<span class="nc" id="L1710">        this.smallMoleculeFeatureColUnitList.add(cpm);</span>
+<span class="nc" id="L1711">        metadata.addColunitSmallMoleculeFeatureItem(cpm);</span>
+<span class="nc" id="L1712">    }</span>
+    
+    /**
+     * Defines the unit for the data reported in a column of the small molecule section. Defines the used unit for a column
+     * in the small molecule section. The format of the value has to be {column name}={Parameter defining the unit}
+     * This field MUST NOT be used to define a unit for quantification columns. The unit used for small molecule quantification
+     * values MUST be set in small_molecule-quantification_unit.
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param columnName SHOULD NOT be null
+     * @param param SHOULD NOT be null
+     */
+    public void addSmallMoleculeEvidenceColUnit(Metadata metadata, String columnName, Parameter param) {
+<span class="fc" id="L1725">        ColumnParameterMapping cpm = new ColumnParameterMapping();</span>
+<span class="fc" id="L1726">        cpm.columnName(columnName).param(param);</span>
+<span class="fc" id="L1727">        this.smallMoleculeEvidenceColUnitList.add(cpm);</span>
+<span class="fc" id="L1728">        metadata.addColunitSmallMoleculeEvidenceItem(cpm);</span>
+<span class="fc" id="L1729">    }</span>
+
+    /**
+     *  Defines a method to access the colUnit to help in the transformation from columnName String -&amp;gt; to columnName MZTabColumn
+     *
+     * @return a {@link java.util.Map} object.
+     */
+    public Map&lt;String, String&gt; getColUnitMap() {
+<span class="nc" id="L1737">        return colUnitMap;</span>
+    }
+
+    /**
+     * Add a confidence measure id parameter.
+     * @param id SHOULD NOT be null
+     * @param parameter SHOULD NOT be null
+     */
+    void addIdConfidenceMeasure(Metadata metadata, Integer id, Parameter parameter) {
+<span class="fc" id="L1746">        this.idConfidenceMeasureMap.put(id, parameter);</span>
+<span class="fc" id="L1747">        metadata.addIdConfidenceMeasureItem(parameter);</span>
+<span class="fc" id="L1748">    }</span>
+
+    /**
+     * Add a custom item parameter.
+     * @param metadata
+     * @param id
+     * @param custom 
+     * @return
+     */
+    Parameter addCustomItem(Metadata metadata, Integer id, Parameter custom) {
+<span class="pc bpc" id="L1758" title="1 of 2 branches missed.">        if (custom == null) {</span>
+<span class="nc" id="L1759">            return null;</span>
+        }
+<span class="fc" id="L1761">        this.customItemMap.put(id, custom);</span>
+<span class="fc" id="L1762">        metadata.addCustomItem(custom);</span>
+<span class="fc" id="L1763">        return custom;</span>
+    }
+    
+    /**
+     * Add a derivatization agent parameter.
+     * @param metadata
+     * @param id
+     * @param derivatizationAgent
+     * @return 
+     */
+    Parameter addDerivatizationAgentItem(Metadata metadata, Integer id, Parameter derivatizationAgent) {
+<span class="pc bpc" id="L1774" title="1 of 2 branches missed.">        if (derivatizationAgent == null) {</span>
+<span class="nc" id="L1775">            return null;</span>
+        }
+<span class="fc" id="L1777">        this.derivatizationItemMap.put(id, derivatizationAgent);</span>
+<span class="fc" id="L1778">        metadata.addDerivatizationAgentItem(derivatizationAgent);</span>
+<span class="fc" id="L1779">        return derivatizationAgent;</span>
+    }
+
+    /**
+     * &lt;p&gt;addDatabase.&lt;/p&gt;
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param database a {@link org.lifstools.mztab2.model.Database} object.
+     * @return a {@link org.lifstools.mztab2.model.Database} object.
+     */
+    public Database addDatabase(Metadata metadata, Database database) {
+<span class="pc bpc" id="L1790" title="1 of 2 branches missed.">        if (database == null) {</span>
+<span class="nc" id="L1791">            throw new IllegalArgumentException(&quot;Database should not be null&quot;);</span>
+        }
+<span class="fc" id="L1793">        databaseMap.put(database.getId(), database);</span>
+<span class="fc" id="L1794">        metadata.addDatabaseItem(database);</span>
+<span class="fc" id="L1795">        return database;</span>
+    }
+
+    /**
+     * &lt;p&gt;addDatabasePrefix.&lt;/p&gt;
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id a {@link java.lang.Integer} object.
+     * @param valueLabel a {@link java.lang.String} object.
+     * @return a {@link org.lifstools.mztab2.model.Database} object.
+     */
+    public Database addDatabasePrefix(Metadata metadata, Integer id, String valueLabel) {
+<span class="pc bpc" id="L1807" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1808">            throw new IllegalArgumentException(&quot;database id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L1811">        Database database = databaseMap.get(id);</span>
+<span class="pc bpc" id="L1812" title="1 of 2 branches missed.">        if (database == null) {</span>
+<span class="nc" id="L1813">            database = new Database();</span>
+<span class="nc" id="L1814">            database.id(id);</span>
+<span class="nc" id="L1815">            database.setPrefix(valueLabel);</span>
+<span class="nc" id="L1816">            databaseMap.put(id, database);</span>
+<span class="nc" id="L1817">            metadata.addDatabaseItem(database);</span>
+        } else {
+<span class="fc" id="L1819">            database.setPrefix(valueLabel);</span>
+        }
+<span class="fc" id="L1821">        return database;</span>
+    }
+
+    /**
+     * &lt;p&gt;addDatabaseVersion.&lt;/p&gt;
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id a {@link java.lang.Integer} object.
+     * @param version a {@link java.lang.String} object.
+     * @return a {@link org.lifstools.mztab2.model.Database} object.
+     */
+    public Database addDatabaseVersion(Metadata metadata, Integer id, String version) {
+<span class="pc bpc" id="L1833" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1834">            throw new IllegalArgumentException(&quot;database id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L1837">        Database database = databaseMap.get(id);</span>
+<span class="pc bpc" id="L1838" title="1 of 2 branches missed.">        if (database == null) {</span>
+<span class="nc" id="L1839">            database = new Database();</span>
+<span class="nc" id="L1840">            database.id(id);</span>
+<span class="nc" id="L1841">            database.setVersion(version);</span>
+<span class="nc" id="L1842">            databaseMap.put(id, database);</span>
+<span class="nc" id="L1843">            metadata.addDatabaseItem(database);</span>
+        } else {
+<span class="fc" id="L1845">            database.setVersion(version);</span>
+        }
+<span class="fc" id="L1847">        return database;</span>
+    }
+
+    /**
+     * &lt;p&gt;addDatabaseUri.&lt;/p&gt;
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id a {@link java.lang.Integer} object.
+     * @param checkURI a {@link java.net.URI} object.
+     * @return a {@link org.lifstools.mztab2.model.Database} object.
+     */
+    public Database addDatabaseUri(Metadata metadata, Integer id, URI checkURI) {
+<span class="pc bpc" id="L1859" title="1 of 2 branches missed.">        if (id &lt;= 0) {</span>
+<span class="nc" id="L1860">            throw new IllegalArgumentException(&quot;database id should be greater than 0!&quot;);</span>
+        }
+
+<span class="fc" id="L1863">        Database database = databaseMap.get(id);</span>
+<span class="pc bpc" id="L1864" title="1 of 2 branches missed.">        if (database == null) {</span>
+<span class="nc" id="L1865">            database = new Database();</span>
+<span class="nc" id="L1866">            database.id(id);</span>
+<span class="nc bnc" id="L1867" title="All 2 branches missed.">            database.setUri(checkURI==null?null:checkURI);</span>
+<span class="nc" id="L1868">            databaseMap.put(id, database);</span>
+<span class="nc" id="L1869">            metadata.addDatabaseItem(database);</span>
+        } else {
+<span class="fc bfc" id="L1871" title="All 2 branches covered.">            database.setUri(checkURI==null?null:checkURI);</span>
+        }
+<span class="fc" id="L1873">        return database;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

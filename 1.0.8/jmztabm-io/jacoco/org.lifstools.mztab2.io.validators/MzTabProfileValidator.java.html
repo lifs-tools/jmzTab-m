@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MzTabProfileValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.validators</a> &gt; <span class="el_source">MzTabProfileValidator.java</span></div><h1>MzTabProfileValidator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2024 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.validators;
+
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MzTabProfile;
+import org.lifstools.mztab2.model.SmallMoleculeEvidence;
+import org.lifstools.mztab2.model.SmallMoleculeFeature;
+import org.lifstools.mztab2.model.SmallMoleculeSummary;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+
+/**
+ * Validates the mzTab-M profile of a parsed file. The profile declares which of
+ * the four tables (metadata, small molecule summary, small molecule feature,
+ * small molecule evidence) are present. This validator:
+ * &lt;ul&gt;
+ * &lt;li&gt;reads the declared {@code mzTab-profile} or, if absent, infers it from the
+ * sections present (emitting an info message);&lt;/li&gt;
+ * &lt;li&gt;checks that the tables present match the declared/inferred profile and
+ * flags prohibited (M+E, M+S+E) and discouraged (M+S+F) combinations;&lt;/li&gt;
+ * &lt;li&gt;enforces the profile-gated cross-reference rules on SMF_ID_REFS,
+ * SME_ID_REFS and SME_ID_REF_ambiguity_code;&lt;/li&gt;
+ * &lt;li&gt;checks the conditional metadata fields that are only required when their
+ * related table is present, tolerating (with an info mismatch message) fields
+ * that are present although the related table is absent.&lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * @author nilshoffmann
+ */
+<span class="fc" id="L47">public class MzTabProfileValidator {</span>
+
+    private static final String SML_LABEL = &quot;small molecule summary (SML)&quot;;
+    private static final String SMF_LABEL = &quot;small molecule feature (SMF)&quot;;
+    private static final String SME_LABEL = &quot;small molecule evidence (SME)&quot;;
+    private static final String IDENTIFICATION_LABEL = &quot;small molecule evidence (SME)&quot;;
+
+    /**
+     * Validate the profile of the given metadata against the sections actually
+     * present in the file.
+     *
+     * @param metadata the parsed metadata
+     * @param smallMoleculeSummaryMap the parsed SML rows (may be empty)
+     * @param smallMoleculeFeatureMap the parsed SMF rows (may be empty)
+     * @param smallMoleculeEvidenceMap the parsed SME rows (may be empty)
+     * @return the list of profile validation errors, may be empty
+     */
+    public List&lt;MZTabError&gt; validateProfile(Metadata metadata,
+        Map&lt;Integer, SmallMoleculeSummary&gt; smallMoleculeSummaryMap,
+        Map&lt;Integer, SmallMoleculeFeature&gt; smallMoleculeFeatureMap,
+        Map&lt;Integer, SmallMoleculeEvidence&gt; smallMoleculeEvidenceMap) {
+
+<span class="fc" id="L69">        List&lt;MZTabError&gt; errors = new LinkedList&lt;&gt;();</span>
+
+<span class="pc bpc" id="L71" title="1 of 4 branches missed.">        boolean hasSml = smallMoleculeSummaryMap != null &amp;&amp; !smallMoleculeSummaryMap.isEmpty();</span>
+<span class="pc bpc" id="L72" title="1 of 4 branches missed.">        boolean hasSmf = smallMoleculeFeatureMap != null &amp;&amp; !smallMoleculeFeatureMap.isEmpty();</span>
+<span class="pc bpc" id="L73" title="1 of 4 branches missed.">        boolean hasSme = smallMoleculeEvidenceMap != null &amp;&amp; !smallMoleculeEvidenceMap.isEmpty();</span>
+
+<span class="fc bfc" id="L75" title="All 4 branches covered.">        boolean identificationPerformed = hasSme || carriesIdentifiers(smallMoleculeSummaryMap);</span>
+
+<span class="fc" id="L77">        MzTabProfile declared = metadata.getMzTabProfile();</span>
+        String effectiveLabel;
+
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (declared != null) {</span>
+<span class="fc" id="L81">            effectiveLabel = declared.getValue();</span>
+<span class="fc" id="L82">            checkTablesAgainstDeclaredProfile(declared, hasSml, hasSmf, hasSme, errors);</span>
+        } else {
+<span class="fc" id="L84">            effectiveLabel = inferAndReport(hasSml, hasSmf, hasSme, errors);</span>
+        }
+
+        // Conditional metadata fields: required only when their related table is
+        // present, tolerated (info mismatch) when present but their table is absent.
+<span class="fc" id="L89">        checkConditionalFields(metadata, hasSml, hasSmf, hasSme,</span>
+            identificationPerformed, effectiveLabel, errors);
+
+        // Cross-reference rules gated on the sections actually present.
+<span class="fc" id="L93">        checkCrossReferences(hasSml, hasSmf, hasSme,</span>
+            smallMoleculeSummaryMap, smallMoleculeFeatureMap, errors);
+
+<span class="fc" id="L96">        return errors;</span>
+    }
+
+    private boolean carriesIdentifiers(Map&lt;Integer, SmallMoleculeSummary&gt; smlMap) {
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (smlMap == null) {</span>
+<span class="nc" id="L101">            return false;</span>
+        }
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        for (SmallMoleculeSummary sml : smlMap.values()) {</span>
+<span class="fc" id="L104">            List&lt;String&gt; ids = sml.getDatabaseIdentifier();</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">            if (ids != null) {</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">                for (String id : ids) {</span>
+<span class="pc bpc" id="L107" title="3 of 6 branches missed.">                    if (id != null &amp;&amp; !id.trim().isEmpty() &amp;&amp; !&quot;null&quot;.equalsIgnoreCase(id.trim())) {</span>
+<span class="fc" id="L108">                        return true;</span>
+                    }
+<span class="nc" id="L110">                }</span>
+            }
+<span class="fc" id="L112">        }</span>
+<span class="fc" id="L113">        return false;</span>
+    }
+
+    /**
+     * Infer the profile from the sections present, report prohibited and
+     * discouraged combinations and emit an inferred-profile info message.
+     *
+     * @return the effective profile label for use in downstream messages
+     */
+    private String inferAndReport(boolean hasSml, boolean hasSmf, boolean hasSme,
+        List&lt;MZTabError&gt; errors) {
+<span class="fc bfc" id="L124" title="All 6 branches covered.">        int code = (hasSml ? 4 : 0) | (hasSmf ? 2 : 0) | (hasSme ? 1 : 0);</span>
+<span class="pc bpc" id="L125" title="2 of 8 branches missed.">        switch (code) {</span>
+            case 0: // M
+<span class="fc" id="L127">                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M.getValue()));</span>
+<span class="fc" id="L128">                return MzTabProfile.M.getValue();</span>
+            case 4: // SML -&gt; M+S
+<span class="fc" id="L130">                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_S.getValue()));</span>
+<span class="fc" id="L131">                return MzTabProfile.M_S.getValue();</span>
+            case 2: // SMF -&gt; M+F
+<span class="fc" id="L133">                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_F.getValue()));</span>
+<span class="fc" id="L134">                return MzTabProfile.M_F.getValue();</span>
+            case 3: // SMF+SME -&gt; M+F+E
+<span class="fc" id="L136">                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_F_E.getValue()));</span>
+<span class="fc" id="L137">                return MzTabProfile.M_F_E.getValue();</span>
+            case 7: // SML+SMF+SME -&gt; M+S+F+E
+<span class="fc" id="L139">                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_S_F_E.getValue()));</span>
+<span class="fc" id="L140">                return MzTabProfile.M_S_F_E.getValue();</span>
+            case 6: // SML+SMF, no SME -&gt; M+S+F (tolerated but discouraged)
+<span class="fc" id="L142">                errors.add(new MZTabError(LogicalErrorType.ProfileMSFDiscouraged, -1));</span>
+<span class="fc" id="L143">                return &quot;M+S+F&quot;;</span>
+            case 1: // SME only -&gt; M+E (prohibited)
+<span class="nc" id="L145">                errors.add(new MZTabError(LogicalErrorType.ProfileUnsupportedCombination, -1, &quot;M+E&quot;));</span>
+<span class="nc" id="L146">                return &quot;M+E&quot;;</span>
+            case 5: // SML+SME, no SMF -&gt; M+S+E (prohibited)
+            default:
+<span class="nc" id="L149">                errors.add(new MZTabError(LogicalErrorType.ProfileUnsupportedCombination, -1, &quot;M+S+E&quot;));</span>
+<span class="nc" id="L150">                return &quot;M+S+E&quot;;</span>
+        }
+    }
+
+    private void checkTablesAgainstDeclaredProfile(MzTabProfile declared,
+        boolean hasSml, boolean hasSmf, boolean hasSme, List&lt;MZTabError&gt; errors) {
+        boolean expectSml;
+        boolean expectSmf;
+        boolean expectSme;
+<span class="fc bfc" id="L159" title="All 5 branches covered.">        switch (declared) {</span>
+            case M:
+<span class="fc" id="L161">                expectSml = false; expectSmf = false; expectSme = false;</span>
+<span class="fc" id="L162">                break;</span>
+            case M_S:
+<span class="fc" id="L164">                expectSml = true; expectSmf = false; expectSme = false;</span>
+<span class="fc" id="L165">                break;</span>
+            case M_F:
+<span class="fc" id="L167">                expectSml = false; expectSmf = true; expectSme = false;</span>
+<span class="fc" id="L168">                break;</span>
+            case M_F_E:
+<span class="fc" id="L170">                expectSml = false; expectSmf = true; expectSme = true;</span>
+<span class="fc" id="L171">                break;</span>
+            case M_S_F_E:
+            default:
+<span class="fc" id="L174">                expectSml = true; expectSmf = true; expectSme = true;</span>
+                break;
+        }
+<span class="fc" id="L177">        checkTable(declared, expectSml, hasSml, SML_LABEL, errors);</span>
+<span class="fc" id="L178">        checkTable(declared, expectSmf, hasSmf, SMF_LABEL, errors);</span>
+<span class="fc" id="L179">        checkTable(declared, expectSme, hasSme, SME_LABEL, errors);</span>
+<span class="fc" id="L180">    }</span>
+
+    private void checkTable(MzTabProfile declared, boolean expected, boolean present,
+        String label, List&lt;MZTabError&gt; errors) {
+<span class="fc bfc" id="L184" title="All 4 branches covered.">        if (expected &amp;&amp; !present) {</span>
+<span class="fc" id="L185">            errors.add(new MZTabError(LogicalErrorType.ProfileTableMissing, -1,</span>
+<span class="fc" id="L186">                declared.getValue(), label));</span>
+<span class="fc bfc" id="L187" title="All 4 branches covered.">        } else if (!expected &amp;&amp; present) {</span>
+<span class="fc" id="L188">            errors.add(new MZTabError(LogicalErrorType.ProfileTableForbidden, -1,</span>
+<span class="fc" id="L189">                declared.getValue(), label));</span>
+        }
+<span class="fc" id="L191">    }</span>
+
+    private void checkConditionalFields(Metadata metadata, boolean hasSml,
+        boolean hasSmf, boolean hasSme, boolean identificationPerformed,
+        String effectiveLabel, List&lt;MZTabError&gt; errors) {
+
+        // quantification_method: required when SML or SMF present.
+<span class="fc bfc" id="L198" title="All 6 branches covered.">        conditionalField(metadata.getQuantificationMethod() != null,</span>
+            hasSml || hasSmf, Metadata.JSON_PROPERTY_QUANTIFICATION_METHOD,
+            SML_LABEL + &quot;/&quot; + SMF_LABEL, effectiveLabel, errors);
+
+        // small_molecule-quantification_unit: required when SML present.
+<span class="fc bfc" id="L203" title="All 2 branches covered.">        conditionalField(metadata.getSmallMoleculeQuantificationUnit() != null,</span>
+            hasSml, Metadata.JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT,
+            SML_LABEL, effectiveLabel, errors);
+
+        // small_molecule_feature-quantification_unit: required when SMF present.
+<span class="fc bfc" id="L208" title="All 2 branches covered.">        conditionalField(metadata.getSmallMoleculeFeatureQuantificationUnit() != null,</span>
+            hasSmf, Metadata.JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT,
+            SMF_LABEL, effectiveLabel, errors);
+
+        // id_confidence_measure[1-n]: required when SME present.
+<span class="pc bpc" id="L213" title="1 of 2 branches missed.">        conditionalField(metadata.getIdConfidenceMeasure() != null</span>
+<span class="fc bfc" id="L214" title="All 2 branches covered.">            &amp;&amp; !metadata.getIdConfidenceMeasure().isEmpty(),</span>
+            hasSme, Metadata.JSON_PROPERTY_ID_CONFIDENCE_MEASURE,
+            SME_LABEL, effectiveLabel, errors);
+
+        // database[1-n]: required when identification was performed.
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">        conditionalField(metadata.getDatabase() != null</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">            &amp;&amp; !metadata.getDatabase().isEmpty(),</span>
+            identificationPerformed, Metadata.JSON_PROPERTY_DATABASE,
+            IDENTIFICATION_LABEL, effectiveLabel, errors);
+<span class="fc" id="L223">    }</span>
+
+    private void conditionalField(boolean present, boolean required,
+        String fieldName, String sectionLabel, String effectiveLabel,
+        List&lt;MZTabError&gt; errors) {
+<span class="fc bfc" id="L228" title="All 4 branches covered.">        if (required &amp;&amp; !present) {</span>
+<span class="fc" id="L229">            errors.add(new MZTabError(LogicalErrorType.NotDefineInMetadata, -1, fieldName));</span>
+<span class="fc bfc" id="L230" title="All 4 branches covered.">        } else if (!required &amp;&amp; present) {</span>
+<span class="fc" id="L231">            errors.add(new MZTabError(LogicalErrorType.ProfileFieldMismatch, -1,</span>
+                fieldName, effectiveLabel, sectionLabel));
+        }
+<span class="fc" id="L234">    }</span>
+
+    private void checkCrossReferences(boolean hasSml, boolean hasSmf, boolean hasSme,
+        Map&lt;Integer, SmallMoleculeSummary&gt; smlMap,
+        Map&lt;Integer, SmallMoleculeFeature&gt; smfMap, List&lt;MZTabError&gt; errors) {
+
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        if (hasSml) {</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">            for (SmallMoleculeSummary sml : smlMap.values()) {</span>
+<span class="pc bpc" id="L242" title="1 of 4 branches missed.">                boolean hasRefs = sml.getSmfIdRefs() != null &amp;&amp; !sml.getSmfIdRefs().isEmpty();</span>
+<span class="pc bpc" id="L243" title="1 of 4 branches missed.">                if (!hasSmf &amp;&amp; hasRefs) {</span>
+                    // M+S: no feature section, so SMF_ID_REFS MUST be null.
+<span class="nc" id="L245">                    errors.add(new MZTabError(LogicalErrorType.ProfileSmfIdRefsForbidden,</span>
+<span class="nc" id="L246">                        -1, String.valueOf(sml.getSmlId())));</span>
+<span class="pc bpc" id="L247" title="1 of 6 branches missed.">                } else if (hasSmf &amp;&amp; hasSme &amp;&amp; !hasRefs) {</span>
+                    // M+S+F+E: each summary MUST reference at least one feature.
+<span class="nc" id="L249">                    errors.add(new MZTabError(LogicalErrorType.ProfileSmfIdRefsRequired,</span>
+<span class="nc" id="L250">                        -1, String.valueOf(sml.getSmlId())));</span>
+                }
+<span class="fc" id="L252">            }</span>
+        }
+
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (hasSmf) {</span>
+<span class="fc bfc" id="L256" title="All 2 branches covered.">            for (SmallMoleculeFeature smf : smfMap.values()) {</span>
+<span class="pc bpc" id="L257" title="1 of 4 branches missed.">                boolean hasRefs = smf.getSmeIdRefs() != null &amp;&amp; !smf.getSmeIdRefs().isEmpty();</span>
+<span class="fc bfc" id="L258" title="All 4 branches covered.">                if (!hasSme &amp;&amp; hasRefs) {</span>
+                    // M+F: no evidence section, so SME_ID_REFS MUST be null.
+<span class="fc" id="L260">                    errors.add(new MZTabError(LogicalErrorType.ProfileSmeIdRefsForbidden,</span>
+<span class="fc" id="L261">                        -1, String.valueOf(smf.getSmfId())));</span>
+                }
+                // A feature without SME_ID_REFS is an unidentified feature and is
+                // legitimate even when an evidence section is present, so there is
+                // no per-feature &quot;must reference evidence&quot; check here.
+
+                // Ambiguity code MUST be null when SME_ID_REFS is null.
+<span class="pc bpc" id="L268" title="1 of 4 branches missed.">                if (!hasRefs &amp;&amp; smf.getSmeIdRefAmbiguityCode() != null) {</span>
+<span class="nc" id="L269">                    errors.add(new MZTabError(LogicalErrorType.ProfileAmbiguityCodeMustBeNull,</span>
+<span class="nc" id="L270">                        -1, String.valueOf(smf.getSmfId())));</span>
+                }
+<span class="fc" id="L272">            }</span>
+        }
+<span class="fc" id="L274">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

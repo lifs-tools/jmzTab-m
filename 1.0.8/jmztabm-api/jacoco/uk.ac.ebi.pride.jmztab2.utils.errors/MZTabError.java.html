@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MZTabError.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m API</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.errors</a> &gt; <span class="el_source">MZTabError.java</span></div><h1>MZTabError.java</h1><pre class="source lang-java linenums">package uk.ac.ebi.pride.jmztab2.utils.errors;
+
+import org.lifstools.mztab2.model.ValidationLocation;
+import org.lifstools.mztab2.model.ValidationMessage;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NEW_LINE;
+
+/**
+ * mzTab files can be validated to ensure that they comply with the latest
+ * version of the format specification. The process includes two steps: first of
+ * all the basic model architecture is created, including the metadata section
+ * and the generation of the table column headers. The second step is the
+ * validation of the column rows, which take most of the processing time. The
+ * class MZTabFileParser is used to parse and validate the mzTab files. If the
+ * validation is successful, an MZTabFile model will be then generated. A series
+ * of messages are then reported, which can help to diagnose different types of
+ * format-related (reporting format problems) and/or logical (reporting errors
+ * related to the logical relationships among the different sections in a file)
+ * errors. At the moment of writing, there are about sixty types of error
+ * messages (http://mztab.googlecode.com/wiki/jmzTab_message). The validation
+ * messages have a unique identifier and are classified in three levels: Info,
+ * Warn and Error, according to the requirements included in the specification
+ * document.
+ *
+ * @author qingwei
+ * @since 06/02/13
+ * 
+ */
+public class MZTabError implements Serializable {
+
+    private int lineNumber;
+    private MZTabErrorType type;
+    private String message;
+    private final List&lt;String&gt; values;
+    // ValidationLocation is not Serializable; the location is not carried across serialization.
+    private transient ValidationLocation location;
+    private String column;
+    private String ruleId;
+    private String fixElement;
+    private String fixAllowed;
+
+    /**
+     * System will fill a couple of values one by one, and generate a concrete
+     * error message during parse {@link #lineNumber} line in mzTab file.
+     *
+     * @param type SHOULD NOT null.
+     * @param lineNumber SHOULD be positive integer. Except &quot;-1&quot;, which means
+     * the line number unknown.
+     * @param values May be null, if no variable in error's original pattern.
+     */
+<span class="fc" id="L55">    public MZTabError(MZTabErrorType type, int lineNumber, String... values) {</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (type == null) {</span>
+<span class="nc" id="L57">            throw new NullPointerException(&quot;MZTabErrorType should not set null&quot;);</span>
+        }
+<span class="fc" id="L59">        this.type = type;</span>
+
+<span class="fc" id="L61">        this.lineNumber = lineNumber;</span>
+
+<span class="fc" id="L63">        List&lt;String&gt; valueList = new ArrayList&lt;String&gt;();</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        for (String value : values) {</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">            valueList.add(value == null ? &quot;&quot; : value);</span>
+        }
+
+<span class="fc" id="L68">        this.values = valueList;</span>
+<span class="fc" id="L69">        this.message = fill(0, valueList, type.getOriginal());</span>
+<span class="fc" id="L70">    }</span>
+
+    /**
+     * fill &quot;{id}&quot; parameter list one by one.
+     */
+    private String fill(int count, List&lt;String&gt; values, String message) {
+<span class="fc" id="L76">        String regexp = &quot;\\{\\w\\}&quot;;</span>
+<span class="fc" id="L77">        Pattern pattern = Pattern.compile(regexp);</span>
+<span class="fc" id="L78">        Matcher matcher = pattern.matcher(message);</span>
+
+        String value;
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (matcher.find()) {</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">            if (count &gt;= values.size()) {</span>
+<span class="nc" id="L83">                throw new ArrayIndexOutOfBoundsException(</span>
+                    &quot;Tried to replace placeholder &quot; + (count + 1) + &quot; but only &quot; + values.
+<span class="nc" id="L85">                        size() + &quot; values are available for &quot; + getClass().</span>
+<span class="nc" id="L86">                        getSimpleName() + &quot; &quot; + type.toString());</span>
+            }
+<span class="fc" id="L88">            value = values.get(count);</span>
+<span class="fc" id="L89">            message = matcher.replaceFirst(Matcher.quoteReplacement(value));</span>
+<span class="fc" id="L90">            return fill(count + 1, values, message);</span>
+        } else {
+<span class="fc" id="L92">            return message;</span>
+        }
+    }
+
+<span class="fc" id="L96">    private static final Pattern FIX_PLACEHOLDER = Pattern.compile(&quot;\\{(\\d|element|allowed)\\}&quot;);</span>
+
+    /**
+     * Fill a fix template by index: {0}..{9} are replaced with
+     * &lt;code&gt;values.get(n)&lt;/code&gt; (empty string if out of range), {element} with
+     * &lt;code&gt;element&lt;/code&gt; (default &quot;the element&quot;) and {allowed} with
+     * &lt;code&gt;allowed&lt;/code&gt; (default &quot;the terms listed in the validation profile&quot;).
+     *
+     * @param template the fix template.
+     * @param values the original's parameters.
+     * @param element the element the fix refers to, may be null.
+     * @param allowed a description of the allowed values, may be null.
+     * @return the filled text.
+     */
+    public static String fillFix(String template, List&lt;String&gt; values, String element, String allowed) {
+<span class="fc" id="L111">        Matcher matcher = FIX_PLACEHOLDER.matcher(template);</span>
+<span class="fc" id="L112">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        while (matcher.find()) {</span>
+<span class="fc" id="L114">            String name = matcher.group(1);</span>
+            String replacement;
+<span class="fc bfc" id="L116" title="All 2 branches covered.">            if (&quot;element&quot;.equals(name)) {</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">                replacement = element != null ? element : &quot;the element&quot;;</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">            } else if (&quot;allowed&quot;.equals(name)) {</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">                replacement = allowed != null ? allowed : &quot;the terms listed in the validation profile&quot;;</span>
+            } else {
+<span class="fc" id="L121">                int n = Integer.parseInt(name);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">                replacement = n &lt; values.size() ? values.get(n) : &quot;&quot;;</span>
+            }
+<span class="fc" id="L124">            matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));</span>
+<span class="fc" id="L125">        }</span>
+<span class="fc" id="L126">        matcher.appendTail(sb);</span>
+<span class="fc" id="L127">        return sb.toString();</span>
+    }
+
+    public MZTabError location(ValidationLocation location) {
+<span class="fc" id="L131">        this.location = location;</span>
+<span class="fc" id="L132">        return this;</span>
+    }
+
+    public ValidationLocation getLocation() {
+<span class="fc" id="L136">        return location;</span>
+    }
+
+    public MZTabError column(String column) {
+<span class="nc" id="L140">        this.column = column;</span>
+<span class="nc" id="L141">        return this;</span>
+    }
+
+    public String getColumn() {
+<span class="nc" id="L145">        return column;</span>
+    }
+
+    public MZTabError ruleId(String ruleId) {
+<span class="fc" id="L149">        this.ruleId = ruleId;</span>
+<span class="fc" id="L150">        return this;</span>
+    }
+
+    public String getRuleId() {
+<span class="fc" id="L154">        return ruleId;</span>
+    }
+
+    /**
+     * Set the named extras used by the fix template's {element} and {allowed}.
+     */
+    public MZTabError fixContext(String element, String allowed) {
+<span class="fc" id="L161">        this.fixElement = element;</span>
+<span class="fc" id="L162">        this.fixAllowed = allowed;</span>
+<span class="fc" id="L163">        return this;</span>
+    }
+
+    /**
+     * @return the filled fix text, or null if the type has no fix template.
+     */
+    public String getSuggestion() {
+<span class="fc" id="L170">        String template = type.getFix();</span>
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">        return template == null ? null : fillFix(template, values, fixElement, fixAllowed);</span>
+    }
+
+    /**
+     * &lt;p&gt;Getter for the field &lt;code&gt;type&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType}
+     * @see FormatErrorType
+     * @see LogicalErrorType
+     */
+    public MZTabErrorType getType() {
+<span class="fc" id="L182">        return type;</span>
+    }
+
+    /**
+     * &lt;p&gt;Getter for the field &lt;code&gt;message&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return a concrete error/warn message.
+     */
+    public String getMessage() {
+<span class="fc" id="L191">        return message;</span>
+    }
+
+    /**
+     * &lt;p&gt;Getter for the field &lt;code&gt;lineNumber&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return the line number.
+     */
+    public int getLineNumber() {
+<span class="fc" id="L200">        return lineNumber;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Code: Unique number for error/warn Category: Currently, there are three
+     * types of messages: Format, Logical Original: Message expression pattern.
+     * &quot;{?}&quot; is a couple of parameters which can be filled during validate
+     * processing. Cause: A readable text to describe the reason why raise this
+     * error/warn. Currently, these cause message coming from mztab
+     * specification mainly.
+     */
+    @Override
+    public String toString() {
+<span class="fc" id="L215">        StringBuilder sb = new StringBuilder();</span>
+
+<span class="fc" id="L217">        sb.append(&quot;[&quot;).</span>
+<span class="fc" id="L218">            append(type.getLevel()).</span>
+<span class="fc" id="L219">            append(&quot;-&quot;).</span>
+<span class="fc" id="L220">            append(type.getCode()).</span>
+<span class="fc" id="L221">            append(&quot;] &quot;);</span>
+<span class="fc" id="L222">        sb.append(&quot;line &quot;).</span>
+<span class="fc" id="L223">            append(lineNumber).</span>
+<span class="fc" id="L224">            append(&quot;: &quot;);</span>
+<span class="fc" id="L225">        sb.append(message).</span>
+<span class="fc" id="L226">            append(NEW_LINE);</span>
+
+<span class="fc" id="L228">        return sb.toString();</span>
+    }
+    
+    public ValidationMessage toValidationMessage() throws IllegalStateException {
+<span class="fc" id="L232">        ValidationMessage.MessageTypeEnum level = ValidationMessage.MessageTypeEnum.INFO;</span>
+<span class="pc bpc" id="L233" title="3 of 4 branches missed.">        switch (getType().</span>
+<span class="fc" id="L234">            getLevel()) {</span>
+<span class="nc" id="L235">            case Error -&gt; level = ValidationMessage.MessageTypeEnum.ERROR;</span>
+<span class="nc" id="L236">            case Info -&gt; level = ValidationMessage.MessageTypeEnum.INFO;</span>
+<span class="fc" id="L237">            case Warn -&gt; level = ValidationMessage.MessageTypeEnum.WARN;</span>
+<span class="nc" id="L238">            default -&gt; throw new IllegalStateException(&quot;State &quot; + </span>
+<span class="nc" id="L239">                    getType().</span>
+<span class="nc" id="L240">                    getLevel() + &quot; is not handled in switch/case statement!&quot;);</span>
+        }
+<span class="fc" id="L242">        ValidationMessage.CategoryEnum category = ValidationMessage.CategoryEnum.FORMAT;</span>
+<span class="pc bpc" id="L243" title="3 of 4 branches missed.">        switch(getType().getCategory()) {</span>
+<span class="nc" id="L244">            case Format -&gt; category = ValidationMessage.CategoryEnum.FORMAT;</span>
+<span class="nc" id="L245">            case Logical -&gt; category = ValidationMessage.CategoryEnum.LOGICAL;</span>
+<span class="fc" id="L246">            case CrossCheck -&gt; category = ValidationMessage.CategoryEnum.CROSS_CHECK;</span>
+<span class="nc" id="L247">            default -&gt; throw new IllegalStateException(&quot;Category &quot; + </span>
+<span class="nc" id="L248">                    getType().</span>
+<span class="nc" id="L249">                    getCategory()+ &quot; is not handled in switch/case statement!&quot;);</span>
+        }
+<span class="fc" id="L251">        ValidationMessage vr = new ValidationMessage().lineNumber(</span>
+<span class="fc" id="L252">            Long.valueOf(getLineNumber())).</span>
+<span class="fc" id="L253">            category(category).</span>
+<span class="fc" id="L254">            messageType(level).</span>
+<span class="fc" id="L255">            message(getMessage()).</span>
+<span class="fc" id="L256">            code(toString()).</span>
+<span class="fc" id="L257">            suggestion(getSuggestion()).</span>
+<span class="fc" id="L258">            ruleId(getRuleId()).</span>
+<span class="fc" id="L259">            location(getLocation());</span>
+<span class="fc" id="L260">        return vr;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

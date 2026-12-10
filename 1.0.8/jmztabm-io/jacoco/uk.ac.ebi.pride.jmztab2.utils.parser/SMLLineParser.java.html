@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SMLLineParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">SMLLineParser.java</span></div><h1>SMLLineParser.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.OptColumnMapping;
+import org.lifstools.mztab2.model.SmallMoleculeSummary;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import uk.ac.ebi.pride.jmztab2.model.AbundanceColumn;
+import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.ISmallMoleculeColumn;
+import uk.ac.ebi.pride.jmztab2.model.MZBoolean;
+import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import uk.ac.ebi.pride.jmztab2.model.OptionColumn;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeColumn;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorOverflowException;
+
+/**
+ * &lt;p&gt;
+ * SMLLineParser class.&lt;/p&gt;
+ *
+ * @author qingwei
+ * @author nilshoffmann
+ * @since 10/02/13
+ *
+ */
+public class SMLLineParser extends MZTabDataLineParser&lt;SmallMoleculeSummary&gt; {
+
+    private SmallMoleculeSummary smallMoleculeSummary;
+
+    /**
+     * &lt;p&gt;
+     * Constructor for SMLLineParser.&lt;/p&gt;
+     *
+     * @param context a
+     * {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
+     * @param factory a {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory}
+     * object.
+     * @param positionMapping a
+     * {@link uk.ac.ebi.pride.jmztab2.utils.parser.PositionMapping} object.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param errorList a
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList} object.
+     */
+    public SMLLineParser(MZTabParserContext context, MZTabColumnFactory factory,
+        PositionMapping positionMapping,
+        Metadata metadata, MZTabErrorList errorList) {
+<span class="fc" id="L68">        super(context, factory, positionMapping, metadata, errorList);</span>
+<span class="fc" id="L69">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected int checkData() {
+
+        IMZTabColumn column;
+        String columnName;
+        String target;
+        int physicalPosition;
+<span class="fc" id="L81">        smallMoleculeSummary = new SmallMoleculeSummary();</span>
+
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        for (physicalPosition = 1; physicalPosition &lt; items.length; physicalPosition++) {</span>
+<span class="fc" id="L84">            column = positionMapping.get(physicalPosition);</span>
+
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">            if (column != null) {</span>
+<span class="fc" id="L87">                columnName = column.getName();</span>
+<span class="fc" id="L88">                target = items[physicalPosition];</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">                if (column instanceof ISmallMoleculeColumn) {</span>
+<span class="fc" id="L90">                    SmallMoleculeColumn.Stable stableColumn = SmallMoleculeColumn.Stable.</span>
+<span class="fc" id="L91">                        forName(columnName);</span>
+<span class="pc bpc" id="L92" title="1 of 14 branches missed.">                    switch (stableColumn) {</span>
+                        case ADDUCT_IONS:
+<span class="fc" id="L94">                            List&lt;String&gt; adductIons = checkStringList(</span>
+                                column, target, MZTabConstants.BAR);
+<span class="fc" id="L96">                            checkRegexMatches(errorList, lineNumber,</span>
+                                SmallMoleculeSummary.JSON_PROPERTY_ADDUCT_IONS,
+                                MZTabConstants.REGEX_ADDUCT, adductIons);
+<span class="fc" id="L99">                            smallMoleculeSummary.adductIons(adductIons);</span>
+<span class="fc" id="L100">                            break;</span>
+                        case BEST_ID_CONFIDENCE_MEASURE:
+<span class="fc" id="L102">                            smallMoleculeSummary.bestIdConfidenceMeasure(</span>
+<span class="fc" id="L103">                                checkParameter(column, target, true));</span>
+<span class="fc" id="L104">                            break;</span>
+                        case BEST_ID_CONFIDENCE_VALUE:
+<span class="fc" id="L106">                            smallMoleculeSummary.bestIdConfidenceValue(</span>
+<span class="fc" id="L107">                                checkDouble(column, target));</span>
+<span class="fc" id="L108">                            break;</span>
+                        case CHEMICAL_FORMULA:
+<span class="fc" id="L110">                            smallMoleculeSummary.chemicalFormula(</span>
+<span class="fc" id="L111">                                checkStringList(column, target,</span>
+                                    MZTabConstants.BAR));
+<span class="fc" id="L113">                            break;</span>
+                        case CHEMICAL_NAME:
+<span class="fc" id="L115">                            smallMoleculeSummary.chemicalName(checkStringList(</span>
+                                column, target, MZTabConstants.BAR));
+<span class="fc" id="L117">                            break;</span>
+                        case DATABASE_IDENTIFIER:
+<span class="fc" id="L119">                            smallMoleculeSummary.databaseIdentifier(</span>
+<span class="fc" id="L120">                                checkStringList(column, target,</span>
+                                    MZTabConstants.BAR));
+<span class="fc" id="L122">                            break;</span>
+                        case INCHI:
+<span class="fc" id="L124">                            smallMoleculeSummary.inchi(checkStringList(column,</span>
+                                target, MZTabConstants.BAR));
+<span class="fc" id="L126">                            break;</span>
+                        case RELIABILITY:
+<span class="fc" id="L128">                            smallMoleculeSummary.reliability(checkString(column,</span>
+                                target, false));
+<span class="fc" id="L130">                            break;</span>
+                        case SMF_ID_REFS:
+<span class="fc" id="L132">                            smallMoleculeSummary.smfIdRefs(checkIntegerList(</span>
+                                column, target, MZTabConstants.BAR));
+<span class="fc" id="L134">                            break;</span>
+                        case SMILES:
+<span class="fc" id="L136">                            smallMoleculeSummary.smiles(checkSmiles(column,</span>
+                                target));
+<span class="fc" id="L138">                            break;</span>
+                        case SML_ID:
+<span class="fc" id="L140">                            smallMoleculeSummary.smlId(checkInteger(column,</span>
+                                target, false));
+<span class="fc" id="L142">                            break;</span>
+                        case THEOR_NEUTRAL_MASS:
+<span class="fc" id="L144">                            smallMoleculeSummary.theoreticalNeutralMass(</span>
+<span class="fc" id="L145">                                checkDoubleList(column, target));</span>
+<span class="fc" id="L146">                            break;</span>
+                        case URI:
+<span class="fc" id="L148">                            smallMoleculeSummary.uri(</span>
+<span class="fc" id="L149">                                checkUriList(column, target,</span>
+                                    MZTabConstants.BAR));
+                            break;
+
+                    }
+
+<span class="fc bfc" id="L155" title="All 2 branches covered.">                } else if (column instanceof AbundanceColumn) {</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">                    if (columnName.startsWith(</span>
+                        SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_ASSAY)) {
+<span class="fc" id="L158">                        smallMoleculeSummary.addAbundanceAssayItem(checkDouble(</span>
+                            column, target));
+<span class="fc bfc" id="L160" title="All 2 branches covered.">                    } else if (columnName.startsWith(</span>
+                        SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_STUDY_VARIABLE)) {
+<span class="fc" id="L162">                        smallMoleculeSummary.addAbundanceStudyVariableItem(</span>
+<span class="fc" id="L163">                            checkDouble(column, target));</span>
+<span class="pc bpc" id="L164" title="1 of 2 branches missed.">                    } else if (columnName.startsWith(</span>
+                        SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_VARIATION_STUDY_VARIABLE)) {
+<span class="fc" id="L166">                        smallMoleculeSummary.</span>
+<span class="fc" id="L167">                            addAbundanceVariationStudyVariableItem(checkDouble(</span>
+                                column, target));
+                    }
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">                } else if (column instanceof OptionColumn) {</span>
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">                    if (columnName.startsWith(MZTabConstants.OPT_PREFIX)) {</span>
+<span class="fc" id="L172">                        Class dataType = column.getDataType();</span>
+<span class="fc" id="L173">                        OptColumnMapping optColMapping = new OptColumnMapping();</span>
+<span class="fc" id="L174">                        optColMapping.identifier(columnName.substring(</span>
+<span class="fc" id="L175">                            MZTabConstants.OPT_PREFIX.length()));</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">                        if (dataType.equals(String.class)) {</span>
+<span class="fc" id="L177">                            optColMapping.value(checkString(column, target));</span>
+<span class="nc bnc" id="L178" title="All 2 branches missed.">                        } else if (dataType.equals(Double.class)) {</span>
+<span class="nc" id="L179">                            optColMapping.value(Double.toString(checkDouble(</span>
+                                column, target)));
+<span class="nc bnc" id="L181" title="All 2 branches missed.">                        } else if (dataType.equals(MZBoolean.class)) {</span>
+<span class="nc" id="L182">                            optColMapping.value(Boolean.toString(checkMZBoolean(</span>
+                                column, target).
+<span class="nc" id="L184">                                toBoolean()));</span>
+                        }
+<span class="fc" id="L186">                        smallMoleculeSummary.addOptItem(optColMapping);</span>
+                    }
+                }
+            }
+        }
+
+<span class="fc" id="L192">        checkItemNumbers(errorList, lineNumber, smallMoleculeSummary.</span>
+<span class="fc" id="L193">            getDatabaseIdentifier(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_DATABASE_IDENTIFIER,
+<span class="fc" id="L195">            smallMoleculeSummary.getChemicalFormula(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_CHEMICAL_FORMULA);
+<span class="fc" id="L197">        checkItemNumbers(errorList, lineNumber, smallMoleculeSummary.</span>
+<span class="fc" id="L198">            getDatabaseIdentifier(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_DATABASE_IDENTIFIER,
+<span class="fc" id="L200">            smallMoleculeSummary.getSmiles(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_SMILES);
+<span class="fc" id="L202">        checkItemNumbers(errorList, lineNumber, smallMoleculeSummary.</span>
+<span class="fc" id="L203">            getDatabaseIdentifier(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_DATABASE_IDENTIFIER,
+<span class="fc" id="L205">            smallMoleculeSummary.getInchi(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_INCHI);
+<span class="fc" id="L207">        checkItemNumbers(errorList, lineNumber, smallMoleculeSummary.</span>
+<span class="fc" id="L208">            getDatabaseIdentifier(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_DATABASE_IDENTIFIER,
+<span class="fc" id="L210">            smallMoleculeSummary.getChemicalName(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_CHEMICAL_NAME);
+<span class="fc" id="L212">        checkItemNumbers(errorList, lineNumber, smallMoleculeSummary.</span>
+<span class="fc" id="L213">            getDatabaseIdentifier(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_DATABASE_IDENTIFIER,
+<span class="fc" id="L215">            smallMoleculeSummary.getUri(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_URI);
+<span class="fc" id="L217">        checkItemNumbers(errorList, lineNumber, smallMoleculeSummary.</span>
+<span class="fc" id="L218">            getDatabaseIdentifier(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_DATABASE_IDENTIFIER,
+<span class="fc" id="L220">            smallMoleculeSummary.getTheoreticalNeutralMass(),</span>
+            SmallMoleculeSummary.JSON_PROPERTY_THEORETICAL_NEUTRAL_MASS);
+<span class="fc" id="L222">        return physicalPosition;</span>
+    }
+
+    protected void checkRegexMatches(MZTabErrorList errorList, int lineNumber,
+        String elementPropertyName,
+        String regularExpression, List&lt;String&gt; elements) {
+<span class="fc bfc" id="L228" title="All 2 branches covered.">        if (!elements.isEmpty()) {</span>
+<span class="fc" id="L229">            Pattern p = Pattern.compile(regularExpression);</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">            for (int i = 0; i &lt; elements.size(); i++) {</span>
+<span class="fc" id="L231">                String element = elements.get(i);</span>
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">                if(!&quot;null&quot;.equals(element)) {</span>
+<span class="fc" id="L233">                    Matcher m = p.matcher(element);</span>
+<span class="pc bpc" id="L234" title="1 of 2 branches missed.">                    if (!m.matches()) {</span>
+<span class="nc" id="L235">                        errorList.add(new MZTabError(FormatErrorType.RegexMismatch,</span>
+                            lineNumber, elementPropertyName, element,
+<span class="nc" id="L237">                            &quot;&quot; + (i + 1), regularExpression).column(elementPropertyName));</span>
+                    }
+                }
+            }
+        }
+
+<span class="fc" id="L243">    }</span>
+
+    protected void checkItemNumbers(MZTabErrorList errorList, int lineNumber,
+        List&lt;?&gt; reference, String referencePropertyName,
+        List&lt;?&gt; toCheck, String toCheckPropertyName) throws MZTabErrorOverflowException {
+        //check that array types have same element number
+<span class="pc bpc" id="L249" title="1 of 4 branches missed.">        if (!toCheck.isEmpty() &amp;&amp; reference.size() != toCheck.size()) {</span>
+<span class="nc" id="L250">            errorList.add(new MZTabError(LogicalErrorType.ItemNumberMismatch,</span>
+                lineNumber, toCheckPropertyName, &quot;&quot; + toCheck.
+<span class="nc" id="L252">                size(), referencePropertyName, &quot;&quot; + reference.</span>
+<span class="nc" id="L253">                size()).column(toCheckPropertyName));</span>
+        }
+<span class="fc" id="L255">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * getRecord.&lt;/p&gt;
+     *
+     * @return a {@link org.lifstools.mztab2.model.SmallMoleculeSummary} object.
+     */
+    @Override
+    public SmallMoleculeSummary getRecord() {
+
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">        if (smallMoleculeSummary == null) {</span>
+<span class="nc" id="L267">            smallMoleculeSummary = new SmallMoleculeSummary();</span>
+        }
+<span class="fc" id="L269">        return smallMoleculeSummary;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

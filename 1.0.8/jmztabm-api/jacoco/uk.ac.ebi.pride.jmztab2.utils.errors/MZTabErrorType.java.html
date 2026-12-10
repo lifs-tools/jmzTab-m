@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MZTabErrorType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m API</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.errors</a> &gt; <span class="el_source">MZTabErrorType.java</span></div><h1>MZTabErrorType.java</h1><pre class="source lang-java linenums">package uk.ac.ebi.pride.jmztab2.utils.errors;
+
+import java.io.Serializable;
+import java.util.Objects;
+import uk.ac.ebi.pride.jmztab2.model.MZTabStringUtils;
+import uk.ac.ebi.pride.jmztab2.utils.MZTabProperties;
+
+/**
+ * &lt;p&gt;MZTabErrorType class.&lt;/p&gt;
+ *
+ * @author qingwei
+ * @since 28/01/13
+ * 
+ */
+public class MZTabErrorType implements Serializable {
+<span class="fc" id="L16">    public enum Category {</span>
+<span class="fc" id="L17">        Format,                // single field format error</span>
+<span class="fc" id="L18">        Logical,               // exists logical error among fields value.</span>
+<span class="fc" id="L19">        CrossCheck             // cross check validation by calling outside files or web services.</span>
+    }
+
+    /**
+     * We classify diagnosis message types into three levels: Info, Warn and Error, all of them coming from
+     * the notational conventions of the specification. All diagnosis rules, which use &quot;MUST&quot;, &quot;MUST NOT&quot;,
+     * &quot;REQUIRED&quot; keywords, are defined for Error level; use &quot;SHALL&quot;, &quot;SHALL NOT&quot;, &quot;SHOULD&quot;,
+     * &quot;SHOULD NOT&quot; keywords are defined for Warn Level; and others keywords, such as &quot;RECOMMENDED&quot;,
+     * &quot;MAY&quot; and &quot;OPTIONAL&quot;, are defined for Info Level. 
+     * 
+     */
+<span class="fc" id="L30">    public enum Level {</span>
+<span class="fc" id="L31">        Info,</span>
+<span class="fc" id="L32">        Warn,</span>
+<span class="fc" id="L33">        Error;</span>
+    }
+
+    private Integer code;
+    private Category category;
+    private Level level;
+    private String original;
+    private String cause;
+    private String fix;
+
+    /**
+     * &lt;p&gt;Constructor for MZTabErrorType.&lt;/p&gt;
+     */
+<span class="nc" id="L46">    protected MZTabErrorType() {}</span>
+
+    /**
+     * Code: Unique number for error/warn
+     * Category: Currently, there are three types of messages: Format, Logical, CrossCheck
+     * Original: Message expression pattern. &quot;{?}&quot; is a couple of parameters which can be filled during validate processing.
+     * Cause: A readable text to describe the reason why raise this error/warn. Currently, these cause message coming from mztab specification mainly.
+     */
+<span class="fc" id="L54">    private MZTabErrorType(Integer code, Category category, Level level, String original, String cause, String fix) {</span>
+<span class="fc" id="L55">        this.code = code;</span>
+
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (category == null) {</span>
+<span class="nc" id="L58">            throw new NullPointerException(&quot;MZTabErrorType category can not set null!&quot;);</span>
+        }
+<span class="fc" id="L60">        this.category = category;</span>
+
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        this.level = level == null ? Level.Info : level;</span>
+
+<span class="pc bpc" id="L64" title="2 of 4 branches missed.">        if (original == null || original.trim().length() == 0) {</span>
+<span class="nc" id="L65">            throw new IllegalArgumentException(&quot;Original &quot; + original + &quot; is empty!&quot;);</span>
+        }
+<span class="fc" id="L67">        this.original = original.trim();</span>
+<span class="fc" id="L68">        this.cause = cause;</span>
+<span class="fc" id="L69">        this.fix = fix;</span>
+<span class="fc" id="L70">    }</span>
+    
+    public static MZTabErrorType forLevel(MZTabErrorType.Category category, Level level, String keyword) {
+<span class="fc" id="L73">        return MZTabErrorType.createMZTabError(category, level, keyword);</span>
+    }
+
+    /**
+     * Generate a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Level#Error} by parse keyword.
+     *
+     * @param category a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Category} object.
+     * @param keyword a {@link java.lang.String} object.
+     * @return a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType} object.
+     */
+    protected static MZTabErrorType createError(MZTabErrorType.Category category, String keyword) {
+<span class="fc" id="L84">        return MZTabErrorType.createMZTabError(category, Level.Error, keyword);</span>
+    }
+
+    /**
+     * Generate a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Level#Warn} by parse keyword.
+     *
+     * @param category a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Category} object.
+     * @param keyword a {@link java.lang.String} object.
+     * @return a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType} object.
+     */
+    protected static MZTabErrorType createWarn(MZTabErrorType.Category category, String keyword) {
+<span class="fc" id="L95">        return MZTabErrorType.createMZTabError(category, Level.Warn, keyword);</span>
+    }
+
+    /**
+     * Generate a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Level#Info} by parse keyword.
+     *
+     * @param category a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Category} object.
+     * @param keyword a {@link java.lang.String} object.
+     * @return a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType} object.
+     */
+    protected static MZTabErrorType createInfo(MZTabErrorType.Category category, String keyword) {
+<span class="fc" id="L106">        return MZTabErrorType.createMZTabError(category, Level.Info, keyword);</span>
+    }
+
+    /**
+     *  In *_error.properties file, code_{keyword}, original_{keyword}, cause+{keyword} have
+     *  stable format. Thus, this method used to load these properties and create a error.
+     */
+    private static MZTabErrorType createMZTabError(Category category, Level level, String keyword) {
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        if (MZTabStringUtils.isEmpty(keyword)) {</span>
+<span class="nc" id="L115">            throw new NullPointerException(keyword + &quot; can not be empty!&quot;);</span>
+        }
+
+<span class="fc" id="L118">        String prefix = null;</span>
+<span class="pc bpc" id="L119" title="1 of 4 branches missed.">        switch (category) {</span>
+<span class="fc" id="L120">            case Format -&gt; prefix = &quot;f_&quot;;</span>
+<span class="fc" id="L121">            case Logical -&gt; prefix = &quot;l_&quot;;</span>
+<span class="fc" id="L122">            case CrossCheck -&gt; prefix = &quot;c_&quot;;</span>
+        }
+
+<span class="fc" id="L125">        Integer code = Integer.valueOf(MZTabProperties.getProperty(prefix + &quot;code_&quot; + keyword));</span>
+<span class="fc" id="L126">        String original = MZTabProperties.getProperty(prefix + &quot;original_&quot; + keyword);</span>
+<span class="fc" id="L127">        String cause = MZTabProperties.getProperty(prefix + &quot;cause_&quot; + keyword);</span>
+<span class="fc" id="L128">        String fix = MZTabProperties.getProperty(prefix + &quot;fix_&quot; + keyword);</span>
+
+<span class="fc" id="L130">        return new MZTabErrorType(code, category, level, original, cause, fix);</span>
+    }
+
+    /**
+     * &lt;p&gt;Getter for the field &lt;code&gt;code&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return a {@link java.lang.Integer} object.
+     */
+    public Integer getCode() {
+<span class="fc" id="L139">        return code;</span>
+    }
+
+    /**
+     * &lt;p&gt;Getter for the field &lt;code&gt;category&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Category} object.
+     */
+    public Category getCategory() {
+<span class="fc" id="L148">        return category;</span>
+    }
+
+    /**
+     * &lt;p&gt;Getter for the field &lt;code&gt;level&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Level} object.
+     */
+    public Level getLevel() {
+<span class="fc" id="L157">        return level;</span>
+    }
+
+    /**
+     * &lt;p&gt;Getter for the field &lt;code&gt;original&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return a {@link java.lang.String} object.
+     */
+    public String getOriginal() {
+<span class="fc" id="L166">        return original;</span>
+    }
+
+    /**
+     * &lt;p&gt;Getter for the field &lt;code&gt;cause&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return a {@link java.lang.String} object.
+     */
+    public String getCause() {
+<span class="fc" id="L175">        return cause;</span>
+    }
+
+    /**
+     * A plain-language template that tells the user how to fix the problem,
+     * read from &lt;code&gt;fix_{keyword}&lt;/code&gt;. Placeholders {0}..{9} refer to the
+     * original's parameters by position; {element} and {allowed} are named
+     * extras (see {@link MZTabError#fillFix}).
+     *
+     * @return the template, or null if the type has none.
+     */
+    public String getFix() {
+<span class="fc" id="L187">        return fix;</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L192">        int hash = 3;</span>
+<span class="nc" id="L193">        hash = 29 * hash + Objects.hashCode(this.code);</span>
+<span class="nc" id="L194">        hash = 29 * hash + Objects.hashCode(this.category);</span>
+<span class="nc" id="L195">        hash = 29 * hash + Objects.hashCode(this.original);</span>
+<span class="nc" id="L196">        hash = 29 * hash + Objects.hashCode(this.cause);</span>
+<span class="nc" id="L197">        return hash;</span>
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (this == obj) {</span>
+<span class="fc" id="L203">            return true;</span>
+        }
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">        if (obj == null) {</span>
+<span class="nc" id="L206">            return false;</span>
+        }
+<span class="pc bpc" id="L208" title="1 of 2 branches missed.">        if (getClass() != obj.getClass()) {</span>
+<span class="nc" id="L209">            return false;</span>
+        }
+<span class="fc" id="L211">        final MZTabErrorType other = (MZTabErrorType) obj;</span>
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">        if (!Objects.equals(this.original, other.original)) {</span>
+<span class="nc" id="L213">            return false;</span>
+        }
+<span class="pc bpc" id="L215" title="1 of 2 branches missed.">        if (!Objects.equals(this.cause, other.cause)) {</span>
+<span class="nc" id="L216">            return false;</span>
+        }
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">        if (!Objects.equals(this.code, other.code)) {</span>
+<span class="nc" id="L219">            return false;</span>
+        }
+<span class="pc bpc" id="L221" title="1 of 2 branches missed.">        if (this.category != other.category) {</span>
+<span class="nc" id="L222">            return false;</span>
+        }
+<span class="fc" id="L224">        return true;</span>
+    }
+
+    /**
+     * Code: Unique number for error/warn
+     * Category: Currently, there are three types of messages: Format, Logical
+     * Original: Message expression pattern. &quot;{?}&quot; is a couple of parameters which can be filled during validate processing.
+     * Cause: A readable text to describe the reason why raise this error/warn. Currently, these cause message coming from mztab specification mainly.
+     *
+     * @return a {@link java.lang.String} object.
+     */
+    @Override
+    public String toString() {
+<span class="fc" id="L237">        return  &quot;    Code:\t&quot; + code + &quot;\r\n&quot; +</span>
+                &quot;Category:\t&quot; + category + &quot;\r\n&quot; +
+                &quot;Original:\t&quot; + original + &quot;\r\n&quot; +
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">                &quot;   Cause:\t&quot; + (cause == null ? &quot;&quot; : cause) + &quot;\r\n&quot;;</span>
+    }
+
+    /**
+     * &lt;p&gt;findLevel.&lt;/p&gt;
+     *
+     * @return the {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType.Level}
+     * @param target a {@link java.lang.String} object.
+     */
+    public static Level findLevel(String target) {
+<span class="pc bpc" id="L250" title="1 of 2 branches missed.">        if (MZTabStringUtils.isEmpty(target)) {</span>
+<span class="nc" id="L251">            return null;</span>
+        }
+
+<span class="fc" id="L254">        target = MZTabStringUtils.toCapital(target.trim());</span>
+
+        Level level;
+        try {
+<span class="fc" id="L258">            level = Level.valueOf(target);</span>
+<span class="nc" id="L259">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L260">            level = null;</span>
+<span class="fc" id="L261">        }</span>
+
+<span class="fc" id="L263">        return level;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

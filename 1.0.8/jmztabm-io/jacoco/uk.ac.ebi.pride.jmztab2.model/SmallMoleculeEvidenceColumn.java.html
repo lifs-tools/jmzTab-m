@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SmallMoleculeEvidenceColumn.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.model</a> &gt; <span class="el_source">SmallMoleculeEvidenceColumn.java</span></div><h1>SmallMoleculeEvidenceColumn.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.model;
+
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.SmallMoleculeEvidence;
+import org.lifstools.mztab2.model.StringList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+/**
+ * Define the stable columns which have stable order in the small molecule
+ * evidence header line. Refactored to contain an enum for stable columns.
+ *
+ * @author nilshoffmann
+ * @since 11/09/17
+ *
+ */
+public class SmallMoleculeEvidenceColumn implements ISmallMoleculeEvidenceColumn {
+
+    private final IMZTabColumn column;
+
+    SmallMoleculeEvidenceColumn(String name, Class dataType, boolean optional,
+<span class="fc" id="L39">        int order) {</span>
+<span class="fc" id="L40">        this.column = new MZTabColumn(name, dataType, optional, order);</span>
+<span class="fc" id="L41">    }</span>
+
+    SmallMoleculeEvidenceColumn(String name, Class dataType, boolean optional,
+<span class="nc" id="L44">        int order, Integer id) {</span>
+<span class="nc" id="L45">        this.column = new MZTabColumn(name, dataType, optional, order, id);</span>
+<span class="nc" id="L46">    }</span>
+
+    /**
+     * Stable {@link SmallMoleculeEvidenceColumn} definition templates.
+     */
+<span class="fc" id="L51">    public static enum Stable {</span>
+<span class="fc" id="L52">        SME_ID(SmallMoleculeEvidence.JSON_PROPERTY_SME_ID.toUpperCase(), Integer.class, false, 1),</span>
+<span class="fc" id="L53">        EVIDENCE_INPUT_ID(SmallMoleculeEvidence.JSON_PROPERTY_EVIDENCE_INPUT_ID, Integer.class, false, 2),</span>
+<span class="fc" id="L54">        DATABASE_IDENTIFIER(SmallMoleculeEvidence.JSON_PROPERTY_DATABASE_IDENTIFIER, String.class, false, 3),</span>
+<span class="fc" id="L55">        CHEMICAL_FORMULA(</span>
+            SmallMoleculeEvidence.JSON_PROPERTY_CHEMICAL_FORMULA, String.class, true, 4),
+<span class="fc" id="L57">        SMILES(SmallMoleculeEvidence.JSON_PROPERTY_SMILES,</span>
+            String.class, true, 5),
+<span class="fc" id="L59">        INCHI(SmallMoleculeEvidence.JSON_PROPERTY_INCHI,</span>
+            String.class, true, 6),
+<span class="fc" id="L61">        CHEMICAL_NAME(</span>
+            SmallMoleculeEvidence.JSON_PROPERTY_CHEMICAL_NAME, String.class, true, 7),
+<span class="fc" id="L63">        URI(SmallMoleculeEvidence.JSON_PROPERTY_URI,</span>
+            java.net.URI.class, true, 8),
+<span class="fc" id="L65">        DERIVATIZED_FORM(SmallMoleculeEvidence.JSON_PROPERTY_DERIVATIZED_FORM, String.class, true, 9),</span>
+<span class="fc" id="L66">        ADDUCT_ION(</span>
+            SmallMoleculeEvidence.JSON_PROPERTY_ADDUCT_ION, String.class, false, 10),
+<span class="fc" id="L68">        EXP_MASS_TO_CHARGE(</span>
+            SmallMoleculeEvidence.JSON_PROPERTY_EXP_MASS_TO_CHARGE, Double.class, false, 11),
+<span class="fc" id="L70">        CHARGE(SmallMoleculeEvidence.JSON_PROPERTY_CHARGE, Integer.class, false, 12),</span>
+<span class="fc" id="L71">        THEORETICAL_MASS_TO_CHARGE(SmallMoleculeEvidence.JSON_PROPERTY_THEORETICAL_MASS_TO_CHARGE, Double.class,</span>
+            false, 13),
+<span class="fc" id="L73">        SPECTRA_REF(SmallMoleculeEvidence.JSON_PROPERTY_SPECTRA_REF, StringList.class, false, 14),</span>
+<span class="fc" id="L74">        IDENTIFICATION_METHOD(SmallMoleculeEvidence.JSON_PROPERTY_IDENTIFICATION_METHOD, Parameter.class, false,</span>
+            15),
+<span class="fc" id="L76">        MS_LEVEL(SmallMoleculeEvidence.JSON_PROPERTY_MS_LEVEL, Parameter.class, false, 16),</span>
+<span class="fc" id="L77">        RANK(SmallMoleculeEvidence.JSON_PROPERTY_RANK, Integer.class, false, 17);</span>
+
+        private final ISmallMoleculeEvidenceColumn column;
+
+        private Stable(String name, Class columnType, boolean optional,
+<span class="fc" id="L82">            int order) {</span>
+<span class="fc" id="L83">            this.column = new SmallMoleculeEvidenceColumn(name, columnType,</span>
+                optional,
+                order);
+<span class="fc" id="L86">        }</span>
+
+        private Stable(String name, Class columnType, boolean optional,
+<span class="nc" id="L89">            int order, Integer id) {</span>
+<span class="nc" id="L90">            this.column = new SmallMoleculeEvidenceColumn(name, columnType,</span>
+                optional,
+                order, id);
+<span class="nc" id="L93">        }</span>
+
+        /**
+         * Returns a stable column instance template.
+         *
+         * @param name the column name (lower case).
+         * @return the stable column instance template.
+         * @throws IllegalArgumentException for unknown column names.
+         */
+        public static SmallMoleculeEvidenceColumn.Stable forName(String name) throws IllegalArgumentException {
+<span class="fc" id="L103">            SmallMoleculeEvidenceColumn.Stable s = Arrays.stream(</span>
+<span class="fc" id="L104">                SmallMoleculeEvidenceColumn.Stable.values()).</span>
+<span class="fc" id="L105">                filter((v) -&gt;</span>
+<span class="fc" id="L106">                    v.column.</span>
+<span class="fc" id="L107">                        getName().</span>
+<span class="fc" id="L108">                        equals(name)).</span>
+<span class="fc" id="L109">                findFirst().</span>
+<span class="fc" id="L110">                orElseThrow(() -&gt;</span>
+<span class="nc" id="L111">                    new IllegalArgumentException(&quot;Unknown key:&quot; + name));</span>
+<span class="fc" id="L112">            return s;</span>
+        }
+
+        /**
+         * Returns a new {@link ISmallMoleculeEvidenceColumn} instance for the
+         * given stable column template.
+         *
+         * @param s the small molecule evidence stable column template.
+         * @return a new small molecule column instance
+         * {@link SmallMoleculeEvidenceColumn}.
+         */
+        public static ISmallMoleculeEvidenceColumn columnFor(
+            SmallMoleculeEvidenceColumn.Stable s) {
+<span class="fc" id="L125">            return new SmallMoleculeEvidenceColumn(s.column.getName(), s.column.</span>
+<span class="fc" id="L126">                getDataType(), s.column.isOptional(), s.column.getOrder());</span>
+        }
+
+       /**
+         * Returns a new {@link ISmallMoleculeEvidenceColumn} instance for the
+         * given stable column name.
+         *
+         * @param name the small molecule stable column template name (lower
+         * case).
+         * @return a new small molecule column instance
+         * {@link SmallMoleculeEvidenceColumn}.
+         * @throws IllegalArgumentException for unknown column names.
+         */
+        public static ISmallMoleculeEvidenceColumn columnFor(String name) throws IllegalArgumentException {
+<span class="fc" id="L140">            return columnFor(forName(name));</span>
+        }
+
+        /**
+         * Returns all stable {@link SmallMoleculeEvidenceColumn} templates.
+         *
+         * @return the stable small molecule columns templates.
+         */
+        public static List&lt;ISmallMoleculeEvidenceColumn&gt; columns() {
+<span class="fc" id="L149">            return Arrays.stream(SmallMoleculeEvidenceColumn.Stable.values()).</span>
+<span class="fc" id="L150">                map((s) -&gt;</span>
+                {
+<span class="fc" id="L152">                    return new SmallMoleculeEvidenceColumn(s.column.getName(),</span>
+<span class="fc" id="L153">                        s.column.getDataType(), s.column.isOptional(), s.column.</span>
+<span class="fc" id="L154">                        getOrder());</span>
+                }).
+<span class="fc" id="L156">                collect(Collectors.toList());</span>
+        }
+    };
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Class&lt;?&gt; getDataType() {
+<span class="fc" id="L165">        return this.column.getDataType();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Object getElement() {
+<span class="nc" id="L173">        return this.column.getElement();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String getHeader() {
+<span class="fc" id="L181">        return this.column.getHeader();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public ColumnPosition getPosition() {
+<span class="fc" id="L189">        return this.column.getPosition();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String getName() {
+<span class="fc" id="L197">        return this.column.getName();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int getOrder() {
+<span class="fc" id="L205">        return this.column.getOrder();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isOptional() {
+<span class="fc" id="L213">        return this.column.isOptional();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setHeader(String header) {
+<span class="nc" id="L221">        this.column.setHeader(header);</span>
+<span class="nc" id="L222">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setOrder(int order) {
+<span class="fc" id="L229">        this.column.setOrder(order);</span>
+<span class="fc" id="L230">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setElement(Object element) {
+<span class="nc" id="L237">        this.column.setElement(element);</span>
+<span class="nc" id="L238">    }</span>
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L242">        int hash = 7;</span>
+<span class="nc" id="L243">        return hash;</span>
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+<span class="nc bnc" id="L248" title="All 2 branches missed.">        if (this == obj) {</span>
+<span class="nc" id="L249">            return true;</span>
+        }
+<span class="nc bnc" id="L251" title="All 2 branches missed.">        if (obj == null) {</span>
+<span class="nc" id="L252">            return false;</span>
+        }
+<span class="nc bnc" id="L254" title="All 2 branches missed.">        if (getClass() != obj.getClass()) {</span>
+<span class="nc" id="L255">            return false;</span>
+        }
+<span class="nc" id="L257">        final SmallMoleculeEvidenceColumn other = (SmallMoleculeEvidenceColumn) obj;</span>
+<span class="nc" id="L258">        return Objects.equals(this.column, other.column);</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L263">        return &quot;SmallMoleculeEvidenceColumn{&quot; + &quot;column=&quot; + column + '}';</span>
+    }
+    
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

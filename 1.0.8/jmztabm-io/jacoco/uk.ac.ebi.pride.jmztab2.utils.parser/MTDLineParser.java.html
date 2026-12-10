@@ -1,0 +1,1370 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MTDLineParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">MTDLineParser.java</span></div><h1>MTDLineParser.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import org.lifstools.mztab2.io.validators.AssayValidator;
+import org.lifstools.mztab2.io.validators.CvValidator;
+import org.lifstools.mztab2.io.validators.DatabaseValidator;
+import org.lifstools.mztab2.io.validators.ForwardReferenceValidator;
+import org.lifstools.mztab2.io.validators.InstrumentValidator;
+import org.lifstools.mztab2.io.validators.MsRunValidator;
+import org.lifstools.mztab2.io.validators.MzTabIdValidator;
+import org.lifstools.mztab2.io.validators.MzTabVersionValidator;
+import org.lifstools.mztab2.io.validators.SampleValidator;
+import org.lifstools.mztab2.io.validators.SoftwareValidator;
+import org.lifstools.mztab2.io.validators.StudyVariableAssayRefsValidator;
+import org.lifstools.mztab2.io.validators.StudyVariableFactorsValidator;
+import org.lifstools.mztab2.io.validators.StudyVariableGroupValidator;
+import org.lifstools.mztab2.io.validators.StudyVariableValidator;
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.CV;
+import org.lifstools.mztab2.model.Contact;
+import org.lifstools.mztab2.model.Database;
+import org.lifstools.mztab2.model.IndexedElement;
+import org.lifstools.mztab2.model.Instrument;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MsRun;
+import org.lifstools.mztab2.model.MzTabProfile;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.Publication;
+import org.lifstools.mztab2.model.Sample;
+import org.lifstools.mztab2.model.SampleProcessing;
+import org.lifstools.mztab2.model.Software;
+import org.lifstools.mztab2.model.StudyVariable;
+import org.lifstools.mztab2.model.StudyVariableGroup;
+import org.lifstools.mztab2.model.Uri;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.*;
+import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabStringUtils.*;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabUtils.*;
+import uk.ac.ebi.pride.jmztab2.model.MetadataElement;
+import uk.ac.ebi.pride.jmztab2.model.MetadataProperty;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorOverflowException;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+import org.lifstools.mztab2.io.validators.RefiningValidator;
+
+/**
+ * Parse a metadata line into a element. Metadata Element start with MTD, its
+ * structure like: MTD
+ * {@link uk.ac.ebi.pride.jmztab2.model.MetadataElement}([id])(-{@link uk.ac.ebi.pride.jmztab2.model.MetadataProperty})    {Element Value}
+ *
+ * @see MetadataElement
+ * @see MetadataProperty
+ * @author qingwei
+ * @author nilshoffmann
+ * @since 08/02/13
+ *
+ */
+public class MTDLineParser extends MZTabLineParser {
+
+<span class="fc" id="L84">    private static final String Error_Header = Metadata.PrefixEnum.MTD.</span>
+<span class="fc" id="L85">        getValue() + &quot;\t&quot;;</span>
+
+<span class="fc" id="L87">    private final Metadata metadata = new Metadata();</span>
+
+    /**
+     * &lt;p&gt;
+     * Constructor for MTDLineParser.&lt;/p&gt;
+     *
+     * @param context a
+     * {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
+     */
+    public MTDLineParser(MZTabParserContext context) {
+<span class="fc" id="L97">        super(context);</span>
+<span class="fc" id="L98">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * Most of e, we use {@link #parseNormalMetadata(String, String)} to parse
+     * defineLabel into Metadata Element.
+     */
+    @Override
+    public void parse(int lineNumber, String mtdLine, MZTabErrorList errorList) throws MZTabException {
+<span class="fc" id="L108">        super.parse(lineNumber, mtdLine, errorList);</span>
+
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">        if (items.length != 3) {</span>
+<span class="nc" id="L111">            MZTabError error = new MZTabError(FormatErrorType.MTDLine,</span>
+                lineNumber, mtdLine);
+<span class="nc" id="L113">            throw new MZTabException(error);</span>
+        }
+
+<span class="fc" id="L116">        String defineLabel = items[1].trim().</span>
+<span class="fc" id="L117">            toLowerCase();</span>
+<span class="fc" id="L118">        String valueLabel = items[2].trim();</span>
+
+<span class="fc" id="L120">        parseNormalMetadata(defineLabel, valueLabel);</span>
+<span class="fc" id="L121">    }</span>
+
+    /**
+     * Parse valueLabel based on email format. If exists parse error, add it
+     * into {@link MZTabErrorList}.
+     */
+    private String checkEmail(String defineLabel, String valueLabel) {
+<span class="fc" id="L128">        String email = parseEmail(valueLabel);</span>
+
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        if (email == null) {</span>
+<span class="nc" id="L131">            errorList.add(new MZTabError(FormatErrorType.Email, lineNumber,</span>
+                Error_Header + defineLabel, valueLabel));
+        }
+
+<span class="fc" id="L135">        return email;</span>
+    }
+    
+/**
+     * Parse valueLabel based on ORCID iD format. If exists parse error, add it
+     * into {@link MZTabErrorList}.
+     */
+    private String checkOrcid(String defineLabel, String valueLabel) {
+<span class="nc" id="L143">        String orcid = parseOrcid(valueLabel);</span>
+
+<span class="nc bnc" id="L145" title="All 2 branches missed.">        if (orcid == null) {</span>
+<span class="nc" id="L146">            errorList.add(new MZTabError(FormatErrorType.Orcid, lineNumber,</span>
+                Error_Header + defineLabel, valueLabel));
+        }
+
+<span class="nc" id="L150">        return orcid;</span>
+    }
+
+    /**
+     * Parse {@link MetadataProperty} which depend on the
+     * {@link MetadataElement}. If exists parse error, stop validate and throw
+     * {@link MZTabException} directly.
+     */
+    private MetadataProperty checkProperty(MetadataElement element,
+        String propertyName) throws MZTabException {
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (isEmpty(propertyName)) {</span>
+<span class="fc" id="L161">            return null;</span>
+        }
+
+<span class="fc" id="L164">        Optional&lt;MetadataProperty&gt; property = MetadataProperty.findProperty(element,</span>
+            propertyName);
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (!property.isPresent()) {</span>
+<span class="fc" id="L167">            MZTabError error = new MZTabError(FormatErrorType.MTDDefineLabel,</span>
+<span class="fc" id="L168">                lineNumber, element.getName() + &quot;-&quot; + propertyName);</span>
+<span class="fc" id="L169">            throw new MZTabException(error);</span>
+        }
+
+<span class="fc" id="L172">        return property.get();</span>
+    }
+
+    /**
+     * Parse valueLabel to {@link Parameter} If exists parse error, add it into
+     * {@link MZTabErrorList}
+     */
+    private Parameter checkParameter(String defineLabel, String valueLabel) {
+<span class="fc" id="L180">        Parameter param = parseParam(valueLabel);</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        if (param == null) {</span>
+<span class="fc" id="L182">            errorList.add(new MZTabError(FormatErrorType.Param, lineNumber,</span>
+                Error_Header + defineLabel, valueLabel));
+        }
+<span class="fc" id="L185">        return param;</span>
+    }
+
+    /**
+     * Parse valueLabel to a list of '|' separated parameters. If exists parse
+     * error, add it into {@link MZTabErrorList}
+     */
+    private List&lt;Parameter&gt; checkParameterList(String defineLabel,
+        String valueLabel) {
+<span class="fc" id="L194">        List&lt;Parameter&gt; paramList = parseParamList(valueLabel);</span>
+
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        if (paramList.isEmpty()) {</span>
+<span class="fc" id="L197">            errorList.add(new MZTabError(FormatErrorType.ParamList, lineNumber,</span>
+                Error_Header + defineLabel, valueLabel));
+        }
+
+<span class="fc" id="L201">        return paramList;</span>
+    }
+
+    /**
+     * Parse valueLabel to a list of '|' separated parameters. If exists parse
+     * error, add it into {@link MZTabErrorList}
+     */
+    private Publication checkPublication(Integer id, String defineLabel,
+        String valueLabel) throws MZTabException {
+<span class="fc" id="L210">        if (!context.getPublicationMap().</span>
+<span class="fc bfc" id="L211" title="All 2 branches covered.">            containsKey(id)) {</span>
+<span class="fc" id="L212">            context.addPublication(metadata, new Publication().id(id));</span>
+        }
+<span class="fc" id="L214">        Publication publications = null;</span>
+        try {
+<span class="fc" id="L216">            publications = parsePublicationItems(context.</span>
+<span class="fc" id="L217">                getPublicationMap().</span>
+<span class="fc" id="L218">                get(id), lineNumber, valueLabel);</span>
+<span class="pc bpc" id="L219" title="2 of 4 branches missed.">            if (publications == null || publications.getPublicationItems() == null || publications.</span>
+<span class="fc" id="L220">                getPublicationItems().</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">                isEmpty()) {</span>
+<span class="fc" id="L222">                errorList.add(</span>
+                    new MZTabError(FormatErrorType.Publication, lineNumber,
+                        Error_Header + defineLabel, valueLabel));
+            }
+<span class="fc" id="L226">        } catch (MZTabException ex) {</span>
+<span class="fc" id="L227">            errorList.add(ex.getError());</span>
+<span class="fc" id="L228">        }</span>
+
+<span class="fc" id="L230">        return publications;</span>
+
+    }
+
+    /**
+     * Parse valueLabel to a {@link java.net.URI} If exists parse error, add it
+     * into {@link MZTabErrorList}
+     */
+    private java.net.URI checkURI(String defineLabel, String valueLabel,
+        boolean mandatory) {
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        if (null == parseString(valueLabel)) {</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">            if (mandatory) {</span>
+                // &quot;null&quot; value is supported when the ms_run[1-n]-location is unknown
+<span class="fc" id="L243">                errorList.add(new MZTabError(LogicalErrorType.NotNULL,</span>
+                    lineNumber,
+                    Error_Header + defineLabel, valueLabel));
+            }
+<span class="fc" id="L247">            return null;</span>
+        }
+
+<span class="fc" id="L250">        java.net.URI uri = parseURI(valueLabel);</span>
+<span class="pc bpc" id="L251" title="1 of 2 branches missed.">        if (uri == null) {</span>
+<span class="nc" id="L252">            errorList.add(new MZTabError(FormatErrorType.URI, lineNumber,</span>
+                Error_Header + defineLabel, valueLabel));
+        }
+
+<span class="fc" id="L256">        return uri;</span>
+    }
+
+    /**
+     * Parse defineLabel to a index id number. If exists parse error, stop
+     * validate and throw {@link MZTabException} directly.
+     */
+    private int checkIndex(String defineLabel, String id) throws MZTabException {
+        try {
+<span class="fc" id="L265">            Integer index = Integer.parseInt(id);</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">            if (index &lt; 1) {</span>
+<span class="nc" id="L267">                throw new NumberFormatException();</span>
+            }
+
+<span class="fc" id="L270">            return index;</span>
+<span class="fc" id="L271">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L272">            MZTabError error = new MZTabError(LogicalErrorType.IdNumber,</span>
+                lineNumber, Error_Header + defineLabel, id);
+<span class="fc" id="L274">            throw new MZTabException(error);</span>
+        }
+    }
+
+    /**
+     * Parse valueLabel to a {@link IndexedElement} If exists parse error, stop
+     * validate and throw {@link MZTabException} directly.
+     */
+    private IndexedElement checkIndexedElement(String defineLabel,
+        String valueLabel, MetadataElement element) throws MZTabException {
+<span class="fc" id="L284">        IndexedElement indexedElement = parseIndexedElement(valueLabel, element);</span>
+<span class="fc bfc" id="L285" title="All 2 branches covered.">        if (indexedElement == null) {</span>
+<span class="fc" id="L286">            MZTabError error = new MZTabError(FormatErrorType.IndexedElement,</span>
+                lineNumber, Error_Header + defineLabel, valueLabel);
+<span class="fc" id="L288">            throw new MZTabException(error);</span>
+        }
+
+<span class="fc" id="L291">        return indexedElement;</span>
+    }
+
+    /**
+     * Parse valueLabel to a {@link IndexedElement} list. If exists parse error,
+     * stop validate and throw {@link MZTabException} directly.
+     */
+    private List&lt;IndexedElement&gt; checkIndexedElementList(String defineLabel,
+        String valueLabel, MetadataElement element) throws MZTabException {
+<span class="fc" id="L300">        List&lt;IndexedElement&gt; indexedElementList = parseRefList(valueLabel,</span>
+            element);
+<span class="pc bpc" id="L302" title="1 of 4 branches missed.">        if (indexedElementList == null || indexedElementList.isEmpty()) {</span>
+<span class="fc" id="L303">            MZTabError error = new MZTabError(FormatErrorType.IndexedElement,</span>
+                lineNumber, Error_Header + defineLabel, valueLabel);
+<span class="fc" id="L305">            throw new MZTabException(error);</span>
+        }
+<span class="fc" id="L307">        return indexedElementList;</span>
+    }
+
+    /**
+     * The metadata line including three parts: MTD {defineLabel} {valueLabel}
+     *
+     * In normal, define label structure like:
+     * {@link MetadataElement}([id])(-{@link MetadataSubElement}[pid])(-{@link MetadataProperty})
+     *
+     * @see MetadataElement : Mandatory
+     * @see MetadataSubElement : Optional
+     * @see MetadataProperty : Optional.
+     *
+     * If exists parse error, add it into {@link MZTabErrorList}
+     */
+    private void parseNormalMetadata(String defineLabel, String valueLabel) throws MZTabException {
+<span class="fc" id="L323">        Pattern pattern = Pattern.compile(MZTabConstants.REGEX_NORMAL_METADATA);</span>
+<span class="fc" id="L324">        Matcher matcher = pattern.matcher(defineLabel);</span>
+
+<span class="pc bpc" id="L326" title="1 of 2 branches missed.">        if (matcher.find()) {</span>
+            // Stage 1: create Unit.
+<span class="fc" id="L328">            MetadataElement element = MetadataElement.findElement(matcher.group(</span>
+                1));
+<span class="pc bpc" id="L330" title="1 of 2 branches missed.">            if (element == null) {</span>
+<span class="nc" id="L331">                throw new MZTabException(new MZTabError(</span>
+                    FormatErrorType.MTDDefineLabel, lineNumber, defineLabel));
+            }
+
+<span class="pc bpc" id="L335" title="1 of 25 branches missed.">            switch (element) {</span>
+                case MZTAB:
+<span class="fc" id="L337">                    handleMzTab(element, matcher, defineLabel, valueLabel);</span>
+<span class="fc" id="L338">                    break;</span>
+                case TITLE:
+<span class="fc" id="L340">                    handleTitle(defineLabel, valueLabel);</span>
+<span class="fc" id="L341">                    break;</span>
+                case DESCRIPTION:
+<span class="fc" id="L343">                    handleDescription(defineLabel, valueLabel);</span>
+<span class="fc" id="L344">                    break;</span>
+                case SAMPLE_PROCESSING:
+<span class="fc" id="L346">                    handleSampleProcessing(defineLabel, matcher, valueLabel);</span>
+<span class="fc" id="L347">                    break;</span>
+                case INSTRUMENT:
+<span class="fc" id="L349">                    handleInstrument(defineLabel, matcher, element, valueLabel);</span>
+<span class="fc" id="L350">                    break;</span>
+                case SOFTWARE:
+<span class="fc" id="L352">                    handleSoftware(defineLabel, matcher, element, valueLabel);</span>
+<span class="fc" id="L353">                    break;</span>
+                case PUBLICATION:
+<span class="fc" id="L355">                    handlePublication(defineLabel, matcher, valueLabel);</span>
+<span class="fc" id="L356">                    break;</span>
+                case CONTACT:
+<span class="fc" id="L358">                    handleContact(defineLabel, matcher, element, valueLabel);</span>
+<span class="fc" id="L359">                    break;</span>
+                case URI:
+<span class="fc" id="L361">                    handleUri(defineLabel, matcher, valueLabel, false);</span>
+<span class="fc" id="L362">                    break;</span>
+                case EXTERNAL_STUDY_URI:
+<span class="fc" id="L364">                    handleExternalStudyUri(defineLabel, matcher, valueLabel);</span>
+<span class="fc" id="L365">                    break;</span>
+                case QUANTIFICATION_METHOD:
+<span class="fc" id="L367">                    handleQuantificationMethod(defineLabel, valueLabel);</span>
+<span class="fc" id="L368">                    break;</span>
+                case SMALL_MOLECULE:
+<span class="fc" id="L370">                    handleSmallMolecule(element, matcher, defineLabel,</span>
+                        valueLabel);
+<span class="fc" id="L372">                    break;</span>
+                case SMALL_MOLECULE_FEATURE:
+<span class="fc" id="L374">                    handleSmallMoleculeFeature(element, matcher, defineLabel,</span>
+                        valueLabel);
+<span class="fc" id="L376">                    break;</span>
+                case MS_RUN:
+<span class="fc" id="L378">                    handleMsRun(defineLabel, matcher, element, valueLabel);</span>
+<span class="fc" id="L379">                    break;</span>
+                case SAMPLE:
+<span class="fc" id="L381">                    handleSample(defineLabel, matcher, element, valueLabel);</span>
+<span class="fc" id="L382">                    break;</span>
+                case ASSAY:
+<span class="fc" id="L384">                    handleAssay(matcher, defineLabel, element, valueLabel);</span>
+<span class="fc" id="L385">                    break;</span>
+                case STUDY_VARIABLE:
+<span class="fc" id="L387">                    handleStudyVariable(defineLabel, matcher, element,</span>
+                        valueLabel);
+<span class="fc" id="L389">                    break;</span>
+                case STUDY_VARIABLE_GROUP:
+<span class="fc" id="L391">                    handleStudyVariableGroup(defineLabel, matcher, element,</span>
+                        valueLabel);
+<span class="fc" id="L393">                    break;</span>
+                case CUSTOM:
+<span class="fc" id="L395">                    handleCustom(defineLabel, matcher, valueLabel);</span>
+<span class="fc" id="L396">                    break;</span>
+                case CV:
+<span class="fc" id="L398">                    handleCv(defineLabel, matcher, element, valueLabel);</span>
+<span class="fc" id="L399">                    break;</span>
+                case DATABASE:
+<span class="fc" id="L401">                    handleDatabase(defineLabel, matcher, element, valueLabel);</span>
+<span class="fc" id="L402">                    break;</span>
+                case DERIVATIZATION_AGENT:
+<span class="fc" id="L404">                    handleDerivatizationAgent(defineLabel, matcher, valueLabel);</span>
+<span class="fc" id="L405">                    break;</span>
+                case COLUNIT:
+                case COLUNIT_SMALL_MOLECULE:
+                case COLUNIT_SMALL_MOLECULE_FEATURE:
+                case COLUNIT_SMALL_MOLECULE_EVIDENCE:
+<span class="fc" id="L410">                    handleColunit(defineLabel, valueLabel);</span>
+<span class="fc" id="L411">                    break;</span>
+                case ID_CONFIDENCE_MEASURE:
+<span class="fc" id="L413">                    handleIdConfidenceMeasure(defineLabel, matcher, valueLabel);</span>
+                    break;
+                //opt column definitions are handled later
+            }
+
+<span class="fc" id="L418">        } else {</span>
+<span class="nc" id="L419">            throw new MZTabException(new MZTabError(FormatErrorType.MTDLine,</span>
+                lineNumber, line));
+        }
+<span class="fc" id="L422">    }</span>
+
+    protected void handleIdConfidenceMeasure(String defineLabel, Matcher matcher,
+        String valueLabel) throws MZTabException {
+        Integer id;
+<span class="fc" id="L427">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L428">        context.addIdConfidenceMeasure(metadata, id, checkParameter(</span>
+            defineLabel, valueLabel));
+<span class="fc" id="L430">    }</span>
+
+    protected void handleColunit(String defineLabel, String valueLabel) throws MZTabErrorOverflowException {
+        // In this stage, just store them into colUnitMap&lt;defineLabel, valueLabel&gt;.
+        // after the section columns is created we will add the col unit.
+<span class="pc bpc" id="L435" title="1 of 2 branches missed.">        if (!defineLabel.equals(&quot;colunit-protein&quot;)</span>
+<span class="pc bpc" id="L436" title="1 of 2 branches missed.">            &amp;&amp; !defineLabel.equals(&quot;colunit-peptide&quot;)</span>
+<span class="pc bpc" id="L437" title="1 of 2 branches missed.">            &amp;&amp; !defineLabel.equals(&quot;colunit-psm&quot;)</span>
+<span class="fc bfc" id="L438" title="All 2 branches covered.">            &amp;&amp; !defineLabel.equals(Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE)</span>
+<span class="fc bfc" id="L439" title="All 2 branches covered.">            &amp;&amp; !defineLabel.equals(</span>
+                Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_EVIDENCE)
+<span class="pc bpc" id="L441" title="1 of 2 branches missed.">            &amp;&amp; !defineLabel.equals(</span>
+                Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_FEATURE)) {
+<span class="fc" id="L443">            errorList.add(new MZTabError(</span>
+                FormatErrorType.MTDDefineLabel, lineNumber,
+                defineLabel));
+        } else {
+<span class="fc" id="L447">            String[] colunitDef = valueLabel.split(&quot;=&quot;);</span>
+<span class="pc bpc" id="L448" title="1 of 2 branches missed.">            if (colunitDef.length != 2) {</span>
+<span class="nc" id="L449">                errorList.add(new MZTabError(</span>
+                    FormatErrorType.InvalidColunitFormat, lineNumber, valueLabel));
+            }
+<span class="fc" id="L452">            Parameter p = checkParameter(defineLabel, colunitDef[1]);</span>
+<span class="fc" id="L453">            String columnName = colunitDef[0];</span>
+<span class="pc bpc" id="L454" title="1 of 2 branches missed.">            if (columnName == null) {</span>
+<span class="nc" id="L455">                errorList.add(new MZTabError(</span>
+                    FormatErrorType.InvalidColunitFormat, lineNumber, valueLabel));
+            } else {
+<span class="fc bfc" id="L458" title="All 2 branches covered.">                if (defineLabel.equals(</span>
+                    Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE)) {
+<span class="fc" id="L460">                    context.addSmallMoleculeColUnit(metadata, columnName, p);</span>
+<span class="pc bpc" id="L461" title="1 of 2 branches missed.">                } else if (defineLabel.equals(</span>
+                    Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_FEATURE)) {
+<span class="nc" id="L463">                    context.addSmallMoleculeFeatureColUnit(metadata, columnName,</span>
+                        p);
+<span class="pc bpc" id="L465" title="1 of 2 branches missed.">                } else if (defineLabel.equals(</span>
+                    Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_EVIDENCE)) {
+<span class="fc" id="L467">                    context.</span>
+<span class="fc" id="L468">                        addSmallMoleculeEvidenceColUnit(metadata, columnName, p);</span>
+                } else {
+<span class="nc" id="L470">                    errorList.add(new MZTabError(</span>
+                        FormatErrorType.MTDDefineLabel, lineNumber,
+                        defineLabel));
+                }
+            }
+        }
+<span class="fc" id="L476">    }</span>
+
+    protected void handleDatabase(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabException {
+        Integer id;
+        MetadataProperty property;
+<span class="fc" id="L482">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L483">        property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L484">        addDatabase(context, metadata, property, id, defineLabel, valueLabel);</span>
+<span class="fc" id="L485">    }</span>
+
+    protected void handleCv(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabException {
+        Integer id;
+        MetadataProperty property;
+<span class="fc" id="L491">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L492">        property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L493">        addCv(context, metadata, property, id, defineLabel, valueLabel);</span>
+<span class="fc" id="L494">    }</span>
+
+    protected void handleStudyVariable(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabException, MZTabErrorOverflowException {
+        Integer id;
+        MetadataProperty property;
+<span class="fc" id="L500">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L501">        property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L502">        addStudyVariable(context, metadata, property, defineLabel, valueLabel,</span>
+            id);
+<span class="fc" id="L504">    }</span>
+
+    protected void handleStudyVariableGroup(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabException {
+<span class="fc" id="L508">        Integer id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L509">        MetadataProperty property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L510">        addStudyVariableGroup(context, metadata, property, defineLabel, valueLabel, id);</span>
+<span class="fc" id="L511">    }</span>
+
+    protected void handleAssay(Matcher matcher, String defineLabel,
+        MetadataElement element, String valueLabel) throws MZTabException {
+        Integer id;
+        MetadataProperty property;
+<span class="pc bpc" id="L517" title="1 of 2 branches missed.">        if (isEmpty(matcher.group(6))) {</span>
+            // no quantification modification. For example: assay[1-n]-quantification_reagent
+<span class="fc" id="L519">            id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L520">            property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L521">            addAssay(context, metadata, property, defineLabel, valueLabel, id);</span>
+        } else {
+<span class="nc" id="L523">            throw new MZTabException(</span>
+                &quot;assay does not support quantification modification!&quot;);
+        }
+<span class="fc" id="L526">    }</span>
+
+    protected void handleSample(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabException {
+        Integer id;
+        MetadataProperty property;
+<span class="fc" id="L532">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L533">        property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L534">        addSample(context, metadata, property, id, defineLabel, valueLabel);</span>
+<span class="fc" id="L535">    }</span>
+
+    protected void handleCustom(String defineLabel, Matcher matcher,
+        String valueLabel) throws MZTabException {
+        Integer id;
+<span class="fc" id="L540">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L541">        context.addCustomItem(metadata, id, checkParameter(</span>
+            defineLabel, valueLabel));
+<span class="fc" id="L543">    }</span>
+
+    protected void handleDerivatizationAgent(String defineLabel, Matcher matcher,
+        String valueLabel) throws MZTabException {
+        Integer id;
+<span class="fc" id="L548">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L549">        context.addDerivatizationAgentItem(metadata, id, checkParameter(</span>
+            defineLabel, valueLabel));
+<span class="fc" id="L551">    }</span>
+
+    protected void handleMsRun(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabException {
+        Integer id;
+        MetadataProperty property;
+<span class="fc" id="L557">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L558">        property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L559">        addMsRun(context, metadata, property, id, defineLabel, valueLabel);</span>
+<span class="fc" id="L560">    }</span>
+
+    protected void handleSmallMoleculeFeature(MetadataElement element,
+        Matcher matcher, String defineLabel, String valueLabel) throws MZTabException {
+        MetadataProperty property;
+<span class="fc" id="L565">        property = checkProperty(element, matcher.group(5));</span>
+<span class="pc bpc" id="L566" title="1 of 2 branches missed.">        if (property == null) {</span>
+<span class="nc" id="L567">            MZTabError error = new MZTabError(</span>
+                FormatErrorType.MTDDefineLabel,
+                lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L570">            throw new MZTabException(error);</span>
+        }
+<span class="pc bpc" id="L572" title="1 of 2 branches missed.">        if (property == MetadataProperty.SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT) {</span>
+<span class="fc" id="L573">            if (metadata.</span>
+<span class="pc bpc" id="L574" title="1 of 2 branches missed.">                getSmallMoleculeFeatureQuantificationUnit() != null) {</span>
+<span class="nc" id="L575">                throw new MZTabException(new MZTabError(</span>
+                    LogicalErrorType.DuplicationDefine,
+                    lineNumber, defineLabel));
+            }
+<span class="fc" id="L579">            metadata.setSmallMoleculeFeatureQuantificationUnit(</span>
+<span class="fc" id="L580">                checkParameter(defineLabel, valueLabel));</span>
+        }
+<span class="fc" id="L582">    }</span>
+
+    protected void handleSmallMolecule(MetadataElement element, Matcher matcher,
+        String defineLabel, String valueLabel) throws MZTabException {
+        MetadataProperty property;
+<span class="fc" id="L587">        property = checkProperty(element, matcher.group(5));</span>
+<span class="pc bpc" id="L588" title="1 of 2 branches missed.">        if (property == null) {</span>
+<span class="nc" id="L589">            MZTabError error = new MZTabError(</span>
+                FormatErrorType.MTDDefineLabel,
+                lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L592">            throw new MZTabException(error);</span>
+        }
+<span class="fc bfc" id="L594" title="All 2 branches covered.">        if (property == MetadataProperty.SMALL_MOLECULE_QUANTIFICATION_UNIT) {</span>
+<span class="pc bpc" id="L595" title="1 of 2 branches missed.">            if (metadata.getSmallMoleculeQuantificationUnit() != null) {</span>
+<span class="nc" id="L596">                throw new MZTabException(new MZTabError(</span>
+                    LogicalErrorType.DuplicationDefine,
+                    lineNumber, defineLabel));
+            }
+<span class="fc" id="L600">            metadata.setSmallMoleculeQuantificationUnit(</span>
+<span class="fc" id="L601">                checkParameter(defineLabel, valueLabel));</span>
+<span class="pc bpc" id="L602" title="1 of 2 branches missed.">        } else if (property == MetadataProperty.SMALL_MOLECULE_IDENTIFICATION_RELIABILITY) {</span>
+<span class="fc" id="L603">            if (metadata.</span>
+<span class="pc bpc" id="L604" title="1 of 2 branches missed.">                getSmallMoleculeIdentificationReliability() != null) {</span>
+<span class="nc" id="L605">                throw new MZTabException(new MZTabError(</span>
+                    LogicalErrorType.DuplicationDefine,
+                    lineNumber, defineLabel));
+            }
+<span class="fc" id="L609">            metadata.setSmallMoleculeIdentificationReliability(</span>
+<span class="fc" id="L610">                checkParameter(defineLabel, valueLabel));</span>
+        }
+<span class="fc" id="L612">    }</span>
+
+    protected void handleQuantificationMethod(String defineLabel,
+        String valueLabel) throws MZTabException {
+<span class="pc bpc" id="L616" title="1 of 2 branches missed.">        if (metadata.getQuantificationMethod() != null) {</span>
+<span class="nc" id="L617">            throw new MZTabException(new MZTabError(</span>
+                LogicalErrorType.DuplicationDefine, lineNumber,
+                defineLabel));
+        }
+<span class="fc" id="L621">        metadata.</span>
+<span class="fc" id="L622">            setQuantificationMethod(checkParameter(defineLabel, valueLabel));</span>
+<span class="fc" id="L623">    }</span>
+
+    protected void handleExternalStudyUri(String defineLabel, Matcher matcher,
+        String valueLabel) throws MZTabException {
+        Integer id;
+<span class="fc" id="L628">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L629">        URI uri = checkURI(defineLabel, valueLabel, false);</span>
+<span class="fc" id="L630">        metadata.addExternalStudyUriItem(new Uri().id(id).</span>
+<span class="fc" id="L631">            value(uri));</span>
+<span class="fc" id="L632">    }</span>
+
+    protected void handleUri(String defineLabel, Matcher matcher,
+        String valueLabel, boolean mandatory) throws MZTabException {
+        Integer id;
+<span class="fc" id="L637">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L638">        URI uri = checkURI(defineLabel, valueLabel, mandatory);</span>
+<span class="fc" id="L639">        metadata.addUriItem(new Uri().id(id).</span>
+<span class="fc" id="L640">            value(uri));</span>
+<span class="fc" id="L641">    }</span>
+
+    protected void handleContact(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabException {
+        Integer id;
+        MetadataProperty property;
+<span class="fc" id="L647">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L648">        property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L649">        addContact(context, metadata, property, id, valueLabel, defineLabel);</span>
+<span class="fc" id="L650">    }</span>
+
+    protected void handlePublication(String defineLabel, Matcher matcher,
+        String valueLabel) throws MZTabException {
+        Integer id;
+<span class="fc" id="L655">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L656">        checkPublication(id, defineLabel, valueLabel);</span>
+<span class="fc" id="L657">    }</span>
+
+    protected void handleSoftware(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabErrorOverflowException, MZTabException {
+        Integer id;
+        MetadataProperty property;
+<span class="fc" id="L663">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L664">        property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L665">        addSoftware(context, metadata, property, defineLabel, valueLabel, id);</span>
+<span class="fc" id="L666">    }</span>
+
+    protected void handleInstrument(String defineLabel, Matcher matcher,
+        MetadataElement element, String valueLabel) throws MZTabException {
+        Integer id;
+        MetadataProperty property;
+        Parameter param;
+<span class="fc" id="L673">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L674">        property = checkProperty(element, matcher.group(5));</span>
+<span class="fc" id="L675">        param = checkParameter(defineLabel, valueLabel);</span>
+<span class="fc" id="L676">        addInstrument(context, metadata, property, id, param);</span>
+<span class="fc" id="L677">    }</span>
+
+    protected void handleSampleProcessing(String defineLabel, Matcher matcher,
+        String valueLabel) throws MZTabException {
+        Integer id;
+<span class="fc" id="L682">        id = checkIndex(defineLabel, matcher.group(3));</span>
+<span class="fc" id="L683">        addSampleProcessing(context, metadata, id, checkParameterList(</span>
+            defineLabel, valueLabel));
+<span class="fc" id="L685">    }</span>
+
+    protected void handleDescription(String defineLabel, String valueLabel) throws MZTabException {
+<span class="pc bpc" id="L688" title="1 of 2 branches missed.">        if (metadata.getDescription() != null) {</span>
+<span class="nc" id="L689">            throw new MZTabException(new MZTabError(</span>
+                LogicalErrorType.DuplicationDefine, lineNumber,
+                defineLabel));
+        }
+<span class="fc" id="L693">        metadata.setDescription(valueLabel);</span>
+<span class="fc" id="L694">    }</span>
+
+    protected void handleTitle(String defineLabel, String valueLabel) throws MZTabException {
+<span class="pc bpc" id="L697" title="1 of 2 branches missed.">        if (metadata.getTitle() != null) {</span>
+<span class="nc" id="L698">            throw new MZTabException(new MZTabError(</span>
+                LogicalErrorType.DuplicationDefine, lineNumber,
+                defineLabel));
+        }
+<span class="fc" id="L702">        metadata.setTitle(valueLabel);</span>
+<span class="fc" id="L703">    }</span>
+
+    protected void handleMzTab(MetadataElement element, Matcher matcher,
+        String defineLabel, String valueLabel) throws MZTabException {
+        MetadataProperty property;
+<span class="fc" id="L708">        property = checkProperty(element, matcher.group(5));</span>
+<span class="pc bpc" id="L709" title="1 of 2 branches missed.">        if (property == null) {</span>
+<span class="nc" id="L710">            MZTabError error = new MZTabError(</span>
+                FormatErrorType.MTDDefineLabel,
+                lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L713">            throw new MZTabException(error);</span>
+        }
+<span class="pc bpc" id="L715" title="1 of 4 branches missed.">        switch (property) {</span>
+            case MZTAB_VERSION:
+<span class="fc bfc" id="L717" title="All 2 branches covered.">                if (metadata.getMzTabVersion() != null) {</span>
+<span class="fc" id="L718">                    throw new MZTabException(new MZTabError(</span>
+                        LogicalErrorType.DuplicationDefine,
+                        lineNumber, defineLabel));
+                }
+<span class="pc bpc" id="L722" title="1 of 2 branches missed.">                if (parseMzTabVersion(valueLabel) == null) {</span>
+<span class="nc" id="L723">                    throw new MZTabException(new MZTabError(</span>
+                        FormatErrorType.MZTabVersion, lineNumber,
+                        defineLabel, valueLabel));
+                }
+
+<span class="fc" id="L728">                metadata.mzTabVersion(valueLabel);</span>
+<span class="fc" id="L729">                break;</span>
+            case MZTAB_ID:
+<span class="pc bpc" id="L731" title="1 of 2 branches missed.">                if (metadata.getMzTabID() != null) {</span>
+<span class="nc" id="L732">                    throw new MZTabException(new MZTabError(</span>
+                        LogicalErrorType.DuplicationDefine,
+                        lineNumber, defineLabel));
+                }
+<span class="pc bpc" id="L736" title="1 of 2 branches missed.">                if (parseString(valueLabel) == null) {</span>
+<span class="nc" id="L737">                    throw new MZTabException(new MZTabError(</span>
+                        FormatErrorType.MZTabId, lineNumber,
+                        defineLabel, valueLabel));
+                }
+<span class="fc" id="L741">                metadata.mzTabID(parseString(valueLabel));</span>
+<span class="fc" id="L742">                break;</span>
+            case MZTAB_PROFILE:
+<span class="pc bpc" id="L744" title="1 of 2 branches missed.">                if (metadata.getMzTabProfile() != null) {</span>
+<span class="nc" id="L745">                    throw new MZTabException(new MZTabError(</span>
+                        LogicalErrorType.DuplicationDefine,
+                        lineNumber, defineLabel));
+                }
+<span class="fc" id="L749">                MzTabProfile profile = MzTabProfile.findProfile(valueLabel);</span>
+<span class="pc bpc" id="L750" title="1 of 2 branches missed.">                if (profile == null) {</span>
+                    // Unknown/unsupported profile value: report but do not abort,
+                    // the profile will be inferred from the sections present.
+<span class="nc" id="L753">                    errorList.add(new MZTabError(</span>
+                        FormatErrorType.MZTabProfile, lineNumber,
+                        defineLabel, valueLabel));
+                } else {
+<span class="fc" id="L757">                    metadata.mzTabProfile(profile);</span>
+                }
+<span class="fc" id="L759">                break;</span>
+            default:
+<span class="nc" id="L761">                MZTabError error = new MZTabError(</span>
+                    FormatErrorType.MTDDefineLabel,
+                    lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L764">                throw new MZTabException(error);</span>
+        }
+<span class="fc" id="L766">    }</span>
+    
+    private &lt;T&gt; void validate(T t, RefiningValidator&lt;T&gt; validator, MZTabParserContext context, MZTabErrorList errorList) {
+<span class="fc" id="L769">        validator.validateRefine(t, context).forEach((error) -&gt; {</span>
+<span class="fc" id="L770">            errorList.add(error);</span>
+<span class="fc" id="L771">        });</span>
+<span class="fc" id="L772">    }</span>
+
+    /**
+     * Refine the metadata, and check whether missing some important
+     * information. fixed_mode, variable_mode must provide in the Complete file.
+     * Detail information see specification 5.5
+     *
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException if any.
+     */
+    public void refineNormalMetadata() throws MZTabException {
+        // references read above their element; reported in refineReferences
+<span class="fc" id="L783">        context.resolveForwardReferences(metadata);</span>
+<span class="fc" id="L784">        validate(metadata, new MzTabVersionValidator(), context, errorList);</span>
+<span class="fc" id="L785">        validate(metadata, new MzTabIdValidator(), context, errorList);</span>
+<span class="fc" id="L786">        validate(metadata, new SoftwareValidator(), context, errorList);</span>
+<span class="fc" id="L787">        validate(metadata, new AssayValidator(), context, errorList);</span>
+<span class="fc" id="L788">        validate(metadata, new StudyVariableValidator(), context, errorList);</span>
+<span class="fc" id="L789">        validate(metadata, new StudyVariableFactorsValidator(), context, errorList);</span>
+<span class="fc" id="L790">        validate(metadata, new StudyVariableGroupValidator(), context, errorList);</span>
+<span class="fc" id="L791">        validate(metadata, new MsRunValidator(), context, errorList);</span>
+<span class="fc" id="L792">        validate(metadata, new CvValidator(), context, errorList);</span>
+        // Per-entry database consistency checks. Whether a database section is
+        // required at all is decided by the profile validator based on the
+        // sections present (see MzTabProfileValidator). The conditional
+        // requirement checks for quantification_method,
+        // small_molecule-quantification_unit,
+        // small_molecule_feature-quantification_unit and id_confidence_measure
+        // are likewise handled there.
+<span class="fc" id="L800">        validate(metadata, new DatabaseValidator(), context, errorList);</span>
+<span class="fc" id="L801">    }</span>
+
+    /**
+     * Checks the references between metadata elements: every study variable
+     * lists its assays, and every instrument and sample is referenced. A
+     * missing reference does not prevent reading the file, so these checks
+     * run after the model has been built.
+     *
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorOverflowException
+     * if the maximum number of messages is exceeded.
+     */
+    public void refineReferences() {
+<span class="fc" id="L813">        validate(metadata, new ForwardReferenceValidator(), context, errorList);</span>
+<span class="fc" id="L814">        validate(metadata, new StudyVariableAssayRefsValidator(), context, errorList);</span>
+<span class="fc" id="L815">        validate(metadata, new InstrumentValidator(), context, errorList);</span>
+<span class="fc" id="L816">        validate(metadata, new SampleValidator(), context, errorList);</span>
+<span class="fc" id="L817">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * Getter for the field &lt;code&gt;metadata&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return a {@link org.lifstools.mztab2.model.Metadata} object.
+     */
+    public Metadata getMetadata() {
+<span class="fc" id="L826">        return metadata;</span>
+    }
+
+    private void addSampleProcessing(MZTabParserContext context,
+        Metadata metadata, Integer id,
+        List&lt;Parameter&gt; checkParameterList) throws MZTabException {
+<span class="fc" id="L832">        SampleProcessing sp = context.addSampleProcessing(metadata, id,</span>
+            checkParameterList);
+<span class="pc bpc" id="L834" title="1 of 2 branches missed.">        if (sp == null) {</span>
+<span class="nc" id="L835">            throw new MZTabException(new MZTabError(LogicalErrorType.NULL,</span>
+                lineNumber,
+                Metadata.JSON_PROPERTY_SAMPLE_PROCESSING + &quot;[&quot; + id + &quot;]&quot;));
+        }
+<span class="fc" id="L839">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * handleParam.&lt;/p&gt;
+     *
+     * @param defineLabel a {@link java.lang.String} object.
+     * @param valueLabel a {@link java.lang.String} object.
+     * @param errorType a
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType} object.
+     * @param lineNumber a int.
+     * @param consumer a {@link java.util.function.Consumer} object.
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorOverflowException
+     * if any.
+     */
+    public void handleParam(String defineLabel, String valueLabel,
+        MZTabErrorType errorType, int lineNumber,
+        Consumer&lt;Parameter&gt; consumer) throws MZTabErrorOverflowException {
+        Parameter param;
+<span class="nc" id="L858">        param = checkParameter(defineLabel, valueLabel);</span>
+<span class="nc bnc" id="L859" title="All 4 branches missed.">        if (param != null &amp;&amp; (param.getValue() == null || param.getValue().</span>
+<span class="nc" id="L860">            trim().</span>
+<span class="nc bnc" id="L861" title="All 2 branches missed.">            length() == 0)) {</span>
+<span class="nc" id="L862">            errorList.add(new MZTabError(errorType, lineNumber, valueLabel));</span>
+        } else {
+<span class="nc" id="L864">            consumer.accept(param);</span>
+        }
+<span class="nc" id="L866">    }</span>
+
+    private void addInstrument(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property,
+        Integer id,
+        Parameter param) throws MZTabException {
+<span class="fc" id="L872">        Instrument instrument = null;</span>
+
+<span class="pc bpc" id="L874" title="1 of 2 branches missed.">        if (property == null) {</span>
+<span class="nc" id="L875">            MZTabError error = new MZTabError(</span>
+                FormatErrorType.MTDDefineLabel,
+                lineNumber,
+                Metadata.JSON_PROPERTY_INSTRUMENT + &quot;[&quot; + id + &quot;]&quot; + &quot;-&quot; + property);
+<span class="nc" id="L879">            throw new MZTabException(error);</span>
+        }
+
+<span class="pc bpc" id="L882" title="1 of 5 branches missed.">        switch (property) {</span>
+            case INSTRUMENT_NAME:
+<span class="fc" id="L884">                instrument = context.addInstrumentName(metadata, id, param);</span>
+<span class="fc" id="L885">                break;</span>
+            case INSTRUMENT_SOURCE:
+<span class="fc" id="L887">                instrument = context.addInstrumentSource(metadata, id, param);</span>
+<span class="fc" id="L888">                break;</span>
+            case INSTRUMENT_ANALYZER:
+<span class="fc" id="L890">                instrument = context.addInstrumentAnalyzer(metadata, id, param);</span>
+<span class="fc" id="L891">                break;</span>
+            case INSTRUMENT_DETECTOR:
+<span class="fc" id="L893">                instrument = context.addInstrumentDetector(metadata, id, param);</span>
+<span class="fc" id="L894">                break;</span>
+            default:
+<span class="nc" id="L896">                MZTabError error = new MZTabError(</span>
+                    FormatErrorType.MTDDefineLabel,
+                    lineNumber,
+                    Metadata.JSON_PROPERTY_INSTRUMENT + &quot;[&quot; + id + &quot;]&quot; + &quot;-&quot; + property);
+<span class="nc" id="L900">                throw new MZTabException(error);</span>
+        }
+<span class="fc bfc" id="L902" title="All 2 branches covered.">        if (instrument == null) {</span>
+<span class="pc bpc" id="L903" title="1 of 2 branches missed.">            if (param == null) {</span>
+                // the value is not a parameter, e.g. a name with unquoted
+                // commas: reported by checkParameter (Error-1012). The
+                // instrument is still defined, so that references to it
+                // resolve, and the other lines are still checked.
+<span class="fc" id="L908">                context.addInstrument(metadata, new Instrument().id(id));</span>
+<span class="fc" id="L909">                return;</span>
+            }
+<span class="nc" id="L911">            throw new MZTabException(new MZTabError(LogicalErrorType.NULL,</span>
+                lineNumber, Metadata.JSON_PROPERTY_INSTRUMENT + &quot;[&quot; + id + &quot;]&quot;));
+        }
+<span class="fc" id="L914">    }</span>
+
+    private void addSoftware(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property,
+        String defineLabel,
+        String valueLabel, Integer id) throws MZTabErrorOverflowException, MZTabException {
+<span class="fc" id="L920">        Parameter param = null;</span>
+<span class="fc" id="L921">        Software software = null;</span>
+<span class="fc bfc" id="L922" title="All 2 branches covered.">        if (property == null) {</span>
+<span class="fc" id="L923">            param = checkParameter(defineLabel, valueLabel);</span>
+<span class="pc bpc" id="L924" title="1 of 4 branches missed.">            if (param != null &amp;&amp; (param.getValue() == null || param.getValue().</span>
+<span class="fc" id="L925">                trim().</span>
+<span class="pc bpc" id="L926" title="1 of 2 branches missed.">                length() == 0)) {</span>
+                // this is a warn.
+<span class="nc" id="L928">                errorList.add(new MZTabError(LogicalErrorType.SoftwareVersion,</span>
+                    lineNumber, valueLabel));
+            }
+<span class="fc" id="L931">            software = context.addSoftwareParameter(metadata, id, param);</span>
+        } else {
+<span class="pc bpc" id="L933" title="1 of 2 branches missed.">            switch (property) {</span>
+                case SOFTWARE_SETTING:
+<span class="fc" id="L935">                    software = context.addSoftwareSetting(metadata, id,</span>
+                        valueLabel);
+<span class="fc" id="L937">                    break;</span>
+                default:
+<span class="nc" id="L939">                    MZTabError error = new MZTabError(</span>
+                        FormatErrorType.MTDDefineLabel,
+                        lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L942">                    throw new MZTabException(error);</span>
+            }
+        }
+<span class="fc bfc" id="L945" title="All 2 branches covered.">        if (software == null) {</span>
+<span class="pc bpc" id="L946" title="2 of 4 branches missed.">            if (property == null &amp;&amp; param == null) {</span>
+                // the value is not a parameter: reported by checkParameter
+                // (Error-1012). The software is still defined, and the
+                // other lines are still checked.
+<span class="fc" id="L950">                context.addSoftware(metadata, new Software().id(id));</span>
+<span class="fc" id="L951">                return;</span>
+            }
+<span class="nc" id="L953">            throw new MZTabException(new MZTabError(LogicalErrorType.NULL,</span>
+                lineNumber, Metadata.JSON_PROPERTY_SOFTWARE + &quot;[&quot; + id + &quot;]&quot;));
+        }
+<span class="fc" id="L956">    }</span>
+
+    private void addContact(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property,
+        Integer id,
+        String valueLabel, String defineLabel) throws MZTabException {
+<span class="fc" id="L962">        Contact contact = null;</span>
+<span class="pc bpc" id="L963" title="1 of 2 branches missed.">        if (property == null) {</span>
+<span class="nc" id="L964">            MZTabError error = new MZTabError(</span>
+                FormatErrorType.MTDDefineLabel,
+                lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L967">            throw new MZTabException(error);</span>
+        }
+<span class="pc bpc" id="L969" title="2 of 5 branches missed.">        switch (property) {</span>
+            case CONTACT_NAME:
+<span class="fc" id="L971">                contact = context.addContactName(metadata, id, valueLabel);</span>
+<span class="fc" id="L972">                break;</span>
+            case CONTACT_AFFILIATION:
+<span class="fc" id="L974">                contact = context.</span>
+<span class="fc" id="L975">                    addContactAffiliation(metadata, id, valueLabel);</span>
+<span class="fc" id="L976">                break;</span>
+            case CONTACT_EMAIL:
+<span class="fc" id="L978">                checkEmail(defineLabel, valueLabel);</span>
+<span class="fc" id="L979">                contact = context.addContactEmail(metadata, id, valueLabel);</span>
+<span class="fc" id="L980">                break;</span>
+            case CONTACT_ORCID:
+<span class="nc" id="L982">                checkOrcid(defineLabel, valueLabel);</span>
+<span class="nc" id="L983">                contact = context.addContactOrcid(metadata, id, valueLabel);</span>
+<span class="nc" id="L984">                break;    </span>
+            default:
+<span class="nc" id="L986">                MZTabError error = new MZTabError(</span>
+                    FormatErrorType.MTDDefineLabel,
+                    lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L989">                throw new MZTabException(error);</span>
+        }
+<span class="pc bpc" id="L991" title="1 of 2 branches missed.">        if (contact == null) {</span>
+<span class="nc" id="L992">            throw new MZTabException(new MZTabError(LogicalErrorType.NULL,</span>
+                lineNumber, Metadata.JSON_PROPERTY_CONTACT + &quot;[&quot; + id + &quot;]&quot;));
+        }
+<span class="fc" id="L995">    }</span>
+
+    private void addMsRun(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property,
+        Integer id,
+        String defineLabel, String valueLabel) throws MZTabException {
+<span class="fc" id="L1001">        MsRun msRun = null;</span>
+        // set for the properties whose value is a parameter
+<span class="fc" id="L1003">        boolean paramProperty = false;</span>
+<span class="fc" id="L1004">        Parameter param = null;</span>
+<span class="pc bpc" id="L1005" title="1 of 2 branches missed.">        if (property == null) {</span>
+<span class="nc" id="L1006">            msRun = context.addMsRun(metadata, new MsRun().id(id).</span>
+<span class="nc" id="L1007">                name(valueLabel));</span>
+        } else {
+<span class="pc bpc" id="L1009" title="1 of 9 branches missed.">            switch (property) {</span>
+                case MS_RUN_LOCATION:
+<span class="fc" id="L1011">                    msRun = context.addMsRunLocation(metadata, id, checkURI(</span>
+                        defineLabel, valueLabel, true));
+<span class="fc" id="L1013">                    break;</span>
+                case MS_RUN_INSTRUMENT_REF:
+<span class="fc" id="L1015">                    IndexedElement instrumentRef = checkIndexedElement(</span>
+                        defineLabel, valueLabel, MetadataElement.INSTRUMENT);
+<span class="fc" id="L1017">                    Instrument instrument = context.getInstrumentMap().</span>
+<span class="fc" id="L1018">                        get(instrumentRef.getId());</span>
+<span class="fc bfc" id="L1019" title="All 2 branches covered.">                    if (instrument == null) {</span>
+<span class="fc" id="L1020">                        context.addForwardReference(new ForwardReference(</span>
+                            lineNumber, defineLabel, valueLabel,
+                            MetadataElement.MS_RUN, id,
+<span class="fc" id="L1023">                            MetadataElement.INSTRUMENT, instrumentRef.getId()));</span>
+<span class="fc" id="L1024">                        return;</span>
+                    }
+<span class="fc" id="L1026">                    msRun = context.addMsRunInstrumentRef(metadata, id,</span>
+                        instrument);
+<span class="fc" id="L1028">                    break;</span>
+                case MS_RUN_FORMAT:
+<span class="fc" id="L1030">                    paramProperty = true;</span>
+<span class="fc" id="L1031">                    param = checkParameter(defineLabel, valueLabel);</span>
+<span class="fc" id="L1032">                    msRun = context.addMsRunFormat(metadata, id, param);</span>
+<span class="fc" id="L1033">                    break;</span>
+                case MS_RUN_ID_FORMAT:
+<span class="fc" id="L1035">                    paramProperty = true;</span>
+<span class="fc" id="L1036">                    param = checkParameter(defineLabel, valueLabel);</span>
+<span class="fc" id="L1037">                    msRun = context.addMsRunIdFormat(metadata, id, param);</span>
+<span class="fc" id="L1038">                    break;</span>
+                case MS_RUN_FRAGMENTATION_METHOD:
+<span class="fc" id="L1040">                    paramProperty = true;</span>
+<span class="fc" id="L1041">                    param = checkParameter(defineLabel, valueLabel);</span>
+<span class="fc" id="L1042">                    msRun = context.addMsRunFragmentationMethod(metadata, id, param);</span>
+<span class="fc" id="L1043">                    break;</span>
+                case MS_RUN_SCAN_POLARITY:
+<span class="fc" id="L1045">                    paramProperty = true;</span>
+<span class="fc" id="L1046">                    param = checkParameter(defineLabel, valueLabel);</span>
+<span class="fc" id="L1047">                    msRun = context.addMsRunScanPolarity(metadata, id, param);</span>
+<span class="fc" id="L1048">                    break;</span>
+                case MS_RUN_HASH:
+<span class="fc" id="L1050">                    msRun = context.addMsRunHash(metadata, id, valueLabel);</span>
+<span class="fc" id="L1051">                    break;</span>
+                case MS_RUN_HASH_METHOD:
+<span class="fc" id="L1053">                    paramProperty = true;</span>
+<span class="fc" id="L1054">                    param = checkParameter(defineLabel, valueLabel);</span>
+<span class="fc" id="L1055">                    msRun = context.addMsRunHashMethod(metadata, id, param);</span>
+<span class="fc" id="L1056">                    break;</span>
+                default:
+<span class="nc" id="L1058">                    MZTabError error = new MZTabError(</span>
+                        FormatErrorType.MTDDefineLabel,
+                        lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L1061">                    throw new MZTabException(error);</span>
+            }
+        }
+<span class="fc bfc" id="L1064" title="All 2 branches covered.">        if (msRun == null) {</span>
+<span class="pc bpc" id="L1065" title="2 of 4 branches missed.">            if (paramProperty &amp;&amp; param == null) {</span>
+                // the value is not a parameter: reported by checkParameter
+                // (Error-1012). The ms_run is still defined, so that
+                // references to it resolve, and the other lines are still
+                // checked.
+<span class="fc" id="L1070">                context.addMsRun(metadata, new MsRun().id(id));</span>
+<span class="fc" id="L1071">                return;</span>
+            }
+<span class="nc" id="L1073">            throw new MZTabException(new MZTabError(LogicalErrorType.NULL,</span>
+                lineNumber, Metadata.JSON_PROPERTY_MS_RUN + &quot;[&quot; + id + &quot;]&quot;));
+        }
+<span class="fc" id="L1076">    }</span>
+
+    private void addDatabase(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property,
+        Integer id,
+        String defineLabel, String valueLabel) throws MZTabException {
+<span class="fc" id="L1082">        Database database = null;</span>
+<span class="fc bfc" id="L1083" title="All 2 branches covered.">        if (property == null) {</span>
+<span class="fc" id="L1084">            database = context.addDatabase(metadata, new Database().id(id).</span>
+<span class="fc" id="L1085">                param(checkParameter(defineLabel, valueLabel)));</span>
+        } else {
+<span class="pc bpc" id="L1087" title="1 of 4 branches missed.">            switch (property) {</span>
+                case DATABASE_PREFIX:
+<span class="fc" id="L1089">                    database = context.addDatabasePrefix(metadata, id,</span>
+                        valueLabel);
+<span class="fc" id="L1091">                    break;</span>
+                case DATABASE_VERSION:
+<span class="fc" id="L1093">                    database = context.addDatabaseVersion(metadata, id,</span>
+                        valueLabel);
+<span class="fc" id="L1095">                    break;</span>
+                case DATABASE_URI:
+<span class="fc" id="L1097">                    database = context.addDatabaseUri(metadata, id, checkURI(</span>
+                        defineLabel,
+                        valueLabel, false));
+<span class="fc" id="L1100">                    break;</span>
+                default:
+<span class="nc" id="L1102">                    MZTabError error = new MZTabError(</span>
+                        FormatErrorType.MTDDefineLabel,
+                        lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L1105">                    throw new MZTabException(error);</span>
+            }
+        }
+<span class="pc bpc" id="L1108" title="1 of 2 branches missed.">        if (database == null) {</span>
+<span class="nc" id="L1109">            throw new MZTabException(new MZTabError(LogicalErrorType.NULL,</span>
+                lineNumber, Metadata.JSON_PROPERTY_DATABASE + &quot;[&quot; + id + &quot;]&quot;));
+        }
+<span class="fc" id="L1112">    }</span>
+
+    private void addSample(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property,
+        Integer id,
+        String defineLabel, String valueLabel) throws MZTabException {
+<span class="fc bfc" id="L1118" title="All 2 branches covered.">        if (property == null) {</span>
+<span class="fc" id="L1119">            context.addSample(metadata, new Sample().id(id).</span>
+<span class="fc" id="L1120">                name(valueLabel));</span>
+        } else {
+<span class="pc bpc" id="L1122" title="1 of 7 branches missed.">            switch (property) {</span>
+                case SAMPLE_SPECIES:
+<span class="fc" id="L1124">                    context.addSampleSpecies(metadata, id, checkParameter(</span>
+                        defineLabel, valueLabel));
+<span class="fc" id="L1126">                    break;</span>
+                case SAMPLE_TISSUE:
+<span class="fc" id="L1128">                    context.addSampleTissue(metadata, id, checkParameter(</span>
+                        defineLabel, valueLabel));
+<span class="fc" id="L1130">                    break;</span>
+                case SAMPLE_CELL_TYPE:
+<span class="fc" id="L1132">                    context.addSampleCellType(metadata, id, checkParameter(</span>
+                        defineLabel, valueLabel));
+<span class="fc" id="L1134">                    break;</span>
+                case SAMPLE_DISEASE:
+<span class="fc" id="L1136">                    context.addSampleDisease(metadata, id, checkParameter(</span>
+                        defineLabel, valueLabel));
+<span class="fc" id="L1138">                    break;</span>
+                case SAMPLE_DESCRIPTION:
+<span class="fc" id="L1140">                    context.addSampleDescription(metadata, id, valueLabel);</span>
+<span class="fc" id="L1141">                    break;</span>
+                case SAMPLE_CUSTOM:
+<span class="fc" id="L1143">                    context.addSampleCustom(metadata, id, checkParameter(</span>
+                        defineLabel, valueLabel));
+<span class="fc" id="L1145">                    break;</span>
+                default:
+<span class="nc" id="L1147">                    MZTabError error = new MZTabError(</span>
+                        FormatErrorType.MTDDefineLabel,
+                        lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L1150">                    throw new MZTabException(error);</span>
+            }
+        }
+<span class="fc" id="L1153">    }</span>
+
+    private void addAssay(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property,
+        String defineLabel,
+        String valueLabel, Integer id) throws MZTabException {
+        IndexedElement indexedElement;
+<span class="fc bfc" id="L1160" title="All 2 branches covered.">        if (property == null) {</span>
+<span class="fc" id="L1161">            context.addAssay(metadata, new Assay().id(id).</span>
+<span class="fc" id="L1162">                name(valueLabel));</span>
+        } else {
+<span class="pc bpc" id="L1164" title="3 of 5 branches missed.">            switch (property) {</span>
+                case ASSAY_CUSTOM:
+<span class="nc" id="L1166">                    context.addAssayCustom(metadata, id, checkParameter(</span>
+                        defineLabel, valueLabel));
+<span class="nc" id="L1168">                    break;</span>
+                case ASSAY_EXTERNAL_URI:
+<span class="nc" id="L1170">                    context.addAssayExternalUri(metadata, id, checkURI(</span>
+                        defineLabel,
+                        valueLabel, false));
+<span class="nc" id="L1173">                    break;</span>
+                case ASSAY_SAMPLE_REF:
+<span class="fc" id="L1175">                    indexedElement = checkIndexedElement(defineLabel, valueLabel,</span>
+                        MetadataElement.SAMPLE);
+<span class="fc" id="L1177">                    Sample sample = context.getSampleMap().</span>
+<span class="fc" id="L1178">                        get(indexedElement.getId());</span>
+<span class="fc bfc" id="L1179" title="All 2 branches covered.">                    if (sample == null) {</span>
+<span class="fc" id="L1180">                        context.addForwardReference(new ForwardReference(</span>
+                            lineNumber, defineLabel, valueLabel,
+                            MetadataElement.ASSAY, id,
+<span class="fc" id="L1183">                            MetadataElement.SAMPLE, indexedElement.getId()));</span>
+                    } else {
+<span class="fc" id="L1185">                        context.addAssaySample(metadata, id, sample);</span>
+                    }
+<span class="fc" id="L1187">                    break;</span>
+                case ASSAY_MS_RUN_REF:
+<span class="fc" id="L1189">                    indexedElement = checkIndexedElement(defineLabel, valueLabel,</span>
+                        MetadataElement.MS_RUN);
+<span class="fc" id="L1191">                    MsRun msRun = context.getMsRunMap().</span>
+<span class="fc" id="L1192">                        get(indexedElement.getId());</span>
+<span class="fc bfc" id="L1193" title="All 2 branches covered.">                    if (msRun == null) {</span>
+<span class="fc" id="L1194">                        context.addForwardReference(new ForwardReference(</span>
+                            lineNumber, defineLabel, valueLabel,
+                            MetadataElement.ASSAY, id,
+<span class="fc" id="L1197">                            MetadataElement.MS_RUN, indexedElement.getId()));</span>
+                    } else {
+<span class="fc" id="L1199">                        context.addAssayMsRun(metadata, id, msRun);</span>
+                    }
+<span class="fc" id="L1201">                    break;</span>
+                default:
+<span class="nc" id="L1203">                    MZTabError error = new MZTabError(</span>
+                        FormatErrorType.MTDDefineLabel,
+                        lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L1206">                    throw new MZTabException(error);</span>
+            }
+        }
+<span class="fc" id="L1209">    }</span>
+
+    private void addStudyVariable(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property,
+        String defineLabel,
+        String valueLabel, Integer id) throws MZTabErrorOverflowException, MZTabException {
+        List&lt;IndexedElement&gt; indexedElementList;
+<span class="fc bfc" id="L1216" title="All 2 branches covered.">        if (property == null) {</span>
+<span class="fc" id="L1217">            StudyVariable existing = context.getStudyVariableMap().get(id);</span>
+<span class="fc bfc" id="L1218" title="All 2 branches covered.">            if (existing != null) {</span>
+                // properties read before the name line must not be lost
+<span class="fc" id="L1220">                existing.setName(valueLabel);</span>
+            } else {
+<span class="fc" id="L1222">                context.addStudyVariable(metadata, new StudyVariable().id(id).</span>
+<span class="fc" id="L1223">                    name(valueLabel));</span>
+            }
+<span class="fc" id="L1225">        } else {</span>
+<span class="pc bpc" id="L1226" title="1 of 6 branches missed.">            switch (property) {</span>
+                case STUDY_VARIABLE_ASSAY_REFS:
+<span class="fc" id="L1228">                    indexedElementList = checkIndexedElementList(defineLabel,</span>
+                        valueLabel, MetadataElement.ASSAY);
+                    // detect duplicates
+<span class="fc" id="L1231">                    indexedElementList.stream().</span>
+<span class="fc" id="L1232">                        filter(i -&gt;</span>
+<span class="fc bfc" id="L1233" title="All 2 branches covered.">                            Collections.frequency(indexedElementList, i) &gt; 1).</span>
+<span class="fc" id="L1234">                        collect(Collectors.toSet()).</span>
+<span class="fc" id="L1235">                        forEach((indexedElement) -&gt;</span>
+                        {
+<span class="fc" id="L1237">                            errorList.add(new MZTabError(</span>
+                                LogicalErrorType.DuplicationID, lineNumber,
+                                valueLabel));
+<span class="fc" id="L1240">                        });</span>
+                    // Resolve assays that are already defined; assays defined
+                    // later in the metadata section are recorded by id and
+                    // resolved/validated once the whole section is parsed (see
+                    // StudyVariableValidator).
+<span class="fc bfc" id="L1245" title="All 2 branches covered.">                    for (IndexedElement e : indexedElementList) {</span>
+<span class="fc" id="L1246">                        Assay assay = context.getAssayMap().get(e.getId());</span>
+<span class="fc" id="L1247">                        context.addStudyVariableAssayRef(metadata, id,</span>
+<span class="pc bpc" id="L1248" title="1 of 2 branches missed.">                            assay != null ? assay : new Assay().id(e.getId()));</span>
+<span class="fc" id="L1249">                    }</span>
+<span class="fc" id="L1250">                    break;</span>
+                case STUDY_VARIABLE_AVERAGE_FUNCTION:
+<span class="fc" id="L1252">                    context.addStudyVariableAverageFunction(metadata, id,</span>
+<span class="fc" id="L1253">                        checkParameter(defineLabel, valueLabel));</span>
+<span class="fc" id="L1254">                    break;</span>
+                case STUDY_VARIABLE_VARIATION_FUNCTION:
+<span class="fc" id="L1256">                    context.addStudyVariableVariationFunction(metadata, id,</span>
+<span class="fc" id="L1257">                        checkParameter(defineLabel, valueLabel));</span>
+<span class="fc" id="L1258">                    break;</span>
+                case STUDY_VARIABLE_DESCRIPTION:
+<span class="fc" id="L1260">                    context.</span>
+<span class="fc" id="L1261">                        addStudyVariableDescription(metadata, id, valueLabel);</span>
+<span class="fc" id="L1262">                    break;</span>
+                case STUDY_VARIABLE_FACTORS:
+                    // mzTab-M 2.0; replaced by study_variable_group in 2.1, which
+                    // refineNormalMetadata reports for 2.1 files
+<span class="fc" id="L1266">                    context.addStudyVariableFactors(metadata, id,</span>
+<span class="fc" id="L1267">                        checkParameterList(defineLabel, valueLabel));</span>
+<span class="fc" id="L1268">                    break;</span>
+                default:
+<span class="nc" id="L1270">                    MZTabError error = new MZTabError(</span>
+                        FormatErrorType.MTDDefineLabel,
+                        lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L1273">                    throw new MZTabException(error);</span>
+            }
+        }
+<span class="fc" id="L1276">    }</span>
+
+    private void addStudyVariableGroup(MZTabParserContext context,
+        Metadata metadata, MetadataProperty property, String defineLabel,
+        String valueLabel, Integer id) throws MZTabException {
+<span class="fc bfc" id="L1281" title="All 2 branches covered.">        if (property == null) {</span>
+<span class="fc" id="L1282">            context.addStudyVariableGroup(metadata,</span>
+<span class="fc" id="L1283">                new StudyVariableGroup().id(id).parameter(</span>
+<span class="fc" id="L1284">                    checkParameter(defineLabel, valueLabel)));</span>
+        } else {
+<span class="pc bpc" id="L1286" title="1 of 6 branches missed.">            switch (property) {</span>
+                case STUDY_VARIABLE_GROUP_DESCRIPTION:
+<span class="fc" id="L1288">                    context.addStudyVariableGroupDescription(metadata, id, valueLabel);</span>
+<span class="fc" id="L1289">                    break;</span>
+                case STUDY_VARIABLE_GROUP_TYPE:
+<span class="fc" id="L1291">                    context.addStudyVariableGroupType(metadata, id,</span>
+<span class="fc" id="L1292">                        checkParameter(defineLabel, valueLabel));</span>
+<span class="fc" id="L1293">                    break;</span>
+                case STUDY_VARIABLE_GROUP_DATATYPE:
+<span class="fc" id="L1295">                    context.addStudyVariableGroupDatatype(metadata, id, valueLabel);</span>
+<span class="fc" id="L1296">                    break;</span>
+                case STUDY_VARIABLE_GROUP_UNIT:
+<span class="fc" id="L1298">                    context.addStudyVariableGroupUnit(metadata, id,</span>
+<span class="fc" id="L1299">                        checkParameter(defineLabel, valueLabel));</span>
+<span class="fc" id="L1300">                    break;</span>
+                case STUDY_VARIABLE_GROUP_STUDY_VARIABLE_REFS:
+<span class="fc" id="L1302">                    List&lt;IndexedElement&gt; svRefs = checkIndexedElementList(</span>
+                        defineLabel, valueLabel, MetadataElement.STUDY_VARIABLE);
+                    // detect duplicates
+<span class="fc" id="L1305">                    svRefs.stream().</span>
+<span class="fc" id="L1306">                        filter(i -&gt;</span>
+<span class="pc bpc" id="L1307" title="1 of 2 branches missed.">                            Collections.frequency(svRefs, i) &gt; 1).</span>
+<span class="fc" id="L1308">                        collect(Collectors.toSet()).</span>
+<span class="fc" id="L1309">                        forEach((indexedElement) -&gt;</span>
+                        {
+<span class="nc" id="L1311">                            errorList.add(new MZTabError(</span>
+                                LogicalErrorType.DuplicationID, lineNumber,
+                                valueLabel));
+<span class="nc" id="L1314">                        });</span>
+                    // The referenced study variables may be defined later in the
+                    // metadata section, so we only record the referenced ids here
+                    // and resolve/validate them once the whole section is parsed
+                    // (see StudyVariableGroupValidator).
+<span class="fc bfc" id="L1319" title="All 2 branches covered.">                    for (IndexedElement e : svRefs) {</span>
+<span class="fc" id="L1320">                        context.addStudyVariableGroupStudyVariableRef(metadata, id,</span>
+<span class="fc" id="L1321">                            new StudyVariable().id(e.getId()));</span>
+<span class="fc" id="L1322">                    }</span>
+<span class="fc" id="L1323">                    break;</span>
+                default:
+<span class="nc" id="L1325">                    MZTabError error = new MZTabError(</span>
+                        FormatErrorType.MTDDefineLabel,
+                        lineNumber, defineLabel + &quot;-&quot; + valueLabel);
+<span class="nc" id="L1328">                    throw new MZTabException(error);</span>
+            }
+        }
+<span class="fc" id="L1331">    }</span>
+
+    private void addCv(MZTabParserContext context, Metadata metadata,
+        MetadataProperty property, Integer id, String defineLabel,
+        String valueLabel) throws MZTabException {
+<span class="pc bpc" id="L1336" title="1 of 2 branches missed.">        if (property == null) {</span>
+<span class="nc" id="L1337">            context.addCV(metadata, new CV().id(id));</span>
+        } else {
+<span class="pc bpc" id="L1339" title="1 of 5 branches missed.">            switch (property) {</span>
+                case CV_LABEL:
+<span class="fc" id="L1341">                    context.addCVLabel(metadata, id, valueLabel);</span>
+<span class="fc" id="L1342">                    break;</span>
+                case CV_FULL_NAME:
+<span class="fc" id="L1344">                    context.addCVFullName(metadata, id, valueLabel);</span>
+<span class="fc" id="L1345">                    break;</span>
+                case CV_VERSION:
+<span class="fc" id="L1347">                    context.addCVVersion(metadata, id, valueLabel);</span>
+<span class="fc" id="L1348">                    break;</span>
+                case CV_URI:
+                    // a value that is not a URI is reported, it must not end
+                    // the validation (#251)
+<span class="fc" id="L1352">                    URI uri = null;</span>
+                    try {
+<span class="fc" id="L1354">                        uri = new URI(valueLabel);</span>
+<span class="fc" id="L1355">                    } catch (URISyntaxException e) {</span>
+<span class="fc" id="L1356">                        errorList.add(new MZTabError(FormatErrorType.URI,</span>
+                            lineNumber, Error_Header + defineLabel, valueLabel));
+<span class="fc" id="L1358">                    }</span>
+<span class="fc" id="L1359">                    context.addCVURI(metadata, id, uri);</span>
+<span class="fc" id="L1360">                    break;</span>
+                default:
+<span class="nc" id="L1362">                    MZTabError error = new MZTabError(</span>
+                        FormatErrorType.MTDDefineLabel,
+                        lineNumber, property + &quot;[&quot; + id + &quot;]&quot; + &quot;-&quot; + valueLabel);
+<span class="nc" id="L1365">                    throw new MZTabException(error);</span>
+            }
+        }
+<span class="fc" id="L1368">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

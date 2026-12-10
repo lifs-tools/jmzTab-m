@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SmallMoleculeEvidenceSerializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.serialization</a> &gt; <span class="el_source">SmallMoleculeEvidenceSerializer.java</span></div><h1>SmallMoleculeEvidenceSerializer.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.serialization;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.core.type.WritableTypeId;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.jsontype.TypeSerializer;
+import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import static org.lifstools.mztab2.io.serialization.Serializers.writeAsStringArray;
+import static org.lifstools.mztab2.io.serialization.Serializers.writeNumber;
+import static org.lifstools.mztab2.io.serialization.Serializers.writeObject;
+import static org.lifstools.mztab2.io.serialization.Serializers.writeString;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.SmallMoleculeEvidence;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NULL;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeEvidenceColumn;
+import static uk.ac.ebi.pride.jmztab2.model.SmallMoleculeEvidenceColumn.Stable.columnFor;
+
+/**
+* &lt;p&gt;SmallMoleculeEvidenceSerializer implementation for {@link org.lifstools.mztab2.model.SmallMoleculeEvidence}.&lt;/p&gt;
+ *
+ * @author nilshoffmann
+ *
+ */
+<span class="fc" id="L45">@Slf4j</span>
+public class SmallMoleculeEvidenceSerializer extends StdSerializer&lt;SmallMoleculeEvidence&gt; {
+
+    /**
+     * &lt;p&gt;
+     * Constructor for SmallMoleculeEvidenceSerializer.&lt;/p&gt;
+     */
+    public SmallMoleculeEvidenceSerializer() {
+<span class="fc" id="L53">        this(null);</span>
+<span class="fc" id="L54">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * Constructor for SmallMoleculeEvidenceSerializer.&lt;/p&gt;
+     *
+     * @param t a {@link java.lang.Class} object.
+     */
+    public SmallMoleculeEvidenceSerializer(Class&lt;SmallMoleculeEvidence&gt; t) {
+<span class="fc" id="L63">        super(t);</span>
+<span class="fc" id="L64">    }</span>
+
+    @Override
+    public void serializeWithType(SmallMoleculeEvidence value, JsonGenerator gen,
+        SerializerProvider serializers, TypeSerializer typeSer) throws IOException {
+<span class="nc" id="L69">        WritableTypeId typeIdDef = typeSer.writeTypePrefix(gen,</span>
+<span class="nc" id="L70">            typeSer.typeId(value, JsonToken.START_OBJECT));</span>
+<span class="nc" id="L71">        typeSer.writeTypePrefix(gen, typeIdDef);</span>
+<span class="nc" id="L72">        serialize(value, gen, serializers);</span>
+<span class="nc" id="L73">        typeSer.writeTypeSuffix(gen, typeIdDef);</span>
+<span class="nc" id="L74">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void serialize(SmallMoleculeEvidence smallMoleculeEvidence,
+        JsonGenerator jg,
+        SerializerProvider sp) throws IOException {
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (smallMoleculeEvidence != null) {</span>
+<span class="fc" id="L84">            jg.writeStartObject();</span>
+<span class="fc" id="L85">            writeString(SmallMoleculeEvidence.HeaderPrefixEnum.SEH.getValue(),</span>
+                jg, SmallMoleculeEvidence.PrefixEnum.SME.
+<span class="fc" id="L87">                    getValue());</span>
+<span class="fc" id="L88">            writeNumber(columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.SME_ID), jg,
+<span class="fc" id="L90">                smallMoleculeEvidence.getSmeId());</span>
+<span class="fc" id="L91">            writeString(columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.EVIDENCE_INPUT_ID),
+<span class="fc" id="L93">                jg, smallMoleculeEvidence.getEvidenceInputId());</span>
+<span class="fc" id="L94">            writeString(columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.DATABASE_IDENTIFIER),
+<span class="fc" id="L96">                jg, smallMoleculeEvidence.getDatabaseIdentifier());</span>
+<span class="fc" id="L97">            writeString(columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.CHEMICAL_FORMULA), jg,
+<span class="fc" id="L99">                smallMoleculeEvidence.getChemicalFormula());</span>
+<span class="fc" id="L100">            writeString(columnFor(SmallMoleculeEvidenceColumn.Stable.SMILES), jg,</span>
+<span class="fc" id="L101">                smallMoleculeEvidence.getSmiles());</span>
+<span class="fc" id="L102">            writeString(columnFor(SmallMoleculeEvidenceColumn.Stable.INCHI), jg,</span>
+<span class="fc" id="L103">                smallMoleculeEvidence.getInchi());</span>
+<span class="fc" id="L104">            writeString(columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.CHEMICAL_NAME), jg,
+<span class="fc" id="L106">                smallMoleculeEvidence.getChemicalName());</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">            if (smallMoleculeEvidence.getUri() == null) {</span>
+<span class="fc" id="L108">                writeString(columnFor(SmallMoleculeEvidenceColumn.Stable.URI), jg,</span>
+                    NULL);
+            } else {
+<span class="fc" id="L111">                writeString(columnFor(SmallMoleculeEvidenceColumn.Stable.URI), jg,</span>
+<span class="fc" id="L112">                    smallMoleculeEvidence.getUri().toASCIIString());</span>
+            }
+<span class="fc" id="L114">            writeObject(columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.DERIVATIZED_FORM), jg,
+                sp,
+<span class="fc" id="L117">                smallMoleculeEvidence.getDerivatizedForm());</span>
+<span class="fc" id="L118">            writeString(columnFor(SmallMoleculeEvidenceColumn.Stable.ADDUCT_ION),</span>
+                jg,
+<span class="fc" id="L120">                smallMoleculeEvidence.getAdductIon());</span>
+<span class="fc" id="L121">            writeNumber(columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.EXP_MASS_TO_CHARGE),
+                jg, smallMoleculeEvidence.
+<span class="fc" id="L124">                    getExpMassToCharge());</span>
+<span class="fc" id="L125">            writeNumber(columnFor(SmallMoleculeEvidenceColumn.Stable.CHARGE), jg,</span>
+<span class="fc" id="L126">                smallMoleculeEvidence.getCharge());</span>
+<span class="fc" id="L127">            writeNumber(</span>
+<span class="fc" id="L128">                columnFor(</span>
+                    SmallMoleculeEvidenceColumn.Stable.THEORETICAL_MASS_TO_CHARGE),
+                jg, smallMoleculeEvidence.
+<span class="fc" id="L131">                    getTheoreticalMassToCharge());</span>
+<span class="fc" id="L132">            writeAsStringArray(columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.SPECTRA_REF),
+<span class="fc" id="L134">                jg, Optional.ofNullable(smallMoleculeEvidence.</span>
+<span class="fc" id="L135">                    getSpectraRef()).</span>
+<span class="fc" id="L136">                    orElse(Collections.emptyList()).</span>
+<span class="fc" id="L137">                    stream().</span>
+<span class="fc" id="L138">                    map((spectraRef) -&gt;</span>
+                    {
+<span class="fc" id="L140">                        return Metadata.JSON_PROPERTY_MS_RUN + &quot;[&quot; + spectraRef.</span>
+<span class="fc" id="L141">                            getMsRun().</span>
+<span class="fc" id="L142">                            getId() + &quot;]:&quot; + spectraRef.getReference();</span>
+                    }).
+<span class="fc" id="L144">                    collect(Collectors.toList()));</span>
+<span class="fc" id="L145">            writeObject(columnFor(</span>
+                SmallMoleculeEvidenceColumn.Stable.IDENTIFICATION_METHOD),
+<span class="fc" id="L147">                jg, sp, smallMoleculeEvidence.getIdentificationMethod());</span>
+<span class="fc" id="L148">            writeObject(columnFor(SmallMoleculeEvidenceColumn.Stable.MS_LEVEL),</span>
+                jg, sp,
+                smallMoleculeEvidence.
+<span class="fc" id="L151">                    getMsLevel());</span>
+<span class="fc" id="L152">            Serializers.writeIndexedDoubles(</span>
+                SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE, jg,
+<span class="fc" id="L154">                Optional.ofNullable(smallMoleculeEvidence.</span>
+<span class="fc" id="L155">                    getIdConfidenceMeasure()).</span>
+<span class="fc" id="L156">                    orElse(Collections.emptyList()));</span>
+<span class="fc" id="L157">            writeNumber(columnFor(SmallMoleculeEvidenceColumn.Stable.RANK), jg,</span>
+<span class="fc" id="L158">                smallMoleculeEvidence.getRank());</span>
+<span class="fc" id="L159">            Serializers.writeOptColumnMappings(smallMoleculeEvidence.getOpt(),</span>
+                jg, sp);
+<span class="fc" id="L161">            jg.writeEndObject();</span>
+        } else {
+<span class="nc" id="L163">            log.debug(SmallMoleculeEvidence.class.getSimpleName() + &quot; is null!&quot;);</span>
+        }
+<span class="fc" id="L165">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

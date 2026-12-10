@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SEHLineParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">SEHLineParser.java</span></div><h1>SEHLineParser.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.SmallMoleculeEvidence;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import uk.ac.ebi.pride.jmztab2.model.ISmallMoleculeColumn;
+import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import uk.ac.ebi.pride.jmztab2.model.Section;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeEvidenceColumn;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+
+/**
+ * Parse and validate Small Molecule Evidence header line into a {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory}.
+ *
+ * @author nilshoffmann
+ * @since 11/09/17
+ * 
+ */
+public class SEHLineParser extends MZTabHeaderLineParser {
+
+    /**
+     * &lt;p&gt;Constructor for SEHLineParser.&lt;/p&gt;
+     *
+     * @param context a {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     */
+    public SEHLineParser(MZTabParserContext context, Metadata metadata) {
+<span class="fc" id="L52">        super(context, MZTabColumnFactory.getInstance(Section.Small_Molecule_Evidence_Header), metadata);</span>
+<span class="fc" id="L53">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    protected int parseColumns() throws MZTabException {
+        String header;
+        int physicalPosition;
+        ISmallMoleculeColumn column;
+
+        //Iterates through the tokens in the small molecule evidence header.
+        //The 1-based physical position of each column is its order.
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        for (physicalPosition = 1; physicalPosition &lt; items.length; physicalPosition++) {</span>
+<span class="fc" id="L65">            column = null;</span>
+<span class="fc" id="L66">            header = items[physicalPosition];</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            if (header.startsWith(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE)) {</span>
+<span class="fc" id="L68">                checkIdConfidenceMeasure(header, physicalPosition);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">            } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {</span>
+<span class="fc" id="L70">                checkOptColumnName(header, physicalPosition);</span>
+            } else {
+                try {
+<span class="fc" id="L73">                    column = SmallMoleculeEvidenceColumn.Stable.columnFor(header);</span>
+<span class="nc" id="L74">                } catch(IllegalArgumentException ex) {</span>
+<span class="nc" id="L75">                    throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));</span>
+<span class="fc" id="L76">                }</span>
+            }
+
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (column != null) {</span>
+<span class="fc" id="L80">                factory.addStableColumn(column, physicalPosition);</span>
+            }
+        }
+<span class="fc" id="L83">        return physicalPosition;</span>
+    }
+
+    private void checkIdConfidenceMeasure(String header, int order) throws MZTabException {
+<span class="fc" id="L87">        String valueLabel = header;</span>
+
+<span class="fc" id="L89">        Pattern pattern = Pattern.compile(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE+MZTabConstants.REGEX_INDEXED_VALUE);</span>
+<span class="fc" id="L90">        Matcher matcher = pattern.matcher(valueLabel);</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (!matcher.find()) {</span>
+<span class="nc" id="L92">            MZTabError error = new MZTabError(FormatErrorType.StableColumn, lineNumber, header).column(header);</span>
+<span class="nc" id="L93">            throw new MZTabException(error);</span>
+        }
+
+<span class="fc" id="L96">        int id = parseIndex(header, matcher.group(1));</span>
+<span class="fc" id="L97">        List&lt;Parameter&gt; measures = metadata.getIdConfidenceMeasure();</span>
+<span class="pc bpc" id="L98" title="1 of 4 branches missed.">        if (measures == null || id &gt; measures.size()) {</span>
+<span class="fc" id="L99">            throw new MZTabException(new MZTabError(LogicalErrorType.NotDefineInMetadata, lineNumber, header));</span>
+        }
+<span class="fc" id="L101">        factory.addIdConfidenceMeasureColumn(measures.get(id - 1), id, Double.class, order);</span>
+<span class="fc" id="L102">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * The following optional columns are mandatory:
+     * 1. id_confidence_measure[1-n]
+     * 
+     * NOTICE: this method will be called at end of parse() function.
+     * @see MZTabHeaderLineParser#parse(int, String, MZTabErrorList)
+     * @see MZTabHeaderLineParser#parse(int, String, MZTabErrorList)
+     */
+    @Override
+    protected void refine() throws MZTabException {
+        //mandatory columns
+<span class="fc" id="L117">        List&lt;String&gt; mandatoryColumnHeaders = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        for(ISmallMoleculeColumn col:SmallMoleculeEvidenceColumn.Stable.columns()) {</span>
+<span class="fc" id="L119">            mandatoryColumnHeaders.add(col.getName());</span>
+<span class="fc" id="L120">        }</span>
+
+<span class="fc" id="L122">        IntStream.range(0, metadata.getIdConfidenceMeasure().size()).</span>
+<span class="fc" id="L123">        forEachOrdered(i -&gt;</span>
+        {
+<span class="fc" id="L125">            mandatoryColumnHeaders.add(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE+&quot;[&quot;+(i+1)+&quot;]&quot;);</span>
+<span class="fc" id="L126">        });</span>
+
+<span class="fc" id="L128">        checkMandatoryColumns(mandatoryColumnHeaders);</span>
+<span class="fc" id="L129">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
