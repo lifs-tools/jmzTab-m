@@ -106,6 +106,8 @@ If you only have a JSON model of your mzTab-M file available, you can convert it
 
 This will create a new file on successful validation, named <inFile>.mztab (inFile without any paths) that contains your mzTab-M data serialized in TSV format.
 
+A JSON key that is not part of the mzTab-M model is skipped with its value and reported as Warn-1047 with its JSON path and, if a known key is close, the key that was probably meant, e.g. `[Warn-1047] $.small_molecule_summary: The key "small_molecule_summary" (line 476 of the JSON input) is not part of the mzTab-M model and was ignored, with its value. Did you mean "smallMoleculeSummary"?`. Library users get these messages from `MzTabJsonReader` and pass them to `MzTabFileParser.inputMessages(...)`, so they are reported with the messages of the validation.
+
 NOTE: Comment objects are currently discarded by the mzTab-M TSV serializer.
 
 === Viewing an mzTab-M file as HTML
