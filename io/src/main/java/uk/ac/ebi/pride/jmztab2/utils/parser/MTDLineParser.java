@@ -15,6 +15,7 @@
  */
 package uk.ac.ebi.pride.jmztab2.utils.parser;
 
+import org.lifstools.mztab2.io.ClosestKey;
 import org.lifstools.mztab2.io.validators.AssayValidator;
 import org.lifstools.mztab2.io.validators.CvValidator;
 import org.lifstools.mztab2.io.validators.DatabaseValidator;
@@ -129,12 +130,38 @@ public class MTDLineParser extends MZTabLineParser {
         }
         // labels are case-sensitive in mzTab-M 2.1 (#250); the line is still
         // read, so that the rest of the file is validated as well
-        if (!items[1].equals(caseSensitiveLabel(defineLabel))) {
-            errorList.add(new MZTabError(
-                FormatErrorType.MTDDefineLabel, lineNumber, items[1]));
+        MZTabError caseError = items[1].equals(caseSensitiveLabel(defineLabel))
+            ? null : new MZTabError(FormatErrorType.MTDDefineLabel, lineNumber, items[1]);
+        try {
+            parseNormalMetadata(defineLabel, valueLabel);
+        } catch (UnknownKeyException e) {
+            // an unknown key has no spelling to compare with (#92)
+            caseError = null;
+            errorList.add(e.getError());
+        } finally {
+            if (caseError != null) {
+                errorList.add(caseError);
+            }
         }
+    }
 
-        parseNormalMetadata(defineLabel, valueLabel);
+    /**
+     * A metadata key whose element, or whose property of a known element,
+     * mzTab-M does not define. It is reported as a warning, the line is
+     * ignored, and validation goes on (#92).
+     */
+    private static final class UnknownKeyException extends MZTabException {
+
+        UnknownKeyException(MZTabError error) {
+            super(error);
+        }
+    }
+
+    private UnknownKeyException unknownKey(String meant, Collection<Object> known) {
+        String suggestion = ClosestKey.closest(meant, known);
+        return new UnknownKeyException(new MZTabError(FormatErrorType.MTDUnknownKey,
+            lineNumber, items[1].trim(),
+            suggestion == null ? "" : " Did you mean \"" + suggestion + "\"?"));
     }
 
     /**
@@ -219,9 +246,9 @@ public class MTDLineParser extends MZTabLineParser {
         Optional<MetadataProperty> property = MetadataProperty.findProperty(element,
             propertyName);
         if (!property.isPresent()) {
-            MZTabError error = new MZTabError(FormatErrorType.MTDDefineLabel,
-                lineNumber, element.getName() + "-" + propertyName);
-            throw new MZTabException(error);
+            throw unknownKey(propertyName, Arrays.stream(MetadataProperty.values())
+                .filter(p -> p.getElement() == element)
+                .map(p -> (Object) p.getName()).toList());
         }
 
         return property.get();
@@ -429,8 +456,8 @@ public class MTDLineParser extends MZTabLineParser {
             MetadataElement element = MetadataElement.findElement(matcher.group(
                 1));
             if (element == null) {
-                throw new MZTabException(new MZTabError(
-                    FormatErrorType.MTDDefineLabel, lineNumber, defineLabel));
+                throw unknownKey(matcher.group(1), Arrays.stream(MetadataElement.values())
+                    .map(e -> (Object) e.getName()).toList());
             }
 
             switch (element) {
