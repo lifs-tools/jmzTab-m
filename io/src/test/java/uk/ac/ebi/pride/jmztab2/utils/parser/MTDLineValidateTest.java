@@ -61,14 +61,11 @@ public class MTDLineValidateTest {
 
     @Test
     public void testMZTabDescription() throws Exception {
-        try {
-            parser.parse(1, "MTD\tmzTab-ver\t1.0 rc5", errorList);
-            assertTrue(false);
-        } catch (MZTabException e) {
-            assertTrue(e.getError().
-                getType() == FormatErrorType.MTDDefineLabel);
-            LOGGER.debug(e.getMessage());
-        }
+        // an unknown key is a warning and the line is ignored (#92)
+        MZTabErrorList warnings = new MZTabErrorList(MZTabErrorType.Level.Warn);
+        parser.parse(1, "MTD\tmzTab-ver\t1.0 rc5", warnings);
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(warnings.getError(0).getType() == FormatErrorType.MTDUnknownKey);
 
 //        try {
 //            parser.parse(1, "MTD\tmzTab-mode\tUnknow", errorList);
