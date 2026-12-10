@@ -1,0 +1,123 @@
+# Publishes the project documentation (Maven site) of a release to the gh-pages
+# branch, https://lifs-tools.github.io/jmzTab-m/, and updates the landing page
+# that lists the releases (scripts/site/update-landing-page.py).
+#
+# Runs when a GitHub release release-<version> is published (not for the
+# dev-latest pre-release), or by hand for a tag: Actions, "Project site",
+# "Run workflow", e.g. to publish the documentation of an earlier release, or
+# with "build" off to only update the landing page (e.g. a Zenodo DOI that was
+# not yet available when the release was published).
+
+name: Project site
+
+on:
+  release:
+    # "released": a release was published, or a pre-release became a release
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. release-2.1.0'
+        required: true
+      build:
+        description: 'Build and publish the documentation of the tag (off: only update the landing page)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  # one update of gh-pages at a time
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'release-')
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      BUILD: ${{ github.event_name == 'release' || inputs.build }}
+    steps:
+    # first: the tag is checked before it is checked out
+    - name: Version and date of the release
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        case "$TAG" in
+          release-[0-9]*) ;;
+          *) echo "::error::Not a release tag: $TAG"; exit 1 ;;
+        esac
+        echo "VERSION=${TAG#release-}" >> "$GITHUB_ENV"
+        # the time of the GitHub release, or of the tag's commit if there is none
+        PUBLISHED=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json publishedAt -q .publishedAt 2>/dev/null || true)
+        if [ -z "$PUBLISHED" ]; then
+          PUBLISHED=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" -q .commit.committer.date)
+        fi
+        echo "PUBLISHED=$PUBLISHED" >> "$GITHUB_ENV"
+        echo "RELEASE_DATE=${PUBLISHED%%T*}" >> "$GITHUB_ENV"
+    - name: Check out the scripts
+      uses: actions/checkout@v7
+      with:
+        path: tools
+    - name: Check out the release
+      if: env.BUILD == 'true'
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ env.TAG }}
+        path: source
+        lfs: 'true'
+    - name: Check out gh-pages
+      uses: actions/checkout@v7
+      with:
+        ref: gh-pages
+        path: gh-pages
+    - name: Set up JDK 25
+      if: env.BUILD == 'true'
+      uses: actions/setup-java@v6
+      with:
+        java-version: '25'
+        distribution: 'temurin'
+        cache: 'maven'
+    - name: Build and test the release
+      if: env.BUILD == 'true'
+      working-directory: source
+      env:
+        USERNAME: ${{ github.actor }}
+        PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+      # the tests give the test and coverage reports of the site
+      run: ./mvnw -B install
+    - name: Build the site
+      if: env.BUILD == 'true'
+      working-directory: source
+      env:
+        USERNAME: ${{ github.actor }}
+        PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+      # the time of the release as "Last Published" and in the copyright of
+      # the javadoc; without it, Maven's reproducible default is 1980
+      run: >-
+        ./mvnw -B site site:stage -DskipTests -Dskip.npm -Dskip.installnodenpm
+        -Dproject.build.outputTimestamp="$PUBLISHED"
+    - name: Copy the site to gh-pages
+      if: env.BUILD == 'true'
+      run: |
+        test -f source/target/staging/index.html
+        mkdir -p "gh-pages/$VERSION"
+        rsync -a --delete source/target/staging/ "gh-pages/$VERSION/"
+    - name: Update the landing page
+      run: >-
+        python3 -I tools/scripts/site/update-landing-page.py --site gh-pages
+        --version "$VERSION" --date "$RELEASE_DATE" --rewrite-copyright
+    - name: Commit and push gh-pages
+      working-directory: gh-pages
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -A
+        if git diff --cached --quiet; then
+          echo "gh-pages is up to date"
+        else
+          git commit -q -m "Documentation of jmzTab-m $VERSION ($TAG)"
+          git push origin HEAD:gh-pages
+        fi
