@@ -130,7 +130,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
     @Override
     public void parse(int lineNumber, String line, MZTabErrorList errorList) throws MZTabException {
         super.parse(lineNumber, line, errorList);
-        removeTrailingEmptyCells(mapping.size() + 1);
+        removeTrailingEmptyCells(factory.getHeaderColumnCount() + 1);
         boolean countMatches = checkCount();
 
         int offset = checkData();
@@ -157,7 +157,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * columns in the header line.
      */
     private boolean checkCount() {
-        int headerCount = mapping.size();
+        // the skipped header columns too: their cells are in the row (#286)
+        int headerCount = factory.getHeaderColumnCount();
         int dataCount = items.length - 1;
 
         if (headerCount != dataCount) {

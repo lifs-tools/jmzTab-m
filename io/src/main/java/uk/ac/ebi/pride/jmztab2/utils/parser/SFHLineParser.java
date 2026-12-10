@@ -17,7 +17,6 @@ package uk.ac.ebi.pride.jmztab2.utils.parser;
 
 import org.lifstools.mztab2.model.Assay;
 import org.lifstools.mztab2.model.Metadata;
-import org.lifstools.mztab2.model.Parameter;
 import java.util.*;
 import uk.ac.ebi.pride.jmztab2.model.ISmallMoleculeFeatureColumn;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
@@ -61,20 +60,26 @@ public class SFHLineParser extends MZTabHeaderLineParser {
         for (physicalPosition = 1; physicalPosition < items.length; physicalPosition++) {
             column = null;
             header = items[physicalPosition];
-            if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
-                checkAbundanceColumns(physicalPosition, physicalPosition);
-            } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {
-                checkOptColumnName(header, physicalPosition);
-            } else {
-                try {
-                    column = SmallMoleculeFeatureColumn.Stable.columnFor(header);
-                } catch(IllegalArgumentException ex) {
-                    throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));
+            // a column that cannot be read is reported and skipped, the
+            // rows are still validated (#286)
+            try {
+                if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
+                    checkAbundanceColumns(physicalPosition, physicalPosition);
+                } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {
+                    checkOptColumnName(header, physicalPosition);
+                } else {
+                    try {
+                        column = SmallMoleculeFeatureColumn.Stable.columnFor(header);
+                    } catch(IllegalArgumentException ex) {
+                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));
+                    }
                 }
-            }
 
-            if (column != null) {
-                factory.addStableColumn(column, physicalPosition);
+                if (column != null) {
+                    factory.addStableColumn(column, physicalPosition);
+                }
+            } catch (MZTabException e) {
+                skipColumn(e);
             }
         }
         return physicalPosition;
@@ -99,8 +104,10 @@ public class SFHLineParser extends MZTabHeaderLineParser {
             mandatoryColumnHeaders.add(column.getName());
         }
 
-        Parameter smallMoleculeFeatureQuantificationUnit = Optional.ofNullable(metadata.getSmallMoleculeFeatureQuantificationUnit()).orElseThrow(() -> 
-            new MZTabException(new MZTabError(LogicalErrorType.NoSmallMoleculeFeatureQuantificationUnit, lineNumber)));
+        // reported, the rows are still validated (#286)
+        if (metadata.getSmallMoleculeFeatureQuantificationUnit() == null) {
+            errorList.add(new MZTabError(LogicalErrorType.NoSmallMoleculeFeatureQuantificationUnit, lineNumber));
+        }
 
         checkMandatoryColumns(mandatoryColumnHeaders);
 
