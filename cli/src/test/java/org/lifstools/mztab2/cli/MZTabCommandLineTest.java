@@ -109,15 +109,25 @@ public class MZTabCommandLineTest {
     }
 
     @Test
-    public void testFromJsonFailsOnUnreadableJsonWithoutValidatingItAsText() throws Exception {
-        // scan_polarity must be a list of parameters, not a string
-        File json = tempDir.resolve("unreadable.json").toFile();
+    public void testFromJsonReportsATypeMismatchAsError1048AndFails() throws Exception {
+        // scan_polarity must be a list of parameters, not a string (#285): before, reading
+        // stopped at the first such value with an exception and no validation message
+        File json = tempDir.resolve("mismatch.json").toFile();
         Files.writeString(json.toPath(),
             "{\"metadata\": {\"ms_run\": [{\"id\": 1, \"scan_polarity\": \"POSITIVE scan\"}]}}",
             StandardCharsets.UTF_8);
-        assertTrue(validateFromJson(json), "Unreadable JSON must be reported as failure");
-        File converted = new File(json.getParentFile(), json.getName() + ".mztab");
-        assertFalse(converted.exists(), "No mzTab file should be written for unreadable JSON");
+        Options options = new Options();
+        String checkOpt = MZTabCommandLine.addCheckOption(options);
+        String checkSemanticOpt = MZTabCommandLine.addCheckSemanticOption(options);
+        CommandLine line = new DefaultParser().parse(options,
+            new String[]{"-" + checkOpt, json.getAbsolutePath()});
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        assertTrue(MZTabCommandLine.handleValidation(line, checkOpt, new PrintStream(bytes, true, "UTF-8"),
+            MZTabErrorType.Level.Info, checkSemanticOpt, false, true),
+            "JSON with a type mismatch must be reported as failure");
+        String output = bytes.toString("UTF-8");
+        assertTrue(output.contains("[Error-1048] $.metadata.ms_run[0].scan_polarity: Expected a list of Parameter objects,"
+            + " found the string \"POSITIVE scan\""), output);
     }
 
     @Test

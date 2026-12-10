@@ -240,6 +240,8 @@ This will create a new file on successful validation, named <inFile>.mztab (inFi
 
 A JSON key that is not part of the mzTab-M model is skipped with its value and reported as Warn-1047 with its JSON path and, if a known key is close, the key that was probably meant, e.g. `[Warn-1047] $.small_molecule_summary: The key "small_molecule_summary" (line 476 of the JSON input) is not part of the mzTab-M model and was ignored, with its value. Did you mean "smallMoleculeSummary"?`. Library users get these messages from `MzTabJsonReader` and pass them to `MzTabFileParser.inputMessages(...)`, so they are reported with the messages of the validation.
 
+A value of the wrong type, e.g. a parameter written as a string where mzTab-M expects an object or a list of objects, is read as missing and reported as Error-1048 with its JSON path, e.g. `[Error-1048] $.metadata.ms_run[0].scan_polarity: Expected a list of Parameter objects, found the string "[MS, MS:1000130, positive scan, ]" (line 153 of the JSON input); the value was ignored.`. All such values are reported in one run; the validation of the converted file then goes on, so messages that follow from the missing values may come after them. Ids and references to metadata elements (e.g. `ms_run_ref`) are the exception: one of the wrong type still stops reading with the error of the JSON library.
+
 NOTE: Comment objects are currently discarded by the mzTab-M TSV serializer.
 
 === Viewing an mzTab-M file as HTML
