@@ -34,6 +34,7 @@ public class MZTabErrorList {
     private int maxErrorCount;
     private List<MZTabError> errorList;
     private MZTabErrorType.Level level;
+    private boolean truncated;
 
     /**
      * Generate a error list, which max size is
@@ -133,6 +134,7 @@ public class MZTabErrorList {
         if (errorList.size() >= maxErrorCount) {
             // the messages are printed by the caller, with their lines
             LOGGER.error("Max error count of {} reached!", maxErrorCount);
+            truncated = true;
             throw new MZTabErrorOverflowException();
         }
 
@@ -224,6 +226,22 @@ public class MZTabErrorList {
      */
     public void clear() {
         errorList.clear();
+        truncated = false;
+    }
+
+    /**
+     * Whether a message could not be added because the list was full
+     * ({@link #getMaxErrorCount()}): the validation that collected the
+     * messages stopped there, and the rest of the input was not validated.
+     * Every message that the list's level lets in counts toward the
+     * maximum, also infos and warnings. A truncated list fails a validation
+     * whatever its messages are, see
+     * {@link ValidationStrictness#passes(MZTabErrorList, java.util.Collection)}.
+     *
+     * @return true if the list is truncated
+     */
+    public boolean isTruncated() {
+        return truncated;
     }
 
     /**
@@ -264,6 +282,21 @@ public class MZTabErrorList {
         return errorList.stream().
             anyMatch(e -> e.getType().
             getLevel() == MZTabErrorType.Level.Error);
+    }
+
+    /**
+     * Returns {@code true} if this list contains an error or a warning: the
+     * messages that fail a strict validation
+     * ({@link ValidationStrictness#STRICT}). Infos do not count. A list
+     * created with level {@link MZTabErrorType.Level#Error} holds no
+     * warnings.
+     *
+     * @return a boolean.
+     */
+    public boolean hasErrorsOrWarnings() {
+        return errorList.stream().
+            anyMatch(e -> e.getType().
+            getLevel().isAtLeast(MZTabErrorType.Level.Warn));
     }
 
     /**
