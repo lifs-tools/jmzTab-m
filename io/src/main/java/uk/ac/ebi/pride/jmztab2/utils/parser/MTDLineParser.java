@@ -372,6 +372,24 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     /**
+     * Parse valueLabel to a {@link IndexedElement}, for a reference whose field
+     * type is Integer in mzTab-M 2.0: a bare number n is read as element[n],
+     * with Warn-1050, as the examples use the element form (#404). If exists
+     * another parse error, stop validate and throw {@link MZTabException}.
+     */
+    private IndexedElement checkIndexedElementOrIndex(String defineLabel,
+        String valueLabel, MetadataElement element) throws MZTabException {
+        String value = parseString(valueLabel);
+        if (value != null && value.matches("\\d+")) {
+            String elementForm = element + "[" + value + "]";
+            errorList.add(new MZTabError(FormatErrorType.BareIndexReference,
+                lineNumber, defineLabel, valueLabel, elementForm));
+            return checkIndexedElement(defineLabel, elementForm, element);
+        }
+        return checkIndexedElement(defineLabel, valueLabel, element);
+    }
+
+    /**
      * Parse valueLabel to a {@link IndexedElement} list. If exists parse error,
      * stop validate and throw {@link MZTabException} directly.
      */
@@ -1106,7 +1124,7 @@ public class MTDLineParser extends MZTabLineParser {
                         defineLabel, valueLabel, false));
                     break;
                 case MS_RUN_INSTRUMENT_REF:
-                    IndexedElement instrumentRef = checkIndexedElement(
+                    IndexedElement instrumentRef = checkIndexedElementOrIndex(
                         defineLabel, valueLabel, MetadataElement.INSTRUMENT);
                     Instrument instrument = context.getInstrumentMap().
                         get(instrumentRef.getId());
@@ -1285,17 +1303,28 @@ public class MTDLineParser extends MZTabLineParser {
                     }
                     break;
                 case ASSAY_MS_RUN_REF:
-                    indexedElement = checkIndexedElement(defineLabel, valueLabel,
-                        MetadataElement.MS_RUN);
-                    MsRun msRun = context.getMsRunMap().
-                        get(indexedElement.getId());
-                    if (msRun == null) {
-                        context.addForwardReference(new ForwardReference(
-                            lineNumber, defineLabel, valueLabel,
-                            MetadataElement.ASSAY, id,
-                            MetadataElement.MS_RUN, indexedElement.getId()));
+                    // one run per line; jmzTab-m up to 1.0.8 joined them with "|" (#406)
+                    List<IndexedElement> runRefs;
+                    if (valueLabel.contains(MZTabConstants.BAR_S)) {
+                        runRefs = checkIndexedElementList(defineLabel,
+                            valueLabel, MetadataElement.MS_RUN);
+                        errorList.add(new MZTabError(
+                            FormatErrorType.JoinedReferenceList, lineNumber,
+                            defineLabel, valueLabel));
                     } else {
-                        context.addAssayMsRun(metadata, id, msRun);
+                        runRefs = List.of(checkIndexedElement(defineLabel,
+                            valueLabel, MetadataElement.MS_RUN));
+                    }
+                    for (IndexedElement runRef : runRefs) {
+                        MsRun msRun = context.getMsRunMap().get(runRef.getId());
+                        if (msRun == null) {
+                            context.addForwardReference(new ForwardReference(
+                                lineNumber, defineLabel, valueLabel,
+                                MetadataElement.ASSAY, id,
+                                MetadataElement.MS_RUN, runRef.getId()));
+                        } else {
+                            context.addAssayMsRun(metadata, id, msRun);
+                        }
                     }
                     break;
                 default:

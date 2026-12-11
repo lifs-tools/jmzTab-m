@@ -39,7 +39,8 @@ export function cellValue(v: unknown): Cell {
   if (Array.isArray(v)) {
     if (v.length === 0) return null;
     if (v.length === 1) return cellValue(v[0]);
-    return v.map((x) => cellText(cellValue(x))).join(" | ");
+    // a null item keeps its position as "null" (#381)
+    return v.map((x) => (x === null ? "null" : cellText(cellValue(x)))).join(" | ");
   }
   if (isObj(v)) {
     if ("cv_accession" in v || "cv_label" in v) return paramText(v as unknown as Param);
@@ -94,12 +95,13 @@ function uriField<T extends Row>(key: string, label: string): Column<T> {
     defaultVisible: false,
     render: (r) => {
       const v = r[key];
-      const uris = (Array.isArray(v) ? v : [v]).filter((u): u is string => typeof u === "string");
-      if (uris.length === 0) return document.createTextNode("null");
+      const all = Array.isArray(v) ? v : [v];
+      if (!all.some((u) => typeof u === "string")) return document.createTextNode("null");
       const out = el("span");
-      uris.forEach((u, i) => {
+      // a null item keeps its position as "null" (#381)
+      all.forEach((u, i) => {
         if (i > 0) out.appendChild(document.createTextNode(" | "));
-        out.appendChild(extLink(u));
+        out.appendChild(typeof u === "string" ? extLink(u) : document.createTextNode("null"));
       });
       return out;
     },
