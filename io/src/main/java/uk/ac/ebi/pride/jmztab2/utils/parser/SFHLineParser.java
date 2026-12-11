@@ -17,6 +17,7 @@ package uk.ac.ebi.pride.jmztab2.utils.parser;
 
 import org.lifstools.mztab2.model.Assay;
 import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.SmallMoleculeSummary;
 import java.util.*;
 import uk.ac.ebi.pride.jmztab2.model.ISmallMoleculeFeatureColumn;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
@@ -63,7 +64,12 @@ public class SFHLineParser extends MZTabHeaderLineParser {
             // a column that cannot be read is reported and skipped, the
             // rows are still validated (#286)
             try {
-                if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
+                if (isStudyVariableAbundance(header)) {
+                    // the SMF table has abundance_assay[1-n] only; study
+                    // variable abundances are SML columns (#411)
+                    throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,
+                        lineNumber, header, section.getName()).column(header));
+                } else if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
                     checkAbundanceColumns(physicalPosition, physicalPosition);
                 } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {
                     checkOptColumnName(header, physicalPosition);
@@ -83,6 +89,17 @@ public class SFHLineParser extends MZTabHeaderLineParser {
             }
         }
         return physicalPosition;
+    }
+
+    /**
+     * Whether the header is an abundance_study_variable[n] or an
+     * abundance_variation_study_variable[n] column, which the SMF table does
+     * not have.
+     */
+    private static boolean isStudyVariableAbundance(String header) {
+        String name = header.trim().toLowerCase();
+        return name.startsWith(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_STUDY_VARIABLE)
+            || name.startsWith(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_VARIATION_STUDY_VARIABLE);
     }
 
     /**
