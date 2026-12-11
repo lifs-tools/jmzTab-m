@@ -34,6 +34,7 @@ import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.REGEX_SPECTRA_REF_WAT
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.REGEX_SPECTRA_REF_WIFF_NATIVE;
 import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeEvidenceColumn;
 import static uk.ac.ebi.pride.jmztab2.model.SmallMoleculeEvidenceColumn.Stable.SPECTRA_REF;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
 
@@ -80,10 +81,24 @@ public class SpectraRefValidatorTest {
             "ms_run[1]:controllerType=0 controllerNumber=1 scan=1", 
             Arrays.asList(new SpectraRef().msRun(msRun).reference("controllerType=0 controllerNumber=1 scan=1"))
         );
-        assertFalse(result.isEmpty(), "Did not expect errors here: "+result);
-        assertEquals(1, result.size());
-        assertEquals(2021, result.get(0).getType().getCode().longValue());
-        System.out.println(result.get(0));
+        // "null" is how mzTab-M marks an unknown location: not reported (#405)
+        assertTrue(result.isEmpty(), "Did not expect errors here: "+result);
+    }
+
+    @Test
+    public void testValidateOfNullRunLocationStillChecksTheReference() {
+        IMZTabColumn column = SmallMoleculeEvidenceColumn.Stable.columnFor(SPECTRA_REF);
+        Parameter param = new Parameter().cvLabel("MS").cvAccession("MS:1000768").name("Thermo nativeID format");
+        MsRun msRun = new MsRun().id(1).idFormat(param).format(new Parameter().cvLabel("MS").cvAccession("MS:1000584").name("mzML file")).location(null);
+        List<MZTabError> result = new SpectraRefValidator().validateLine(
+            0,
+            new MZTabParserContext(),
+            column,
+            "ms_run[1]:scan=1",
+            Arrays.asList(new SpectraRef().msRun(msRun).reference("scan=1"))
+        );
+        assertEquals(1, result.size(), result::toString);
+        assertEquals(LogicalErrorType.SpectraIdFormatNotValid, result.get(0).getType());
     }
     
     /**

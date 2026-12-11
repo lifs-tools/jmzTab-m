@@ -33,6 +33,7 @@ import uk.ac.ebi.pride.jmztab2.model.MZBoolean;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
 import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.*;
+import java.util.stream.Collectors;
 import uk.ac.ebi.pride.jmztab2.model.MZTabUtils;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabUtils.*;
 import uk.ac.ebi.pride.jmztab2.model.SplitList;
@@ -489,7 +490,10 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                     lineNumber, column.getHeader(), result, "" + splitChar).column(column.getHeader()));
         }
 
-        return stringList;
+        // a "null" item is a missing value at its position (#288, #381)
+        return stringList.stream().
+            map(item -> MZTabUtils.isNullItem(item) ? null : item).
+            collect(Collectors.toList());
     }
     
      /**
@@ -521,6 +525,11 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         // must not end the validation (#251)
         List<URI> uris = new ArrayList<>();
         for (String item : stringList) {
+            if (MZTabUtils.isNullItem(item)) {
+                // a missing value at this position (#381)
+                uris.add(null);
+                continue;
+            }
             URI uri = parseURI(item);
             if (uri == null) {
                 this.errorList.add(new MZTabError(FormatErrorType.URI, lineNumber,
