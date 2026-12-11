@@ -1,0 +1,1129 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MzTabFileParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io</a> &gt; <span class="el_source">MzTabFileParser.java</span></div><h1>MzTabFileParser.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io;
+
+import org.lifstools.mztab2.model.ColumnParameterMapping;
+import org.lifstools.mztab2.model.Comment;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MsRun;
+import org.lifstools.mztab2.model.MzTab;
+import org.lifstools.mztab2.model.MzTabAccess;
+import org.lifstools.mztab2.model.SmallMoleculeEvidence;
+import org.lifstools.mztab2.model.SmallMoleculeFeature;
+import org.lifstools.mztab2.model.SmallMoleculeSummary;
+import org.lifstools.mztab2.model.ValidationLocation;
+import org.lifstools.mztab2.model.ValidationLocation.SectionEnum;
+import org.lifstools.mztab2.io.validators.MzTab21ContentValidator;
+import org.lifstools.mztab2.io.validators.MzTabProfileValidator;
+import java.io.*;
+import java.net.URI;
+import java.net.URL;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.function.IntConsumer;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.util.stream.Collectors;
+import java.util.zip.GZIPInputStream;
+import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NEW_LINE;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.REGEX_DEFAULT_RELIABILITY;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.TAB;
+import uk.ac.ebi.pride.jmztab2.model.MZTabStringUtils;
+import uk.ac.ebi.pride.jmztab2.model.Section;
+import static uk.ac.ebi.pride.jmztab2.utils.MZTabProperties.*;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorOverflowException;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+import uk.ac.ebi.pride.jmztab2.utils.parser.COMLineParser;
+import uk.ac.ebi.pride.jmztab2.utils.parser.MTDLineParser;
+import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
+import uk.ac.ebi.pride.jmztab2.utils.parser.PositionMapping;
+import uk.ac.ebi.pride.jmztab2.utils.parser.SEHLineParser;
+import uk.ac.ebi.pride.jmztab2.utils.parser.SFHLineParser;
+import uk.ac.ebi.pride.jmztab2.utils.parser.SMELineParser;
+import uk.ac.ebi.pride.jmztab2.utils.parser.SMFLineParser;
+import uk.ac.ebi.pride.jmztab2.utils.parser.SMHLineParser;
+import uk.ac.ebi.pride.jmztab2.utils.parser.SMLLineParser;
+
+/**
+ *
+ * MZTabFileParser provides reading functionality of the mzTab file. During the
+ * parsing process, minimal integrity checks are preformed.
+ *
+ * @author qingwei
+ * @author nilshoffmann
+ * 
+ * @since 21/02/13
+ *
+ */
+public class MzTabFileParser {
+
+    /**
+     * What Error-2090 names for a file that declares mzTab-M 2.0 and has no
+     * small molecule summary section (#297).
+     */
+    private static final String NO_SUMMARY_SECTION
+        = &quot;a profile without the small molecule summary (SML) section&quot;;
+
+    private MzTab mzTabFile;
+    private URI tabFile;
+
+    private MZTabErrorList errorList;
+    private IntConsumer stageHook;
+    private int linesRead;
+<span class="fc" id="L106">    private List&lt;MZTabError&gt; inputMessages = List.of();</span>
+
+<span class="fc" id="L108">    private static final Logger LOGGER = LoggerFactory.getLogger(MzTabFileParser.class);</span>
+    /** Stage of {@link #stageHook}: after the lines, before the model is built. */
+    static final int STAGE_AFTER_LINES = -1;
+    /** Stage of {@link #stageHook}: before {@code refine()}. */
+    static final int STAGE_REFINE = -2;
+    /**
+     * Messages about a missing property of an element: when the property's
+     * key is not in the file, they are reported at the element's first line.
+     */
+<span class="fc" id="L117">    private static final Set&lt;MZTabErrorType&gt; ELEMENT_FALLBACK = Set.of(</span>
+        LogicalErrorType.NotDefineInMetadata);
+<span class="fc" id="L119">    private static final Pattern INDEXED_ELEMENT = Pattern.compile(&quot;\\w+\\[\\d+\\]&quot;);</span>
+    private MZTabParserContext context;
+    // where each parsed line belongs, for the locations of its errors
+    private LineIndex lineIndex;
+
+    /**
+     * Create a new {@code MZTabFileParser} for the given file.
+     *
+     * @param tabFile the MZTab file. The file SHOULD not be null and MUST exist
+     * @throws java.lang.IllegalArgumentException if the provided argument in
+     * invalid.
+     */
+    public MzTabFileParser(File tabFile) throws IllegalArgumentException {
+<span class="fc" id="L132">        this(tabFile.toURI());</span>
+<span class="fc" id="L133">    }</span>
+
+    /**
+     * Create a new {@code MZTabFileParser} for the given file URI.
+     *
+     * @param tabFileUri the MZTab file URI. The file SHOULD not be null and
+     * MUST exist {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList}
+     * return by
+     * {@link org.lifstools.mztab2.io.MzTabFileParser#getErrorList()}
+     * @throws java.lang.IllegalArgumentException if the provided argument in
+     * invalid.
+     */
+<span class="fc" id="L145">    public MzTabFileParser(URI tabFileUri) throws IllegalArgumentException {</span>
+<span class="pc bpc" id="L146" title="1 of 2 branches missed.">        if (tabFileUri == null) {</span>
+<span class="nc" id="L147">            throw new IllegalArgumentException(</span>
+                &quot;MZTab file uri must not be null!&quot;);
+        }
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        if ((&quot;file&quot;.equals(tabFileUri.getScheme()) &amp;&amp; !new File(tabFileUri).</span>
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">            exists())) {</span>
+<span class="nc" id="L152">            throw new IllegalArgumentException(&quot;MZTab File URI &quot; + tabFileUri.</span>
+<span class="nc" id="L153">                toASCIIString() + &quot; does not exist!&quot;);</span>
+        }
+
+<span class="fc" id="L156">        this.tabFile = tabFileUri;</span>
+<span class="fc" id="L157">    }</span>
+
+    /**
+     * Messages about the input that the file was converted from, e.g. the
+     * keys of mzTab-M JSON that were ignored
+     * ({@link org.lifstools.mztab2.io.json.MzTabJsonReader}). Each parse
+     * reports them first, with the same level filter and maximum as its own
+     * messages, so they are printed, counted and returned with them.
+     *
+     * @param messages the messages, not null
+     * @return this parser
+     */
+    public MzTabFileParser inputMessages(List&lt;MZTabError&gt; messages) {
+<span class="fc" id="L170">        this.inputMessages = List.copyOf(messages);</span>
+<span class="fc" id="L171">        return this;</span>
+    }
+
+    /**
+     * Create a new {@code MZTabParserContext} and {@code MZTabErrorList} for
+     * the given file URI. Parsing output and errors are written to the provided
+     * {@link java.io.OutputStream}.
+     *
+     * @param out the output stream for parsing messages
+     * @param level the minimum error level to report errors for
+     * @param maxErrorCount the maximum number of errors to report in the
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList} return by
+     * {@link org.lifstools.mztab2.io.MzTabFileParser#getErrorList()}
+     * @return the error list
+     * @throws java.io.IOException if any io related errors occur.
+     */
+    public MZTabErrorList parse(OutputStream out, MZTabErrorType.Level level,
+        int maxErrorCount) throws IOException {
+<span class="fc" id="L189">        long start = System.nanoTime();</span>
+<span class="fc" id="L190">        MZTabException stopped = null;</span>
+<span class="fc" id="L191">        MZTabError stoppedBy = null;</span>
+<span class="fc" id="L192">        LOGGER.debug(&quot;Parsing {} ({} bytes)&quot;, tabFile, sizeOf(tabFile));</span>
+        try {
+<span class="fc" id="L194">            context = new MZTabParserContext();</span>
+<span class="fc" id="L195">            errorList = new MZTabErrorList(level, maxErrorCount);</span>
+<span class="fc" id="L196">            lineIndex = new LineIndex();</span>
+            try {
+<span class="fc" id="L198">                errorList.addAll(inputMessages);</span>
+                // check() reports a failure in its line loop at that line
+<span class="fc" id="L200">                check();</span>
+<span class="fc" id="L201">                stage(STAGE_REFINE);</span>
+<span class="fc" id="L202">                timed(&quot;refine&quot;, () -&gt; refine());</span>
+<span class="fc" id="L203">            } catch (MZTabErrorOverflowException e) {</span>
+<span class="fc" id="L204">                throw e;</span>
+<span class="fc" id="L205">            } catch (RuntimeException e) {</span>
+<span class="fc" id="L206">                throw failure(e, -1, Locations.section(SectionEnum.MTD));</span>
+<span class="fc" id="L207">            }</span>
+<span class="fc" id="L208">        } catch (MZTabException e) {</span>
+            // the error is printed with the error list below, after its line
+            // is resolved; the stack trace is logged then, once (--verbose)
+<span class="fc" id="L211">            stopped = e;</span>
+<span class="fc" id="L212">            stoppedBy = reportableError(e, -1);</span>
+<span class="fc" id="L213">            errorList.addFatal(stoppedBy);</span>
+<span class="fc" id="L214">        } catch (MZTabErrorOverflowException e) {</span>
+<span class="fc" id="L215">            printStackTrace(e, out);</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">            if(e.getMessage() != null) {</span>
+<span class="nc" id="L217">                out.write(e.getMessage().getBytes());</span>
+            } else {
+<span class="fc" id="L219">                out.write((&quot;Error Overflow exception did not contain a message!&quot; + NEW_LINE).getBytes());</span>
+            }
+        } finally {
+<span class="fc" id="L222">            resolveLinesFromLocations();</span>
+<span class="fc" id="L223">            attachLineLocations();</span>
+        }
+<span class="pc bpc" id="L225" title="1 of 4 branches missed.">        if (stopped != null &amp;&amp; LOGGER.isDebugEnabled()) {</span>
+            // a failure of the parser: the trace of the exception it wraps
+<span class="nc bnc" id="L227" title="All 2 branches missed.">            Throwable trace = stoppedBy.getType() == LogicalErrorType.ParserFailure</span>
+<span class="nc bnc" id="L228" title="All 2 branches missed.">                &amp;&amp; stopped.getCause() != null ? stopped.getCause() : stopped;</span>
+<span class="nc" id="L229">            LOGGER.debug(&quot;Parsing stopped: {}&quot;, stoppedBy.describe().strip(), trace);</span>
+        }
+<span class="pc bpc" id="L231" title="1 of 2 branches missed.">        if (LOGGER.isDebugEnabled()) {</span>
+<span class="nc" id="L232">            LOGGER.debug(&quot;Parsed {} lines in {} ms: {} SML, {} SMF, {} SME rows; {} messages, {} of them errors&quot;,</span>
+<span class="nc" id="L233">                linesRead, millisSince(start), lineIndex.rowCount(SectionEnum.SML),</span>
+<span class="nc" id="L234">                lineIndex.rowCount(SectionEnum.SMF), lineIndex.rowCount(SectionEnum.SME),</span>
+<span class="nc" id="L235">                errorList.size(), errorList.getErrorList().stream().filter(e -&gt; e.getType().</span>
+<span class="nc bnc" id="L236" title="All 2 branches missed.">                    getLevel() == MZTabErrorType.Level.Error).count());</span>
+        }
+
+<span class="fc" id="L239">        errorList.print(out);</span>
+<span class="fc bfc" id="L240" title="All 4 branches covered.">        if (mzTabFile != null &amp;&amp; errorList.isEmpty()) {</span>
+<span class="fc" id="L241">            out.write(</span>
+                (&quot;No structural or logical errors in &quot; + tabFile + &quot; file!&quot; + NEW_LINE).
+<span class="fc" id="L243">                    getBytes());</span>
+        }
+<span class="fc" id="L245">        return errorList;</span>
+    }
+
+    /**
+     * The error to report for an exception that stopped the parser: its own
+     * error or, for an exception made from a message only, the message as
+     * {@link FormatErrorType#LineNotParsed} at the given line. The error list
+     * does not take a null error.
+     *
+     * @param e the exception that stopped the parser
+     * @param lineNumber the line the parser stopped at, or -1 if not known
+     * @return the error to report, never null
+     */
+    static MZTabError reportableError(MZTabException e, int lineNumber) {
+<span class="fc bfc" id="L259" title="All 2 branches covered.">        if (e.getError() != null) {</span>
+<span class="fc" id="L260">            return e.getError();</span>
+        }
+<span class="fc" id="L262">        return new MZTabError(FormatErrorType.LineNotParsed, lineNumber,</span>
+<span class="fc" id="L263">            String.valueOf(e.getMessage()));</span>
+    }
+
+    /**
+     * Error-2089 for an unexpected exception of the parser: the exception's
+     * class, its message and the first stack frame in jmzTab-m.
+     *
+     * @param e the exception
+     * @param lineNumber the line the parser was at, or -1
+     * @return the error
+     */
+    static MZTabError parserFailure(RuntimeException e, int lineNumber) {
+<span class="fc" id="L275">        String frame = &quot;unknown&quot;;</span>
+<span class="pc bpc" id="L276" title="1 of 2 branches missed.">        for (StackTraceElement element : e.getStackTrace()) {</span>
+<span class="fc" id="L277">            String className = element.getClassName();</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">            if (className.startsWith(&quot;org.lifstools.&quot;)</span>
+<span class="nc bnc" id="L279" title="All 2 branches missed.">                || className.startsWith(&quot;uk.ac.ebi.pride.jmztab2.&quot;)) {</span>
+<span class="fc" id="L280">                frame = className.substring(className.lastIndexOf('.') + 1)</span>
+<span class="fc" id="L281">                    + &quot;.&quot; + element.getMethodName() + &quot;:&quot; + element.getLineNumber();</span>
+<span class="fc" id="L282">                break;</span>
+            }
+        }
+<span class="pc bpc" id="L285" title="1 of 4 branches missed.">        String message = e.getMessage() == null || e.getMessage().isBlank()</span>
+<span class="fc" id="L286">            ? &quot;no message&quot; : e.getMessage();</span>
+<span class="fc" id="L287">        return new MZTabError(LogicalErrorType.ParserFailure, lineNumber,</span>
+<span class="fc" id="L288">            e.getClass().getSimpleName(), message, frame);</span>
+    }
+
+    private MZTabException failure(RuntimeException e, int lineNumber,
+        ValidationLocation location) {
+<span class="fc" id="L293">        return new MZTabException(parserFailure(e, lineNumber).location(location), e);</span>
+    }
+
+    /** A step after the lines, which may stop the parser. */
+    @FunctionalInterface
+    private interface Step {
+
+        void run() throws MZTabException;
+    }
+
+    private void timed(String name, Step step) throws MZTabException {
+<span class="fc" id="L304">        long start = System.nanoTime();</span>
+<span class="fc" id="L305">        int before = errorList.size();</span>
+<span class="fc" id="L306">        step.run();</span>
+<span class="fc" id="L307">        LOGGER.debug(&quot;{}: {} messages, {} ms&quot;, name, errorList.size() - before,</span>
+<span class="fc" id="L308">            millisSince(start));</span>
+<span class="fc" id="L309">    }</span>
+
+    private static long millisSince(long start) {
+<span class="fc" id="L312">        return (System.nanoTime() - start) / 1_000_000;</span>
+    }
+
+    private static long sizeOf(URI uri) {
+<span class="pc bpc" id="L316" title="2 of 4 branches missed.">        return uri != null &amp;&amp; &quot;file&quot;.equals(uri.getScheme()) ? new File(uri).length() : -1;</span>
+    }
+
+    private void logSectionEnd(Section section, int first, int last) {
+<span class="pc bpc" id="L320" title="1 of 4 branches missed.">        if (section != null &amp;&amp; LOGGER.isDebugEnabled()) {</span>
+<span class="nc" id="L321">            SectionEnum key = SectionEnum.valueOf(section.getPrefix());</span>
+<span class="nc" id="L322">            LOGGER.debug(&quot;Section {} ends at line {}: lines {}-{}, {} rows&quot;, section.getPrefix(),</span>
+<span class="nc" id="L323">                last, first, last, lineIndex.rowCount(key));</span>
+        }
+<span class="fc" id="L325">    }</span>
+
+    private void logHeader(Section section, int lineNumber, MZTabColumnFactory factory) {
+<span class="pc bpc" id="L328" title="1 of 2 branches missed.">        if (LOGGER.isDebugEnabled()) {</span>
+<span class="nc" id="L329">            LOGGER.debug(&quot;Header {} at line {}: {} columns, {} optional&quot;, section.getPrefix(),</span>
+<span class="nc" id="L330">                lineNumber, factory.getColumnMapping().size(),</span>
+<span class="nc" id="L331">                factory.getOptionalColumnMapping().size());</span>
+        }
+<span class="fc" id="L333">    }</span>
+
+    /** For tests: called with each line, then the stages after the lines. */
+    void stageHook(IntConsumer hook) {
+<span class="fc" id="L337">        this.stageHook = hook;</span>
+<span class="fc" id="L338">    }</span>
+
+    private void stage(int stage) {
+<span class="fc bfc" id="L341" title="All 2 branches covered.">        if (stageHook != null) {</span>
+<span class="fc" id="L342">            stageHook.accept(stage);</span>
+        }
+<span class="fc" id="L344">    }</span>
+
+    private static void printStackTrace(Exception e, OutputStream out) {
+<span class="fc" id="L347">        PrintStream ps = new PrintStream(out);</span>
+<span class="fc" id="L348">        e.printStackTrace(ps);</span>
+<span class="fc" id="L349">        ps.flush();</span>
+<span class="fc" id="L350">    }</span>
+
+    /**
+     * Create a new {@code MZTabParserContext} and {@code MZTabErrorList} for
+     * the given file URI. Parsing output and errors are written to the provided
+     * {@link java.io.OutputStream}. Reports up to
+     * {@link uk.ac.ebi.pride.jmztab2.utils.MZTabProperties#MAX_ERROR_COUNT}
+     * errors.
+     *
+     * @param out the output stream for parsing messages
+     * @param level the minimum error level to report errors for
+     * @return the error list
+     * @throws java.io.IOException if any io related errors occur.
+     */
+    public MZTabErrorList parse(OutputStream out, MZTabErrorType.Level level) throws IOException {
+<span class="fc" id="L365">        return parse(out, level, MAX_ERROR_COUNT);</span>
+    }
+
+    /**
+     * Create a new {@code MZTabParserContext} and {@code MZTabErrorList} for
+     * the given file URI. Parsing output and errors are written to the provided
+     * {@link java.io.OutputStream}. Reports up to
+     * {@link uk.ac.ebi.pride.jmztab2.utils.MZTabProperties#MAX_ERROR_COUNT}
+     * errors on level
+     * {@link uk.ac.ebi.pride.jmztab2.utils.MZTabProperties#LEVEL}.
+     *
+     * @param out the output stream for parsing messages
+     * @return the error list
+     * @throws java.io.IOException if any io related errors occur.
+     */
+    public MZTabErrorList parse(OutputStream out) throws IOException {
+<span class="nc" id="L381">        return parse(out, LEVEL, MAX_ERROR_COUNT);</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * Getter for the field &lt;code&gt;errorList&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList}
+     * object.
+     */
+    public MZTabErrorList getErrorList() {
+<span class="fc" id="L392">        return errorList;</span>
+    }
+
+    /**
+     * The section of a line, or null if its prefix is not one of mzTab-M:
+     * the protein, peptide and PSM sections of mzTab 1.0 are reported like
+     * any other unknown prefix.
+     */
+    private Section getSection(String line) {
+<span class="fc" id="L401">        String[] items = line.split(&quot;\\s*&quot; + TAB + &quot;\\s*&quot;);</span>
+<span class="fc" id="L402">        Section section = Section.findSection(items[0].trim());</span>
+<span class="pc bpc" id="L403" title="1 of 2 branches missed.">        if (section == null) {</span>
+<span class="nc" id="L404">            return null;</span>
+        }
+<span class="fc bfc" id="L406" title="All 2 branches covered.">        return switch (section) {</span>
+<span class="fc" id="L407">            case Protein_Header, Protein, Peptide_Header, Peptide, PSM_Header, PSM -&gt; null;</span>
+<span class="fc" id="L408">            default -&gt; section;</span>
+        };
+    }
+
+    /**
+     * Records the location of a line: the section, plus the metadata key for
+     * MTD lines and the 0-based row index within its table for SML, SMF and
+     * SME lines. Lines outside the mzTab-M sections get section FILE.
+     *
+     * @param section the line's section, may be null
+     */
+    private void recordLine(int lineNumber, Section section, String line) {
+<span class="fc bfc" id="L420" title="All 2 branches covered.">        SectionEnum sectionEnum = section == null ? null : Locations.sectionOf(</span>
+<span class="fc" id="L421">            section.getPrefix());</span>
+<span class="fc bfc" id="L422" title="All 2 branches covered.">        if (sectionEnum == null) {</span>
+<span class="fc" id="L423">            lineIndex.record(lineNumber, SectionEnum.FILE);</span>
+<span class="fc" id="L424">            return;</span>
+        }
+<span class="fc bfc" id="L426" title="All 3 branches covered.">        switch (sectionEnum) {</span>
+            case MTD:
+<span class="fc" id="L428">                String[] items = line.split(&quot;\\s*&quot; + TAB + &quot;\\s*&quot;);</span>
+<span class="pc bpc" id="L429" title="2 of 4 branches missed.">                if (items.length &gt; 1 &amp;&amp; !items[1].trim().isEmpty()) {</span>
+<span class="fc" id="L430">                    lineIndex.recordMetadataKey(lineNumber, items[1].trim());</span>
+                } else {
+<span class="nc" id="L432">                    lineIndex.record(lineNumber, SectionEnum.MTD);</span>
+                }
+<span class="nc" id="L434">                break;</span>
+            case SML:
+            case SMF:
+            case SME:
+<span class="fc" id="L438">                lineIndex.recordRow(lineNumber, sectionEnum);</span>
+<span class="fc" id="L439">                break;</span>
+            default:
+<span class="fc" id="L441">                lineIndex.record(lineNumber, sectionEnum);</span>
+        }
+<span class="fc" id="L443">    }</span>
+
+    /**
+     * The line of a location in the file parsed last: the first line of a
+     * metadata key, the line of a table row, or the line of a header. A
+     * location of a whole metadata section or group has no line.
+     *
+     * @param location a location, may be null
+     * @return the line, counted from 1, or empty if the location has no line
+     * or nothing was parsed
+     */
+    public OptionalInt lineOf(ValidationLocation location) {
+<span class="pc bpc" id="L455" title="1 of 4 branches missed.">        if (location == null || lineIndex == null) {</span>
+<span class="fc" id="L456">            return OptionalInt.empty();</span>
+        }
+<span class="fc bfc" id="L458" title="All 2 branches covered.">        if (location.getMetadataKey() != null) {</span>
+<span class="fc" id="L459">            return lineIndex.lineOfKey(location.getMetadataKey());</span>
+        }
+<span class="fc" id="L461">        SectionEnum section = location.getSection();</span>
+<span class="fc bfc" id="L462" title="All 2 branches covered.">        if (section == null) {</span>
+<span class="fc" id="L463">            return OptionalInt.empty();</span>
+        }
+<span class="fc bfc" id="L465" title="All 3 branches covered.">        switch (section) {</span>
+            case SML:
+            case SMF:
+            case SME:
+<span class="pc bpc" id="L469" title="1 of 2 branches missed.">                return location.getRowIndex() == null ? OptionalInt.empty()</span>
+<span class="fc" id="L470">                    : lineIndex.lineOfRow(section, location.getRowIndex());</span>
+            case SMH:
+            case SFH:
+            case SEH:
+<span class="fc" id="L474">                return lineIndex.lineOfSection(section);</span>
+            default:
+<span class="fc" id="L476">                return OptionalInt.empty();</span>
+        }
+    }
+
+    /**
+     * Gives messages made without a line (by the validators that run on the
+     * model) the line of their location. A message about a missing property
+     * of an element that is in the file (e.g. assay[1]-ms_run_ref) gets the
+     * element's first line; other messages without such a line keep -1 and
+     * are printed with their location.
+     */
+    private void resolveLinesFromLocations() {
+<span class="pc bpc" id="L488" title="2 of 4 branches missed.">        if (errorList == null || lineIndex == null) {</span>
+<span class="nc" id="L489">            return;</span>
+        }
+<span class="fc bfc" id="L491" title="All 2 branches covered.">        for (MZTabError error : errorList.getErrorList()) {</span>
+<span class="fc bfc" id="L492" title="All 4 branches covered.">            if (error.getLineNumber() &gt; 0 || error.getLocation() == null) {</span>
+<span class="fc" id="L493">                continue;</span>
+            }
+<span class="fc" id="L495">            OptionalInt line = lineOf(error.getLocation());</span>
+<span class="fc bfc" id="L496" title="All 4 branches covered.">            if (line.isEmpty() &amp;&amp; ELEMENT_FALLBACK.contains(error.getType())</span>
+<span class="pc bpc" id="L497" title="1 of 2 branches missed.">                &amp;&amp; !error.getValues().isEmpty()) {</span>
+                // the value is the key, maybe followed by a tab and the reference
+<span class="fc" id="L499">                String value = error.getValues().get(0);</span>
+<span class="fc" id="L500">                int tab = value.indexOf('\t');</span>
+<span class="fc bfc" id="L501" title="All 2 branches covered.">                line = lineIndex.lineOfKey(tab &lt; 0 ? value : value.substring(0, tab));</span>
+<span class="fc" id="L502">                Matcher element = INDEXED_ELEMENT.matcher(value);</span>
+<span class="fc bfc" id="L503" title="All 4 branches covered.">                if (line.isEmpty() &amp;&amp; element.lookingAt()) {</span>
+<span class="fc" id="L504">                    line = lineIndex.lineOfElement(element.group());</span>
+                }
+            }
+<span class="fc" id="L507">            line.ifPresent(error::lineNumber);</span>
+<span class="fc" id="L508">        }</span>
+<span class="fc" id="L509">    }</span>
+
+    /**
+     * Gives each error that names a parsed line and has no location yet a new
+     * location for that line, with the error's column where the line is a
+     * table header or data row.
+     */
+    private void attachLineLocations() {
+<span class="pc bpc" id="L517" title="2 of 4 branches missed.">        if (errorList == null || lineIndex == null) {</span>
+<span class="nc" id="L518">            return;</span>
+        }
+<span class="fc bfc" id="L520" title="All 2 branches covered.">        for (MZTabError error : errorList.getErrorList()) {</span>
+<span class="fc bfc" id="L521" title="All 4 branches covered.">            if (error.getLocation() != null || error.getLineNumber() &lt;= 0) {</span>
+<span class="fc" id="L522">                continue;</span>
+            }
+<span class="fc" id="L524">            ValidationLocation location = lineIndex.locationOf(error.</span>
+<span class="fc" id="L525">                getLineNumber(), error.getColumn());</span>
+<span class="fc bfc" id="L526" title="All 2 branches covered.">            if (location != null) {</span>
+<span class="fc" id="L527">                error.location(location);</span>
+            }
+<span class="fc" id="L529">        }</span>
+<span class="fc" id="L530">    }</span>
+
+    /**
+     * Compact per-line record of where each parsed line belongs: its section
+     * and, for table rows, the row index, in arrays indexed by line number; the
+     * key only for MTD lines. Locations are built on demand, only for lines
+     * that have errors, so large tables do not cost an object per line.
+     */
+<span class="fc" id="L538">    private static final class LineIndex {</span>
+
+<span class="fc" id="L540">        private static final SectionEnum[] SECTIONS = SectionEnum.values();</span>
+        private static final int INITIAL_CAPACITY = 1024;
+
+        // SectionEnum ordinal + 1 per line; 0 = line not recorded
+<span class="fc" id="L544">        private byte[] sections = new byte[INITIAL_CAPACITY];</span>
+        // 0-based row index per SML/SMF/SME line
+<span class="fc" id="L546">        private int[] rowIndices = new int[INITIAL_CAPACITY];</span>
+<span class="fc" id="L547">        private final Map&lt;Integer, String&gt; metadataKeys = new HashMap&lt;&gt;();</span>
+        // first line of each metadata key
+<span class="fc" id="L549">        private final Map&lt;String, Integer&gt; keyLines = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L550">        private final int[] rowCounts = new int[SECTIONS.length];</span>
+        // first line per section; 0 = section not in the file
+<span class="fc" id="L552">        private final int[] sectionLines = new int[SECTIONS.length];</span>
+
+        void record(int lineNumber, SectionEnum section) {
+<span class="fc" id="L555">            ensureCapacity(lineNumber);</span>
+<span class="fc" id="L556">            sections[lineNumber] = (byte) (section.ordinal() + 1);</span>
+<span class="fc bfc" id="L557" title="All 2 branches covered.">            if (sectionLines[section.ordinal()] == 0) {</span>
+<span class="fc" id="L558">                sectionLines[section.ordinal()] = lineNumber;</span>
+            }
+<span class="fc" id="L560">        }</span>
+
+        void recordRow(int lineNumber, SectionEnum section) {
+<span class="fc" id="L563">            record(lineNumber, section);</span>
+<span class="fc" id="L564">            rowIndices[lineNumber] = rowCounts[section.ordinal()]++;</span>
+<span class="fc" id="L565">        }</span>
+
+        void recordMetadataKey(int lineNumber, String key) {
+<span class="fc" id="L568">            record(lineNumber, SectionEnum.MTD);</span>
+<span class="fc" id="L569">            metadataKeys.put(lineNumber, key);</span>
+<span class="fc" id="L570">            keyLines.putIfAbsent(key, lineNumber);</span>
+<span class="fc" id="L571">        }</span>
+
+        OptionalInt lineOfKey(String key) {
+<span class="fc" id="L574">            Integer line = keyLines.get(key);</span>
+<span class="fc bfc" id="L575" title="All 2 branches covered.">            return line == null ? OptionalInt.empty() : OptionalInt.of(line);</span>
+        }
+
+        /** The first line of an indexed element, e.g. assay[1]. */
+        OptionalInt lineOfElement(String element) {
+<span class="fc" id="L580">            String prefix = element + &quot;-&quot;;</span>
+<span class="fc" id="L581">            return keyLines.entrySet().stream()</span>
+<span class="fc bfc" id="L582" title="All 4 branches covered.">                .filter(e -&gt; e.getKey().equals(element) || e.getKey().startsWith(prefix))</span>
+<span class="fc" id="L583">                .mapToInt(Map.Entry::getValue).min();</span>
+        }
+
+        int rowCount(SectionEnum section) {
+<span class="nc" id="L587">            return rowCounts[section.ordinal()];</span>
+        }
+
+        OptionalInt lineOfSection(SectionEnum section) {
+<span class="fc" id="L591">            int line = sectionLines[section.ordinal()];</span>
+<span class="pc bpc" id="L592" title="1 of 2 branches missed.">            return line == 0 ? OptionalInt.empty() : OptionalInt.of(line);</span>
+        }
+
+        /** The line of a table row, from its 0-based index. */
+        OptionalInt lineOfRow(SectionEnum section, int rowIndex) {
+<span class="fc" id="L597">            int first = sectionLines[section.ordinal()];</span>
+<span class="pc bpc" id="L598" title="2 of 6 branches missed.">            if (first == 0 || rowIndex &lt; 0 || rowIndex &gt;= rowCounts[section.ordinal()]) {</span>
+<span class="fc" id="L599">                return OptionalInt.empty();</span>
+            }
+<span class="fc" id="L601">            byte code = (byte) (section.ordinal() + 1);</span>
+<span class="pc bpc" id="L602" title="1 of 2 branches missed.">            for (int line = first; line &lt; sections.length; line++) {</span>
+<span class="pc bpc" id="L603" title="1 of 4 branches missed.">                if (sections[line] == code &amp;&amp; rowIndices[line] == rowIndex) {</span>
+<span class="fc" id="L604">                    return OptionalInt.of(line);</span>
+                }
+            }
+<span class="nc" id="L607">            return OptionalInt.empty();</span>
+        }
+
+        /**
+         * @return a new location for the line, or null if the line was not
+         * recorded
+         */
+        ValidationLocation locationOf(int lineNumber, String column) {
+<span class="pc bpc" id="L615" title="1 of 4 branches missed.">            if (lineNumber &gt;= sections.length || sections[lineNumber] == 0) {</span>
+<span class="fc" id="L616">                return null;</span>
+            }
+<span class="fc" id="L618">            SectionEnum section = SECTIONS[sections[lineNumber] - 1];</span>
+<span class="fc bfc" id="L619" title="All 4 branches covered.">            switch (section) {</span>
+                case SMH:
+                case SFH:
+                case SEH:
+<span class="fc bfc" id="L623" title="All 2 branches covered.">                    return column == null ? Locations.section(section) : Locations.</span>
+<span class="fc" id="L624">                        headerColumn(section, column);</span>
+                case SML:
+                case SMF:
+                case SME:
+<span class="fc" id="L628">                    return Locations.tableCell(section, rowIndices[lineNumber],</span>
+                        column);
+                case MTD:
+<span class="fc" id="L631">                    String key = metadataKeys.get(lineNumber);</span>
+<span class="pc bpc" id="L632" title="1 of 2 branches missed.">                    return key == null ? Locations.section(section) : Locations.</span>
+<span class="fc" id="L633">                        metadataKey(key);</span>
+                default:
+<span class="fc" id="L635">                    return Locations.section(section);</span>
+            }
+        }
+
+        private void ensureCapacity(int lineNumber) {
+<span class="fc bfc" id="L640" title="All 2 branches covered.">            if (lineNumber &gt;= sections.length) {</span>
+<span class="fc" id="L641">                int capacity = Math.max(sections.length * 2, lineNumber + 1);</span>
+<span class="fc" id="L642">                sections = Arrays.copyOf(sections, capacity);</span>
+<span class="fc" id="L643">                rowIndices = Arrays.copyOf(rowIndices, capacity);</span>
+            }
+<span class="fc" id="L645">        }</span>
+    }
+
+    private BufferedReader readFile(URI tabFile) throws IOException {
+        BufferedReader reader;
+
+        InputStream is;
+<span class="fc" id="L652">        File file = new File(tabFile);</span>
+<span class="pc bpc" id="L653" title="1 of 2 branches missed.">        if (file.isFile()) {</span>
+<span class="fc" id="L654">            is = new FileInputStream(file);</span>
+        } else {
+<span class="nc" id="L656">            URL tabFileUrl = tabFile.toURL();</span>
+<span class="nc" id="L657">            is = tabFileUrl.openStream();</span>
+        }
+<span class="fc" id="L659">        if (tabFile.getPath().</span>
+<span class="pc bpc" id="L660" title="1 of 2 branches missed.">            endsWith(&quot;.gz&quot;)) {</span>
+<span class="nc" id="L661">            reader = new BufferedReader(new InputStreamReader(</span>
+                new GZIPInputStream(is), ENCODE));
+        } else {
+<span class="fc" id="L664">            reader = new BufferedReader(new InputStreamReader(</span>
+                is, ENCODE));
+        }
+
+<span class="fc" id="L668">        return reader;</span>
+    }
+
+    private String subString(String source) {
+<span class="fc" id="L672">        int length = 20;</span>
+
+<span class="pc bpc" id="L674" title="1 of 2 branches missed.">        if (length &gt;= source.length()) {</span>
+<span class="nc" id="L675">            return source;</span>
+        } else {
+<span class="fc" id="L677">            return source.substring(0, length - 1) + &quot;...&quot;;</span>
+        }
+    }
+
+    /**
+     * refine all MZTabFile consistency correct.
+     */
+    private void refine() throws MZTabException, MZTabErrorOverflowException {
+<span class="fc bfc" id="L685" title="All 2 branches covered.">        if (mzTabFile == null) {</span>
+<span class="fc" id="L686">            return;</span>
+        }
+
+<span class="fc" id="L689">        Metadata metadata = mzTabFile.getMetadata();</span>
+
+        // If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also
+        // be present: a warning, which keeps the model (#402)
+<span class="fc bfc" id="L693" title="All 2 branches covered.">        for (MsRun msRun : metadata.getMsRun()) {</span>
+<span class="fc bfc" id="L694" title="All 4 branches covered.">            if (msRun.getHash() != null &amp;&amp; msRun.getHashMethod() == null) {</span>
+<span class="fc" id="L695">                errorList.add(new MZTabError(</span>
+                    LogicalErrorType.MsRunHashMethodNotDefined, -1, msRun.
+<span class="fc" id="L697">                        getId().</span>
+<span class="fc" id="L698">                        toString()).location(Locations.metadataKey(</span>
+<span class="fc" id="L699">                            &quot;ms_run[&quot; + msRun.getId() + &quot;]-hash&quot;)));</span>
+            }
+<span class="fc" id="L701">        }</span>
+<span class="fc" id="L702">    }</span>
+
+    /**
+     * Query {@link MZTabErrorList} to check exist errors or not.
+     *
+     * @throws java.io.IOException
+     * @throws uk.ac.ebi.pride.jmztab.utils.errors.MZTabException during parsing
+     * of metadata,
+     * protein/peptide/small_molecule/small_molecule_feature/small_molecule_evidence
+     * header lines, if there exist any errors.
+     * @throws uk.ac.ebi.pride.jmztab.utils.errors.MZTabErrorOverflowException
+     * when too many errors are detected, as defined by the MzTabAccess.Properties
+     * file mztab.max_error_count parameter.
+     */
+    private void check() throws IOException, MZTabException, MZTabErrorOverflowException {
+<span class="fc" id="L717">        COMLineParser comParser = new COMLineParser(context);</span>
+<span class="fc" id="L718">        MTDLineParser mtdParser = new MTDLineParser(context);</span>
+<span class="fc" id="L719">        SMHLineParser smhParser = null;</span>
+<span class="fc" id="L720">        SMLLineParser smlParser = null;</span>
+<span class="fc" id="L721">        SFHLineParser sfhParser = null;</span>
+<span class="fc" id="L722">        SMFLineParser smfParser = null;</span>
+<span class="fc" id="L723">        SEHLineParser sehParser = null;</span>
+<span class="fc" id="L724">        SMELineParser smeParser = null;</span>
+
+<span class="fc" id="L726">        SortedMap&lt;Integer, Comment&gt; commentMap = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L727">        SortedMap&lt;Integer, SmallMoleculeSummary&gt; smallMoleculeSummaryMap = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L728">        SortedMap&lt;Integer, SmallMoleculeFeature&gt; smallMoleculeFeatureMap = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L729">        SortedMap&lt;Integer, SmallMoleculeEvidence&gt; smallMoleculeEvidenceMap = new TreeMap&lt;&gt;();</span>
+
+<span class="fc" id="L731">        PositionMapping smlPositionMapping = null;</span>
+<span class="fc" id="L732">        PositionMapping smfPositionMapping = null;</span>
+<span class="fc" id="L733">        PositionMapping smePositionMapping = null;</span>
+
+        String line;
+<span class="fc" id="L736">        int highWaterMark = 1;</span>
+<span class="fc" id="L737">        Section lastSection = null;</span>
+<span class="fc" id="L738">        int lastSectionStart = 0;</span>
+<span class="fc" id="L739">        int lastSectionLine = 0;</span>
+<span class="fc" id="L740">        int lineNumber = 0;</span>
+        Section section;
+<span class="fc" id="L742">        try (BufferedReader reader = readFile(tabFile)) {</span>
+<span class="fc bfc" id="L743" title="All 2 branches covered.">            while ((line = reader.readLine()) != null) {</span>
+                try {
+<span class="fc" id="L745">                    lineNumber++;</span>
+<span class="fc" id="L746">                    linesRead = lineNumber;</span>
+
+<span class="fc bfc" id="L748" title="All 2 branches covered.">                    if (MZTabStringUtils.isEmpty(line)) {</span>
+<span class="fc" id="L749">                        continue;</span>
+                    }
+<span class="fc" id="L751">                    stage(lineNumber);</span>
+
+<span class="fc bfc" id="L753" title="All 2 branches covered.">                    if (line.startsWith(Section.Comment.getPrefix())) {</span>
+<span class="fc" id="L754">                        lineIndex.record(lineNumber, SectionEnum.COM);</span>
+<span class="fc" id="L755">                        comParser.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L756">                        commentMap.put(lineNumber, comParser.getComment());</span>
+<span class="fc" id="L757">                        continue;</span>
+                    }
+
+<span class="fc" id="L760">                    section = getSection(line);</span>
+                    // record before any check or line parser can report on this line
+<span class="fc" id="L762">                    recordLine(lineNumber, section, line);</span>
+<span class="fc bfc" id="L763" title="All 2 branches covered.">                    if (section == null) {</span>
+<span class="fc" id="L764">                        MZTabError sectionNullError = new MZTabError(</span>
+                            FormatErrorType.LinePrefix, lineNumber,
+<span class="fc" id="L766">                            subString(line));</span>
+<span class="fc" id="L767">                        throw new MZTabException(sectionNullError);</span>
+                    }
+<span class="fc bfc" id="L769" title="All 2 branches covered.">                    if (section.getLevel() &lt; highWaterMark) {</span>
+<span class="fc" id="L770">                        Section currentSection = Section.findSection(</span>
+                            highWaterMark);
+<span class="fc" id="L772">                        MZTabError sectionLineOrderError = new MZTabError(</span>
+                            LogicalErrorType.LineOrder, lineNumber,
+<span class="fc" id="L774">                            currentSection.getName(), section.getName());</span>
+<span class="fc" id="L775">                        throw new MZTabException(sectionLineOrderError);</span>
+                    }
+
+<span class="fc bfc" id="L778" title="All 2 branches covered.">                    if (section != lastSection) {</span>
+<span class="fc" id="L779">                        logSectionEnd(lastSection, lastSectionStart, lastSectionLine);</span>
+<span class="fc" id="L780">                        LOGGER.debug(&quot;Section {} starts at line {}&quot;, section.getPrefix(), lineNumber);</span>
+<span class="fc" id="L781">                        lastSection = section;</span>
+<span class="fc" id="L782">                        lastSectionStart = lineNumber;</span>
+                    }
+<span class="fc" id="L784">                    lastSectionLine = lineNumber;</span>
+<span class="fc" id="L785">                    highWaterMark = section.getLevel();</span>
+
+<span class="pc bpc" id="L787" title="1 of 8 branches missed.">                    switch (highWaterMark) {</span>
+                        case 1:
+                            // metadata section.
+<span class="fc" id="L790">                            mtdParser.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L791">                            break;</span>
+                        case 8:
+<span class="pc bpc" id="L793" title="1 of 2 branches missed.">                            if (smhParser != null) {</span>
+<span class="nc" id="L794">                                MZTabError error = new MZTabError(</span>
+                                    LogicalErrorType.HeaderLine,
+<span class="nc" id="L796">                                    lineNumber, subString(line));</span>
+                                // header line only display once!
+<span class="nc" id="L798">                                throw new MZTabException(error);</span>
+                            }
+
+                            // small molecule header section
+<span class="fc" id="L802">                            smhParser = new SMHLineParser(context, mtdParser.</span>
+<span class="fc" id="L803">                                getMetadata());</span>
+<span class="fc" id="L804">                            smhParser.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L805">                            logHeader(Section.Small_Molecule_Header, lineNumber, smhParser.getFactory());</span>
+<span class="fc" id="L806">                            smlPositionMapping = new PositionMapping(smhParser.</span>
+<span class="fc" id="L807">                                getFactory(), line);</span>
+
+                            // tell system to continue check small molecule data line.
+<span class="fc" id="L810">                            highWaterMark = 9;</span>
+<span class="fc" id="L811">                            break;</span>
+                        case 9:
+<span class="pc bpc" id="L813" title="1 of 2 branches missed.">                            if (smhParser == null) {</span>
+                                // header line should be check first.
+<span class="nc" id="L815">                                throw new MZTabException(new MZTabError(</span>
+                                    LogicalErrorType.NoHeaderLine,
+<span class="nc" id="L817">                                    lineNumber, subString(line)));</span>
+                            }
+
+<span class="fc bfc" id="L820" title="All 2 branches covered.">                            if (smlParser == null) {</span>
+<span class="fc" id="L821">                                smlParser = new SMLLineParser(context,</span>
+                                    smhParser.
+<span class="fc" id="L823">                                        getFactory(),</span>
+<span class="fc" id="L824">                                    smlPositionMapping, mtdParser.getMetadata(),</span>
+                                    errorList);
+                            }
+<span class="fc" id="L827">                            smlParser.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L828">                            smallMoleculeSummaryMap.put(lineNumber, smlParser.</span>
+<span class="fc" id="L829">                                getRecord());</span>
+
+<span class="fc" id="L831">                            break;</span>
+                        case 10:
+<span class="pc bpc" id="L833" title="1 of 2 branches missed.">                            if (sfhParser != null) {</span>
+                                // header line only display once!
+<span class="nc" id="L835">                                throw new MZTabException(new MZTabError(</span>
+                                    LogicalErrorType.HeaderLine,
+<span class="nc" id="L837">                                    lineNumber, subString(line)));</span>
+                            }
+
+                            // small molecule header section
+<span class="fc" id="L841">                            sfhParser = new SFHLineParser(context, mtdParser.</span>
+<span class="fc" id="L842">                                getMetadata());</span>
+<span class="fc" id="L843">                            sfhParser.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L844">                            logHeader(Section.Small_Molecule_Feature_Header, lineNumber, sfhParser.getFactory());</span>
+<span class="fc" id="L845">                            smfPositionMapping = new PositionMapping(sfhParser.</span>
+<span class="fc" id="L846">                                getFactory(), line);</span>
+
+                            // tell system to continue check small molecule data line.
+<span class="fc" id="L849">                            highWaterMark = 11;</span>
+<span class="fc" id="L850">                            break;</span>
+                        case 11:
+<span class="pc bpc" id="L852" title="1 of 2 branches missed.">                            if (sfhParser == null) {</span>
+                                // header line should be check first.
+<span class="nc" id="L854">                                throw new MZTabException(new MZTabError(</span>
+                                    LogicalErrorType.NoHeaderLine,
+<span class="nc" id="L856">                                    lineNumber, subString(line)));</span>
+                            }
+
+<span class="fc bfc" id="L859" title="All 2 branches covered.">                            if (smfParser == null) {</span>
+<span class="fc" id="L860">                                smfParser = new SMFLineParser(context,</span>
+                                    sfhParser.
+<span class="fc" id="L862">                                        getFactory(),</span>
+<span class="fc" id="L863">                                    smfPositionMapping, mtdParser.getMetadata(),</span>
+                                    errorList);
+                            }
+<span class="fc" id="L866">                            smfParser.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L867">                            smallMoleculeFeatureMap.put(lineNumber, smfParser.</span>
+<span class="fc" id="L868">                                getRecord());</span>
+
+<span class="fc" id="L870">                            break;</span>
+                        case 12:
+<span class="pc bpc" id="L872" title="1 of 2 branches missed.">                            if (sehParser != null) {</span>
+                                // header line only display once!
+<span class="nc" id="L874">                                throw new MZTabException(new MZTabError(</span>
+                                    LogicalErrorType.HeaderLine,
+<span class="nc" id="L876">                                    lineNumber, subString(line)));</span>
+                            }
+
+                            // small molecule header section
+<span class="fc" id="L880">                            sehParser = new SEHLineParser(context, mtdParser.</span>
+<span class="fc" id="L881">                                getMetadata());</span>
+<span class="fc" id="L882">                            sehParser.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L883">                            logHeader(Section.Small_Molecule_Evidence_Header, lineNumber, sehParser.getFactory());</span>
+<span class="fc" id="L884">                            smePositionMapping = new PositionMapping(sehParser.</span>
+<span class="fc" id="L885">                                getFactory(), line);</span>
+
+                            // tell system to continue check small molecule data line.
+<span class="fc" id="L888">                            highWaterMark = 13;</span>
+<span class="fc" id="L889">                            break;</span>
+                        case 13:
+<span class="pc bpc" id="L891" title="1 of 2 branches missed.">                            if (sehParser == null) {</span>
+                                // header line should be check first.
+<span class="nc" id="L893">                                throw new MZTabException(new MZTabError(</span>
+                                    LogicalErrorType.NoHeaderLine,
+<span class="nc" id="L895">                                    lineNumber, subString(line)));</span>
+                            }
+
+<span class="fc bfc" id="L898" title="All 2 branches covered.">                            if (smeParser == null) {</span>
+<span class="fc" id="L899">                                smeParser = new SMELineParser(context,</span>
+                                    sehParser.
+<span class="fc" id="L901">                                        getFactory(),</span>
+<span class="fc" id="L902">                                    smePositionMapping, mtdParser.getMetadata(),</span>
+                                    errorList);
+                            }
+<span class="fc" id="L905">                            smeParser.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L906">                            smallMoleculeEvidenceMap.put(lineNumber, smeParser.</span>
+<span class="fc" id="L907">                                getRecord());</span>
+
+<span class="fc" id="L909">                            break;</span>
+                        default:
+<span class="nc" id="L911">                            throw new IllegalArgumentException(</span>
+                                &quot;Unknown section level &quot; + highWaterMark);
+                    }
+<span class="fc" id="L914">                } catch (MZTabErrorOverflowException e) {</span>
+<span class="fc" id="L915">                    throw e;</span>
+<span class="fc" id="L916">                } catch (RuntimeException e) {</span>
+<span class="fc" id="L917">                    throw failure(e, lineNumber, lineIndex.locationOf(</span>
+                        lineNumber, null));
+<span class="fc" id="L919">                } catch (MZTabException e) {</span>
+<span class="pc bpc" id="L920" title="1 of 2 branches missed.">                    if (e.getError() == null) {</span>
+                        // made from a message only: report it at this line
+<span class="nc" id="L922">                        throw new MZTabException(reportableError(e,</span>
+                            lineNumber), e);
+                    }
+<span class="fc" id="L925">                    throw e;</span>
+<span class="fc" id="L926">                }</span>
+            }
+
+        }
+
+<span class="fc" id="L931">        linesRead = lineNumber;</span>
+<span class="fc" id="L932">        logSectionEnd(lastSection, lastSectionStart, lastSectionLine);</span>
+<span class="fc" id="L933">        stage(STAGE_AFTER_LINES);</span>
+<span class="fc" id="L934">        timed(&quot;refineNormalMetadata&quot;, () -&gt; mtdParser.refineNormalMetadata());</span>
+        // mzTab-M 2.0 requires the small molecule summary section; profiles
+        // without it came with mzTab-M 2.1 (#297)
+<span class="pc bpc" id="L937" title="1 of 4 branches missed.">        if (smhParser == null &amp;&amp; MzTab21ContentValidator.declares20(</span>
+<span class="fc" id="L938">            mtdParser.getMetadata())) {</span>
+<span class="fc" id="L939">            errorList.add(new MZTabError(LogicalErrorType.MzTab21Content, -1,</span>
+<span class="fc" id="L940">                mtdParser.getMetadata().getMzTabVersion(),</span>
+                NO_SUMMARY_SECTION));
+        }
+
+        // Warnings and infos do not prevent the model; with isEmpty() a file
+        // got a model at level Error but none at level Info.
+<span class="fc bfc" id="L946" title="All 2 branches covered.">        if (!errorList.hasErrors()) {</span>
+<span class="fc" id="L947">            mzTabFile = new MzTab();</span>
+<span class="fc" id="L948">            mzTabFile.metadata(mtdParser.getMetadata());</span>
+<span class="fc bfc" id="L949" title="All 2 branches covered.">            for (Integer id : commentMap.keySet()) {</span>
+<span class="fc" id="L950">                mzTabFile.addCommentItem(commentMap.get(id));</span>
+<span class="fc" id="L951">            }</span>
+
+<span class="fc bfc" id="L953" title="All 2 branches covered.">            if (smlParser != null) {</span>
+
+<span class="fc bfc" id="L955" title="All 2 branches covered.">                for (Integer id : smallMoleculeSummaryMap.keySet()) {</span>
+<span class="fc" id="L956">                    mzTabFile.addSmallMoleculeSummaryItem(</span>
+<span class="fc" id="L957">                        smallMoleculeSummaryMap.get(</span>
+                            id));
+<span class="fc" id="L959">                }</span>
+                //check that reliability values are correct
+<span class="fc" id="L961">                if (mzTabFile.getMetadata().</span>
+<span class="fc bfc" id="L962" title="All 2 branches covered.">                    getSmallMoleculeIdentificationReliability() == null) {</span>
+<span class="fc" id="L963">                    Pattern p = Pattern.compile(REGEX_DEFAULT_RELIABILITY);</span>
+                    // the keys are the lines of the rows
+<span class="fc bfc" id="L965" title="All 2 branches covered.">                    for (Map.Entry&lt;Integer, SmallMoleculeSummary&gt; row : smallMoleculeSummaryMap.</span>
+<span class="fc" id="L966">                        entrySet()) {</span>
+<span class="fc" id="L967">                        SmallMoleculeSummary smi = row.getValue();</span>
+<span class="fc" id="L968">                        String reliability = smi.getReliability();</span>
+<span class="fc bfc" id="L969" title="All 2 branches covered.">                        if (reliability == null) {</span>
+                            // &quot;null&quot; was reported as Warn-2092 (#400).
+<span class="fc" id="L971">                            continue;</span>
+                        }
+<span class="fc" id="L973">                        Matcher matcher = p.matcher(reliability);</span>
+<span class="fc bfc" id="L974" title="All 2 branches covered.">                        if (!matcher.matches()) {</span>
+<span class="fc" id="L975">                            errorList.add(new MZTabError(</span>
+<span class="fc" id="L976">                                FormatErrorType.RegexMismatch, row.getKey(),</span>
+                                SmallMoleculeSummary.JSON_PROPERTY_RELIABILITY, reliability,
+                                MzTabAccess.Properties.smallMoleculeSummary.
+<span class="fc" id="L979">                                    getPropertyName(), &quot;&quot; + smi.getSmlId(),</span>
+<span class="fc" id="L980">                                REGEX_DEFAULT_RELIABILITY).column(</span>
+                                    SmallMoleculeSummary.JSON_PROPERTY_RELIABILITY));
+                        }
+<span class="fc" id="L983">                    }</span>
+                }
+<span class="fc" id="L985">                checkColunitMapping(smhParser.getFactory(), Optional.ofNullable(</span>
+                    mzTabFile.
+<span class="fc" id="L987">                        getMetadata().</span>
+<span class="fc" id="L988">                        getColunitSmallMolecule()),</span>
+                    Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE,
+                    MzTabAccess.Properties.smallMoleculeSummary);
+            }
+
+<span class="fc bfc" id="L993" title="All 2 branches covered.">            if (smfParser != null) {</span>
+<span class="fc bfc" id="L994" title="All 2 branches covered.">                for (Integer id : smallMoleculeFeatureMap.keySet()) {</span>
+<span class="fc" id="L995">                    SmallMoleculeFeature smf</span>
+<span class="fc" id="L996">                        = smallMoleculeFeatureMap.get(</span>
+                            id);
+<span class="fc" id="L998">                    mzTabFile.addSmallMoleculeFeatureItem(smf);</span>
+<span class="fc" id="L999">                }</span>
+<span class="fc" id="L1000">                checkColunitMapping(sfhParser.getFactory(), Optional.ofNullable(</span>
+                    mzTabFile.
+<span class="fc" id="L1002">                        getMetadata().</span>
+<span class="fc" id="L1003">                        getColunitSmallMoleculeFeature()),</span>
+                    Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_FEATURE,
+                    MzTabAccess.Properties.smallMoleculeFeature);
+            }
+<span class="fc bfc" id="L1007" title="All 2 branches covered.">            if (smeParser != null) {</span>
+<span class="fc bfc" id="L1008" title="All 2 branches covered.">                for (Integer id : smallMoleculeEvidenceMap.keySet()) {</span>
+<span class="fc" id="L1009">                    mzTabFile.addSmallMoleculeEvidenceItem(</span>
+<span class="fc" id="L1010">                        smallMoleculeEvidenceMap.get(</span>
+                            id));
+<span class="fc" id="L1012">                }</span>
+<span class="fc" id="L1013">                checkColunitMapping(sehParser.getFactory(), Optional.ofNullable(</span>
+                    mzTabFile.
+<span class="fc" id="L1015">                        getMetadata().</span>
+<span class="fc" id="L1016">                        getColunitSmallMoleculeEvidence()),</span>
+                    Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_EVIDENCE,
+                    MzTabAccess.Properties.smallMoleculeEvidence
+                );
+            }
+            //check ID refs, starting at SML level
+<span class="fc bfc" id="L1022" title="All 4 branches covered.">            if (smlParser != null &amp;&amp; smfParser != null) {</span>
+<span class="fc bfc" id="L1023" title="All 2 branches covered.">                for (Integer id : smallMoleculeSummaryMap.keySet()) {</span>
+<span class="fc" id="L1024">                    SmallMoleculeSummary sms = smallMoleculeSummaryMap.get(id);</span>
+<span class="fc" id="L1025">                    Set&lt;Integer&gt; smfIdRefs = new HashSet&lt;&gt;(sms.getSmfIdRefs());</span>
+<span class="fc" id="L1026">                    Set&lt;Integer&gt; definedIds = smallMoleculeFeatureMap.values().</span>
+<span class="fc" id="L1027">                        stream().</span>
+<span class="fc" id="L1028">                        map((t) -&gt;</span>
+                        {
+<span class="fc" id="L1030">                            return t.getSmfId();</span>
+                        }).
+<span class="fc" id="L1032">                        collect(Collectors.toSet());</span>
+<span class="fc" id="L1033">                    smfIdRefs.removeAll(definedIds);</span>
+<span class="fc bfc" id="L1034" title="All 2 branches covered.">                    if (!smfIdRefs.isEmpty()) {</span>
+<span class="fc bfc" id="L1035" title="All 2 branches covered.">                        for (Integer smfRefId : smfIdRefs) {</span>
+                            //raise a warning about unmatched SMF id
+                            //Reference id &quot;{0}&quot; for column &quot;{1}&quot; from element &quot;{2}&quot; in section &quot;{3}&quot; to section &quot;{4}&quot; must have a matching element defined.
+<span class="fc" id="L1038">                            errorList.add(new MZTabError(</span>
+<span class="fc" id="L1039">                                LogicalErrorType.UnknownRefId, id, &quot;&quot; + smfRefId,</span>
+<span class="fc" id="L1040">                                SmallMoleculeSummary.JSON_PROPERTY_SMF_ID_REFS, &quot;&quot; + sms.getSmlId(),</span>
+                                MzTabAccess.Properties.smallMoleculeSummary.
+<span class="fc" id="L1042">                                    getPropertyName(),</span>
+                                MzTabAccess.Properties.smallMoleculeFeature.
+<span class="fc" id="L1044">                                    getPropertyName()).column(&quot;SMF_ID_REFS&quot;));</span>
+<span class="fc" id="L1045">                        }</span>
+                    }
+<span class="fc" id="L1047">                }</span>
+<span class="fc bfc" id="L1048" title="All 2 branches covered.">                if (smeParser != null) {</span>
+<span class="fc bfc" id="L1049" title="All 2 branches covered.">                    for (Integer id : smallMoleculeFeatureMap.keySet()) {</span>
+<span class="fc" id="L1050">                        SmallMoleculeFeature smf = smallMoleculeFeatureMap.get(</span>
+                            id);
+<span class="fc" id="L1052">                        Set&lt;Integer&gt; smeIdRefs = new HashSet&lt;&gt;(smf.</span>
+<span class="fc" id="L1053">                            getSmeIdRefs());</span>
+<span class="fc" id="L1054">                        Set&lt;Integer&gt; definedIds = smallMoleculeEvidenceMap.</span>
+<span class="fc" id="L1055">                            values().</span>
+<span class="fc" id="L1056">                            stream().</span>
+<span class="fc" id="L1057">                            map((t) -&gt;</span>
+                            {
+<span class="fc" id="L1059">                                return t.getSmeId();</span>
+                            }).
+<span class="fc" id="L1061">                            collect(Collectors.toSet());</span>
+<span class="fc" id="L1062">                        smeIdRefs.removeAll(definedIds);</span>
+<span class="pc bpc" id="L1063" title="1 of 2 branches missed.">                        if (!smeIdRefs.isEmpty()) {</span>
+<span class="nc bnc" id="L1064" title="All 2 branches missed.">                            for (Integer smeRefId : smeIdRefs) {</span>
+                                //raise a warning about unmatched SMF id
+                                //Reference id &quot;{0}&quot; for column &quot;{1}&quot; from element &quot;{2}&quot; in section &quot;{3}&quot; to section &quot;{4}&quot; must have a matching element defined.
+<span class="nc" id="L1067">                                errorList.add(new MZTabError(</span>
+<span class="nc" id="L1068">                                    LogicalErrorType.UnknownRefId, id,</span>
+                                    &quot;&quot; + smeRefId,
+<span class="nc" id="L1070">                                    SmallMoleculeFeature.JSON_PROPERTY_SME_ID_REFS, &quot;&quot; + smf.getSmfId(),</span>
+                                    MzTabAccess.Properties.smallMoleculeFeature.
+<span class="nc" id="L1072">                                        getPropertyName(),</span>
+                                    MzTabAccess.Properties.smallMoleculeEvidence.
+<span class="nc" id="L1074">                                        getPropertyName()).column(&quot;SME_ID_REFS&quot;));</span>
+<span class="nc" id="L1075">                            }</span>
+                        }
+<span class="fc" id="L1077">                    }</span>
+                }
+            }
+            // Determine/verify the mzTab-profile and enforce the profile-driven
+            // table presence, cross-reference and conditional-field rules.
+<span class="fc" id="L1082">            long profileStart = System.nanoTime();</span>
+<span class="fc" id="L1083">            List&lt;MZTabError&gt; profileErrors = new MzTabProfileValidator().</span>
+<span class="fc" id="L1084">                validateProfile(mzTabFile.getMetadata(),</span>
+                    smallMoleculeSummaryMap, smallMoleculeFeatureMap,
+                    smallMoleculeEvidenceMap);
+<span class="fc bfc" id="L1087" title="All 2 branches covered.">            for (MZTabError profileError : profileErrors) {</span>
+<span class="fc" id="L1088">                errorList.add(profileError);</span>
+<span class="fc" id="L1089">            }</span>
+<span class="fc" id="L1090">            LOGGER.debug(&quot;profile validation: {} messages, {} ms&quot;,</span>
+<span class="fc" id="L1091">                profileErrors.size(), millisSince(profileStart));</span>
+        }
+        // after the model: a missing reference between metadata elements is
+        // an error, but does not prevent reading the file
+<span class="fc" id="L1095">        timed(&quot;refineReferences&quot;, () -&gt; mtdParser.refineReferences());</span>
+
+<span class="fc" id="L1097">    }</span>
+
+    protected void checkColunitMapping(MZTabColumnFactory columnFactory,
+        Optional&lt;Collection&lt;ColumnParameterMapping&gt;&gt; columnParameterMapping,
+        String colUnitProperty, MzTabAccess.Properties mzTabSection) {
+<span class="fc" id="L1102">        columnParameterMapping.orElse(Collections.emptyList()).</span>
+<span class="fc" id="L1103">            forEach((colUnit) -&gt;</span>
+            {
+<span class="fc" id="L1105">                String columnName = colUnit.getColumnName();</span>
+<span class="fc" id="L1106">                IMZTabColumn column = columnFactory.findColumnByHeader(</span>
+                    columnName);
+<span class="fc bfc" id="L1108" title="All 2 branches covered.">                if (column == null) {</span>
+<span class="fc" id="L1109">                    errorList.add(new MZTabError(</span>
+                        FormatErrorType.ColUnit, -1,
+                        colUnitProperty, columnName,
+                        mzTabSection.
+<span class="fc" id="L1113">                            getPropertyName()).location(Locations.metadataKey(</span>
+                                colUnitProperty)));
+                }
+<span class="fc" id="L1116">            });</span>
+<span class="fc" id="L1117">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * getMZTabFile.&lt;/p&gt;
+     *
+     * @return a {@link org.lifstools.mztab2.model.MzTab} object.
+     */
+    public MzTab getMZTabFile() {
+<span class="fc" id="L1126">        return mzTabFile;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

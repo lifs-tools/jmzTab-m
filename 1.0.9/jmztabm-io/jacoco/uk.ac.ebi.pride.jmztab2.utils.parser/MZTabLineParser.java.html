@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MZTabLineParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">MZTabLineParser.java</span></div><h1>MZTabLineParser.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.TAB;
+import uk.ac.ebi.pride.jmztab2.model.Section;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+
+/**
+ * Common tab split line parser. If there exists format or logical errors during the parse process,
+ * system will add them into {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList}, or break validate and throw {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException}
+ * directly.
+ *
+ * @see MZTabHeaderLineParser
+ * @see MZTabDataLineParser
+ * @see MTDLineParser
+ * @author qingwei
+ * @since 10/02/13
+ * 
+ */
+public class MZTabLineParser {
+
+    protected int lineNumber;
+    protected Section section;
+    protected String line;
+
+    /**
+     * based on TAB char to split raw line into String array.
+     */
+    protected String[] items;
+
+    /**
+     * The cells of the line as written, with the whitespace around their
+     * values; the same positions as {@link #items}.
+     */
+    protected String[] rawItems;
+
+    protected final MZTabParserContext context;
+    protected MZTabErrorList errorList;
+    
+    /**
+     * &lt;p&gt;Constructor for MZTabLineParser.&lt;/p&gt;
+     *
+     * @param context a {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
+     */
+<span class="fc" id="L62">    protected MZTabLineParser(MZTabParserContext context) {</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        if (context == null) {</span>
+<span class="nc" id="L64">            throw new NullPointerException(&quot;Parser context should be created first!&quot;);</span>
+        }
+<span class="fc" id="L66">        this.context = context;</span>
+<span class="fc" id="L67">    }</span>
+
+    /**
+     * We assume that user before call this method, have parse the raw line
+     * is not empty line and start with section prefix.
+     *
+     * @param lineNumber a int.
+     * @param line a {@link java.lang.String} object.
+     * @param errorList a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList} object.
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException if any.
+     */
+    protected void parse(int lineNumber, String line, MZTabErrorList errorList) throws MZTabException {
+<span class="fc" id="L79">        this.lineNumber = lineNumber;</span>
+<span class="fc" id="L80">        this.line = line;</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        this.errorList = errorList == null ? new MZTabErrorList() : errorList;</span>
+
+        // one cell per tab, empty cells included: a run of tabs is not one
+        // separator (#250)
+<span class="fc" id="L85">        this.rawItems = line.split(String.valueOf(TAB), -1);</span>
+<span class="fc" id="L86">        this.items = new String[rawItems.length];</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        for (int i = 0; i &lt; rawItems.length; i++) {</span>
+<span class="fc" id="L88">            items[i] = rawItems[i].trim();</span>
+        }
+
+<span class="fc" id="L91">        section = Section.findSection(items[0]);</span>
+
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        if (section == null) {</span>
+<span class="nc" id="L94">            MZTabError error = new MZTabError(FormatErrorType.LinePrefix, lineNumber, items[0]);</span>
+<span class="nc" id="L95">            this.errorList.add(error);</span>
+        }
+<span class="fc" id="L97">    }</span>
+
+    /**
+     * Removes the empty cells after the first {@code width} cells, e.g. from
+     * padding all lines of a file to the same width, and reports them once
+     * per section (#250). Cells after the width that are not empty are kept,
+     * so that the caller reports the line as too long.
+     *
+     * @param width the number of cells of the line, its prefix included.
+     */
+    protected void removeTrailingEmptyCells(int width) {
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        if (items.length &lt;= width) {</span>
+<span class="fc" id="L109">            return;</span>
+        }
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        for (int i = width; i &lt; items.length; i++) {</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">            if (!items[i].isEmpty()) {</span>
+<span class="nc" id="L113">                return;</span>
+            }
+        }
+<span class="fc" id="L116">        int removed = items.length - width;</span>
+<span class="fc" id="L117">        items = java.util.Arrays.copyOf(items, width);</span>
+<span class="fc" id="L118">        rawItems = java.util.Arrays.copyOf(rawItems, width);</span>
+<span class="pc bpc" id="L119" title="1 of 4 branches missed.">        Section table = section == null || section.isMetadata() ? section</span>
+<span class="fc" id="L120">            : Section.toDataSection(section);</span>
+<span class="pc bpc" id="L121" title="1 of 4 branches missed.">        if (table != null &amp;&amp; context.firstTrailingEmptyCells(table)) {</span>
+<span class="fc" id="L122">            this.errorList.add(new MZTabError(FormatErrorType.TrailingEmptyCells,</span>
+<span class="fc" id="L123">                lineNumber, &quot;&quot; + removed, table.getName()));</span>
+        }
+<span class="fc" id="L125">    }</span>
+
+    /**
+     * Labels whose accessions have another prefix by convention: the
+     * specification's examples write databases as [MIRIAM, MIR:00100079, HMDB, ].
+     */
+<span class="fc" id="L131">    private static final java.util.Map&lt;String, String&gt; ACCESSION_PREFIXES_OF_LABELS =</span>
+<span class="fc" id="L132">        java.util.Map.of(&quot;MIRIAM&quot;, &quot;MIR&quot;);</span>
+
+    /**
+     * Warns about the accession of a CV parameter (#250): without the prefix
+     * of its CV (Warn-1035), or with a prefix other than its cv label
+     * (Warn-1039). Some vocabularies import terms of others, so the latter
+     * stays a warning.
+     *
+     * @param field the column or metadata label of the parameter.
+     * @param param the parameter, may be null.
+     * @return the error, if any, for the caller to add.
+     */
+    protected static java.util.Optional&lt;MZTabError&gt; checkParameterAccession(
+        int lineNumber, String field, org.lifstools.mztab2.model.Parameter param) {
+<span class="pc bpc" id="L146" title="1 of 4 branches missed.">        if (param == null || param.getCvAccession() == null</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">            || param.getCvAccession().isEmpty()) {</span>
+<span class="fc" id="L148">            return java.util.Optional.empty();</span>
+        }
+<span class="fc" id="L150">        String accession = param.getCvAccession();</span>
+<span class="fc" id="L151">        int colon = accession.indexOf(':');</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (colon &lt; 0) {</span>
+<span class="fc" id="L153">            return java.util.Optional.of(new MZTabError(</span>
+                FormatErrorType.ParamAccessionNotNamespaced, lineNumber, field,
+                accession, new org.lifstools.mztab2.io.serialization.ParameterConverter().
+<span class="fc" id="L156">                    convert(param)));</span>
+        }
+<span class="fc" id="L158">        String prefix = accession.substring(0, colon);</span>
+<span class="fc" id="L159">        String label = param.getCvLabel();</span>
+<span class="pc bpc" id="L160" title="2 of 6 branches missed.">        if (label != null &amp;&amp; !label.isEmpty() &amp;&amp; !label.equalsIgnoreCase(prefix)</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">            &amp;&amp; !prefix.equals(ACCESSION_PREFIXES_OF_LABELS.get(label))) {</span>
+<span class="fc" id="L162">            return java.util.Optional.of(new MZTabError(</span>
+                FormatErrorType.ParamCvLabelMismatch, lineNumber, field,
+<span class="fc" id="L164">                param.getName(), label, accession, prefix));</span>
+        }
+<span class="fc" id="L166">        return java.util.Optional.empty();</span>
+    }
+
+    /**
+     * The number of cells up to the last one that is not empty.
+     *
+     * @return the number of cells without the empty cells at the end.
+     */
+    protected int widthWithoutTrailingEmptyCells() {
+<span class="fc" id="L175">        int width = items.length;</span>
+<span class="pc bpc" id="L176" title="1 of 4 branches missed.">        while (width &gt; 1 &amp;&amp; items[width - 1].isEmpty()) {</span>
+<span class="fc" id="L177">            width--;</span>
+        }
+<span class="fc" id="L179">        return width;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

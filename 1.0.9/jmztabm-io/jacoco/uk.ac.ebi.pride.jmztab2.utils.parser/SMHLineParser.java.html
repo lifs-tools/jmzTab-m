@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SMHLineParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">SMHLineParser.java</span></div><h1>SMHLineParser.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.StudyVariable;
+import java.util.*;
+import uk.ac.ebi.pride.jmztab2.model.ISmallMoleculeColumn;
+import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import uk.ac.ebi.pride.jmztab2.model.Section;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeColumn;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeColumn.Stable;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+
+/**
+ * Parse and validate Small Molecule header line into a {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory}.
+ *
+ * @author qingwei
+ * @author ntoro
+ * @author nilshoffmann
+ * @since 10/02/13
+ * 
+ */
+public class SMHLineParser extends MZTabHeaderLineParser {
+
+    /**
+     * &lt;p&gt;Constructor for SMHLineParser.&lt;/p&gt;
+     *
+     * @param context a {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     */
+    public SMHLineParser(MZTabParserContext context, Metadata metadata) {
+<span class="fc" id="L52">        super(context, MZTabColumnFactory.getInstance(Section.Small_Molecule_Header), metadata);</span>
+<span class="fc" id="L53">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    protected int parseColumns() throws MZTabException {
+        String header;
+        int physicalPosition;
+        ISmallMoleculeColumn column;
+
+        //Iterates through the tokens in the small molecule header.
+        //The 1-based physical position of each column is its order.
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        for (physicalPosition = 1; physicalPosition &lt; items.length; physicalPosition++) {</span>
+<span class="fc" id="L65">            column = null;</span>
+<span class="fc" id="L66">            header = items[physicalPosition];</span>
+            // a column that cannot be read is reported and skipped, the
+            // rows are still validated (#286)
+            try {
+<span class="fc bfc" id="L70" title="All 2 branches covered.">                if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {</span>
+<span class="fc" id="L71">                    checkAbundanceColumns(physicalPosition, physicalPosition);</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">                } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {</span>
+<span class="fc" id="L73">                    checkOptColumnName(header, physicalPosition);</span>
+                } else {
+                    try {
+<span class="fc" id="L76">                        column = SmallMoleculeColumn.Stable.columnFor(header);</span>
+<span class="fc" id="L77">                    } catch(IllegalArgumentException iae) {</span>
+<span class="fc" id="L78">                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));</span>
+<span class="fc" id="L79">                    }</span>
+                }
+
+<span class="fc bfc" id="L82" title="All 2 branches covered.">                if (column != null) {</span>
+<span class="fc" id="L83">                    factory.addStableColumn(column, physicalPosition);</span>
+                }
+<span class="fc" id="L85">            } catch (MZTabException e) {</span>
+<span class="fc" id="L86">                skipColumn(e);</span>
+<span class="fc" id="L87">            }</span>
+        }
+<span class="fc" id="L89">        return physicalPosition;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * The following optional columns are mandatory:
+     * 1. abundance_assay[1-n]
+     * 2. abundance_study_variable[1-m]
+     * 3. abundance_variation_study_variable[1-m]
+     * 
+     * NOTICE: this method will be called at end of parse() function.
+     * @see MZTabHeaderLineParser#parse(int, String, MZTabErrorList)
+     * @see MZTabHeaderLineParser#parse(int, String, MZTabErrorList)
+     */
+    @Override
+    protected void refine() throws MZTabException {
+
+<span class="fc" id="L107">        List&lt;String&gt; mandatoryColumnHeaders = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        for (Stable columnHeader : SmallMoleculeColumn.Stable.values()) {</span>
+<span class="fc" id="L109">            mandatoryColumnHeaders.add(Stable.columnFor(columnHeader).getHeader());</span>
+        }
+<span class="fc" id="L111">        checkMandatoryColumns(mandatoryColumnHeaders);</span>
+
+        // reported, the rows are still validated (#286)
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        if (metadata.getSmallMoleculeQuantificationUnit() == null) {</span>
+<span class="fc" id="L115">            errorList.add(new MZTabError(LogicalErrorType.NoSmallMoleculeQuantificationUnit, lineNumber));</span>
+        }
+
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (metadata.getSmallMoleculeIdentificationReliability() == null) {</span>
+<span class="fc" id="L119">            errorList.add(new MZTabError(LogicalErrorType.NoSmallMoleculeIdentificationReliability, lineNumber));</span>
+        }
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        for (Assay assay : metadata.getAssay()) {</span>
+<span class="fc" id="L122">            String assayLabel = &quot;_&quot;+Metadata.JSON_PROPERTY_ASSAY+&quot;[&quot; + assay.getId() + &quot;]&quot;;</span>
+<span class="fc" id="L123">            refineOptionalColumn(Section.Small_Molecule_Header, &quot;abundance&quot; + assayLabel);</span>
+<span class="fc" id="L124">        }</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        for (StudyVariable studyVariable : metadata.getStudyVariable()) {</span>
+<span class="fc" id="L126">            String svLabel = &quot;_&quot;+Metadata.JSON_PROPERTY_STUDY_VARIABLE+&quot;[&quot; + studyVariable.getId() + &quot;]&quot;;</span>
+<span class="fc" id="L127">            refineOptionalColumn(Section.Small_Molecule_Header, &quot;abundance&quot; + svLabel);</span>
+<span class="fc" id="L128">            refineOptionalColumn(Section.Small_Molecule_Header, &quot;abundance_variation&quot; + svLabel);</span>
+<span class="fc" id="L129">        }</span>
+<span class="fc" id="L130">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

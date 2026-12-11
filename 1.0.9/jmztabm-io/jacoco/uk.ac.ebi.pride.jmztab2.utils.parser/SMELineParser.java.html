@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SMELineParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">SMELineParser.java</span></div><h1>SMELineParser.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import java.util.Collections;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.OptColumnMapping;
+import org.lifstools.mztab2.model.SmallMoleculeEvidence;
+import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.ISmallMoleculeEvidenceColumn;
+import uk.ac.ebi.pride.jmztab2.model.MZBoolean;
+import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import uk.ac.ebi.pride.jmztab2.model.OptionColumn;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeEvidenceColumn;
+import uk.ac.ebi.pride.jmztab2.model.SmallMoleculeEvidenceColumn.Stable;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+
+
+/**
+ * &lt;p&gt;SMELineParser class.&lt;/p&gt;
+ *
+ * @author nilshoffmann
+ * @since 11/09/17
+ * 
+ */
+public class SMELineParser extends MZTabDataLineParser&lt;SmallMoleculeEvidence&gt; {
+
+    private SmallMoleculeEvidence smallMoleculeEvidence;
+
+    /**
+     * &lt;p&gt;Constructor for SMELineParser.&lt;/p&gt;
+     *
+     * @param context a {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
+     * @param factory a {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} object.
+     * @param positionMapping a {@link uk.ac.ebi.pride.jmztab2.utils.parser.PositionMapping} object.
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param errorList a {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList} object.
+     */
+    public SMELineParser(MZTabParserContext context, MZTabColumnFactory factory, PositionMapping positionMapping,
+                         Metadata metadata, MZTabErrorList errorList) {
+<span class="fc" id="L55">        super(context, factory, positionMapping, metadata, errorList);</span>
+<span class="fc" id="L56">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    protected int checkData() {
+
+        IMZTabColumn column;
+        String columnName;
+        String target;
+        int physicalPosition;
+<span class="fc" id="L66">        smallMoleculeEvidence = new SmallMoleculeEvidence();</span>
+
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        for (physicalPosition = 1; physicalPosition &lt; items.length; physicalPosition++) {</span>
+<span class="fc" id="L69">            column = positionMapping.get(physicalPosition);</span>
+
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            if (column != null) {</span>
+<span class="fc" id="L72">                columnName = column.getName();</span>
+<span class="fc" id="L73">                target = items[physicalPosition];</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">                if (column instanceof ISmallMoleculeEvidenceColumn) {</span>
+<span class="fc" id="L75">                    Stable stableColumn = SmallMoleculeEvidenceColumn.Stable.forName(columnName);</span>
+<span class="pc bpc" id="L76" title="1 of 18 branches missed.">                    switch(stableColumn) {</span>
+                        case ADDUCT_ION:
+<span class="fc" id="L78">                            String adductIon = checkString(column, target);</span>
+                            // as in SML and SMF (#289)
+<span class="fc" id="L80">                            checkRegexMatches(errorList, lineNumber,</span>
+                                SmallMoleculeEvidence.JSON_PROPERTY_ADDUCT_ION,
+                                MZTabConstants.REGEX_ADDUCT,
+<span class="fc" id="L83">                                Collections.singletonList(adductIon));</span>
+<span class="fc" id="L84">                            smallMoleculeEvidence.adductIon(adductIon);</span>
+<span class="fc" id="L85">                            break;</span>
+                        case CHARGE:
+<span class="fc" id="L87">                            smallMoleculeEvidence.charge(checkInteger(column,</span>
+<span class="fc" id="L88">                                checkData(column, target, false)));</span>
+<span class="fc" id="L89">                            break;</span>
+                        case CHEMICAL_FORMULA:
+<span class="fc" id="L91">                            String formula = checkString(column, target);</span>
+<span class="fc" id="L92">                            checkChemicalFormulas(column, Collections.singletonList(formula));</span>
+<span class="fc" id="L93">                            smallMoleculeEvidence.chemicalFormula(formula);</span>
+<span class="fc" id="L94">                            break;</span>
+                        case CHEMICAL_NAME:
+<span class="fc" id="L96">                            smallMoleculeEvidence.chemicalName(checkString(column, target));</span>
+<span class="fc" id="L97">                            break;</span>
+                        case DATABASE_IDENTIFIER:
+<span class="fc" id="L99">                            String identifier = checkString(column, target, true);</span>
+<span class="fc" id="L100">                            checkDatabaseIdentifierPrefixes(column, Collections.singletonList(identifier));</span>
+<span class="fc" id="L101">                            smallMoleculeEvidence.databaseIdentifier(identifier);</span>
+<span class="fc" id="L102">                            break;</span>
+                        case DERIVATIZED_FORM:
+<span class="fc" id="L104">                            smallMoleculeEvidence.derivatizedForm(checkParameter(column, target, true));</span>
+<span class="fc" id="L105">                            break;</span>
+                        case EVIDENCE_INPUT_ID:
+<span class="fc" id="L107">                            smallMoleculeEvidence.evidenceInputId(checkString(column, target, false));</span>
+<span class="fc" id="L108">                            break;</span>
+                        case EXP_MASS_TO_CHARGE:
+<span class="fc" id="L110">                            smallMoleculeEvidence.expMassToCharge(checkDouble(column, target, false));</span>
+<span class="fc" id="L111">                            break;</span>
+                        case IDENTIFICATION_METHOD:
+<span class="fc" id="L113">                            smallMoleculeEvidence.identificationMethod(checkParameter(column, target, false));</span>
+<span class="fc" id="L114">                            break;</span>
+                        case INCHI:
+<span class="fc" id="L116">                            String inchi = checkString(column, target);</span>
+<span class="fc" id="L117">                            checkInchis(column, Collections.singletonList(inchi));</span>
+<span class="fc" id="L118">                            smallMoleculeEvidence.inchi(inchi);</span>
+<span class="fc" id="L119">                            break;</span>
+                        case MS_LEVEL:
+<span class="fc" id="L121">                            smallMoleculeEvidence.msLevel(checkParameter(column, target, false));</span>
+<span class="fc" id="L122">                            break;</span>
+                        case RANK:
+<span class="fc" id="L124">                            smallMoleculeEvidence.rank(checkInteger(column, target, false));</span>
+<span class="fc" id="L125">                            break;</span>
+                        case SME_ID:
+<span class="fc" id="L127">                            smallMoleculeEvidence.smeId(checkInteger(column, target, false));</span>
+<span class="fc" id="L128">                            break;</span>
+                        case SMILES:
+<span class="fc" id="L130">                            String smiles = checkString(column, target);</span>
+<span class="fc" id="L131">                            checkSmilesSyntax(column, Collections.singletonList(smiles));</span>
+<span class="fc" id="L132">                            smallMoleculeEvidence.smiles(smiles);</span>
+<span class="fc" id="L133">                            break;</span>
+                        case SPECTRA_REF:
+<span class="fc" id="L135">                            smallMoleculeEvidence.spectraRef(checkSpectraRef(context, column, target, false));</span>
+<span class="fc" id="L136">                            break;</span>
+                        case THEORETICAL_MASS_TO_CHARGE:
+<span class="fc" id="L138">                            smallMoleculeEvidence.theoreticalMassToCharge(checkDouble(column, target, false));</span>
+<span class="fc" id="L139">                            break;</span>
+                        case URI:
+<span class="fc" id="L141">                            smallMoleculeEvidence.uri(checkURI(column, target));</span>
+                            break;
+                    }
+
+<span class="fc bfc" id="L145" title="All 2 branches covered.">                } else if (column instanceof OptionColumn) {</span>
+<span class="pc bpc" id="L146" title="1 of 2 branches missed.">                   if (columnName.startsWith(MZTabConstants.OPT_PREFIX)) {</span>
+<span class="fc" id="L147">                        Class dataType = column.getDataType();</span>
+<span class="fc" id="L148">                        OptColumnMapping optColMapping = new OptColumnMapping();</span>
+<span class="fc" id="L149">                        optColMapping.identifier(columnName.substring(MZTabConstants.OPT_PREFIX.length()));</span>
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">                        if (dataType.equals(String.class)) {</span>
+<span class="fc" id="L151">                            optColMapping.value(checkString(column, target));</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                        } else if (dataType.equals(Double.class)) {</span>
+<span class="nc" id="L153">                            optColMapping.value(Double.toString(checkDouble(column, target)));</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">                        } else if (dataType.equals(MZBoolean.class)) {</span>
+<span class="nc" id="L155">                            optColMapping.value(Boolean.toString(checkMZBoolean(column, target).toBoolean()));</span>
+                        }
+<span class="fc" id="L157">                        smallMoleculeEvidence.addOptItem(optColMapping);</span>
+<span class="fc" id="L158">                   }</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">                } else if (column.getName().equals(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE)) {</span>
+<span class="fc" id="L160">                    smallMoleculeEvidence.addIdConfidenceMeasureItem(checkDouble(column, target));</span>
+                }
+            }
+        }
+
+<span class="fc" id="L165">        return physicalPosition;</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public SmallMoleculeEvidence getRecord() {
+
+<span class="pc bpc" id="L172" title="1 of 2 branches missed.">        if(smallMoleculeEvidence == null){</span>
+<span class="nc" id="L173">            smallMoleculeEvidence = new SmallMoleculeEvidence();</span>
+        }
+<span class="fc" id="L175">        return smallMoleculeEvidence;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

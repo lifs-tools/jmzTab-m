@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ValidatePlainApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m API</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.api</a> &gt; <span class="el_source">ValidatePlainApi.java</span></div><h1>ValidatePlainApi.java</h1><pre class="source lang-java linenums">package org.lifstools.mztab2.api;
+
+import org.lifstools.mztab2.ApiClient;
+import org.lifstools.mztab2.BaseApi;
+
+import org.lifstools.mztab2.model.Error;
+import org.lifstools.mztab2.model.ValidationMessage;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import jakarta.validation.constraints.*;
+import jakarta.validation.Valid;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+
+@jakarta.annotation.Generated(value = &quot;org.openapitools.codegen.languages.JavaClientCodegen&quot;, date = &quot;2026-04-29T15:29:26.131341+02:00[Europe/Berlin]&quot;, comments = &quot;Generator version: 7.17.0&quot;)
+public class ValidatePlainApi extends BaseApi {
+
+    public ValidatePlainApi() {
+<span class="nc" id="L37">        super(new ApiClient());</span>
+<span class="nc" id="L38">    }</span>
+
+    public ValidatePlainApi(ApiClient apiClient) {
+<span class="nc" id="L41">        super(apiClient);</span>
+<span class="nc" id="L42">    }</span>
+
+    /**
+     * 
+     * Validates an mzTab file in plain text representation / tab-separated format and reports syntactic, structural, and semantic errors. 
+     * &lt;p&gt;&lt;b&gt;200&lt;/b&gt; - Validation Okay
+     * &lt;p&gt;&lt;b&gt;415&lt;/b&gt; - Unsupported content type
+     * &lt;p&gt;&lt;b&gt;422&lt;/b&gt; - Invalid input
+     * &lt;p&gt;&lt;b&gt;0&lt;/b&gt; - Unexpected error
+     * @param body mzTab file that should be validated. (required)
+     * @param level The level of errors that should be reported, one of ERROR, WARN, INFO. (optional, default to info)
+     * @param maxErrors The maximum number of errors to return. (optional, default to 100)
+     * @param semanticValidation Whether a semantic validation against the default rule set should be performed. (optional, default to false)
+     * @return List&amp;lt;ValidationMessage&amp;gt;
+     * @throws RestClientException if an error occurs while attempting to invoke the API
+     */
+    public List&lt;ValidationMessage&gt; validatePlainMzTabFile(String body, String level, Integer maxErrors, Boolean semanticValidation) throws RestClientException {
+<span class="nc" id="L59">        return validatePlainMzTabFileWithHttpInfo(body, level, maxErrors, semanticValidation).getBody();</span>
+    }
+
+    /**
+     * 
+     * Validates an mzTab file in plain text representation / tab-separated format and reports syntactic, structural, and semantic errors. 
+     * &lt;p&gt;&lt;b&gt;200&lt;/b&gt; - Validation Okay
+     * &lt;p&gt;&lt;b&gt;415&lt;/b&gt; - Unsupported content type
+     * &lt;p&gt;&lt;b&gt;422&lt;/b&gt; - Invalid input
+     * &lt;p&gt;&lt;b&gt;0&lt;/b&gt; - Unexpected error
+     * @param body mzTab file that should be validated. (required)
+     * @param level The level of errors that should be reported, one of ERROR, WARN, INFO. (optional, default to info)
+     * @param maxErrors The maximum number of errors to return. (optional, default to 100)
+     * @param semanticValidation Whether a semantic validation against the default rule set should be performed. (optional, default to false)
+     * @return ResponseEntity&amp;lt;List&amp;lt;ValidationMessage&amp;gt;&amp;gt;
+     * @throws RestClientException if an error occurs while attempting to invoke the API
+     */
+    public ResponseEntity&lt;List&lt;ValidationMessage&gt;&gt; validatePlainMzTabFileWithHttpInfo(String body, String level, Integer maxErrors, Boolean semanticValidation) throws RestClientException {
+<span class="nc" id="L77">        Object localVarPostBody = body;</span>
+        
+        // verify the required parameter 'body' is set
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if (body == null) {</span>
+<span class="nc" id="L81">            throw new HttpClientErrorException(HttpStatus.BAD_REQUEST, &quot;Missing the required parameter 'body' when calling validatePlainMzTabFile&quot;);</span>
+        }
+        
+
+<span class="nc" id="L85">        final MultiValueMap&lt;String, String&gt; localVarQueryParams = new LinkedMultiValueMap&lt;String, String&gt;();</span>
+<span class="nc" id="L86">        final HttpHeaders localVarHeaderParams = new HttpHeaders();</span>
+<span class="nc" id="L87">        final MultiValueMap&lt;String, String&gt; localVarCookieParams = new LinkedMultiValueMap&lt;String, String&gt;();</span>
+<span class="nc" id="L88">        final MultiValueMap&lt;String, Object&gt; localVarFormParams = new LinkedMultiValueMap&lt;String, Object&gt;();</span>
+
+<span class="nc" id="L90">        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, &quot;level&quot;, level));</span>
+<span class="nc" id="L91">        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, &quot;maxErrors&quot;, maxErrors));</span>
+<span class="nc" id="L92">        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, &quot;semanticValidation&quot;, semanticValidation));</span>
+        
+
+<span class="nc" id="L95">        final String[] localVarAccepts = { </span>
+            &quot;application/json&quot;
+         };
+<span class="nc" id="L98">        final List&lt;MediaType&gt; localVarAccept = apiClient.selectHeaderAccept(localVarAccepts);</span>
+<span class="nc" id="L99">        final String[] localVarContentTypes = { </span>
+            &quot;text/tab-separated-values&quot;, &quot;text/plain&quot;
+         };
+<span class="nc" id="L102">        final MediaType localVarContentType = apiClient.selectHeaderContentType(localVarContentTypes);</span>
+
+<span class="nc" id="L104">        String[] localVarAuthNames = new String[] {  };</span>
+
+<span class="nc" id="L106">        ParameterizedTypeReference&lt;List&lt;ValidationMessage&gt;&gt; localReturnType = new ParameterizedTypeReference&lt;List&lt;ValidationMessage&gt;&gt;() {};</span>
+<span class="nc" id="L107">        return apiClient.invokeAPI(&quot;/validatePlain&quot;, HttpMethod.POST, Collections.&lt;String, Object&gt;emptyMap(), localVarQueryParams, localVarPostBody, localVarHeaderParams, localVarCookieParams, localVarFormParams, localVarAccept, localVarContentType, localVarAuthNames, localReturnType);</span>
+    }
+
+    @Override
+    public &lt;T&gt; ResponseEntity&lt;T&gt; invokeAPI(String url, HttpMethod method, Object request, ParameterizedTypeReference&lt;T&gt; returnType) throws RestClientException {
+<span class="nc" id="L112">        String localVarPath = url.replace(apiClient.getBasePath(), &quot;&quot;);</span>
+<span class="nc" id="L113">        Object localVarPostBody = request;</span>
+
+<span class="nc" id="L115">        final Map&lt;String, Object&gt; uriVariables = new HashMap&lt;String, Object&gt;();</span>
+<span class="nc" id="L116">        final MultiValueMap&lt;String, String&gt; localVarQueryParams = new LinkedMultiValueMap&lt;String, String&gt;();</span>
+<span class="nc" id="L117">        final HttpHeaders localVarHeaderParams = new HttpHeaders();</span>
+<span class="nc" id="L118">        final MultiValueMap&lt;String, String&gt; localVarCookieParams = new LinkedMultiValueMap&lt;String, String&gt;();</span>
+<span class="nc" id="L119">        final MultiValueMap&lt;String, Object&gt; localVarFormParams = new LinkedMultiValueMap&lt;String, Object&gt;();</span>
+
+<span class="nc" id="L121">        final String[] localVarAccepts = { </span>
+            &quot;application/json&quot;
+         };
+<span class="nc" id="L124">        final List&lt;MediaType&gt; localVarAccept = apiClient.selectHeaderAccept(localVarAccepts);</span>
+<span class="nc" id="L125">        final String[] localVarContentTypes = { </span>
+            &quot;text/tab-separated-values&quot;, &quot;text/plain&quot;
+         };
+<span class="nc" id="L128">        final MediaType localVarContentType = apiClient.selectHeaderContentType(localVarContentTypes);</span>
+
+<span class="nc" id="L130">        String[] localVarAuthNames = new String[] {  };</span>
+
+<span class="nc" id="L132">        return apiClient.invokeAPI(localVarPath, method, uriVariables, localVarQueryParams, localVarPostBody, localVarHeaderParams, localVarCookieParams, localVarFormParams, localVarAccept, localVarContentType, localVarAuthNames, returnType);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

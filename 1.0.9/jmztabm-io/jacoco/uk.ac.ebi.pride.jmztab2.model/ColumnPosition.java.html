@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ColumnPosition.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.model</a> &gt; <span class="el_source">ColumnPosition.java</span></div><h1>ColumnPosition.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.model;
+
+import java.util.Comparator;
+
+/**
+ * Position of a column within a table section. Positions are ordered by
+ * {@link #order()}, then {@link #index()}, then {@link #elementId()}, all
+ * compared numerically, so there is no upper limit on the number of columns.
+ *
+ * @param order the column's order within its section, e.g. its 1-based
+ * position in the header line.
+ * @param index the {@code [n]} index of indexed columns such as
+ * {@code id_confidence_measure[n]}, 0 if not applicable.
+ * @param elementId the id of the assay or study variable the column refers
+ * to, 0 if not applicable.
+ * @author nilshoffmann
+ * @since 2.1
+ */
+public record ColumnPosition(int order, int index, int elementId) implements Comparable&lt;ColumnPosition&gt; {
+
+<span class="fc" id="L36">    private static final Comparator&lt;ColumnPosition&gt; ORDERING = Comparator</span>
+<span class="fc" id="L37">        .comparingInt(ColumnPosition::order)</span>
+<span class="fc" id="L38">        .thenComparingInt(ColumnPosition::index)</span>
+<span class="fc" id="L39">        .thenComparingInt(ColumnPosition::elementId);</span>
+
+    /**
+     * Creates a new column position.
+     *
+     * @throws IllegalArgumentException if any component is negative.
+     */
+<span class="fc" id="L46">    public ColumnPosition {</span>
+<span class="fc bfc" id="L47" title="All 6 branches covered.">        if (order &lt; 0 || index &lt; 0 || elementId &lt; 0) {</span>
+<span class="fc" id="L48">            throw new IllegalArgumentException(</span>
+                &quot;Column position components must not be negative: &quot; + order + &quot;.&quot; + index + &quot;.&quot; + elementId);
+        }
+<span class="fc" id="L51">    }</span>
+
+    /**
+     * Creates a position without index and element id.
+     *
+     * @param order the column's order within its section.
+     * @return the column position.
+     */
+    public static ColumnPosition of(int order) {
+<span class="fc" id="L60">        return new ColumnPosition(order, 0, 0);</span>
+    }
+
+    /**
+     * Creates a position.
+     *
+     * @param order the column's order within its section.
+     * @param index the column's index, 0 if not applicable.
+     * @param elementId the referenced element's id, 0 if not applicable.
+     * @return the column position.
+     */
+    public static ColumnPosition of(int order, int index, int elementId) {
+<span class="fc" id="L72">        return new ColumnPosition(order, index, elementId);</span>
+    }
+
+    @Override
+    public int compareTo(ColumnPosition other) {
+<span class="fc" id="L77">        return ORDERING.compare(this, other);</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="fc" id="L82">        return order + &quot;.&quot; + index + &quot;.&quot; + elementId;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

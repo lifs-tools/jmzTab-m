@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JsonProblemHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.json</a> &gt; <span class="el_source">JsonProblemHandler.java</span></div><h1>JsonProblemHandler.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.json;
+
+import org.lifstools.mztab2.io.ClosestKey;
+import com.fasterxml.jackson.annotation.JsonIdentityInfo;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonStreamContext;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.databind.BeanDescription;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.deser.DeserializationProblemHandler;
+import com.fasterxml.jackson.databind.deser.ValueInstantiator;
+import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
+import java.io.IOException;
+import java.math.BigInteger;
+import java.net.URI;
+import java.net.URL;
+import java.time.temporal.Temporal;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+
+/**
+ * Records what the JSON input has that the model can not take, as messages
+ * with the JSON path, and lets reading go on. One handler per read.
+ */
+<span class="fc" id="L49">class JsonProblemHandler extends DeserializationProblemHandler {</span>
+
+<span class="fc" id="L51">    private static final Pattern PLAIN_KEY = Pattern.compile(&quot;[A-Za-z_][A-Za-z0-9_\\-]*&quot;);</span>
+    /** Keys at most this far apart (after normalizing) are suggested. */
+    /** Longer values are shortened in messages. */
+    private static final int MAX_VALUE_CHARS = 80;
+
+<span class="fc" id="L56">    private final List&lt;MZTabError&gt; messages = new ArrayList&lt;&gt;();</span>
+
+    List&lt;MZTabError&gt; messages() {
+<span class="fc" id="L59">        return messages;</span>
+    }
+
+    @Override
+    public boolean handleUnknownProperty(DeserializationContext ctxt, JsonParser p,
+        JsonDeserializer&lt;?&gt; deserializer, Object beanOrClass, String propertyName) throws IOException {
+<span class="fc" id="L65">        int line = p.currentTokenLocation().getLineNr();</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        String suggestion = deserializer == null ? null</span>
+<span class="fc" id="L67">            : ClosestKey.closest(propertyName, deserializer.getKnownPropertyNames());</span>
+<span class="fc" id="L68">        messages.add(new MZTabError(FormatErrorType.JsonUnknownProperty, -1, propertyName,</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">            String.valueOf(line), suggestion == null ? &quot;&quot; : &quot; Did you mean \&quot;&quot; + suggestion + &quot;\&quot;?&quot;)</span>
+<span class="fc" id="L70">            .location(Locations.jsonPath(pathOfValue(p))));</span>
+<span class="fc" id="L71">        p.skipChildren();</span>
+<span class="fc" id="L72">        return true;</span>
+    }
+
+    /*
+     * Type mismatches (#285): a value of the wrong type is recorded as
+     * Error-1048 at its path, skipped, and read as null, so that reading goes
+     * on and every mismatch of the input is reported in one run. Object ids
+     * are the exception: Jackson can not go on without them (see isObjectId).
+     */
+
+    /** A token that the deserializer can not take, e.g. a string where a list is expected. */
+    @Override
+    public Object handleUnexpectedToken(DeserializationContext ctxt, JavaType targetType, JsonToken t,
+        JsonParser p, String failureMsg) throws IOException {
+<span class="fc" id="L86">        return mismatch(ctxt, p, expected(targetType), found(t, p));</span>
+    }
+
+    /** A value for an object that can not be made from it, e.g. a string where a Parameter is expected. */
+    @Override
+    public Object handleMissingInstantiator(DeserializationContext ctxt, Class&lt;?&gt; instClass,
+        ValueInstantiator valueInsts, JsonParser p, String msg) throws IOException {
+<span class="fc" id="L93">        return mismatch(ctxt, p, expected(ctxt.constructType(instClass)), found(p.currentToken(), p));</span>
+    }
+
+    /** A string that is not a value of the type, e.g. &quot;abc&quot; for a number or an invalid URI. */
+    @Override
+    public Object handleWeirdStringValue(DeserializationContext ctxt, Class&lt;?&gt; targetType,
+        String valueToConvert, String failureMsg) throws IOException {
+<span class="fc" id="L100">        return mismatch(ctxt, ctxt.getParser(), expected(ctxt.constructType(targetType)),</span>
+<span class="fc" id="L101">            &quot;the string &quot; + quote(valueToConvert));</span>
+    }
+
+    /** A number that is not a value of the type, e.g. a decimal for an integer. */
+    @Override
+    public Object handleWeirdNumberValue(DeserializationContext ctxt, Class&lt;?&gt; targetType,
+        Number valueToConvert, String failureMsg) throws IOException {
+<span class="nc" id="L108">        return mismatch(ctxt, ctxt.getParser(), expected(ctxt.constructType(targetType)),</span>
+            &quot;the number &quot; + valueToConvert);
+    }
+
+    /** A value that the type rejected, e.g. a string that is not one of the values of an enum. */
+    @Override
+    public Object handleInstantiationProblem(DeserializationContext ctxt, Class&lt;?&gt; instClass,
+        Object argument, Throwable t) throws IOException {
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        String found = argument instanceof String s ? &quot;the string &quot; + quote(s)</span>
+<span class="nc bnc" id="L117" title="All 4 branches missed.">            : argument instanceof Number || argument instanceof Boolean ? &quot;the value &quot; + argument</span>
+<span class="pc" id="L118">            : found(ctxt.getParser().currentToken(), ctxt.getParser());</span>
+<span class="fc" id="L119">        return mismatch(ctxt, ctxt.getParser(), expected(ctxt.constructType(instClass)), found);</span>
+    }
+
+    private Object mismatch(DeserializationContext ctxt, JsonParser p, String expected, String found)
+        throws IOException {
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (isObjectId(ctxt, p)) {</span>
+            // Jackson's own error, as without this handler
+<span class="fc" id="L126">            return NOT_HANDLED;</span>
+        }
+<span class="fc" id="L128">        int line = p.currentTokenLocation().getLineNr();</span>
+<span class="fc" id="L129">        messages.add(new MZTabError(FormatErrorType.JsonTypeMismatch, -1, expected, found,</span>
+<span class="fc" id="L130">            String.valueOf(line)).location(Locations.jsonPath(pathOfValue(p))));</span>
+        // a whole object or list of the wrong type is skipped; for a scalar this does nothing
+<span class="fc" id="L132">        p.skipChildren();</span>
+<span class="fc" id="L133">        return null;</span>
+    }
+
+    /**
+     * Whether the value is an object id: the id of a metadata element that
+     * is written by id ({@link JsonIdentityInfo}, e.g. an ms_run), or a
+     * reference to one, e.g. an entry of {@code ms_run_ref}. Read as null,
+     * Jackson ends with a NullPointerException, so such a mismatch is left
+     * to Jackson, which stops reading with its own error.
+     *
+     * @param ctxt the context
+     * @param p the parser, at the value
+     * @return true for an object id
+     */
+    static boolean isObjectId(DeserializationContext ctxt, JsonParser p) {
+<span class="fc" id="L148">        JsonStreamContext c = p.getParsingContext();</span>
+<span class="fc" id="L149">        JsonToken token = p.currentToken();</span>
+<span class="pc bpc" id="L150" title="1 of 4 branches missed.">        if (token == JsonToken.START_OBJECT || token == JsonToken.START_ARRAY) {</span>
+<span class="fc" id="L151">            c = c.getParent();</span>
+        }
+<span class="pc bpc" id="L153" title="1 of 4 branches missed.">        if (c != null &amp;&amp; c.inArray()) {</span>
+<span class="fc" id="L154">            c = c.getParent();</span>
+        }
+<span class="pc bpc" id="L156" title="3 of 8 branches missed.">        if (c == null || !c.inObject() || c.getCurrentValue() == null || c.getCurrentName() == null) {</span>
+<span class="fc" id="L157">            return false;</span>
+        }
+<span class="fc" id="L159">        Class&lt;?&gt; owner = c.getCurrentValue().getClass();</span>
+<span class="fc" id="L160">        String name = c.getCurrentName();</span>
+<span class="fc" id="L161">        JsonIdentityInfo identity = owner.getAnnotation(JsonIdentityInfo.class);</span>
+<span class="fc bfc" id="L162" title="All 4 branches covered.">        if (identity != null &amp;&amp; name.equals(identity.property())) {</span>
+<span class="fc" id="L163">            return true;</span>
+        }
+<span class="fc" id="L165">        BeanDescription bean = ctxt.getConfig().introspect(ctxt.constructType(owner));</span>
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">        for (BeanPropertyDefinition property : bean.findProperties()) {</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">            if (name.equals(property.getName())) {</span>
+<span class="fc" id="L168">                JavaType type = property.getPrimaryType();</span>
+<span class="pc bpc" id="L169" title="1 of 4 branches missed.">                if (type.isContainerType() &amp;&amp; type.getContentType() != null) {</span>
+<span class="fc" id="L170">                    type = type.getContentType();</span>
+                }
+<span class="fc" id="L172">                return type.getRawClass().isAnnotationPresent(JsonIdentityInfo.class);</span>
+            }
+<span class="fc" id="L174">        }</span>
+<span class="nc" id="L175">        return false;</span>
+    }
+
+    /**
+     * What the model expects, e.g. &quot;a list of Parameter objects&quot;, &quot;an
+     * integer&quot; or &quot;one of &quot;positive&quot;, &quot;negative&quot;&quot;.
+     *
+     * @param type the type of the value
+     * @return the description
+     */
+    static String expected(JavaType type) {
+<span class="pc bpc" id="L186" title="1 of 4 branches missed.">        if (type.isCollectionLikeType() || type.isArrayType()) {</span>
+<span class="fc" id="L187">            return &quot;a list of &quot; + plural(type.getContentType());</span>
+        }
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">        if (type.isMapLikeType()) {</span>
+<span class="nc" id="L190">            return &quot;an object&quot;;</span>
+        }
+<span class="fc" id="L192">        Class&lt;?&gt; c = type.getRawClass();</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (c.isEnum()) {</span>
+<span class="fc" id="L194">            return &quot;one of &quot; + enumValues(c);</span>
+        }
+<span class="fc" id="L196">        String kind = kind(c);</span>
+<span class="fc bfc" id="L197" title="All 4 branches covered.">        return kind != null ? (kind.startsWith(&quot;i&quot;) ? &quot;an &quot; : &quot;a &quot;) + kind</span>
+<span class="fc" id="L198">            : &quot;a &quot; + c.getSimpleName() + &quot; object&quot;;</span>
+    }
+
+    private static String plural(JavaType content) {
+<span class="pc bpc" id="L202" title="1 of 2 branches missed.">        if (content == null) {</span>
+<span class="nc" id="L203">            return &quot;values&quot;;</span>
+        }
+<span class="pc bpc" id="L205" title="2 of 4 branches missed.">        if (content.isCollectionLikeType() || content.isArrayType()) {</span>
+<span class="nc" id="L206">            return &quot;lists&quot;;</span>
+        }
+<span class="pc bpc" id="L208" title="1 of 2 branches missed.">        if (content.isMapLikeType()) {</span>
+<span class="nc" id="L209">            return &quot;objects&quot;;</span>
+        }
+<span class="fc" id="L211">        Class&lt;?&gt; c = content.getRawClass();</span>
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">        if (c.isEnum()) {</span>
+<span class="nc" id="L213">            return &quot;values out of &quot; + enumValues(c);</span>
+        }
+<span class="fc" id="L215">        String kind = kind(c);</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">        return kind != null ? kind + &quot;s&quot; : c.getSimpleName() + &quot; objects&quot;;</span>
+    }
+
+    /** A scalar type in words (&quot;string&quot;, &quot;integer&quot;, ...), or null for an object. */
+    private static String kind(Class&lt;?&gt; c) {
+<span class="pc bpc" id="L221" title="2 of 6 branches missed.">        if (c == String.class || c == Character.class || c == char.class) {</span>
+<span class="fc" id="L222">            return &quot;string&quot;;</span>
+        }
+<span class="pc bpc" id="L224" title="8 of 18 branches missed.">        if (c == Integer.class || c == Long.class || c == Short.class || c == Byte.class</span>
+            || c == BigInteger.class || c == int.class || c == long.class || c == short.class
+            || c == byte.class) {
+<span class="fc" id="L227">            return &quot;integer&quot;;</span>
+        }
+<span class="pc bpc" id="L229" title="2 of 6 branches missed.">        if (Number.class.isAssignableFrom(c) || c == double.class || c == float.class) {</span>
+<span class="fc" id="L230">            return &quot;number&quot;;</span>
+        }
+<span class="pc bpc" id="L232" title="2 of 4 branches missed.">        if (c == Boolean.class || c == boolean.class) {</span>
+<span class="nc" id="L233">            return &quot;boolean (true or false)&quot;;</span>
+        }
+<span class="pc bpc" id="L235" title="2 of 4 branches missed.">        if (c == URI.class || c == URL.class) {</span>
+<span class="nc" id="L236">            return &quot;URI&quot;;</span>
+        }
+<span class="pc bpc" id="L238" title="2 of 4 branches missed.">        if (Temporal.class.isAssignableFrom(c) || Date.class.isAssignableFrom(c)) {</span>
+<span class="nc" id="L239">            return &quot;date&quot;;</span>
+        }
+<span class="fc" id="L241">        return null;</span>
+    }
+
+    /** The JSON values of an enum of the model, whose toString() is its JSON value. */
+    private static String enumValues(Class&lt;?&gt; c) {
+<span class="fc" id="L246">        return Arrays.stream(c.getEnumConstants()).map(v -&gt; quote(String.valueOf(v)))</span>
+<span class="fc" id="L247">            .collect(Collectors.joining(&quot;, &quot;));</span>
+    }
+
+    /** What the input has, e.g. &quot;the string &quot;abc&quot;&quot;, &quot;an object&quot; or &quot;a list&quot;. */
+    private static String found(JsonToken t, JsonParser p) throws IOException {
+<span class="pc bpc" id="L252" title="1 of 2 branches missed.">        if (t == null) {</span>
+<span class="nc" id="L253">            return &quot;nothing&quot;;</span>
+        }
+<span class="pc bpc" id="L255" title="4 of 6 branches missed.">        return switch (t) {</span>
+<span class="fc" id="L256">            case VALUE_STRING -&gt; &quot;the string &quot; + quote(p.getText());</span>
+<span class="nc" id="L257">            case VALUE_NUMBER_INT, VALUE_NUMBER_FLOAT -&gt; &quot;the number &quot; + p.getText();</span>
+<span class="nc" id="L258">            case VALUE_TRUE, VALUE_FALSE, VALUE_NULL -&gt; &quot;the value &quot; + p.getText();</span>
+<span class="fc" id="L259">            case START_OBJECT, FIELD_NAME, END_OBJECT -&gt; &quot;an object&quot;;</span>
+<span class="nc" id="L260">            case START_ARRAY, END_ARRAY -&gt; &quot;a list&quot;;</span>
+<span class="nc" id="L261">            default -&gt; &quot;the value &quot; + p.getText();</span>
+        };
+    }
+
+    /** A value in double quotes, shortened to {@value #MAX_VALUE_CHARS} characters. */
+    private static String quote(String value) {
+<span class="fc bfc" id="L267" title="All 2 branches covered.">        String v = value.length() &gt; MAX_VALUE_CHARS</span>
+<span class="fc" id="L268">            ? value.substring(0, MAX_VALUE_CHARS - 1) + &quot;…&quot; : value;</span>
+<span class="fc" id="L269">        return &quot;\&quot;&quot; + v.replace(&quot;\&quot;&quot;, &quot;\\\&quot;&quot;) + &quot;\&quot;&quot;;</span>
+    }
+
+    /**
+     * The JSON path of the value the parser is at, e.g.
+     * {@code $.metadata.ms_run[0].scan_polarity}. At the start of an object
+     * or array the parser is already in its context; the path is that of
+     * the key in the enclosing one.
+     *
+     * @param p the parser
+     * @return the path
+     */
+    static String pathOfValue(JsonParser p) {
+<span class="fc" id="L282">        JsonStreamContext context = p.getParsingContext();</span>
+<span class="fc" id="L283">        JsonToken token = p.currentToken();</span>
+<span class="fc bfc" id="L284" title="All 4 branches covered.">        if (token == JsonToken.START_OBJECT || token == JsonToken.START_ARRAY) {</span>
+<span class="fc" id="L285">            context = context.getParent();</span>
+        }
+<span class="fc" id="L287">        return path(context);</span>
+    }
+
+    private static String path(JsonStreamContext context) {
+<span class="fc" id="L291">        List&lt;String&gt; parts = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L292" title="1 of 4 branches missed.">        for (JsonStreamContext c = context; c != null &amp;&amp; !c.inRoot(); c = c.getParent()) {</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">            if (c.inArray()) {</span>
+<span class="fc" id="L294">                parts.add(&quot;[&quot; + Math.max(c.getCurrentIndex(), 0) + &quot;]&quot;);</span>
+<span class="pc bpc" id="L295" title="1 of 2 branches missed.">            } else if (c.getCurrentName() != null) {</span>
+<span class="fc" id="L296">                String name = c.getCurrentName();</span>
+<span class="fc bfc" id="L297" title="All 2 branches covered.">                parts.add(PLAIN_KEY.matcher(name).matches() ? &quot;.&quot; + name</span>
+<span class="fc" id="L298">                    : &quot;['&quot; + name.replace(&quot;'&quot;, &quot;\\'&quot;) + &quot;']&quot;);</span>
+            }
+        }
+<span class="fc" id="L301">        StringBuilder sb = new StringBuilder(Locations.JSON_ROOT);</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        for (int i = parts.size() - 1; i &gt;= 0; i--) {</span>
+<span class="fc" id="L303">            sb.append(parts.get(i));</span>
+        }
+<span class="fc" id="L305">        return sb.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

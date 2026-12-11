@@ -1,0 +1,11 @@
+org.lifstools.mztab2
+org.lifstools.mztab2.api
+org.lifstools.mztab2.auth
+org.lifstools.mztab2.model
+org.lifstools.mztab2.validation
+org.lifstools.mztab2.validation.constraints
+org.lifstools.mztab2.validation.validators
+uk.ac.ebi.pride.jmztab2
+uk.ac.ebi.pride.jmztab2.model
+uk.ac.ebi.pride.jmztab2.utils
+uk.ac.ebi.pride.jmztab2.utils.errors

@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CvMappingValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m validation</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.validation</a> &gt; <span class="el_source">CvMappingValidator.java</span></div><h1>CvMappingValidator.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.validation;
+
+import org.lifstools.mztab2.validation.Validator;
+import org.lifstools.mztab2.cvmapping.CvMappingUtils;
+import org.lifstools.mztab2.cvmapping.CvParameterLookupService;
+import org.lifstools.mztab2.cvmapping.JxPathElement;
+import org.lifstools.mztab2.cvmapping.RemoveUserParams;
+import org.lifstools.mztab2.cvmapping.RuleEvaluationResult;
+import org.lifstools.mztab2.io.serialization.ParameterConverter;
+import org.lifstools.mztab2.model.MzTab;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.ValidationMessage;
+import org.lifstools.mztab2.validation.handlers.AndValidationHandler;
+import org.lifstools.mztab2.validation.handlers.EmptyRuleHandler;
+import org.lifstools.mztab2.validation.handlers.ExtraParametersValidationHandler;
+import org.lifstools.mztab2.validation.handlers.OrValidationHandler;
+import org.lifstools.mztab2.validation.handlers.ResolvingCvRuleHandler;
+import org.lifstools.mztab2.validation.handlers.RuleMessages;
+import org.lifstools.mztab2.validation.handlers.SharedParametersValidationHandler;
+import org.lifstools.mztab2.validation.handlers.XorValidationHandler;
+import info.psidev.cvmapping.CvMapping;
+import info.psidev.cvmapping.CvMappingRule;
+import java.io.File;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.bind.Unmarshaller;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.jxpath.JXPathContext;
+import org.apache.commons.jxpath.Pointer;
+import org.apache.commons.lang3.tuple.Pair;
+import uk.ac.ebi.pride.jmztab2.utils.errors.CrossCheckErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+
+/**
+ * Validator implementation that uses a provided xml mapping file with rules for
+ * required, recommended and optional CV parameters to assert that an mzTab
+ * follows these rules.
+ * 
+ * First, all preValidators are run, then, the cv parameter validation is executed, before finally, 
+ * the postValidators are run. Each validator can add validation messages to the output.
+ *
+ * @author nilshoffmann
+ */
+<span class="fc" id="L66">@Slf4j</span>
+@lombok.Builder()
+public class CvMappingValidator implements Validator&lt;MzTab&gt; {
+
+    private final CvMapping mapping;
+    private final CvRuleHandler ruleHandler;
+    private final boolean errorIfTermNotInRule;
+    private final CvTermValidationHandler andHandler;
+    private final CvTermValidationHandler orHandler;
+    private final CvTermValidationHandler xorHandler;
+    private final CvTermValidationHandler extraHandler;
+    private final CvTermValidationHandler sharedHandler;
+    private final EmptyRuleHandler emptyRuleHandler;
+    private final RemoveUserParams cvTermSelectionHandler;
+    private final List&lt;Validator&lt;MzTab&gt;&gt; preValidators = new LinkedList&lt;&gt;();
+    private final List&lt;Validator&lt;MzTab&gt;&gt; postValidators = new LinkedList&lt;&gt;();
+
+    /**
+     * Create a new instance of CvMappingValidator. 
+     * 
+     * Uses a default instance of the {@link CvParameterLookupService}.
+     * 
+     * @param mappingFile the mapping file to use
+     * @param errorIfTermNotInRule raise an error if a term is not defined within an otherwise matching rule for the element
+     * @return a new CvMappingValidator instance
+     * @throws JAXBException if errors occur during unmarshalling of the mapping xml file.
+     */
+    public static CvMappingValidator of(File mappingFile,
+        boolean errorIfTermNotInRule) throws JAXBException {
+<span class="nc" id="L95">        return of(mappingFile, new CvParameterLookupService(),</span>
+            errorIfTermNotInRule);
+    }
+
+    /**
+     * Create a new instance of CvMappingValidator. 
+     * 
+     * Uses the provided {@link CvParameterLookupService}.
+     * 
+     * @param mappingFile the mapping file to use
+     * @param client the ontology lookup service client
+     * @param errorIfTermNotInRule raise an error if a term is not defined within an otherwise matching rule for the element
+     * @return a new CvMappingValidator instance
+     * @throws JAXBException if errors occur during unmarshalling of the mapping xml file.
+     */
+    public static CvMappingValidator of(File mappingFile,
+        CvParameterLookupService client, boolean errorIfTermNotInRule) throws JAXBException {
+
+<span class="nc" id="L113">        JAXBContext jaxbContext = JAXBContext.newInstance(CvMapping.class);</span>
+<span class="nc" id="L114">        Unmarshaller u = jaxbContext.createUnmarshaller();</span>
+<span class="nc" id="L115">        CvMapping mapping = (CvMapping) u.unmarshal(mappingFile);</span>
+<span class="nc" id="L116">        return new CvMappingValidator.CvMappingValidatorBuilder().mapping(</span>
+            mapping).
+<span class="nc" id="L118">            ruleHandler(new ResolvingCvRuleHandler(client)).</span>
+<span class="nc" id="L119">            errorIfTermNotInRule(errorIfTermNotInRule).</span>
+<span class="nc" id="L120">            andHandler(new AndValidationHandler()).</span>
+<span class="nc" id="L121">            orHandler(new OrValidationHandler()).</span>
+<span class="nc" id="L122">            xorHandler(new XorValidationHandler()).</span>
+<span class="nc" id="L123">            extraHandler(new ExtraParametersValidationHandler()).</span>
+<span class="nc" id="L124">            sharedHandler(new SharedParametersValidationHandler()).</span>
+<span class="nc" id="L125">            cvTermSelectionHandler(new RemoveUserParams()).</span>
+<span class="nc" id="L126">            emptyRuleHandler(new EmptyRuleHandler()).</span>
+<span class="nc" id="L127">            build();</span>
+    }
+
+    /**
+     * Add the provided validator implementation to the list of validators that run &lt;b&gt;first&lt;/b&gt;.
+     * @param preValidator the validator
+     * @return an instance of this object
+     */
+    public CvMappingValidator withPreValidator(Validator&lt;MzTab&gt; preValidator) {
+<span class="nc" id="L136">        preValidators.add(preValidator);</span>
+<span class="nc" id="L137">        return this;</span>
+    }
+
+    /**
+     * Add the provided validator implementation to the list of validators that run &lt;b&gt;last&lt;/b&gt;.
+     * @param postValidator the validator
+     * @return an instance of this object
+     */
+    public CvMappingValidator withPostValidator(Validator&lt;MzTab&gt; postValidator) {
+<span class="nc" id="L146">        postValidators.add(postValidator);</span>
+<span class="nc" id="L147">        return this;</span>
+    }
+
+    /**
+     * Create a new instance of CvMappingValidator. 
+     * 
+     * Uses a default instance of the {@link CvParameterLookupService}.
+     * 
+     * @param mappingFile the mapping file URL to use
+     * @param errorIfTermNotInRule raise an error if a term is not defined within an otherwise matching rule for the element
+     * @return a new CvMappingValidator instance
+     * @throws JAXBException if errors occur during unmarshalling of the mapping xml file.
+     */
+    public static CvMappingValidator of(URL mappingFile,
+        boolean errorIfTermNotInRule) throws JAXBException {
+<span class="nc" id="L162">        return of(mappingFile, new CvParameterLookupService(),</span>
+            errorIfTermNotInRule);
+    }
+
+    /**
+     * Create a new instance of CvMappingValidator. 
+     * 
+     * Uses the provided {@link CvParameterLookupService}.
+     * 
+     * @param mappingFile the mapping file URL to use
+     * @param client the ontology lookup service client
+     * @param errorIfTermNotInRule raise an error if a term is not defined within an otherwise matching rule for the element
+     * @return a new CvMappingValidator instance
+     * @throws JAXBException if errors occur during unmarshalling of the mapping xml file.
+     */
+    public static CvMappingValidator of(URL mappingFile,
+        CvParameterLookupService client, boolean errorIfTermNotInRule) throws JAXBException {
+<span class="fc" id="L179">        JAXBContext jaxbContext = JAXBContext.newInstance(CvMapping.class);</span>
+<span class="fc" id="L180">        Unmarshaller u = jaxbContext.createUnmarshaller();</span>
+<span class="fc" id="L181">        CvMapping mapping = (CvMapping) u.unmarshal(mappingFile);</span>
+<span class="fc" id="L182">        return new CvMappingValidator.CvMappingValidatorBuilder().mapping(</span>
+            mapping).
+<span class="fc" id="L184">            ruleHandler(new ResolvingCvRuleHandler(client)).</span>
+<span class="fc" id="L185">            errorIfTermNotInRule(errorIfTermNotInRule).</span>
+<span class="fc" id="L186">            andHandler(new AndValidationHandler()).</span>
+<span class="fc" id="L187">            orHandler(new OrValidationHandler()).</span>
+<span class="fc" id="L188">            xorHandler(new XorValidationHandler()).</span>
+<span class="fc" id="L189">            extraHandler(new ExtraParametersValidationHandler()).</span>
+<span class="fc" id="L190">            sharedHandler(new SharedParametersValidationHandler()).</span>
+<span class="fc" id="L191">            cvTermSelectionHandler(new RemoveUserParams()).</span>
+<span class="fc" id="L192">            emptyRuleHandler(new EmptyRuleHandler()).</span>
+<span class="fc" id="L193">            build();</span>
+    }
+
+    /**
+     * Create a new instance of CvMappingValidator. 
+     * 
+     * Uses the provided {@link CvParameterLookupService}.
+     * 
+     * @param mapping the cv mapping to use
+     * @param client the ontology lookup service client
+     * @param errorIfTermNotInRule raise an error if a term is not defined within an otherwise matching rule for the element
+     * @return a new CvMappingValidator instance
+     */
+    public static CvMappingValidator of(CvMapping mapping,
+        CvParameterLookupService client,
+        boolean errorIfTermNotInRule) {
+<span class="nc" id="L209">        return new CvMappingValidator.CvMappingValidatorBuilder().mapping(</span>
+            mapping).
+<span class="nc" id="L211">            ruleHandler(new ResolvingCvRuleHandler(client)).</span>
+<span class="nc" id="L212">            errorIfTermNotInRule(errorIfTermNotInRule).</span>
+<span class="nc" id="L213">            andHandler(new AndValidationHandler()).</span>
+<span class="nc" id="L214">            orHandler(new OrValidationHandler()).</span>
+<span class="nc" id="L215">            xorHandler(new XorValidationHandler()).</span>
+<span class="nc" id="L216">            extraHandler(new ExtraParametersValidationHandler()).</span>
+<span class="nc" id="L217">            sharedHandler(new SharedParametersValidationHandler()).</span>
+<span class="nc" id="L218">            cvTermSelectionHandler(new RemoveUserParams()).</span>
+<span class="nc" id="L219">            emptyRuleHandler(new EmptyRuleHandler()).</span>
+<span class="nc" id="L220">            build();</span>
+    }
+
+    @Override
+    public List&lt;ValidationMessage&gt; validate(MzTab mzTab) {
+<span class="fc" id="L225">        final List&lt;ValidationMessage&gt; messages = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L226">        log.debug(&quot;Applying {} pre validation steps.&quot;, preValidators.size());</span>
+<span class="fc" id="L227">        preValidators.stream().</span>
+<span class="fc" id="L228">            forEach((validator) -&gt;</span>
+            {
+<span class="nc" id="L230">                messages.addAll(guarded(validator, mzTab));</span>
+<span class="nc" id="L231">            });</span>
+        // Always run once here; the factories no longer also register it as a
+        // pre validator, which reported every undefined cv twice.
+<span class="fc" id="L234">        messages.addAll(guarded(new CvDefinitionValidationHandler(), mzTab));</span>
+<span class="fc" id="L235">        JXPathContext context = JXPathContext.newContext(mzTab);</span>
+<span class="fc" id="L236">        log.debug(&quot;Applying {} cv rule mapping steps.&quot;, mapping.</span>
+<span class="fc" id="L237">            getCvMappingRuleList().</span>
+<span class="fc" id="L238">            getCvMappingRule().</span>
+<span class="fc" id="L239">            size());</span>
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        for (CvMappingRule rule : mapping.getCvMappingRuleList().</span>
+<span class="fc" id="L241">            getCvMappingRule()) {</span>
+<span class="fc" id="L242">            long ruleStart = System.nanoTime();</span>
+<span class="fc" id="L243">            List&lt;ValidationMessage&gt; ruleMessages = handleRule(context, rule,</span>
+                errorIfTermNotInRule);
+<span class="fc" id="L245">            messages.addAll(ruleMessages);</span>
+<span class="fc" id="L246">            log.debug(&quot;Rule {}: {} messages, {} ms&quot;, rule.getId(), ruleMessages.</span>
+<span class="fc" id="L247">                size(), (System.nanoTime() - ruleStart) / 1_000_000);</span>
+<span class="fc" id="L248">        }</span>
+<span class="fc" id="L249">        log.debug(&quot;Applying {} post validation steps.&quot;, postValidators.size());</span>
+<span class="fc" id="L250">        postValidators.stream().</span>
+<span class="fc" id="L251">            forEach((validator) -&gt;</span>
+            {
+<span class="nc" id="L253">                messages.addAll(guarded(validator, mzTab));</span>
+<span class="nc" id="L254">            });</span>
+<span class="fc" id="L255">        return messages;</span>
+    }
+
+    /**
+     * Runs a pre or post validator; an exception in it is reported as an
+     * error instead of ending the whole semantic validation.
+     */
+    private static List&lt;ValidationMessage&gt; guarded(Validator&lt;MzTab&gt; validator,
+        MzTab mzTab) {
+        try {
+<span class="fc" id="L265">            return validator.validate(mzTab);</span>
+<span class="nc" id="L266">        } catch (RuntimeException re) {</span>
+<span class="nc" id="L267">            log.warn(&quot;Validator {} failed: {}&quot;, validator.getClass().</span>
+<span class="nc" id="L268">                getSimpleName(), re.toString());</span>
+<span class="nc" id="L269">            log.debug(&quot;Validator failure&quot;, re);</span>
+<span class="nc" id="L270">            return List.of(new MZTabError(</span>
+                CrossCheckErrorType.SemanticValidationException, -1,
+<span class="nc" id="L272">                validator.getClass().</span>
+<span class="nc" id="L273">                    getSimpleName() + &quot;: &quot; + re.getMessage()).</span>
+<span class="nc" id="L274">                toValidationMessage());</span>
+        }
+    }
+
+    /**
+     * Applies one rule. An exception while applying it is reported as an
+     * error of that rule, after the messages it produced so far, so that the
+     * other rules still run.
+     */
+    private List&lt;ValidationMessage&gt; handleRule(JXPathContext context,
+        CvMappingRule rule, boolean errorOnTermNotInRule) {
+<span class="fc" id="L285">        final List&lt;ValidationMessage&gt; messages = new ArrayList&lt;&gt;();</span>
+        try {
+<span class="fc" id="L287">            applyRule(context, rule, errorOnTermNotInRule, messages);</span>
+<span class="nc" id="L288">        } catch (RuntimeException re) {</span>
+<span class="nc" id="L289">            log.warn(&quot;Rule {} could not be applied: {}&quot;, rule.getId(), re.</span>
+<span class="nc" id="L290">                toString());</span>
+<span class="nc" id="L291">            log.debug(&quot;Rule failure&quot;, re);</span>
+<span class="nc" id="L292">            messages.add(RuleMessages.atRulePath(new MZTabError(</span>
+                CrossCheckErrorType.SemanticValidationException, -1, re.
+<span class="nc" id="L294">                    getMessage()), rule));</span>
+<span class="fc" id="L295">        }</span>
+<span class="fc bfc" id="L296" title="All 2 branches covered.">        return messages.isEmpty() ? Collections.emptyList() : messages;</span>
+    }
+
+    /**
+     * Metadata fields that the profile requires only together with a table,
+     * as in MzTabProfileValidator.
+     */
+<span class="fc" id="L303">    private static final Map&lt;String, String&gt; TABLE_OF_FIELD = Map.of(</span>
+        &quot;/metadata/@idConfidenceMeasure&quot;, &quot;smallMoleculeEvidence&quot;,
+        &quot;/metadata/@smallMoleculeQuantificationUnit&quot;, &quot;smallMoleculeSummary&quot;,
+        &quot;/metadata/@smallMoleculeFeatureQuantificationUnit&quot;, &quot;smallMoleculeFeature&quot;);
+
+    /**
+     * Returns true if the element path addresses a table (small molecule
+     * summary, feature or evidence), or a metadata field required only with
+     * that table, and the table has no rows. Such a rule doesn't apply to a
+     * file without that table, e.g. a summary-only file has no evidence table
+     * and needs no id_confidence_measure.
+     */
+    static boolean isTableAbsent(MzTab mzTab, String elementPath) {
+<span class="fc" id="L316">        String table = TABLE_OF_FIELD.getOrDefault(elementPath,</span>
+<span class="fc" id="L317">            elementPath.replaceFirst(&quot;^/([^/\\[@]+).*$&quot;, &quot;$1&quot;));</span>
+        List&lt;?&gt; rows;
+<span class="pc bpc" id="L319" title="2 of 4 branches missed.">        switch (table) {</span>
+            case &quot;smallMoleculeSummary&quot;:
+<span class="nc" id="L321">                rows = mzTab.getSmallMoleculeSummary();</span>
+<span class="nc" id="L322">                break;</span>
+            case &quot;smallMoleculeFeature&quot;:
+<span class="nc" id="L324">                rows = mzTab.getSmallMoleculeFeature();</span>
+<span class="nc" id="L325">                break;</span>
+            case &quot;smallMoleculeEvidence&quot;:
+<span class="fc" id="L327">                rows = mzTab.getSmallMoleculeEvidence();</span>
+<span class="fc" id="L328">                break;</span>
+            default:
+<span class="fc" id="L330">                return false;</span>
+        }
+<span class="pc bpc" id="L332" title="2 of 4 branches missed.">        return rows == null || rows.isEmpty();</span>
+    }
+
+    private void applyRule(JXPathContext context, CvMappingRule rule,
+        boolean errorOnTermNotInRule, List&lt;ValidationMessage&gt; messages) {
+<span class="fc" id="L337">        String path = rule.getCvElementPath();</span>
+<span class="fc" id="L338">        List&lt;Pair&lt;Pointer, Parameter&gt;&gt; selection = JxPathElement.</span>
+<span class="fc" id="L339">            toList(context, path, Parameter.class);</span>
+<span class="fc" id="L340">        log.debug(&quot;Rule {}: {} objects at {}&quot;, rule.getId(), selection.size(), path);</span>
+<span class="pc bpc" id="L341" title="1 of 2 branches missed.">        if (log.isTraceEnabled()) {</span>
+<span class="nc bnc" id="L342" title="All 2 branches missed.">            for (Pair&lt;Pointer, Parameter&gt; pair : selection) {</span>
+<span class="nc" id="L343">                log.trace(&quot;Rule {}: checking {} at {}&quot;, rule.getId(), pair.getValue().</span>
+<span class="nc" id="L344">                    getCvAccession(), pair.getKey().asPath());</span>
+<span class="nc" id="L345">            }</span>
+        }
+
+<span class="fc bfc" id="L348" title="All 4 branches covered.">        if (selection.isEmpty() &amp;&amp; isTableAbsent((MzTab) context.</span>
+<span class="fc" id="L349">            getContextBean(), path)) {</span>
+<span class="fc" id="L350">            log.debug(&quot;Skipping rule {}: the file has no table for {}&quot;, rule.</span>
+<span class="fc" id="L351">                getId(), path);</span>
+<span class="fc" id="L352">            return;</span>
+        }
+<span class="fc" id="L354">        messages.addAll(emptyRuleHandler.handleRule(rule, selection));</span>
+<span class="fc bfc" id="L355" title="All 2 branches covered.">        if (!messages.isEmpty()) {</span>
+<span class="fc" id="L356">            return;</span>
+        }
+
+        // a cv parameter whose term cannot be looked up is reported here;
+        // RemoveUserParams leaves it out of the rule's evaluation
+<span class="fc bfc" id="L361" title="All 2 branches covered.">        for (Pair&lt;Pointer, Parameter&gt; pair : selection) {</span>
+<span class="fc" id="L362">            Parameter p = pair.getValue();</span>
+<span class="pc bpc" id="L363" title="1 of 2 branches missed.">            if (RemoveUserParams.isMalformed(p)) {</span>
+<span class="nc" id="L364">                messages.add(RuleMessages.atPointer(new MZTabError(</span>
+                    CrossCheckErrorType.CvAccessionMalformed, -1,
+<span class="nc" id="L366">                    new ParameterConverter().convert(p), p.getCvLabel(), p.</span>
+<span class="nc" id="L367">                    getCvAccession()), pair.getKey(), rule));</span>
+            }
+<span class="fc" id="L369">        }</span>
+
+<span class="fc" id="L371">        final List&lt;Pair&lt;Pointer, Parameter&gt;&gt; filteredSelection = cvTermSelectionHandler.</span>
+<span class="fc" id="L372">            handleSelection(selection);</span>
+
+        // and logic means that ALL of the defined terms or their children MUST appear
+        // we only compare valid CVParameters here, user Params (no cv accession), are not compared!
+        // if combination logic is AND, child expansion needs to be disabled to avoid nonsensical combinations
+<span class="fc" id="L377">        RuleEvaluationResult result = ruleHandler.handleRule(rule,</span>
+            filteredSelection);
+
+<span class="pc bpc" id="L380" title="1 of 4 branches missed.">        switch (rule.getCvTermsCombinationLogic()) {</span>
+            case AND:
+<span class="fc" id="L382">                messages.addAll(andHandler.handleParameters(result,</span>
+                    errorOnTermNotInRule));
+<span class="fc" id="L384">                break;</span>
+            case OR: // any of the terms or their children need to appear
+<span class="fc" id="L386">                messages.addAll(orHandler.handleParameters(result,</span>
+                    errorOnTermNotInRule));
+<span class="fc" id="L388">                break;</span>
+            case XOR:
+<span class="fc" id="L390">                messages.addAll(xorHandler.handleParameters(result,</span>
+                    errorOnTermNotInRule));
+<span class="fc" id="L392">                break;</span>
+            default:
+<span class="nc" id="L394">                throw new IllegalArgumentException(</span>
+                    &quot;Unknown combination logic value: &quot; + rule.
+<span class="nc" id="L396">                        getCvTermsCombinationLogic() + &quot; on rule &quot; + CvMappingUtils.</span>
+<span class="nc" id="L397">                        niceToString(rule) + &quot;! Supported are: &quot; + Arrays.</span>
+<span class="nc" id="L398">                    toString(CvMappingRule.CvTermsCombinationLogic.</span>
+<span class="nc" id="L399">                        values()));</span>
+        }
+        //        messages.addAll(sharedHandler.handleParameters(result, errorOnTermNotInRule));
+<span class="fc" id="L402">        messages.addAll(extraHandler.handleParameters(result,</span>
+            errorOnTermNotInRule));
+<span class="fc" id="L404">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

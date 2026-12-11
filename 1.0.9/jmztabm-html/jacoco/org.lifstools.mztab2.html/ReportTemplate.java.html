@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReportTemplate.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m HTML</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.html</a> &gt; <span class="el_source">ReportTemplate.java</span></div><h1>ReportTemplate.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.html;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * The report template, split at its literal &lt;code&gt;{{NAME}}&lt;/code&gt; placeholders.
+ */
+final class ReportTemplate {
+
+    /** The template placeholders, in document order. */
+<span class="fc" id="L32">    enum Slot {</span>
+<span class="fc" id="L33">        TITLE, CSP, STYLE, NOTICES, PLOTLY, DATA, VIEWER;</span>
+
+        String placeholder() {
+<span class="fc" id="L36">            return &quot;{{&quot; + name() + &quot;}}&quot;;</span>
+        }
+    }
+
+    private static final String RESOURCE = &quot;report-template.html&quot;;
+
+    private static volatile ReportTemplate instance;
+
+    /** Text preceding each slot, starting after the previous slot. */
+<span class="fc" id="L45">    private final Map&lt;Slot, String&gt; before = new EnumMap&lt;&gt;(Slot.class);</span>
+    private final String tail;
+
+<span class="fc" id="L48">    ReportTemplate(String template) {</span>
+<span class="fc" id="L49">        int pos = 0;</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        for (Slot slot : Slot.values()) {</span>
+<span class="fc" id="L51">            String ph = slot.placeholder();</span>
+<span class="fc" id="L52">            int idx = template.indexOf(ph, pos);</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">            if (idx &lt; 0) {</span>
+<span class="fc" id="L54">                throw new IllegalStateException(&quot;Template &quot; + RESOURCE + &quot; is missing placeholder &quot; + ph</span>
+                        + &quot; (or it is out of order)&quot;);
+            }
+<span class="pc bpc" id="L57" title="1 of 4 branches missed.">            if (template.indexOf(ph, idx + ph.length()) &gt;= 0 || template.indexOf(ph) != idx) {</span>
+<span class="fc" id="L58">                throw new IllegalStateException(&quot;Template &quot; + RESOURCE + &quot; contains placeholder &quot; + ph</span>
+                        + &quot; more than once&quot;);
+            }
+<span class="fc" id="L61">            before.put(slot, template.substring(pos, idx));</span>
+<span class="fc" id="L62">            pos = idx + ph.length();</span>
+        }
+<span class="fc" id="L64">        tail = template.substring(pos);</span>
+<span class="fc" id="L65">    }</span>
+
+    static ReportTemplate get() {
+<span class="fc" id="L68">        ReportTemplate t = instance;</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (t == null) {</span>
+<span class="fc" id="L70">            t = new ReportTemplate(readResource(RESOURCE));</span>
+<span class="fc" id="L71">            instance = t;</span>
+        }
+<span class="fc" id="L73">        return t;</span>
+    }
+
+    /** Writes the template text between the previous slot and the given slot. */
+    void writeBefore(Writer out, Slot slot) throws IOException {
+<span class="fc" id="L78">        out.write(before.get(slot));</span>
+<span class="fc" id="L79">    }</span>
+
+    /** Writes the template text after the last slot. */
+    void writeTail(Writer out) throws IOException {
+<span class="fc" id="L83">        out.write(tail);</span>
+<span class="fc" id="L84">    }</span>
+
+    static String readResource(String name) {
+<span class="fc" id="L87">        try (InputStream in = ReportTemplate.class.getResourceAsStream(name)) {</span>
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">            if (in == null) {</span>
+<span class="nc" id="L89">                throw new IllegalStateException(&quot;Missing classpath resource &quot; + name);</span>
+            }
+<span class="fc" id="L91">            return new String(in.readAllBytes(), StandardCharsets.UTF_8);</span>
+<span class="nc" id="L92">        } catch (IOException e) {</span>
+<span class="nc" id="L93">            throw new UncheckedIOException(&quot;Cannot read classpath resource &quot; + name, e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

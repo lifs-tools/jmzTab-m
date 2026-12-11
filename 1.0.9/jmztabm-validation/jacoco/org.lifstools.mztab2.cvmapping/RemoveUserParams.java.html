@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RemoveUserParams.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m validation</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.cvmapping</a> &gt; <span class="el_source">RemoveUserParams.java</span></div><h1>RemoveUserParams.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.cvmapping;
+
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.validation.CvTermSelectionHandler;
+import java.util.List;
+import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.jxpath.Pointer;
+import org.apache.commons.lang3.tuple.Pair;
+
+/**
+ * Removes user parameters, and cv parameters whose term cannot be looked up
+ * (see {@link #isMalformed(Parameter)}), from the provided selection.
+ *
+ * @author nilshoffmann
+ */
+<span class="fc" id="L32">@Slf4j</span>
+<span class="fc" id="L33">public class RemoveUserParams implements CvTermSelectionHandler {</span>
+
+    /**
+     * Whether a cv parameter (one with an accession) has no cv label or an
+     * accession that is not of the form &amp;lt;CV label&amp;gt;:&amp;lt;term number&amp;gt;,
+     * e.g. [nan, nan, nan, ]. Its term cannot be looked up; the
+     * {@link org.lifstools.mztab2.validation.CvMappingValidator} reports it.
+     *
+     * @param p the parameter
+     * @return true if the parameter has an accession but is malformed
+     */
+    public static boolean isMalformed(Parameter p) {
+<span class="pc bpc" id="L45" title="1 of 4 branches missed.">        if (p == null || p.getCvAccession() == null || p.getCvAccession().</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">            isEmpty()) {</span>
+<span class="fc" id="L47">            return false;</span>
+        }
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        return p.getCvLabel() == null || p.getCvLabel().</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            isBlank() || !p.getCvAccession().</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                contains(&quot;:&quot;);</span>
+    }
+
+    @Override
+    public List&lt;Pair&lt;Pointer, Parameter&gt;&gt; handleSelection(
+        List&lt;Pair&lt;Pointer, Parameter&gt;&gt; selection) {
+<span class="fc" id="L57">        List&lt;Pair&lt;Pointer, Parameter&gt;&gt; filteredSelection = selection.</span>
+<span class="fc" id="L58">            stream().</span>
+<span class="fc" id="L59">            filter((pair) -&gt;</span>
+            {
+<span class="fc bfc" id="L61" title="All 2 branches covered.">                if (pair.getValue() == null || pair.getValue().</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">                    getCvAccession() == null || pair.getValue().</span>
+<span class="fc" id="L63">                        getCvAccession().</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">                        isEmpty()) {</span>
+                    //user parameter
+<span class="fc" id="L66">                    log.debug(&quot;Removing user parameter for path &quot; + pair.</span>
+<span class="fc" id="L67">                        getKey().</span>
+<span class="fc" id="L68">                        asPath() + &quot; with value &quot; + pair.getValue());</span>
+<span class="fc" id="L69">                    return false;</span>
+                }
+<span class="fc bfc" id="L71" title="All 2 branches covered.">                if (isMalformed(pair.getValue())) {</span>
+<span class="fc" id="L72">                    log.debug(&quot;Removing malformed cv parameter for path &quot; + pair.</span>
+<span class="fc" id="L73">                        getKey().</span>
+<span class="fc" id="L74">                        asPath() + &quot; with value &quot; + pair.getValue());</span>
+<span class="fc" id="L75">                    return false;</span>
+                }
+<span class="fc" id="L77">                return true;</span>
+            }).
+<span class="fc" id="L79">            collect(Collectors.toList());</span>
+<span class="fc" id="L80">        return filteredSelection;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

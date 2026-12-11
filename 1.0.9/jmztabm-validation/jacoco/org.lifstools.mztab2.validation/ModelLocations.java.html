@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModelLocations.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m validation</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.validation</a> &gt; <span class="el_source">ModelLocations.java</span></div><h1>ModelLocations.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.validation;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.apache.commons.jxpath.JXPathContext;
+import org.apache.commons.jxpath.JXPathException;
+import org.apache.commons.jxpath.Pointer;
+import org.apache.commons.jxpath.ri.model.NodePointer;
+import org.lifstools.mztab2.io.serialization.Serializers;
+import org.lifstools.mztab2.model.IndexedElement;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.ValidationLocation;
+import org.lifstools.mztab2.model.ValidationLocation.SectionEnum;
+import uk.ac.ebi.pride.jmztab2.model.MetadataElement;
+import uk.ac.ebi.pride.jmztab2.model.MetadataProperty;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+
+/**
+ * Maps paths in the mzTab object model, as used by the CV mapping rules, to
+ * locations in an mzTab file: metadata keys and groups, or table cells.
+ *
+ * A location field is only set when the mapping is certain; a path that cannot
+ * be mapped keeps only what is known, e.g. the metadata group and the element
+ * path.
+ *
+ * @author nilshoffmann
+ */
+public final class ModelLocations {
+
+    private static final String METADATA = &quot;metadata&quot;;
+    /**
+     * The group of metadata keys without a number, as in
+     * {@link Locations#groupOf(String)}.
+     */
+    private static final String GENERAL_GROUP = &quot;general&quot;;
+<span class="fc" id="L57">    private static final Map&lt;String, SectionEnum&gt; TABLES = Map.of(</span>
+        &quot;smallMoleculeSummary&quot;, SectionEnum.SML,
+        &quot;smallMoleculeFeature&quot;, SectionEnum.SMF,
+        &quot;smallMoleculeEvidence&quot;, SectionEnum.SME);
+    /**
+     * Parameter properties whose values are written under the element's own
+     * key, e.g. software[1] for software.parameter.
+     */
+<span class="fc" id="L65">    private static final Set&lt;String&gt; SELF_NAMED = Set.of(</span>
+        &quot;software/parameter&quot;, &quot;database/param&quot;,
+        &quot;sampleProcessing/sampleProcessing&quot;, &quot;studyVariableGroup/parameter&quot;);
+<span class="fc" id="L68">    private static final Pattern SEGMENT = Pattern.compile(</span>
+        &quot;@?([A-Za-z_][A-Za-z0-9_]*)(?:\\[(\\d+)\\])?&quot;);
+
+    private ModelLocations() {
+    }
+
+    /**
+     * The location of the exact element a pointer selects.
+     *
+     * @param pointer a pointer into an {@link org.lifstools.mztab2.model.MzTab}
+     * object model
+     * @return the location, with the pointer's path as element path
+     */
+    public static ValidationLocation ofPointer(Pointer pointer) {
+<span class="fc" id="L82">        String path = pointer.asPath();</span>
+<span class="fc" id="L83">        List&lt;Segment&gt; segments = parse(path);</span>
+<span class="fc" id="L84">        ValidationLocation location = new ValidationLocation();</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        if (segments.isEmpty()) {</span>
+<span class="nc" id="L86">            return location.elementPath(path);</span>
+        }
+<span class="fc" id="L88">        Segment first = segments.get(0);</span>
+<span class="fc" id="L89">        SectionEnum table = TABLES.get(first.name);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (table != null) {</span>
+<span class="fc" id="L91">            location.section(table);</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">            if (first.index != null) {</span>
+<span class="fc" id="L93">                location.rowIndex(first.index - 1);</span>
+            }
+<span class="pc bpc" id="L95" title="2 of 4 branches missed.">            if (segments.size() == 2 &amp;&amp; segments.get(1).index == null) {</span>
+<span class="fc" id="L96">                location.column(snakeCase(segments.get(1).name));</span>
+            }
+<span class="pc bpc" id="L98" title="2 of 4 branches missed.">        } else if (METADATA.equals(first.name) &amp;&amp; segments.size() &gt; 1) {</span>
+<span class="fc" id="L99">            location = ofMetadataPointer(pointer, segments);</span>
+        }
+<span class="fc" id="L101">        return location.elementPath(path);</span>
+    }
+
+    /**
+     * The location closest to what a CV mapping rule's element path addresses:
+     * the metadata group, or the table section and column (no row).
+     *
+     * No element is matched, so no element path is set.
+     *
+     * @param cvElementPath the rule's element path, e.g.
+     * /metadata/sample/@species
+     * @return the location
+     */
+    public static ValidationLocation ofRulePath(String cvElementPath) {
+<span class="fc" id="L115">        List&lt;Segment&gt; segments = parse(cvElementPath);</span>
+<span class="fc" id="L116">        ValidationLocation location = new ValidationLocation();</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        if (!segments.isEmpty()) {</span>
+<span class="fc" id="L118">            Segment first = segments.get(0);</span>
+<span class="fc" id="L119">            SectionEnum table = TABLES.get(first.name);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">            if (table != null) {</span>
+<span class="fc" id="L121">                location.section(table);</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">                if (segments.size() == 2) {</span>
+<span class="fc" id="L123">                    location.column(snakeCase(segments.get(1).name));</span>
+                }
+<span class="pc bpc" id="L125" title="2 of 4 branches missed.">            } else if (METADATA.equals(first.name) &amp;&amp; segments.size() &gt; 1) {</span>
+<span class="fc" id="L126">                location.section(SectionEnum.MTD);</span>
+<span class="fc" id="L127">                String elementName = segments.get(1).name;</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">                if (isMetadataList(elementName)) {</span>
+<span class="fc" id="L129">                    metadataElement(elementName).ifPresent(</span>
+<span class="fc" id="L130">                        element -&gt; location.metadataGroup(groupOf(element)));</span>
+                } else {
+<span class="fc" id="L132">                    location.metadataGroup(GENERAL_GROUP);</span>
+                }
+            }
+        }
+<span class="fc" id="L136">        return location;</span>
+    }
+
+    /**
+     * Describes what a CV mapping rule's element path addresses in words for a
+     * suggested fix: the metadata key pattern (e.g. sample[n]-species or
+     * quantification_method), else the group or table column.
+     *
+     * @param cvElementPath the rule's element path, e.g.
+     * /metadata/sample/@species
+     * @return the description, or null if nothing is known
+     */
+    public static String describeRulePath(String cvElementPath) {
+<span class="fc" id="L149">        String pattern = keyPattern(parse(cvElementPath));</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        return pattern != null ? pattern : describe(ofRulePath(cvElementPath));</span>
+    }
+
+    /**
+     * Describes a location in words for a suggested fix: the metadata key, the
+     * table cell, or the key pattern of the element path (e.g.
+     * sample[n]-custom when the element has no id).
+     *
+     * @param location the location, may be null
+     * @return the description, or null if nothing is known
+     */
+    public static String describe(ValidationLocation location) {
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">        if (location == null) {</span>
+<span class="nc" id="L163">            return null;</span>
+        }
+        // key and table cell: the texts shared with the structural messages
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (location.getMetadataKey() != null</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">            || Locations.tableName(location.getSection()) != null) {</span>
+<span class="fc" id="L168">            return Locations.describe(location);</span>
+        }
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">        if (location.getElementPath() != null) {</span>
+<span class="nc" id="L171">            String pattern = keyPattern(parse(location.getElementPath()));</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">            if (pattern != null) {</span>
+<span class="nc" id="L173">                return pattern;</span>
+            }
+        }
+<span class="fc" id="L176">        return location.getMetadataGroup();</span>
+    }
+
+    private static ValidationLocation ofMetadataPointer(Pointer pointer,
+        List&lt;Segment&gt; segments) {
+<span class="fc" id="L181">        Segment elementSegment = segments.get(1);</span>
+<span class="fc" id="L182">        Optional&lt;MetadataElement&gt; element = metadataElement(</span>
+            elementSegment.name);
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        if (segments.size() == 2) {</span>
+            // a parameter directly on the metadata: a scalar or a parameter list
+<span class="fc bfc" id="L186" title="All 2 branches covered.">            if (elementSegment.index == null) {</span>
+<span class="pc bpc" id="L187" title="2 of 4 branches missed.">                if (element.isEmpty() || isMetadataList(elementSegment.name)) {</span>
+<span class="nc" id="L188">                    return Locations.metadataGroup(GENERAL_GROUP);</span>
+                }
+<span class="fc" id="L190">                return Locations.metadataKey(element.get().getName());</span>
+            }
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">            if (element.isEmpty()) {</span>
+<span class="nc" id="L193">                return Locations.section(SectionEnum.MTD);</span>
+            }
+            // numbered as MetadataSerializer.serializeParameterListWithMetadataElement does
+<span class="fc" id="L196">            Integer id = idOf(pointer.getValue());</span>
+<span class="pc bpc" id="L197" title="1 of 4 branches missed.">            int n = id != null &amp;&amp; id &gt; 0 ? id : elementSegment.index;</span>
+<span class="fc" id="L198">            return Locations.metadataKey(element.get().getName() + &quot;[&quot; + n + &quot;]&quot;);</span>
+        }
+<span class="pc bpc" id="L200" title="2 of 4 branches missed.">        if (element.isEmpty() || elementSegment.index == null) {</span>
+<span class="nc" id="L201">            return Locations.section(SectionEnum.MTD);</span>
+        }
+<span class="pc bpc" id="L203" title="1 of 2 branches missed.">        if (segments.size() != 3) {</span>
+            // deeper paths lead through references to other elements
+<span class="nc" id="L205">            return Locations.section(SectionEnum.MTD);</span>
+        }
+<span class="fc" id="L207">        ValidationLocation group = Locations.metadataGroup(groupOf(element.</span>
+<span class="fc" id="L208">            get()));</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">        if (element.get().getName().contains(&quot;-&quot;)) {</span>
+<span class="nc" id="L210">            return group;</span>
+        }
+<span class="fc" id="L212">        Integer id = idOf(bean(pointer, &quot;/&quot; + METADATA + &quot;/&quot; + elementSegment.name</span>
+            + &quot;[&quot; + elementSegment.index + &quot;]&quot;));
+<span class="fc" id="L214">        Segment propertySegment = segments.get(2);</span>
+        String suffix;
+<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (SELF_NAMED.contains(elementSegment.name + &quot;/&quot; + propertySegment.name)) {</span>
+<span class="fc" id="L217">            suffix = &quot;&quot;;</span>
+        } else {
+<span class="fc" id="L219">            String property = snakeCase(propertySegment.name);</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">            if (MetadataProperty.findProperty(element.get(), property).isEmpty()) {</span>
+<span class="nc" id="L221">                return group;</span>
+            }
+<span class="fc bfc" id="L223" title="All 2 branches covered.">            suffix = &quot;-&quot; + property + (propertySegment.index == null ? &quot;&quot;</span>
+<span class="fc" id="L224">                : &quot;[&quot; + propertySegment.index + &quot;]&quot;);</span>
+        }
+<span class="fc bfc" id="L226" title="All 2 branches covered.">        if (id == null) {</span>
+<span class="fc" id="L227">            return group;</span>
+        }
+<span class="fc" id="L229">        return Locations.metadataKey(element.get().getName() + &quot;[&quot; + id + &quot;]&quot;</span>
+            + suffix);
+    }
+
+    /**
+     * The key pattern of a metadata path, with [n] for every element number,
+     * e.g. sample[n]-species; null if the path does not name a known key.
+     */
+    private static String keyPattern(List&lt;Segment&gt; segments) {
+<span class="pc bpc" id="L238" title="2 of 6 branches missed.">        if (segments.size() &lt; 2 || segments.size() &gt; 3 || !METADATA.equals(</span>
+<span class="fc" id="L239">            segments.get(0).name)) {</span>
+<span class="fc" id="L240">            return null;</span>
+        }
+<span class="fc" id="L242">        String elementName = segments.get(1).name;</span>
+<span class="fc" id="L243">        Optional&lt;MetadataElement&gt; element = metadataElement(elementName);</span>
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">        if (element.isEmpty()) {</span>
+<span class="nc" id="L245">            return null;</span>
+        }
+<span class="fc bfc" id="L247" title="All 2 branches covered.">        if (!isMetadataList(elementName)) {</span>
+<span class="pc bpc" id="L248" title="1 of 2 branches missed.">            return segments.size() == 2 ? element.get().getName() : null;</span>
+        }
+<span class="fc" id="L250">        String pattern = element.get().getName() + &quot;[n]&quot;;</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        if (segments.size() == 2) {</span>
+<span class="fc" id="L252">            return pattern;</span>
+        }
+<span class="fc" id="L254">        String propertyName = segments.get(2).name;</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (SELF_NAMED.contains(elementName + &quot;/&quot; + propertyName)) {</span>
+<span class="fc" id="L256">            return pattern;</span>
+        }
+<span class="fc" id="L258">        String property = snakeCase(propertyName);</span>
+<span class="fc" id="L259">        return MetadataProperty.findProperty(element.get(), property).</span>
+<span class="fc" id="L260">            map(p -&gt; pattern + &quot;-&quot; + property).</span>
+<span class="fc" id="L261">            orElse(null);</span>
+    }
+
+    /**
+     * The metadata element of a property of {@link Metadata}, matched by its
+     * name in an mzTab file, e.g. msRun to ms_run or
+     * smallMoleculeQuantificationUnit to small_molecule-quantification_unit.
+     */
+    private static Optional&lt;MetadataElement&gt; metadataElement(
+        String propertyName) {
+<span class="fc" id="L271">        String snake = snakeCase(propertyName);</span>
+<span class="fc" id="L272">        return Arrays.stream(MetadataElement.values()).</span>
+<span class="fc" id="L273">            filter(e -&gt; e.getName().replace('-', '_').equals(snake)).</span>
+<span class="fc" id="L274">            findFirst();</span>
+    }
+
+    /**
+     * The group of a numbered metadata element; colunit-... elements are
+     * written without a number and therefore belong to the general group.
+     */
+    private static String groupOf(MetadataElement element) {
+<span class="pc bpc" id="L282" title="1 of 2 branches missed.">        return element.getName().contains(&quot;-&quot;) ? GENERAL_GROUP : element.</span>
+<span class="fc" id="L283">            getName();</span>
+    }
+
+    private static boolean isMetadataList(String propertyName) {
+<span class="fc" id="L287">        String getter = &quot;get&quot; + Character.toUpperCase(propertyName.charAt(0))</span>
+<span class="fc" id="L288">            + propertyName.substring(1);</span>
+        try {
+<span class="fc" id="L290">            return List.class.isAssignableFrom(Metadata.class.getMethod(getter).</span>
+<span class="fc" id="L291">                getReturnType());</span>
+<span class="nc" id="L292">        } catch (NoSuchMethodException e) {</span>
+<span class="nc" id="L293">            return false;</span>
+        }
+    }
+
+    private static Object bean(Pointer pointer, String path) {
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">        if (!(pointer instanceof NodePointer)) {</span>
+<span class="nc" id="L299">            return null;</span>
+        }
+        try {
+<span class="fc" id="L302">            return JXPathContext.newContext(((NodePointer) pointer).getRootNode()).</span>
+<span class="fc" id="L303">                getValue(path);</span>
+<span class="nc" id="L304">        } catch (JXPathException e) {</span>
+<span class="nc" id="L305">            return null;</span>
+        }
+    }
+
+    private static Integer idOf(Object bean) {
+<span class="pc bpc" id="L310" title="1 of 2 branches missed.">        if (bean == null) {</span>
+<span class="nc" id="L311">            return null;</span>
+        }
+<span class="fc" id="L313">        return IndexedElement.of(bean).map(IndexedElement::getId).orElse(null);</span>
+    }
+
+    private static String snakeCase(String camelCase) {
+<span class="fc" id="L317">        return Serializers.camelCaseToUnderscoreLowerCase(camelCase);</span>
+    }
+
+    /**
+     * Splits a path into its steps; '@' is dropped and predicates other than a
+     * position are ignored.
+     */
+    private static List&lt;Segment&gt; parse(String path) {
+<span class="fc" id="L325">        List&lt;Segment&gt; segments = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L326" title="All 2 branches covered.">        for (String step : path.split(&quot;/&quot;)) {</span>
+<span class="fc bfc" id="L327" title="All 2 branches covered.">            if (step.isEmpty()) {</span>
+<span class="fc" id="L328">                continue;</span>
+            }
+<span class="fc" id="L330">            Matcher m = SEGMENT.matcher(step);</span>
+<span class="pc bpc" id="L331" title="1 of 2 branches missed.">            if (!m.lookingAt()) {</span>
+<span class="nc" id="L332">                return new ArrayList&lt;&gt;();</span>
+            }
+<span class="fc bfc" id="L334" title="All 2 branches covered.">            segments.add(new Segment(m.group(1), m.group(2) == null ? null</span>
+<span class="fc" id="L335">                : Integer.valueOf(m.group(2))));</span>
+        }
+<span class="fc" id="L337">        return segments;</span>
+    }
+
+<span class="fc" id="L340">    private record Segment(String name, Integer index) {</span>
+
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

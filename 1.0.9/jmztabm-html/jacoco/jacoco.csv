@@ -1,0 +1,8 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+jmzTab-m HTML,org.lifstools.mztab2.html,ReportTemplate,14,123,2,10,3,26,2,9,0,5
+jmzTab-m HTML,org.lifstools.mztab2.html,PlotlyMode,0,21,0,0,0,4,0,1,0,1
+jmzTab-m HTML,org.lifstools.mztab2.html,HtmlSafeCharacterEscapes,0,64,0,6,0,19,0,9,0,4
+jmzTab-m HTML,org.lifstools.mztab2.html,ReportTemplate.Slot,0,49,0,0,0,3,0,2,0,2
+jmzTab-m HTML,org.lifstools.mztab2.html,HtmlReportOptions,0,134,0,6,0,14,0,11,0,8
+jmzTab-m HTML,org.lifstools.mztab2.html,MzTabHtmlWriter.Resources,12,86,1,15,3,33,1,15,0,8
+jmzTab-m HTML,org.lifstools.mztab2.html,MzTabHtmlWriter,11,480,7,53,3,116,7,40,0,14

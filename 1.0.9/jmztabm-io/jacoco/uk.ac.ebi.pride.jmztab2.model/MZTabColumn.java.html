@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MZTabColumn.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.model</a> &gt; <span class="el_source">MZTabColumn.java</span></div><h1>MZTabColumn.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.model;
+
+import org.lifstools.mztab2.io.serialization.Serializers;
+import org.lifstools.mztab2.model.IndexedElement;
+
+/**
+ * Define a column header which used in {@link uk.ac.ebi.pride.jmztab2.model.Section#Protein_Header}, {@link uk.ac.ebi.pride.jmztab2.model.Section#Peptide_Header},
+ * {@link uk.ac.ebi.pride.jmztab2.model.Section#PSM_Header}, or {@link uk.ac.ebi.pride.jmztab2.model.Section#Small_Molecule_Header}. There are two kinds of columns: stable column
+ * and optional column. Stable column has stable position and header name, while optional column not.
+ * {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} used to create and maintain these column objects.
+ *
+ * @see MZTabColumnFactory
+ * @see SmallMoleculeColumn
+ * @see SmallMoleculeFeatureColumn
+ * @see SmallMoleculeEvidenceColumn
+ * @see OptionColumn
+ * @see ParameterOptionColumn
+ * @see AbundanceColumn
+ * @author qingwei
+ * @author nilshoffmann
+ * @since 23/05/13
+ *
+ */
+public class MZTabColumn implements IMZTabColumn {
+    private final String name;
+    private int order;
+    private Integer id;
+    private String header;
+    private ColumnPosition position;
+    private Class dataType;
+    private boolean optional;
+
+    private Object element;
+
+    /**
+     * Create a column header object. Default, the column header keep the same value with name, and position keep
+     * the same value with order.
+     *
+     * @param name define a stable name for column. For optional column, only set stable part for name.
+     * @param dataType define the data type for column.
+     * @param optional if false the column is stable type, otherwise is optional column.
+     * @param order internal order. Every non {@link uk.ac.ebi.pride.jmztab2.model.OptionColumn} has stable order. Column order is used to maintain the
+     *              position in {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory}
+     */
+    public MZTabColumn(String name, Class dataType, boolean optional, int order) {
+<span class="fc" id="L61">        this(name, dataType, optional, order, null);</span>
+<span class="fc" id="L62">    }</span>
+
+    /**
+     * Create a column header object. Default, the column header keep the same value with name, and position keep
+     * the same value with order.
+     *
+     * @param name define a stable name for column. For optional column, only set stable part for name.
+     * @param dataType define the data type for column.
+     * @param optional if false the column is stable type, otherwise is optional column.
+     * @param order internal order. Every non {@link uk.ac.ebi.pride.jmztab2.model.OptionColumn} has stable order. Column order is used to maintain the
+     *              position in {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory}
+     * @param id incremental index used for some optional columns like best_search_engine_score[1], best_search_engine_score[2]
+     */
+<span class="fc" id="L75">    public MZTabColumn(String name, Class dataType, boolean optional, int order, Integer id) {</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if (MZTabStringUtils.isEmpty(name)) {</span>
+<span class="nc" id="L77">            throw new IllegalArgumentException(&quot;Column name should not empty.&quot;);</span>
+        }
+<span class="fc" id="L79">        this.name = name;</span>
+
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        if (dataType == null) {</span>
+<span class="nc" id="L82">            throw new NullPointerException(&quot;Column data type should not set null!&quot;);</span>
+        }
+<span class="fc" id="L84">        this.dataType = dataType;</span>
+<span class="fc" id="L85">        this.optional = optional;</span>
+<span class="fc" id="L86">        this.order = order;</span>
+<span class="fc" id="L87">        this.id = id;</span>
+
+<span class="fc" id="L89">        this.header = generateHeader(name);</span>
+<span class="fc" id="L90">        this.position = generatePosition();</span>
+<span class="fc" id="L91">    }</span>
+
+    private String generateHeader(String name) {
+<span class="fc" id="L94">        StringBuilder sb = new StringBuilder();</span>
+
+<span class="fc" id="L96">        sb.append(name);</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (id != null) {</span>
+<span class="fc" id="L98">            sb.append(&quot;[&quot;).append(id).append(&quot;]&quot;);</span>
+        }
+
+<span class="fc" id="L101">        return sb.toString();</span>
+    }
+
+    private ColumnPosition generatePosition() {
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        int index = id == null ? 0 : id;</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        int elementId = element == null ? 0 : IndexedElement.of(element).get().getId();</span>
+<span class="fc" id="L107">        return ColumnPosition.of(order, index, elementId);</span>
+    }
+
+
+    /**
+     * {@inheritDoc}
+     *
+     * Get the column name. For stable column, name and header are same. But for optional column, name is part
+     * of its header. For example, optional column which header is search_engine_score_ms_run[1-n], and its name
+     * is search_engine_score. Besides this, ms_run[1-n] is kind of {@link #element}
+     *
+     * Notice: this design pattern not fit for {@link AbundanceColumn}, {@link OptionColumn} and {@link ParameterOptionColumn}.
+     * These optional columns need be generated by calling {@link MZTabColumnFactory} 's methods.
+     * @see #getHeader()
+     * @see #setElement(IndexedElement)
+     * @see #getHeader()
+     * @see #setElement(IndexedElement)
+     */
+    @Override
+    public String getName() {
+<span class="fc" id="L127">        return name;</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public int getOrder() {
+<span class="fc" id="L133">        return order;</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void setOrder(int order) {
+<span class="fc" id="L139">        this.order = order;</span>
+<span class="fc" id="L140">        this.position = generatePosition();</span>
+<span class="fc" id="L141">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    public ColumnPosition getPosition() {
+<span class="fc" id="L146">        return position;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Get the column name. For stable column, name and header are same. While for optional column, name is part
+     * of its header. For example, optional column which header is search_engine_score_ms_run[1-n], and its name
+     * is search_engine_score.  Besides this, ms_run[1-n] is kind of {@link #element}
+     *
+     * Notice: this design pattern not fit for {@link AbundanceColumn}, {@link OptionColumn} and {@link ParameterOptionColumn}.
+     * These optional columns need be generated by calling {@link MZTabColumnFactory} 's methods.
+     * @see #getName()
+     * @see #setElement(IndexedElement)
+     * @see #getName()
+     * @see #setElement(IndexedElement)
+     */
+    @Override
+    public String getHeader() {
+<span class="fc" id="L165">        return header;</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void setHeader(String header) {
+<span class="nc" id="L171">        this.header = header;</span>
+<span class="nc" id="L172">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * Get the column data type Class.
+     */
+    @Override
+    public Class getDataType() {
+<span class="fc" id="L181">        return dataType;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Judge this column belong to stable column or optional column.
+     */
+    @Override
+    public boolean isOptional() {
+<span class="fc" id="L191">        return optional;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Indexed element used in optional column header and position definition.
+     * In stable column, the return is null.
+     *
+     * Notice: this design pattern not fit for {@link AbundanceColumn}, {@link OptionColumn} and {@link ParameterOptionColumn}.
+     * These optional columns need be generated by calling {@link MZTabColumnFactory} 's methods.
+     * @see #getHeader()
+     * @see #getPosition()
+     */
+    @Override
+    public Object getElement() {
+<span class="nc" id="L207">        return element;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Indexed element used in optional column header and position definition.
+     * In stable column, the return is null.
+     *
+     * Notice: this design pattern not fit for {@link AbundanceColumn}, {@link OptionColumn} and {@link ParameterOptionColumn}.
+     * These optional columns need be generated by calling {@link MZTabColumnFactory} 's methods.
+     * @see #getHeader()
+     * @see #getPosition()
+     */
+    public void setElement(Object element) {
+<span class="pc bpc" id="L222" title="1 of 2 branches missed.">        if (element == null) {</span>
+<span class="nc" id="L223">            throw new NullPointerException(&quot;Can not set null indexed element for optional column!&quot;);</span>
+        }
+<span class="fc" id="L225">        this.element = element;</span>
+
+<span class="fc" id="L227">        this.position = generatePosition();</span>
+<span class="fc" id="L228">        StringBuilder sb = new StringBuilder();</span>
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">        if(this instanceof AbundanceColumn) {</span>
+<span class="fc" id="L230">            sb.append(this.header).append(&quot;[&quot;).</span>
+<span class="fc" id="L231">            append(IndexedElement.of(element).get().getId()).</span>
+<span class="fc" id="L232">            append(&quot;]&quot;);</span>
+        } else {
+<span class="nc" id="L234">            sb.append(this.header).append(&quot;_&quot;).append(Serializers.getReference(element, IndexedElement.of(element).get().getId()));</span>
+        }
+<span class="fc" id="L236">        this.header = sb.toString();</span>
+<span class="fc" id="L237">    }</span>
+
+    /**
+     * Create a optional column for {@link Section#Protein_Header}, {@link Section#Peptide_Header},
+     * {@link Section#PSM_Header}, {@link Section#Small_Molecule_Header}, {@link Section#Small_Molecule_Feature_Header},
+     * or {@link Section#Small_Molecule_Evidence_Header}.
+     *
+     * Notice: this function only used to create stable order optional column, such as  num_psms_ms_run[1-n] and so on.
+     * Not used to create {@link AbundanceColumn}, {@link OptionColumn} and {@link ParameterOptionColumn}.
+     * These optional columns need be generated by calling {@link MZTabColumnFactory} 's methods.
+     *
+     * @see MZTabColumnFactory#addOptionalColumn(MZTabColumn, MsRun)
+     */
+    static IMZTabColumn createOptionalColumn(Section section, IMZTabColumn column, Integer id, IndexedElement element) {
+<span class="nc bnc" id="L251" title="All 2 branches missed.">        if (! column.isOptional()) {</span>
+<span class="nc" id="L252">            throw new IllegalArgumentException(column + &quot; is not optional column!&quot;);</span>
+        }
+
+<span class="nc" id="L255">        IMZTabColumn optionColumn = null;</span>
+<span class="nc bnc" id="L256" title="All 4 branches missed.">        switch (section) {</span>
+//            case Protein_Header:
+//                optionColumn = new ProteinColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);
+//                break;
+//            case Peptide_Header:
+//                optionColumn = new PeptideColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);
+//                break;
+//            case PSM_Header:
+//                optionColumn = new PSMColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);
+//                break;
+            case Small_Molecule_Header:
+<span class="nc" id="L267">                optionColumn = new SmallMoleculeColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);</span>
+<span class="nc" id="L268">                break;</span>
+            case Small_Molecule_Feature_Header:
+<span class="nc" id="L270">                optionColumn = new SmallMoleculeFeatureColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);</span>
+<span class="nc" id="L271">                break;</span>
+            case Small_Molecule_Evidence_Header:
+<span class="nc" id="L273">                optionColumn = new SmallMoleculeEvidenceColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);</span>
+                break;
+        }
+
+<span class="nc bnc" id="L277" title="All 4 branches missed.">        if (optionColumn != null &amp;&amp; element != null) {</span>
+<span class="nc" id="L278">            optionColumn.setElement(element);</span>
+        }
+
+<span class="nc" id="L281">        return optionColumn;</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public String toString() {
+<span class="fc" id="L287">        return &quot;MZTabColumn{&quot; +</span>
+                &quot;header='&quot; + header + '\'' +
+                &quot;, position=&quot; + position +
+                &quot;, dataType=&quot; + dataType +
+                &quot;, optional=&quot; + optional +
+                '}';
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L298" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L299" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+
+<span class="nc" id="L301">        MZTabColumn column = (MZTabColumn) o;</span>
+
+<span class="nc bnc" id="L303" title="All 2 branches missed.">        if (optional != column.optional) return false;</span>
+<span class="nc bnc" id="L304" title="All 6 branches missed.">        if (dataType != null ? !dataType.equals(column.dataType) : column.dataType != null) return false;</span>
+<span class="nc bnc" id="L305" title="All 12 branches missed.">        return (header != null ? header.equals(column.header) : column.header == null) &amp;&amp; (position != null ? position.equals(column.position) : column.position == null);</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public int hashCode() {
+<span class="nc bnc" id="L311" title="All 2 branches missed.">        int result = header != null ? header.hashCode() : 0;</span>
+<span class="nc bnc" id="L312" title="All 2 branches missed.">        result = 31 * result + (position != null ? position.hashCode() : 0);</span>
+<span class="nc bnc" id="L313" title="All 2 branches missed.">        result = 31 * result + (dataType != null ? dataType.hashCode() : 0);</span>
+<span class="nc bnc" id="L314" title="All 2 branches missed.">        result = 31 * result + (optional ? 1 : 0);</span>
+<span class="nc" id="L315">        return result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,1413 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MZTabDataLineParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">MZTabDataLineParser.java</span></div><h1>MZTabDataLineParser.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import java.net.URI;
+import org.lifstools.mztab2.io.validators.SpectraRefValidator;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.SpectraRef;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.SortedMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
+import org.lifstools.mztab2.io.serialization.ParameterConverter;
+import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.MZBoolean;
+import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.*;
+import java.util.stream.Collectors;
+import uk.ac.ebi.pride.jmztab2.model.MZTabUtils;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabUtils.*;
+import uk.ac.ebi.pride.jmztab2.model.SplitList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+
+/**
+ * This class allows the validation and loading of the data into mzTab domain
+ * objects.
+ *
+ * NOTICE: {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} registers
+ * each {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn} at a stable order.
+ * Columns may still appear in a different order in the physical mzTab file,
+ * so we use the physical position (a positive integer, the 1-based header
+ * position) to record where each column is located in the file, and
+ * {@link uk.ac.ebi.pride.jmztab2.utils.parser.PositionMapping} maps physical
+ * positions to the corresponding columns.
+ *
+ * @param &lt;T&gt; the type of domain object the parser creates.
+ * @see SMLLineParser
+ * @see SMFLineParser
+ * @see SMELineParser
+ * @author qingwei
+ * @since 14/02/13
+ *
+ */
+<span class="fc" id="L66">@Slf4j</span>
+public abstract class MZTabDataLineParser&lt;T&gt; extends MZTabLineParser {
+
+    protected MZTabColumnFactory factory;
+    protected PositionMapping positionMapping;
+
+    protected SortedMap&lt;Integer, IMZTabColumn&gt; mapping;   // offset --&gt; column
+    protected Metadata metadata;
+
+    /**
+     * &lt;p&gt;
+     * Constructor for MZTabDataLineParser.&lt;/p&gt;
+     *
+     * @param context a
+     * {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
+     */
+    protected MZTabDataLineParser(MZTabParserContext context) {
+<span class="fc" id="L83">        super(context);</span>
+<span class="fc" id="L84">    }</span>
+
+    /**
+     * Generate a mzTab data line parser.
+     *
+     * NOTICE: {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} registers
+     * each {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn} at a stable
+     * order. Columns may still appear in a different order in the physical
+     * mzTab file, so we use the physical position (a positive integer, the
+     * 1-based header position) to record where each column is located in the
+     * file, and {@link uk.ac.ebi.pride.jmztab2.utils.parser.PositionMapping}
+     * maps physical positions to the corresponding columns.
+     *
+     * @param context the parser context, keeping dynamic state and lookup
+     * associations.
+     * @param factory SHOULD NOT be set to null
+     * @param positionMapping SHOULD NOT be set to null
+     * @param metadata SHOULD NOT be set to null
+     * @param errorList a
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList} object.
+     */
+    protected MZTabDataLineParser(MZTabParserContext context,
+            MZTabColumnFactory factory, PositionMapping positionMapping,
+            Metadata metadata, MZTabErrorList errorList) {
+<span class="fc" id="L108">        this(context);</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (factory == null) {</span>
+<span class="nc" id="L110">            throw new NullPointerException(</span>
+                    &quot;Column header factory should be created first.&quot;);
+        }
+<span class="fc" id="L113">        this.factory = factory;</span>
+
+<span class="fc" id="L115">        this.positionMapping = positionMapping;</span>
+<span class="fc" id="L116">        this.mapping = factory.getOffsetColumnsMap();</span>
+
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">        if (metadata == null) {</span>
+<span class="nc" id="L119">            throw new NullPointerException(&quot;Metadata should be parsed first.&quot;);</span>
+        }
+<span class="fc" id="L121">        this.metadata = metadata;</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        this.errorList = errorList == null ? new MZTabErrorList() : errorList;</span>
+<span class="fc" id="L123">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * Validate and parse the data line, if there exist errors, add them into
+     * {@link MZTabErrorList}.
+     */
+    @Override
+    public void parse(int lineNumber, String line, MZTabErrorList errorList) throws MZTabException {
+<span class="fc" id="L133">        super.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L134">        removeTrailingEmptyCells(factory.getHeaderColumnCount() + 1);</span>
+<span class="fc" id="L135">        boolean countMatches = checkCount();</span>
+
+<span class="fc" id="L137">        int offset = checkData();</span>
+        // a line is reported once (#250)
+<span class="pc bpc" id="L139" title="1 of 4 branches missed.">        if (countMatches &amp;&amp; offset != items.length) {</span>
+<span class="nc" id="L140">            log.error(</span>
+                    &quot;Number of expected items after parsing header is: {} but data line has: {} items!&quot;,
+<span class="nc" id="L142">                    offset,</span>
+<span class="nc" id="L143">                    items.length);</span>
+<span class="nc" id="L144">            log.error(&quot;Current mapping is: {}&quot;, mapping);</span>
+<span class="nc" id="L145">            log.error(&quot;Items given: {} expected: {}&quot;, Arrays.toString(items),</span>
+<span class="nc" id="L146">                    Arrays.toString(line.split(&quot;\\t&quot;)));</span>
+<span class="nc" id="L147">            this.errorList.add(new MZTabError(FormatErrorType.CountMatch,</span>
+                    lineNumber, &quot;&quot; + offset, &quot;&quot; + items.length));
+        }
+<span class="fc" id="L150">    }</span>
+
+    /**
+     * Check header line items size equals data line items size. The number of
+     * Data line items does not match with the number of Header line items.
+     * Normally, the user has not used the Unicode Horizontal Tab character
+     * (Unicode codepoint 0009) as the column delimiter, there is a file
+     * encoding error, or the user has not provided the definition of optional
+     * columns in the header line.
+     */
+    private boolean checkCount() {
+        // the skipped header columns too: their cells are in the row (#286)
+<span class="fc" id="L162">        int headerCount = factory.getHeaderColumnCount();</span>
+<span class="fc" id="L163">        int dataCount = items.length - 1;</span>
+
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (headerCount != dataCount) {</span>
+<span class="fc" id="L166">            log.error(</span>
+                    &quot;Number of expected items after parsing header is: {} but data line has: {} items!&quot;,
+<span class="fc" id="L168">                    headerCount,</span>
+<span class="fc" id="L169">                    dataCount);</span>
+<span class="fc" id="L170">            log.error(&quot;Current mapping is: {}&quot;, mapping);</span>
+<span class="fc" id="L171">            log.error(&quot;Items given: {} expected: {}&quot;, Arrays.toString(items),</span>
+<span class="fc" id="L172">                    Arrays.toString(line.split(&quot;\\t&quot;)));</span>
+<span class="fc" id="L173">            this.errorList.add(new MZTabError(FormatErrorType.CountMatch,</span>
+                    lineNumber, &quot;&quot; + dataCount, &quot;&quot; + headerCount));
+<span class="fc" id="L175">            return false;</span>
+        }
+<span class="fc" id="L177">        return true;</span>
+    }
+
+    /**
+     * Retrieve the data line to a type mzTab domain object.
+     *
+     * @return a typed mzTab domain object.
+     */
+    public abstract T getRecord();
+
+    /**
+     * Check and translate the columns into mzTab elements.
+     *
+     * @return a int.
+     */
+    protected abstract int checkData();
+
+    /**
+     * load best_search_engine_score[id], read id value.
+     *
+     * @param bestSearchEngineScoreLabel a {@link java.lang.String} object.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer loadBestSearchEngineScoreId(
+            String bestSearchEngineScoreLabel) {
+<span class="nc" id="L202">        Pattern pattern = Pattern.compile(</span>
+                &quot;search_engine_score\\[(\\d+)\\](\\w+)?&quot;);
+<span class="nc" id="L204">        Matcher matcher = pattern.matcher(bestSearchEngineScoreLabel);</span>
+
+<span class="nc bnc" id="L206" title="All 2 branches missed.">        if (matcher.find()) {</span>
+<span class="nc" id="L207">            return Integer.parseInt(matcher.group(1));</span>
+        }
+
+<span class="nc" id="L210">        return null;</span>
+    }
+
+    /**
+     * load search_engine_score[id]_ms_run[..], read id value.
+     *
+     * @param searchEngineLabel a {@link java.lang.String} object.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer loadSearchEngineScoreId(String searchEngineLabel) {
+<span class="nc" id="L220">        Pattern pattern = Pattern.compile(&quot;search_engine_score\\[(\\d+)\\]\\w*&quot;);</span>
+<span class="nc" id="L221">        Matcher matcher = pattern.matcher(searchEngineLabel);</span>
+
+<span class="nc bnc" id="L223" title="All 2 branches missed.">        if (matcher.find()) {</span>
+<span class="nc" id="L224">            return Integer.parseInt(matcher.group(1));</span>
+        }
+
+<span class="nc" id="L227">        return null;</span>
+    }
+
+    /**
+     * In the table-based sections (protein, peptide, and small molecule) there
+     * MUST NOT be any empty cells. Some field not allow &quot;null&quot; value, for
+     * example unit_id, accession and so on. In &quot;Complete&quot; file, in general
+     * &quot;null&quot; values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @param allowNull a boolean.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkData(IMZTabColumn column, String target,
+            boolean allowNull) {
+<span class="pc bpc" id="L243" title="1 of 4 branches missed.">        if (target == null &amp;&amp; allowNull) {</span>
+<span class="fc" id="L244">            return null;</span>
+        }
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L247">            this.errorList.add(new MZTabError(LogicalErrorType.NULL, lineNumber,</span>
+<span class="nc" id="L248">                    column.getHeader()).column(column.getHeader()));</span>
+<span class="nc" id="L249">            return null;</span>
+        }
+
+<span class="fc" id="L252">        target = target.trim();</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">        if (target.isEmpty()) {</span>
+<span class="fc" id="L254">            this.errorList.add(new MZTabError(LogicalErrorType.NULL, lineNumber,</span>
+<span class="fc" id="L255">                    column.getHeader()).column(column.getHeader()));</span>
+<span class="fc" id="L256">            return null;</span>
+        }
+<span class="fc bfc" id="L258" title="All 4 branches covered.">        if (MZTabConstants.NULL.equals(target) &amp;&amp; !allowNull) {</span>
+<span class="fc" id="L259">            this.errorList.add(new MZTabError(LogicalErrorType.NULL, lineNumber,</span>
+<span class="fc" id="L260">                    column.getHeader()).column(column.getHeader()));</span>
+<span class="fc" id="L261">            return null;</span>
+        }
+
+<span class="fc" id="L264">        return target;</span>
+    }
+
+    /**
+     * The null marker of a nullable cell is a missing value: returns Java
+     * &lt;code&gt;null&lt;/code&gt; for &quot;null&quot;, so that the model never holds the string
+     * &quot;null&quot; (#288). The writer writes &lt;code&gt;null&lt;/code&gt; as &quot;null&quot; again.
+     *
+     * @param value the result of {@link #checkData(IMZTabColumn, String, boolean)}.
+     * @return the value, or &lt;code&gt;null&lt;/code&gt; for the null marker.
+     */
+    protected static String nullMarkerToNull(String value) {
+<span class="fc bfc" id="L276" title="All 2 branches covered.">        return MZTabConstants.NULL.equals(value) ? null : value;</span>
+    }
+
+    /**
+     * In the table-based sections (protein, peptide, and small molecule) there
+     * MUST NOT be any empty cells. Some field not allow &quot;null&quot; value, for
+     * example unit_id, accession and so on. In &quot;Complete&quot; file, in general
+     * &quot;null&quot; values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @return the value, or &lt;code&gt;null&lt;/code&gt; for the null marker.
+     */
+    protected String checkString(IMZTabColumn column, String target) {
+<span class="fc" id="L290">        return nullMarkerToNull(checkData(column, target, true));</span>
+    }
+
+    /**
+     * In the table-based sections (protein, peptide, and small molecule) there
+     * MUST NOT be any empty cells. Some field not allow &quot;null&quot; value, for
+     * example unit_id, accession and so on. In &quot;Complete&quot; file, in general
+     * &quot;null&quot; values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @param allowNull if true, null target values will pass the check, if
+     * false, the check will raise an error in the error list.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkString(IMZTabColumn column, String target,
+            boolean allowNull) {
+<span class="fc" id="L307">        return nullMarkerToNull(checkData(column, target, allowNull));</span>
+    }
+
+    /**
+     * Check and translate target string into Integer. If parse is incorrect,
+     * throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Integer}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer checkInteger(IMZTabColumn column, String target) {
+<span class="fc" id="L321">        return checkInteger(column, target, true);</span>
+    }
+
+    /**
+     * Check and translate target string into Integer. If parse is incorrect,
+     * throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Integer}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @param allowNull if true, null target values will pass the check, if
+     * false, the check will raise an error in the error list.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer checkInteger(IMZTabColumn column, String target,
+            boolean allowNull) {
+<span class="fc" id="L338">        String result = checkData(column, target, allowNull);</span>
+
+<span class="pc bpc" id="L340" title="1 of 4 branches missed.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="fc" id="L341">            return null;</span>
+        }
+
+<span class="fc" id="L344">        Integer value = parseInteger(result);</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L346">            this.errorList.add(new MZTabError(FormatErrorType.Integer,</span>
+<span class="fc" id="L347">                    lineNumber, column.getHeader(), target).column(column.getHeader()));</span>
+        }
+
+<span class="fc" id="L350">        return value;</span>
+    }
+
+    /**
+     * Check and translate target string into Double. If parse is incorrect,
+     * throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
+     * error.
+     *
+     * NOTICE: If ratios are included and the denominator is zero, the &quot;INF&quot;
+     * value MUST be used. If the result leads to calculation errors (for
+     * example 0/0), this MUST be reported as &quot;not a number&quot; (&quot;NaN&quot;).
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @return a {@link java.lang.Double} object.
+     */
+    protected Double checkDouble(IMZTabColumn column, String target) {
+<span class="fc" id="L368">        return checkDouble(column, target, true);</span>
+    }
+
+    /**
+     * Check and translate target string into Double. If parse is incorrect,
+     * throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
+     * error.
+     *
+     * NOTICE: If ratios are included and the denominator is zero, the &quot;INF&quot;
+     * value MUST be used. If the result leads to calculation errors (for
+     * example 0/0), this MUST be reported as &quot;not a number&quot; (&quot;NaN&quot;).
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @param allowNull if true, null target values will pass the check, if
+     * false, the check will raise an error in the error list.
+     * @return a {@link java.lang.Double} object.
+     */
+    protected Double checkDouble(IMZTabColumn column, String target,
+            boolean allowNull) {
+<span class="fc" id="L389">        String result = checkData(column, target, allowNull);</span>
+
+<span class="fc bfc" id="L391" title="All 4 branches covered.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="fc" id="L392">            return null;</span>
+        }
+
+<span class="fc" id="L395">        Double value = parseDouble(result);</span>
+<span class="fc bfc" id="L396" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L397">            this.errorList.add(</span>
+                    new MZTabError(FormatErrorType.Double, lineNumber, column.
+<span class="fc" id="L399">                            getHeader(), target).column(column.getHeader()));</span>
+<span class="fc" id="L400">            return null;</span>
+        }
+<span class="pc bpc" id="L402" title="1 of 4 branches missed.">        if (value.equals(Double.NaN) || value.equals(Double.POSITIVE_INFINITY)) {</span>
+<span class="fc" id="L403">            return value;</span>
+        }
+
+<span class="fc" id="L406">        return value;</span>
+    }
+
+    /**
+     * Check and translate target string into parameter list which split by '|'
+     * character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#ParamList}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;Parameter&gt; checkParamList(IMZTabColumn column, String target) {
+<span class="nc" id="L420">        String result = checkData(column, target, true);</span>
+
+<span class="nc bnc" id="L422" title="All 4 branches missed.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="nc" id="L423">            return new ArrayList&lt;&gt;(BAR);</span>
+        }
+
+<span class="nc" id="L426">        List&lt;Parameter&gt; paramList = parseParamList(result);</span>
+<span class="nc bnc" id="L427" title="All 2 branches missed.">        if (paramList.isEmpty()) {</span>
+<span class="nc" id="L428">            this.errorList.add(new MZTabError(FormatErrorType.ParamList,</span>
+<span class="nc" id="L429">                    lineNumber, &quot;Column &quot; + column.getHeader(), target).column(column.getHeader()));</span>
+        }
+<span class="nc bnc" id="L431" title="All 2 branches missed.">        for (Parameter param : paramList) {</span>
+<span class="nc" id="L432">            checkParameterAccession(lineNumber, column.getHeader(), param).</span>
+<span class="nc" id="L433">                ifPresent(e -&gt; this.errorList.add(e.column(column.getHeader())));</span>
+<span class="nc" id="L434">        }</span>
+
+<span class="nc" id="L436">        return paramList;</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * checkParameter.&lt;/p&gt;
+     *
+     * @param column a {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn}
+     * object.
+     * @param target a {@link java.lang.String} object.
+     * @param allowNull a boolean.
+     * @return a {@link org.lifstools.mztab2.model.Parameter} object.
+     */
+    protected Parameter checkParameter(IMZTabColumn column, String target,
+            boolean allowNull) {
+<span class="fc" id="L451">        String result = checkData(column, target, true);</span>
+<span class="pc bpc" id="L452" title="2 of 6 branches missed.">        if (result == null || (result.equalsIgnoreCase(NULL) &amp;&amp; !allowNull)) {</span>
+<span class="nc" id="L453">            this.errorList.add(new MZTabError(FormatErrorType.Param, lineNumber,</span>
+<span class="nc" id="L454">                    &quot;Column &quot; + column.getHeader(), target).column(column.getHeader()));</span>
+        }
+<span class="fc" id="L456">        Parameter param = MZTabUtils.parseParam(target);</span>
+<span class="fc bfc" id="L457" title="All 2 branches covered.">        if (param != null) {</span>
+<span class="fc" id="L458">            checkParameterAccession(lineNumber, column.getHeader(), param).</span>
+<span class="fc" id="L459">                ifPresent(e -&gt; this.errorList.add(e.column(column.getHeader())));</span>
+<span class="pc bpc" id="L460" title="3 of 6 branches missed.">        } else if (param == null &amp;&amp; result != null &amp;&amp; !result.isEmpty() &amp;&amp; !(result.</span>
+<span class="pc bpc" id="L461" title="1 of 2 branches missed.">                equalsIgnoreCase(NULL))) {</span>
+<span class="nc" id="L462">            this.errorList.add(new MZTabError(FormatErrorType.Param, lineNumber,</span>
+<span class="nc" id="L463">                    &quot;Column &quot; + column.getHeader(), target).column(column.getHeader()));</span>
+        }
+<span class="fc" id="L465">        return param;</span>
+    }
+
+    /**
+     * Check and translate target string into parameter list which split by
+     * splitChar character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @param splitChar a char.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;String&gt; checkStringList(IMZTabColumn column, String target,
+            char splitChar) {
+<span class="fc" id="L481">        String result = checkData(column, target, true);</span>
+
+<span class="fc bfc" id="L483" title="All 4 branches covered.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="fc" id="L484">            return new ArrayList&lt;&gt;(splitChar);</span>
+        }
+
+<span class="fc" id="L487">        List&lt;String&gt; stringList = parseStringList(splitChar, result);</span>
+<span class="pc bpc" id="L488" title="1 of 2 branches missed.">        if (stringList.isEmpty()) {</span>
+<span class="nc" id="L489">            this.errorList.add(new MZTabError(FormatErrorType.StringList,</span>
+<span class="nc" id="L490">                    lineNumber, column.getHeader(), result, &quot;&quot; + splitChar).column(column.getHeader()));</span>
+        }
+
+        // a &quot;null&quot; item is a missing value at its position (#288, #381)
+<span class="fc" id="L494">        return stringList.stream().</span>
+<span class="fc bfc" id="L495" title="All 2 branches covered.">            map(item -&gt; MZTabUtils.isNullItem(item) ? null : item).</span>
+<span class="fc" id="L496">            collect(Collectors.toList());</span>
+    }
+    
+     /**
+     * Check and translate target string into uri list which split by
+     * splitChar character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @param splitChar a char.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;URI&gt; checkUriList(IMZTabColumn column, String target,
+            char splitChar) {
+<span class="fc" id="L512">        String result = checkData(column, target, true);</span>
+
+<span class="pc bpc" id="L514" title="1 of 4 branches missed.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="fc" id="L515">            return new ArrayList&lt;&gt;(splitChar);</span>
+        }
+
+<span class="fc" id="L518">        List&lt;String&gt; stringList = parseStringList(splitChar, result);</span>
+<span class="pc bpc" id="L519" title="1 of 2 branches missed.">        if (stringList.isEmpty()) {</span>
+<span class="nc" id="L520">            this.errorList.add(new MZTabError(FormatErrorType.StringList,</span>
+<span class="nc" id="L521">                    lineNumber, column.getHeader(), result, &quot;&quot; + splitChar).column(column.getHeader()));</span>
+        }
+
+        // as for the uri of SME: an item that is not a URI is reported, it
+        // must not end the validation (#251)
+<span class="fc" id="L526">        List&lt;URI&gt; uris = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L527" title="All 2 branches covered.">        for (String item : stringList) {</span>
+<span class="fc bfc" id="L528" title="All 2 branches covered.">            if (MZTabUtils.isNullItem(item)) {</span>
+                // a missing value at this position (#381)
+<span class="fc" id="L530">                uris.add(null);</span>
+<span class="fc" id="L531">                continue;</span>
+            }
+<span class="fc" id="L533">            URI uri = parseURI(item);</span>
+<span class="fc bfc" id="L534" title="All 2 branches covered.">            if (uri == null) {</span>
+<span class="fc" id="L535">                this.errorList.add(new MZTabError(FormatErrorType.URI, lineNumber,</span>
+<span class="fc" id="L536">                        &quot;Column &quot; + column.getHeader(), item).column(column.getHeader()));</span>
+            } else {
+<span class="fc" id="L538">                checkAbsolute(column, uri);</span>
+<span class="fc" id="L539">                uris.add(uri);</span>
+            }
+<span class="fc" id="L541">        }</span>
+<span class="fc" id="L542">        return uris;</span>
+    }   
+
+    /**
+     * Check and translate target string into integer list which split by
+     * splitChar character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @param splitChar a char.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;Integer&gt; checkIntegerList(IMZTabColumn column, String target,
+            char splitChar) {
+<span class="fc" id="L558">        return checkIntegerList(column, target, splitChar, true);</span>
+    }
+
+    /**
+     * Check and translate target string into integer list which split by
+     * splitChar character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @param splitChar a char.
+     * @param allowNull if true, null will be treated as a valid element of the
+     * list. Otherwise, an error will be added to the error list.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;Integer&gt; checkIntegerList(IMZTabColumn column, String target,
+            char splitChar, boolean allowNull) {
+<span class="fc" id="L576">        String result = checkData(column, target, allowNull);</span>
+
+<span class="pc bpc" id="L578" title="1 of 4 branches missed.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="fc" id="L579">            return new ArrayList&lt;&gt;(splitChar);</span>
+        }
+
+<span class="fc" id="L582">        List&lt;Integer&gt; stringList = parseIntegerList(result);</span>
+<span class="pc bpc" id="L583" title="1 of 2 branches missed.">        if (stringList.isEmpty()) {</span>
+<span class="nc" id="L584">            this.errorList.add(new MZTabError(FormatErrorType.IntegerList,</span>
+<span class="nc" id="L585">                    lineNumber, column.getHeader(), result, &quot;&quot; + splitChar).column(column.getHeader()));</span>
+        }
+
+<span class="fc" id="L588">        return stringList;</span>
+    }
+
+    /**
+     * Check and translate target string into parameter list which split by
+     * splitChar character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;Double&gt; checkDoubleList(IMZTabColumn column, String target) {
+<span class="fc" id="L602">        String result = checkData(column, target, true);</span>
+
+<span class="pc bpc" id="L604" title="1 of 4 branches missed.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="fc" id="L605">            return new ArrayList&lt;&gt;(MZTabConstants.BAR);</span>
+        }
+
+<span class="fc" id="L608">        List&lt;Double&gt; doubleList = parseDoubleList(target);</span>
+<span class="fc bfc" id="L609" title="All 2 branches covered.">        if (doubleList.isEmpty()) {</span>
+<span class="fc" id="L610">            this.errorList.add(new MZTabError(FormatErrorType.DoubleList,</span>
+<span class="fc" id="L611">                    lineNumber, column.getHeader(), result, &quot;&quot; + MZTabConstants.BAR).column(column.getHeader()));</span>
+        }
+
+<span class="fc" id="L614">        return doubleList;</span>
+    }
+
+    /**
+     * Check and translate target to
+     * {@link uk.ac.ebi.pride.jmztab2.model.MZBoolean}. Only &quot;0&quot; and &quot;1&quot; allow
+     * used in express Boolean (0/1). If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#MZBoolean}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param target SHOULD NOT be empty.
+     * @return a {@link uk.ac.ebi.pride.jmztab2.model.MZBoolean} object.
+     */
+    protected MZBoolean checkMZBoolean(IMZTabColumn column, String target) {
+<span class="nc" id="L629">        String result = checkData(column, target, true);</span>
+
+<span class="nc bnc" id="L631" title="All 4 branches missed.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="nc" id="L632">            return null;</span>
+        }
+
+<span class="nc" id="L635">        MZBoolean value = MZBoolean.findBoolean(result);</span>
+<span class="nc bnc" id="L636" title="All 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L637">            this.errorList.add(new MZTabError(FormatErrorType.MZBoolean,</span>
+<span class="nc" id="L638">                    lineNumber, column.getHeader(), result).column(column.getHeader()));</span>
+        }
+
+<span class="nc" id="L641">        return value;</span>
+    }
+
+    /**
+     * Check target string. Normally, description can set &quot;null&quot;. But in
+     * &quot;Complete&quot; file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @see #checkData(IMZTabColumn, String, boolean)
+     * @param column SHOULD NOT be set to null
+     * @param description SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkDescription(IMZTabColumn column, String description) {
+<span class="nc" id="L654">        return nullMarkerToNull(checkData(column, description, true));</span>
+    }
+
+    /**
+     * Check and translate taxid string into Integer. If exists error during
+     * parse, raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Integer}
+     * error. Normally, taxid may be set to &quot;null&quot;; in general &quot;null&quot; values
+     * SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param taxid SHOULD NOT be empty.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer checkTaxid(IMZTabColumn column, String taxid) {
+<span class="nc" id="L669">        return checkInteger(column, taxid);</span>
+    }
+
+    /**
+     * Check target string. Normally, species can set &quot;null&quot;. But in &quot;Complete&quot;
+     * file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @see #checkData(IMZTabColumn, String, boolean)
+     * @param column SHOULD NOT be set to null
+     * @param species SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkSpecies(IMZTabColumn column, String species) {
+<span class="nc" id="L682">        return nullMarkerToNull(checkData(column, species, true));</span>
+    }
+
+    /**
+     * Check target string. Normally, database can set &quot;null&quot;. But in &quot;Complete&quot;
+     * file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @see #checkData(IMZTabColumn, String, boolean)
+     * @param column SHOULD NOT be set to null
+     * @param database SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkDatabase(IMZTabColumn column, String database) {
+<span class="nc" id="L695">        return nullMarkerToNull(checkData(column, database, true));</span>
+    }
+
+    /**
+     * Check target string. Normally, databaseVersion can set &quot;null&quot;. But in
+     * &quot;Complete&quot; file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @see #checkData(IMZTabColumn, String, boolean)
+     * @param column SHOULD NOT be set to null
+     * @param databaseVersion SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkDatabaseVersion(IMZTabColumn column,
+            String databaseVersion) {
+<span class="nc" id="L709">        return nullMarkerToNull(checkData(column, databaseVersion, true));</span>
+    }
+
+    /**
+     * Check and translate searchEngine string into parameter list which split
+     * by '|' character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#ParamList}
+     * error. Normally, searchEngine may be set to &quot;null&quot;; in general &quot;null&quot;
+     * values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param searchEngine SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;Parameter&gt; checkSearchEngine(IMZTabColumn column,
+            String searchEngine) {
+<span class="nc" id="L725">        return checkParamList(column, searchEngine);</span>
+    }
+
+    /**
+     * The best search engine score (for this type of score) for the given
+     * peptide across all replicates reported. The type of score MUST be defined
+     * in the metadata section. If the peptide was not identified by the
+     * specified search engine, “null” MUST be reported.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param bestSearchEngineScore SHOULD NOT be empty.
+     * @return a {@link java.lang.Double} object.
+     */
+    protected Double checkBestSearchEngineScore(IMZTabColumn column,
+            String bestSearchEngineScore) {
+<span class="nc" id="L740">        return checkDouble(column, bestSearchEngineScore);</span>
+    }
+
+    /**
+     * The search engine score for the given peptide in the defined ms run. The
+     * type of score MUST be defined in the metadata section. If the peptide was
+     * not identified by the specified search engine “null” must be reported.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param searchEngineScore SHOULD NOT be empty.
+     * @return a {@link java.lang.Double} object.
+     */
+    protected Double checkSearchEngineScore(IMZTabColumn column,
+            String searchEngineScore) {
+<span class="nc" id="L754">        return checkDouble(column, searchEngineScore);</span>
+    }
+
+    /**
+     * Check and translate numPSMs string into Integer. If exists error during
+     * parse, raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Integer}
+     * error. Normally, numPSMs may be set to &quot;null&quot;; in general &quot;null&quot; values
+     * SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param numPSMs SHOULD NOT be empty.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer checkNumPSMs(IMZTabColumn column, String numPSMs) {
+<span class="nc" id="L769">        return checkInteger(column, numPSMs);</span>
+    }
+
+    /**
+     * Check and translate numPeptidesDistinct string into Integer. If exists
+     * error during parse, raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Integer}
+     * error. Normally, numPeptidesDistinct can set &quot;null&quot;, but in &quot;Complete&quot;
+     * file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param numPeptidesDistinct SHOULD NOT be empty.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer checkNumPeptidesDistinct(IMZTabColumn column,
+            String numPeptidesDistinct) {
+<span class="nc" id="L785">        return checkInteger(column, numPeptidesDistinct);</span>
+    }
+
+    /**
+     * Check and translate numPeptidesUnique string into Integer. If exists
+     * error during parse, raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Integer}
+     * error. Normally, numPeptidesUnique can set &quot;null&quot;, but in &quot;Complete&quot;
+     * file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param numPeptidesUnique SHOULD NOT be empty.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer checkNumPeptidesUnique(IMZTabColumn column,
+            String numPeptidesUnique) {
+<span class="nc" id="L801">        return checkInteger(column, numPeptidesUnique);</span>
+    }
+
+    /**
+     * Check and translate target string into parameter list which split by ','
+     * character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error. Normally, ambiguityMembers may be set to &quot;null&quot;; in general &quot;null&quot;
+     * values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param ambiguityMembers SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;String&gt; checkAmbiguityMembers(IMZTabColumn column,
+            String ambiguityMembers) {
+<span class="nc" id="L817">        return checkStringList(column, ambiguityMembers, COMMA);</span>
+    }
+
+    /**
+     * Checks the provided URI string.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param uri a {@link java.lang.String} object, conforming to URI format.
+     * @return the uri.
+     */
+    protected URI checkURI(IMZTabColumn column, String uri) {
+<span class="fc" id="L828">        String result_uri = checkData(column, uri, true);</span>
+
+<span class="pc bpc" id="L830" title="1 of 4 branches missed.">        if (result_uri == null || result_uri.equalsIgnoreCase(NULL)) {</span>
+<span class="fc" id="L831">            return null;</span>
+        }
+
+<span class="fc" id="L834">        java.net.URI result = parseURI(result_uri);</span>
+<span class="pc bpc" id="L835" title="1 of 2 branches missed.">        if (result == null) {</span>
+<span class="nc" id="L836">            this.errorList.add(new MZTabError(FormatErrorType.URI, lineNumber,</span>
+<span class="nc" id="L837">                    &quot;Column &quot; + column.getHeader(), result_uri).column(column.getHeader()));</span>
+<span class="nc" id="L838">            return null;</span>
+        } else {
+<span class="fc" id="L840">            checkAbsolute(column, result);</span>
+<span class="fc" id="L841">            return result;</span>
+        }
+    }
+
+    /**
+     * Check and translate spectraRef string into
+     * {@link org.lifstools.mztab2.model.SpectraRef} list. If parse incorrect, or
+     * ms_run not defined in metadata raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#SpectraRef}
+     * error. Normally, spectraRef may be set to &quot;null&quot;; in general &quot;null&quot;
+     * values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param spectraRef SHOULD NOT be empty.
+     * @param context a
+     * {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
+     * @param allowNull if true, allow null for value. Otherwise, an error will
+     * be added to the error list.
+     * @return a {@link java.util.List} object.
+     */
+    /**
+     * Warns about a URI without a scheme (#250).
+     */
+    private void checkAbsolute(IMZTabColumn column, URI uri) {
+<span class="fc bfc" id="L865" title="All 2 branches covered.">        if (!uri.isAbsolute()) {</span>
+<span class="fc" id="L866">            this.errorList.add(new MZTabError(FormatErrorType.URINotAbsolute,</span>
+<span class="fc" id="L867">                lineNumber, &quot;Column &quot; + column.getHeader(), uri.toString()).</span>
+<span class="fc" id="L868">                column(column.getHeader()));</span>
+        }
+<span class="fc" id="L870">    }</span>
+
+    /**
+     * Warns about each chemical formula that is not a neutral formula in Hill
+     * notation, i.e. elements with counts (#250).
+     *
+     * @param column the column.
+     * @param formulas the formulas, may contain null.
+     */
+    protected void checkChemicalFormulas(IMZTabColumn column, List&lt;String&gt; formulas) {
+<span class="fc" id="L880">        checkChemicalStructures(column, formulas, MZTabConstants.REGEX_CHEMICAL_FORMULA,</span>
+            &quot;chemical formula in Hill notation&quot;);
+<span class="fc" id="L882">    }</span>
+
+    /**
+     * Warns about each InChI that is not a standard InChI (#250).
+     *
+     * @param column the column.
+     * @param inchis the InChIs, may contain null.
+     */
+    protected void checkInchis(IMZTabColumn column, List&lt;String&gt; inchis) {
+<span class="fc" id="L891">        checkChemicalStructures(column, inchis, MZTabConstants.REGEX_STANDARD_INCHI,</span>
+            &quot;standard InChI&quot;);
+<span class="fc" id="L893">    }</span>
+
+    private void checkChemicalStructures(IMZTabColumn column, List&lt;String&gt; values,
+        String regex, String what) {
+<span class="pc bpc" id="L897" title="1 of 2 branches missed.">        if (values == null) {</span>
+<span class="nc" id="L898">            return;</span>
+        }
+<span class="fc" id="L900">        Pattern p = Pattern.compile(regex);</span>
+<span class="fc bfc" id="L901" title="All 2 branches covered.">        for (int i = 0; i &lt; values.size(); i++) {</span>
+<span class="fc" id="L902">            String value = values.get(i);</span>
+<span class="pc bpc" id="L903" title="1 of 6 branches missed.">            if (value != null &amp;&amp; !NULL.equals(value) &amp;&amp; !p.matcher(unquote(value)).matches()) {</span>
+<span class="fc" id="L904">                this.errorList.add(new MZTabError(FormatErrorType.ChemicalStructureSyntax,</span>
+<span class="fc" id="L905">                    lineNumber, column.getHeader(), value, &quot;&quot; + (i + 1), what).</span>
+<span class="fc" id="L906">                    column(column.getHeader()));</span>
+            }
+        }
+<span class="fc" id="L909">    }</span>
+
+    /**
+     * The value without one pair of surrounding double quotes: InChIs contain
+     * commas, so some writers quote structures.
+     */
+    private static String unquote(String value) {
+<span class="pc bpc" id="L916" title="2 of 6 branches missed.">        return value.length() &gt; 1 &amp;&amp; value.startsWith(&quot;\&quot;&quot;) &amp;&amp; value.endsWith(&quot;\&quot;&quot;)</span>
+<span class="fc" id="L917">            ? value.substring(1, value.length() - 1) : value;</span>
+    }
+
+    /**
+     * Warns about each SMILES that is not well-formed: other characters than
+     * those of SMILES, or unbalanced brackets or parentheses (#250). This is
+     * a check of the syntax only.
+     *
+     * @param column the column.
+     * @param smiles the SMILES, may contain null.
+     */
+    protected void checkSmilesSyntax(IMZTabColumn column, List&lt;String&gt; smiles) {
+<span class="pc bpc" id="L929" title="1 of 2 branches missed.">        if (smiles == null) {</span>
+<span class="nc" id="L930">            return;</span>
+        }
+<span class="fc bfc" id="L932" title="All 2 branches covered.">        for (String value : smiles) {</span>
+<span class="pc bpc" id="L933" title="1 of 6 branches missed.">            if (value != null &amp;&amp; !NULL.equals(value) &amp;&amp; !MZTabUtils.isWellFormedSmiles(unquote(value))) {</span>
+<span class="fc" id="L934">                this.errorList.add(new MZTabError(</span>
+                    uk.ac.ebi.pride.jmztab2.utils.errors.CrossCheckErrorType.Smiles,
+<span class="fc" id="L936">                    lineNumber, column.getHeader(), value).column(column.getHeader()));</span>
+            }
+<span class="fc" id="L938">        }</span>
+<span class="fc" id="L939">    }</span>
+
+    /**
+     * Warns about database identifiers that do not start with a prefix
+     * declared by a database[1-n]-prefix and &quot;:&quot; (#250), once per column and
+     * prefix. An identifier
+     * without a prefix is fine when a database has the prefix null (&quot;no
+     * database&quot;).
+     *
+     * @param column the column.
+     * @param identifiers the identifiers, may contain null.
+     */
+    protected void checkDatabaseIdentifierPrefixes(IMZTabColumn column,
+        List&lt;String&gt; identifiers) {
+<span class="pc bpc" id="L953" title="2 of 6 branches missed.">        if (identifiers == null || identifiers.isEmpty() || metadata == null</span>
+<span class="pc bpc" id="L954" title="2 of 4 branches missed.">            || metadata.getDatabase() == null || metadata.getDatabase().isEmpty()) {</span>
+<span class="fc" id="L955">            return;</span>
+        }
+<span class="fc" id="L957">        List&lt;String&gt; declared = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L958">        boolean unprefixedAllowed = false;</span>
+<span class="fc bfc" id="L959" title="All 2 branches covered.">        for (org.lifstools.mztab2.model.Database database : metadata.getDatabase()) {</span>
+<span class="fc" id="L960">            String prefix = database.getPrefix();</span>
+<span class="pc bpc" id="L961" title="1 of 4 branches missed.">            if (prefix == null || NULL.equals(prefix)) {</span>
+<span class="fc" id="L962">                unprefixedAllowed = true;</span>
+            } else {
+<span class="fc" id="L964">                declared.add(prefix);</span>
+            }
+<span class="fc" id="L966">        }</span>
+<span class="fc bfc" id="L967" title="All 2 branches covered.">        for (String identifier : identifiers) {</span>
+<span class="pc bpc" id="L968" title="1 of 4 branches missed.">            if (identifier == null || NULL.equals(identifier)) {</span>
+<span class="nc" id="L969">                continue;</span>
+            }
+            // text before the first colon is a prefix only if it could be
+            // one: names such as &quot;TG 16:0_18:1&quot; are unprefixed
+<span class="fc" id="L973">            int colon = identifier.indexOf(':');</span>
+<span class="fc bfc" id="L974" title="All 2 branches covered.">            String prefix = colon &lt; 0 ? &quot;&quot; : identifier.substring(0, colon);</span>
+<span class="fc bfc" id="L975" title="All 2 branches covered.">            if (!prefix.matches(&quot;[^:\\s]+&quot;)) {</span>
+<span class="fc" id="L976">                prefix = &quot;&quot;;</span>
+            }
+<span class="fc bfc" id="L978" title="All 2 branches covered.">            boolean valid = prefix.isEmpty() ? unprefixedAllowed : declared.contains(prefix);</span>
+            // once per column and prefix: it is a problem of the metadata,
+            // and a message per row would fill the message limit
+<span class="fc bfc" id="L981" title="All 4 branches covered.">            if (!valid &amp;&amp; context.firstUndeclaredPrefix(column.getHeader(), prefix)) {</span>
+<span class="fc" id="L982">                this.errorList.add(new MZTabError(</span>
+                    LogicalErrorType.DatabaseIdentifierPrefix, lineNumber,
+<span class="fc" id="L984">                    column.getHeader(), identifier, String.join(&quot;, &quot;, declared)).</span>
+<span class="fc" id="L985">                    column(column.getHeader()));</span>
+            }
+<span class="fc" id="L987">        }</span>
+<span class="fc" id="L988">    }</span>
+
+    /**
+     * Adds a {@link FormatErrorType#RegexMismatch} for each element that is
+     * not {@code null} and does not match the regular expression as a whole.
+     *
+     * @param errorList the error list to add to.
+     * @param lineNumber the line number.
+     * @param elementPropertyName the name of the checked property.
+     * @param regularExpression the regular expression.
+     * @param elements the elements to check.
+     */
+    protected void checkRegexMatches(MZTabErrorList errorList, int lineNumber,
+        String elementPropertyName,
+        String regularExpression, List&lt;String&gt; elements) {
+<span class="fc" id="L1003">        Pattern p = Pattern.compile(regularExpression);</span>
+<span class="fc bfc" id="L1004" title="All 2 branches covered.">        for (int i = 0; i &lt; elements.size(); i++) {</span>
+<span class="fc" id="L1005">            String element = elements.get(i);</span>
+<span class="pc bpc" id="L1006" title="1 of 4 branches missed.">            if (element != null &amp;&amp; !NULL.equals(element)</span>
+<span class="fc bfc" id="L1007" title="All 2 branches covered.">                &amp;&amp; !p.matcher(element).matches()) {</span>
+<span class="fc" id="L1008">                errorList.add(new MZTabError(FormatErrorType.RegexMismatch,</span>
+                    lineNumber, elementPropertyName, element,
+<span class="fc" id="L1010">                    &quot;&quot; + (i + 1), regularExpression).column(elementPropertyName));</span>
+            }
+        }
+<span class="fc" id="L1013">    }</span>
+
+    protected List&lt;SpectraRef&gt; checkSpectraRef(MZTabParserContext context,
+            IMZTabColumn column, String spectraRef, boolean allowNull) {
+<span class="fc" id="L1017">        String result_spectraRef = checkData(column, spectraRef, allowNull);</span>
+
+<span class="pc bpc" id="L1019" title="1 of 2 branches missed.">        if (result_spectraRef == null || result_spectraRef.</span>
+<span class="pc bpc" id="L1020" title="1 of 2 branches missed.">                equalsIgnoreCase(NULL)) {</span>
+<span class="nc" id="L1021">            return new SplitList&lt;&gt;(BAR);</span>
+        }
+
+        // whitespace after &quot;ms_run[n]:&quot; is removed while parsing (#250)
+<span class="fc bfc" id="L1025" title="All 2 branches covered.">        for (String item : parseStringList(BAR, result_spectraRef)) {</span>
+<span class="fc" id="L1026">            int colon = item.indexOf(':');</span>
+<span class="fc bfc" id="L1027" title="All 6 branches covered.">            if (item.startsWith(&quot;ms_run[&quot;) &amp;&amp; colon &gt; 0 &amp;&amp; colon + 1 &lt; item.length()</span>
+<span class="fc bfc" id="L1028" title="All 2 branches covered.">                &amp;&amp; Character.isWhitespace(item.charAt(colon + 1))) {</span>
+<span class="fc" id="L1029">                this.errorList.add(new MZTabError(FormatErrorType.ValueWhitespace,</span>
+<span class="fc" id="L1030">                    lineNumber, column.getHeader(), result_spectraRef,</span>
+<span class="fc" id="L1031">                    item.substring(colon + 1).trim()).column(column.getHeader()));</span>
+            }
+<span class="fc" id="L1033">        }</span>
+<span class="fc" id="L1034">        List&lt;SpectraRef&gt; refList = parseSpectraRefList(context, metadata,</span>
+                result_spectraRef);
+<span class="fc" id="L1036">        SpectraRefValidator validator = new SpectraRefValidator();</span>
+<span class="fc" id="L1037">        this.errorList.addAll(</span>
+<span class="fc" id="L1038">            validator.validateLine(</span>
+                lineNumber, 
+                context, 
+                column, 
+                result_spectraRef, 
+                refList
+            )
+        );
+<span class="fc" id="L1046">        return refList;</span>
+    }
+
+    /**
+     * Check target string. Normally, pre can set &quot;null&quot;. &quot;null&quot; values should
+     * only be given, if no value is available and where the specification
+     * allows for &quot;null&quot; explicitly.&quot;
+     *
+     * @see #checkData(IMZTabColumn, String, boolean)
+     * @param column SHOULD NOT be set to null
+     * @param pre SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkPre(IMZTabColumn column, String pre) {
+<span class="nc" id="L1060">        return nullMarkerToNull(checkData(column, pre, true));</span>
+    }
+
+    /**
+     * Check target string. Normally, post can set &quot;null&quot;. But in &quot;Complete&quot;
+     * file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @see #checkData(IMZTabColumn, String, boolean)
+     * @param column SHOULD NOT be set to null
+     * @param post SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkPost(IMZTabColumn column, String post) {
+<span class="nc" id="L1073">        return nullMarkerToNull(checkData(column, post, true));</span>
+    }
+
+    /**
+     * Check target string. Normally, start can set &quot;null&quot;. But in &quot;Complete&quot;
+     * file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @see #checkData(IMZTabColumn, String, boolean)
+     * @param column SHOULD NOT be set to null
+     * @param start SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkStart(IMZTabColumn column, String start) {
+<span class="nc" id="L1086">        return nullMarkerToNull(checkData(column, start, true));</span>
+    }
+
+    /**
+     * Check target string. Normally, end can set &quot;null&quot;. But in &quot;Complete&quot;
+     * file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @see #checkData(IMZTabColumn, String, boolean)
+     * @param column SHOULD NOT be set to null
+     * @param end SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkEnd(IMZTabColumn column, String end) {
+<span class="nc" id="L1099">        return nullMarkerToNull(checkData(column, end, true));</span>
+    }
+
+    /**
+     * Check and translate target string into string list which split by ','
+     * character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error. Besides, each item in list should be start with &quot;GO:&quot;, otherwise
+     * system raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#GOTermList}
+     * error. Normally, go_terms may be set to &quot;null&quot;; in general &quot;null&quot; values
+     * SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param go_terms SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;String&gt; checkGOTerms(IMZTabColumn column, String go_terms) {
+<span class="nc" id="L1117">        String result_go_terms = checkData(column, go_terms, true);</span>
+
+<span class="nc bnc" id="L1119" title="All 4 branches missed.">        if (result_go_terms == null || result_go_terms.equalsIgnoreCase(NULL)) {</span>
+<span class="nc" id="L1120">            return new ArrayList&lt;&gt;(COMMA);</span>
+        }
+
+<span class="nc" id="L1123">        List&lt;String&gt; stringList = parseGOTermList(result_go_terms);</span>
+<span class="nc bnc" id="L1124" title="All 2 branches missed.">        if (stringList.isEmpty()) {</span>
+<span class="nc" id="L1125">            this.errorList.add(new MZTabError(FormatErrorType.GOTermList,</span>
+<span class="nc" id="L1126">                    lineNumber, column.getHeader(), result_go_terms).column(column.getHeader()));</span>
+        }
+
+<span class="nc" id="L1129">        return stringList;</span>
+    }
+
+    /**
+     * Check and translate protein_coverage string into Double. If parse is
+     * incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
+     * error. protein_coverage range should be in the [0, 1), otherwise raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType#ProteinCoverage}
+     * error.
+     *
+     * NOTICE: If ratios are included and the denominator is zero, the &quot;INF&quot;
+     * value MUST be used. If the result leads to calculation errors (for
+     * example 0/0), this MUST be reported as &quot;not a number&quot; (&quot;NaN&quot;).
+     *
+     * @param column SHOULD NOT be set to null
+     * @param protein_coverage SHOULD NOT be empty.
+     * @return a {@link java.lang.Double} object.
+     */
+    protected Double checkProteinCoverage(IMZTabColumn column,
+            String protein_coverage) {
+<span class="nc" id="L1150">        Double result = checkDouble(column, protein_coverage);</span>
+
+<span class="nc bnc" id="L1152" title="All 2 branches missed.">        if (result == null) {</span>
+<span class="nc" id="L1153">            return null;</span>
+        }
+
+<span class="nc bnc" id="L1156" title="All 4 branches missed.">        if (result &lt; 0 || result &gt; 1) {</span>
+<span class="nc" id="L1157">            this.errorList.add(new MZTabError(LogicalErrorType.ProteinCoverage,</span>
+<span class="nc" id="L1158">                    lineNumber, column.getHeader(), printDouble(result)).column(column.getHeader()));</span>
+<span class="nc" id="L1159">            return null;</span>
+        }
+
+<span class="nc" id="L1162">        return result;</span>
+    }
+
+    /**
+     * Check and translate peptide sequence. 'O' and 'U' are encoded by codons
+     * that are usually interpreted as stop codons, which can not displayed in
+     * the sequence. So, if find it, system raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Sequence}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param sequence SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkSequence(IMZTabColumn column, String sequence) {
+<span class="nc" id="L1177">        String result = checkData(column, sequence, true);</span>
+
+<span class="nc bnc" id="L1179" title="All 2 branches missed.">        if (result == null) {</span>
+<span class="nc" id="L1180">            return null;</span>
+        }
+
+<span class="nc" id="L1183">        result = result.toUpperCase();</span>
+
+<span class="nc" id="L1185">        Pattern pattern = Pattern.compile(&quot;[OU]&quot;);</span>
+<span class="nc" id="L1186">        Matcher matcher = pattern.matcher(result);</span>
+<span class="nc bnc" id="L1187" title="All 2 branches missed.">        if (matcher.find()) {</span>
+<span class="nc" id="L1188">            this.errorList.add(new MZTabError(FormatErrorType.Sequence,</span>
+<span class="nc" id="L1189">                    lineNumber, column.getHeader(), sequence).column(column.getHeader()));</span>
+        }
+
+<span class="nc" id="L1192">        return result;</span>
+    }
+
+    /**
+     * Check and translate psm_id string into Integer. If exists error during
+     * parse, raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Integer}
+     * error. Normally, psm_id may be set to &quot;null&quot;; in general &quot;null&quot; values
+     * SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param psm_id SHOULD NOT be empty.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer checkPSMID(IMZTabColumn column, String psm_id) {
+<span class="nc" id="L1207">        return checkInteger(column, psm_id);</span>
+    }
+
+    /**
+     * Check and translate unique to
+     * {@link uk.ac.ebi.pride.jmztab2.model.MZBoolean}. Only &quot;0&quot; and &quot;1&quot; allow
+     * used in express Boolean (0/1). If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#MZBoolean}
+     * error.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param unique SHOULD NOT be empty.
+     * @return a {@link uk.ac.ebi.pride.jmztab2.model.MZBoolean} object.
+     */
+    protected MZBoolean checkUnique(IMZTabColumn column, String unique) {
+<span class="nc" id="L1222">        return checkMZBoolean(column, unique);</span>
+    }
+
+    /**
+     * Check and translate charge string into Integer. If exists error during
+     * parse, raise
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Integer}
+     * error. Normally, charge may be set to &quot;null&quot;; in general &quot;null&quot; values
+     * SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param charge SHOULD NOT be empty.
+     * @return a {@link java.lang.Integer} object.
+     */
+    protected Integer checkCharge(IMZTabColumn column, String charge) {
+<span class="nc" id="L1237">        return checkInteger(column, charge);</span>
+    }
+
+    /**
+     * Check and translate mass_to_charge string into Double. If parse is
+     * incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
+     * error.
+     *
+     * NOTICE: If ratios are included and the denominator is zero, the &quot;INF&quot;
+     * value MUST be used. If the result leads to calculation errors (for
+     * example 0/0), this MUST be reported as &quot;not a number&quot; (&quot;NaN&quot;).
+     *
+     * @param column SHOULD NOT be set to null
+     * @param mass_to_charge SHOULD NOT be empty.
+     * @return a {@link java.lang.Double} object.
+     */
+    protected Double checkMassToCharge(IMZTabColumn column,
+            String mass_to_charge) {
+<span class="nc" id="L1256">        return checkDouble(column, mass_to_charge);</span>
+    }
+
+    /**
+     * Check and translate exp_mass_to_charge string into Double. If parse is
+     * incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
+     * error.
+     *
+     * NOTICE: If ratios are included and the denominator is zero, the &quot;INF&quot;
+     * value MUST be used. If the result leads to calculation errors (for
+     * example 0/0), this MUST be reported as &quot;not a number&quot; (&quot;NaN&quot;).
+     *
+     * @param column SHOULD NOT be set to null
+     * @param exp_mass_to_charge SHOULD NOT be empty.
+     * @return a {@link java.lang.Double} object.
+     */
+    protected Double checkExpMassToCharge(IMZTabColumn column,
+            String exp_mass_to_charge) {
+<span class="nc" id="L1275">        return checkDouble(column, exp_mass_to_charge);</span>
+    }
+
+    /**
+     * Check and translate calc_mass_to_charge string into Double. If parse is
+     * incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
+     * error.
+     *
+     * NOTICE: If ratios are included and the denominator is zero, the &quot;INF&quot;
+     * value MUST be used. If the result leads to calculation errors (for
+     * example 0/0), this MUST be reported as &quot;not a number&quot; (&quot;NaN&quot;).
+     *
+     * @param column SHOULD NOT be set to null
+     * @param calc_mass_to_charge SHOULD NOT be empty.
+     * @return a {@link java.lang.Double} object.
+     */
+    protected Double checkCalcMassToCharge(IMZTabColumn column,
+            String calc_mass_to_charge) {
+<span class="nc" id="L1294">        return checkDouble(column, calc_mass_to_charge);</span>
+    }
+
+    /**
+     * Check and translate identifier string into string list which split by '|'
+     * character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error. Normally, identifier may be set to &quot;null&quot;; in general &quot;null&quot;
+     * values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param identifier SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;String&gt; checkIdentifier(IMZTabColumn column,
+            String identifier) {
+<span class="nc" id="L1310">        return checkStringList(column, identifier, BAR);</span>
+    }
+
+    /**
+     * Check chemical_formula string. Normally, chemical_formula can set &quot;null&quot;.
+     * But in &quot;Complete&quot; file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @see #checkData(IMZTabColumn, String, boolean)
+     * @param column SHOULD NOT be set to null
+     * @param chemical_formula SHOULD NOT be empty.
+     * @return a {@link java.lang.String} object.
+     */
+    protected String checkChemicalFormula(IMZTabColumn column,
+            String chemical_formula) {
+<span class="nc" id="L1324">        return nullMarkerToNull(checkData(column, chemical_formula, true));</span>
+    }
+
+    /**
+     * Check and translate smiles string into parameter list which split by '|'
+     * character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error. Normally, smiles may be set to &quot;null&quot;; in general &quot;null&quot; values
+     * SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param smiles SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;String&gt; checkSmiles(IMZTabColumn column, String smiles) {
+<span class="fc" id="L1339">        return checkStringList(column, smiles, BAR);</span>
+    }
+
+    /**
+     * Check and translate inchi_key string into parameter list which split by
+     * '|' character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#StringList}
+     * error. Normally, inchi_key may be set to &quot;null&quot;; in general &quot;null&quot; values
+     * SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param inchi_key SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;String&gt; checkInchiKey(IMZTabColumn column, String inchi_key) {
+<span class="nc" id="L1354">        return checkStringList(column, inchi_key, BAR);</span>
+    }
+
+    /**
+     * Check and translate retention_time string into Double list which split by
+     * '|' character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#DoubleList}
+     * error. Normally, retention_time may be set to &quot;null&quot;; in general &quot;null&quot;
+     * values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param retention_time SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;Double&gt; checkRetentionTime(IMZTabColumn column,
+            String retention_time) {
+<span class="nc" id="L1370">        String result = checkData(column, retention_time, true);</span>
+
+<span class="nc bnc" id="L1372" title="All 4 branches missed.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="nc" id="L1373">            return new SplitList&lt;&gt;(BAR);</span>
+        }
+
+<span class="nc" id="L1376">        List&lt;Double&gt; valueList = parseDoubleList(result);</span>
+<span class="nc bnc" id="L1377" title="All 2 branches missed.">        if (valueList.isEmpty()) {</span>
+<span class="nc" id="L1378">            this.errorList.add(new MZTabError(FormatErrorType.DoubleList,</span>
+<span class="nc" id="L1379">                    lineNumber, column.getHeader(), result, &quot;&quot; + BAR).column(column.getHeader()));</span>
+        }
+
+<span class="nc" id="L1382">        return valueList;</span>
+    }
+
+    /**
+     * Check and translate retention_time_window string into Double list which
+     * split by '|' character.. If parse is incorrect, throws
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#DoubleList}
+     * error. Normally, retention_time_window can set &quot;null&quot;, but in &quot;Complete&quot;
+     * file, in general &quot;null&quot; values SHOULD not be given.
+     *
+     * @param column SHOULD NOT be set to null
+     * @param retention_time_window SHOULD NOT be empty.
+     * @return a {@link java.util.List} object.
+     */
+    protected List&lt;Double&gt; checkRetentionTimeWindow(IMZTabColumn column,
+            String retention_time_window) {
+<span class="nc" id="L1398">        String result = checkData(column, retention_time_window, true);</span>
+
+<span class="nc bnc" id="L1400" title="All 4 branches missed.">        if (result == null || result.equalsIgnoreCase(NULL)) {</span>
+<span class="nc" id="L1401">            return new SplitList&lt;&gt;(BAR);</span>
+        }
+
+<span class="nc" id="L1404">        List&lt;Double&gt; valueList = parseDoubleList(result);</span>
+<span class="nc bnc" id="L1405" title="All 2 branches missed.">        if (valueList.isEmpty()) {</span>
+<span class="nc" id="L1406">            this.errorList.add(new MZTabError(FormatErrorType.DoubleList,</span>
+<span class="nc" id="L1407">                    lineNumber, column.getHeader(), result, &quot;&quot; + BAR).column(column.getHeader()));</span>
+        }
+
+<span class="nc" id="L1410">        return valueList;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ValidationStrictness.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m API</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.errors</a> &gt; <span class="el_source">ValidationStrictness.java</span></div><h1>ValidationStrictness.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.errors;
+
+import java.util.Collection;
+import java.util.Objects;
+import org.lifstools.mztab2.model.ValidationMessage;
+
+/**
+ * Which validation messages fail a validation, applied in the same way to the
+ * messages of the structural validation ({@link MZTabError}, collected in an
+ * {@link MZTabErrorList}) and to those of the semantic validation
+ * ({@link ValidationMessage}).
+ * &lt;p&gt;
+ * {@link #STRICT} is meant for repositories and other consumers that require
+ * strict adherence to the format and to the semantic validation profile: a
+ * file with a warning fails, as a file with an error does. Info messages never
+ * fail a validation. The messages themselves are not changed: a warning stays
+ * a warning, with its code, in every report.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Example:
+ * &lt;/p&gt;
+ * &lt;pre&gt;{@code
+ * MzTabFileParser parser = new MzTabFileParser(file);
+ * // Info or Warn: a list created at level Error drops the warnings
+ * MZTabErrorList structural = parser.parse(System.err, MZTabErrorType.Level.Info);
+ * List&lt;ValidationMessage&gt; semantic = ...; // e.g. from CvMappingValidator, or empty
+ * boolean accepted = ValidationStrictness.STRICT.passes(structural, semantic);
+ * }&lt;/pre&gt;
+ * &lt;p&gt;
+ * A validation that stopped at the maximum number of messages
+ * ({@link MZTabErrorList#isTruncated()}) does not pass, whatever its
+ * messages are: the rest of the file was not validated. The maximum counts
+ * every message that the list's level lets in, also infos and warnings.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * The command line interface uses {@link #STRICT} with {@code --strict}, and
+ * also at its validation levels Info (the default) and Warn; with
+ * {@code -l Error} (and without {@code --strict}) it uses {@link #STANDARD}.
+ * &lt;/p&gt;
+ */
+<span class="fc" id="L56">public enum ValidationStrictness {</span>
+
+    /** Only errors fail a validation; warnings and infos do not. */
+<span class="fc" id="L59">    STANDARD(MZTabErrorType.Level.Error),</span>
+
+    /** Errors and warnings fail a validation; infos do not. */
+<span class="fc" id="L62">    STRICT(MZTabErrorType.Level.Warn);</span>
+
+    private final MZTabErrorType.Level failureLevel;
+
+<span class="fc" id="L66">    ValidationStrictness(MZTabErrorType.Level failureLevel) {</span>
+<span class="fc" id="L67">        this.failureLevel = failureLevel;</span>
+<span class="fc" id="L68">    }</span>
+
+    /**
+     * The least severe level that fails a validation: Error for
+     * {@link #STANDARD}, Warn for {@link #STRICT}.
+     *
+     * @return the failure level
+     */
+    public MZTabErrorType.Level failureLevel() {
+<span class="fc" id="L77">        return failureLevel;</span>
+    }
+
+    /**
+     * The strictness that fails a validation on the messages that a
+     * validation at the given level collects, as the command line interface
+     * does without {@code --strict}: {@link #STANDARD} for Error, else
+     * {@link #STRICT}.
+     *
+     * @param validationLevel the level of the validation, not null
+     * @return the strictness
+     */
+    public static ValidationStrictness forValidationLevel(MZTabErrorType.Level validationLevel) {
+<span class="fc" id="L90">        Objects.requireNonNull(validationLevel, &quot;validationLevel&quot;);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        return validationLevel == MZTabErrorType.Level.Error ? STANDARD : STRICT;</span>
+    }
+
+    /**
+     * Whether a message of the given level fails a validation.
+     *
+     * @param level the level of a message; null counts as Info
+     * @return true if the message fails the validation
+     */
+    public boolean fails(MZTabErrorType.Level level) {
+<span class="fc bfc" id="L101" title="All 4 branches covered.">        return level != null &amp;&amp; level.isAtLeast(failureLevel);</span>
+    }
+
+    /**
+     * Whether a message of the structural validation fails a validation.
+     *
+     * @param error the message, not null
+     * @return true if the message fails the validation
+     */
+    public boolean fails(MZTabError error) {
+<span class="fc" id="L111">        return fails(error.getType().getLevel());</span>
+    }
+
+    /**
+     * Whether a message of the semantic validation fails a validation.
+     *
+     * @param message the message, not null
+     * @return true if the message fails the validation
+     */
+    public boolean fails(ValidationMessage message) {
+<span class="fc" id="L121">        return fails(levelOf(message.getMessageType()));</span>
+    }
+
+    /**
+     * The number of messages of the structural validation that fail a
+     * validation.
+     *
+     * @param errors the messages; null counts as none
+     * @return the number of failing messages
+     */
+    public long failures(MZTabErrorList errors) {
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        if (errors == null) {</span>
+<span class="fc" id="L133">            return 0;</span>
+        }
+<span class="fc" id="L135">        return errors.getErrorList().stream().filter(this::fails).count();</span>
+    }
+
+    /**
+     * The number of messages of the semantic validation that fail a
+     * validation.
+     *
+     * @param messages the messages; null counts as none
+     * @return the number of failing messages
+     */
+    public long failures(Collection&lt;ValidationMessage&gt; messages) {
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (messages == null) {</span>
+<span class="fc" id="L147">            return 0;</span>
+        }
+<span class="fc" id="L149">        return messages.stream().filter(Objects::nonNull).filter(this::fails).count();</span>
+    }
+
+    /**
+     * Whether a validation passes: no message of the structural and of the
+     * semantic validation fails it, and the structural validation was not
+     * stopped at its maximum number of messages
+     * ({@link MZTabErrorList#isTruncated()}).
+     *
+     * @param structural the messages of the structural validation; null
+     * counts as none
+     * @param semantic the messages of the semantic validation; null counts as
+     * none
+     * @return true if the validation passes
+     */
+    public boolean passes(MZTabErrorList structural, Collection&lt;ValidationMessage&gt; semantic) {
+<span class="fc bfc" id="L165" title="All 4 branches covered.">        return (structural == null || !structural.isTruncated())</span>
+<span class="fc bfc" id="L166" title="All 4 branches covered.">            &amp;&amp; failures(structural) == 0 &amp;&amp; failures(semantic) == 0;</span>
+    }
+
+    /**
+     * The level of a semantic message type; null counts as Info.
+     *
+     * @param type the message type
+     * @return the level
+     */
+    public static MZTabErrorType.Level levelOf(ValidationMessage.MessageTypeEnum type) {
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (type == null) {</span>
+<span class="fc" id="L177">            return MZTabErrorType.Level.Info;</span>
+        }
+<span class="fc bfc" id="L179" title="All 3 branches covered.">        return switch (type) {</span>
+<span class="fc" id="L180">            case ERROR -&gt; MZTabErrorType.Level.Error;</span>
+<span class="fc" id="L181">            case WARN -&gt; MZTabErrorType.Level.Warn;</span>
+<span class="fc" id="L182">            case INFO -&gt; MZTabErrorType.Level.Info;</span>
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

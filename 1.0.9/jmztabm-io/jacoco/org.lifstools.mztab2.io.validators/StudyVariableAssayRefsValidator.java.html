@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StudyVariableAssayRefsValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.validators</a> &gt; <span class="el_source">StudyVariableAssayRefsValidator.java</span></div><h1>StudyVariableAssayRefsValidator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.validators;
+
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.stream.Collectors;
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.StudyVariable;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
+
+/**
+ * Validates that every study variable lists its assays
+ * (study_variable[1-n]-assay_refs is mandatory in mzTab-M 2.0), and that a
+ * single study variable &quot;undefined&quot; links to all assays.
+ */
+<span class="fc" id="L36">public class StudyVariableAssayRefsValidator implements RefiningValidator&lt;Metadata&gt; {</span>
+
+    @Override
+    public List&lt;MZTabError&gt; validateRefine(Metadata metadata, MZTabParserContext parserContext) {
+<span class="fc" id="L40">        SortedMap&lt;Integer, Assay&gt; assayMap = parserContext.getAssayMap();</span>
+<span class="fc" id="L41">        SortedMap&lt;Integer, StudyVariable&gt; svMap = parserContext.getStudyVariableMap();</span>
+<span class="fc" id="L42">        List&lt;MZTabError&gt; errorList = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L43">        svMap.forEach((id, sv) -&gt; {</span>
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">            if (sv == null) {</span>
+<span class="nc" id="L45">                return;</span>
+            }
+<span class="fc" id="L47">            String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + id + &quot;]&quot;;</span>
+<span class="pc bpc" id="L48" title="1 of 4 branches missed.">            if (sv.getAssayRefs() == null || sv.getAssayRefs().isEmpty()) {</span>
+<span class="fc" id="L49">                errorList.add(new MZTabError(</span>
+                        LogicalErrorType.AssayRefs, -1,
+                        key + &quot;-&quot; + StudyVariable.JSON_PROPERTY_ASSAY_REFS).
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">                        location(sv.getName() != null</span>
+<span class="fc" id="L53">                                ? Locations.metadataKey(key)</span>
+<span class="nc" id="L54">                                : Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));</span>
+<span class="fc bfc" id="L55" title="All 4 branches covered.">            } else if (svMap.size() == 1 &amp;&amp; &quot;undefined&quot;.equals(sv.getName())) {</span>
+<span class="fc" id="L56">                checkUndefinedLinksAllAssays(key, sv, assayMap, errorList);</span>
+            }
+<span class="fc" id="L58">        });</span>
+<span class="fc" id="L59">        return errorList;</span>
+    }
+
+    /**
+     * The single study variable &quot;undefined&quot; stands for software that does not
+     * capture study variables and MUST link to all assays.
+     */
+    private static void checkUndefinedLinksAllAssays(String key,
+            StudyVariable sv, SortedMap&lt;Integer, Assay&gt; assayMap,
+            List&lt;MZTabError&gt; errorList) {
+<span class="fc" id="L69">        Set&lt;Integer&gt; referenced = sv.getAssayRefs().stream().</span>
+<span class="fc" id="L70">                map(Assay::getId).</span>
+<span class="fc" id="L71">                collect(Collectors.toSet());</span>
+<span class="fc" id="L72">        String missing = assayMap.keySet().stream().</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">                filter(assayId -&gt; !referenced.contains(assayId)).</span>
+<span class="fc" id="L74">                map(assayId -&gt; Metadata.JSON_PROPERTY_ASSAY + &quot;[&quot; + assayId + &quot;]&quot;).</span>
+<span class="fc" id="L75">                collect(Collectors.joining(&quot;, &quot;));</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (!missing.isEmpty()) {</span>
+<span class="fc" id="L77">            errorList.add(new MZTabError(</span>
+                    LogicalErrorType.UndefinedStudyVariableAssayRefs, -1,
+<span class="fc" id="L79">                    key, missing).location(Locations.metadataKey(key + &quot;-&quot; + StudyVariable.JSON_PROPERTY_ASSAY_REFS)));</span>
+        }
+<span class="fc" id="L81">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

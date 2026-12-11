@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RealStderrAppender.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m CLI</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.cli</a> &gt; <span class="el_source">RealStderrAppender.java</span></div><h1>RealStderrAppender.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.cli;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.OutputStreamAppender;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+
+/**
+ * Writes debug and trace events to the process's standard error, also while
+ * the command line redirects {@code System.err} into the validation output.
+ * Events at INFO and above are left to the console appender.
+ */
+<span class="fc" id="L29">public class RealStderrAppender extends OutputStreamAppender&lt;ILoggingEvent&gt; {</span>
+
+    @Override
+    public void start() {
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (getOutputStream() == null) {</span>
+            // not closed with the appender: it is the process's stderr
+<span class="fc" id="L35">            setOutputStream(new FileOutputStream(FileDescriptor.err) {</span>
+                @Override
+                public void close() {
+                    // keep stderr open
+<span class="nc" id="L39">                }</span>
+            });
+        }
+<span class="fc" id="L42">        super.start();</span>
+<span class="fc" id="L43">    }</span>
+
+    @Override
+    protected void append(ILoggingEvent event) {
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (event.getLevel().isGreaterOrEqual(Level.INFO)) {</span>
+<span class="fc" id="L48">            return;</span>
+        }
+<span class="fc" id="L50">        super.append(event);</span>
+<span class="fc" id="L51">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

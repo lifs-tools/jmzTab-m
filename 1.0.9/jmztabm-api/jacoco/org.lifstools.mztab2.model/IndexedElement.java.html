@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IndexedElement.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m API</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.model</a> &gt; <span class="el_source">IndexedElement.java</span></div><h1>IndexedElement.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2020 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.model;
+
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import jakarta.validation.ValidationException;
+import java.lang.reflect.Method;
+import java.util.Optional;
+
+/**
+ * Indexed elements (IDs) define a unique ID for a collection of multiple
+ * metadata elements of the same type within the mzTab-M document, e.g. for
+ * sample, assay, study variable etc.
+ *
+ * @author nilshoffmann
+ */
+public interface IndexedElement {
+
+    /**
+     * Returns the id of the indexed element. May be null.
+     *
+     * @return the id.
+     */
+    public Integer getId();
+    
+    /**
+     * Return the proxied object.
+     * @return the proxied object.
+     */
+    public Object getPayload();
+
+    /**
+     * Create a new indexed element as a proxy of the provided element.
+     * This method may return a null value.
+     *
+     * @param element the element with a getId, hashCode and toString method to
+     * proxy.
+     * @return the IndexedElement or null.
+     * @throws ValidationException if the passed in element can not be proxied.
+     */
+    public static IndexedElement unsafeOf(Object element) {
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (hasGetIdMethod(element)) {</span>
+<span class="fc" id="L57">            IndexedElement proxyInstance = (IndexedElement) Proxy.newProxyInstance(</span>
+<span class="fc" id="L58">                    IndexedElement.class.getClassLoader(),</span>
+                    new Class[]{IndexedElement.class},
+                    (proxy, method, methodArgs) -&gt; {
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">                        if (method.getName().equals(&quot;getId&quot;)) {</span>
+                            try {
+<span class="fc" id="L63">                                Integer id = (Integer) element.getClass().getMethod(&quot;getId&quot;).invoke(element);</span>
+<span class="fc" id="L64">                                return id;</span>
+<span class="nc" id="L65">                            } catch (NoSuchMethodException ex) {</span>
+<span class="nc" id="L66">                                throw new ValidationException(</span>
+<span class="nc" id="L67">                                        &quot;'id' field of &quot; + element.toString() + &quot; was not accessible by method getId! Missing method!&quot;);</span>
+<span class="nc" id="L68">                            } catch (SecurityException ex) {</span>
+<span class="nc" id="L69">                                throw new ValidationException(</span>
+<span class="nc" id="L70">                                        &quot;'id' field of &quot; + element.toString() + &quot; was not accessible by method getId! Access denied!&quot;);</span>
+<span class="nc" id="L71">                            } catch (IllegalAccessException ex) {</span>
+<span class="nc" id="L72">                                throw new ValidationException(</span>
+<span class="nc" id="L73">                                        &quot;'id' field of &quot; + element.toString() + &quot; was not accessible by method getId! Illegal access!&quot;);</span>
+<span class="nc" id="L74">                            } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L75">                                throw new ValidationException(</span>
+<span class="nc" id="L76">                                        &quot;'id' field of &quot; + element.toString() + &quot; was not accessible by method getId! Illegal argument!&quot;);</span>
+<span class="nc" id="L77">                            } catch (InvocationTargetException ex) {</span>
+<span class="nc" id="L78">                                throw new ValidationException(</span>
+<span class="nc" id="L79">                                        &quot;'id' field of &quot; + element.toString() + &quot; was not accessible by method getId! Invalid invocation target!&quot;);</span>
+                            }
+<span class="nc bnc" id="L81" title="All 2 branches missed.">                        } else if (method.getName().equals(&quot;getPayload&quot;)) {</span>
+<span class="nc" id="L82">                            return element;</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                        } else if (method.getName().equals(&quot;hashCode&quot;)) {</span>
+<span class="nc" id="L84">                            return element.getClass().getMethod(&quot;hashCode&quot;).invoke(element);</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">                        } else if (method.getName().equals(&quot;toString&quot;)) {</span>
+<span class="nc" id="L86">                            return element.getClass().getMethod(&quot;toString&quot;).invoke(element);</span>
+                        } else {
+<span class="nc" id="L88">                            throw new ValidationException(</span>
+<span class="nc" id="L89">                                    &quot;Unsupported method: &quot; + method.getName() + &quot; on element of type &quot; + element.getClass().getName());</span>
+                        }
+                    });
+<span class="fc" id="L92">            return proxyInstance;</span>
+        }
+<span class="nc" id="L94">        return null;</span>
+    }
+    
+    /**
+     * Create a new indexed element as a proxy of the provided element.
+     *
+     * @param element the element with a getId, hashCode and toString method to
+     * proxy.
+     * @return the Optional indexed element proxy.
+     * @throws ValidationException if the passed in element can not be proxied.
+     */
+    public static Optional&lt;IndexedElement&gt; of(Object element) {
+<span class="fc" id="L106">        return Optional.ofNullable(unsafeOf(element));</span>
+    }
+    
+    static boolean hasGetIdMethod(Object element) {
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">        if (element instanceof IndexedElement) {</span>
+<span class="nc" id="L111">            return true;</span>
+        }
+        // check if method &quot;getId&quot; exists on class
+<span class="fc" id="L114">        Class&lt;?&gt; c = element.getClass();</span>
+        try {
+<span class="fc" id="L116">            Method m = c.getMethod(&quot;getId&quot;);</span>
+<span class="fc" id="L117">            boolean b = Integer.class.equals(m.getReturnType());</span>
+<span class="fc" id="L118">            return b;</span>
+<span class="nc" id="L119">        } catch (NoSuchMethodException nme) {</span>
+<span class="nc" id="L120">            return false;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

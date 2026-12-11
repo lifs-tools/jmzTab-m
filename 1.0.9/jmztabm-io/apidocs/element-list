@@ -1,0 +1,7 @@
+org.lifstools.mztab2.io
+org.lifstools.mztab2.io.formats
+org.lifstools.mztab2.io.json
+org.lifstools.mztab2.io.serialization
+org.lifstools.mztab2.io.validators
+uk.ac.ebi.pride.jmztab2.model
+uk.ac.ebi.pride.jmztab2.utils.parser

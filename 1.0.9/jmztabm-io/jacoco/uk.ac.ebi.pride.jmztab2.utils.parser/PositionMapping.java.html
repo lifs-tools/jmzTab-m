@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PositionMapping.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">PositionMapping.java</span></div><h1>PositionMapping.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import java.util.Collection;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
+
+/**
+ * Maps the physical position of each column in a header line to its column
+ * definition in the {@link MZTabColumnFactory}.
+ *
+ * @author qingwei
+ * @author nilshoffmann
+ * @since 16/10/13
+ *
+ */
+public final class PositionMapping {
+
+<span class="fc" id="L36">    private final SortedMap&lt;Integer, IMZTabColumn&gt; mappings = new TreeMap&lt;&gt;();</span>
+
+    /**
+     * &lt;p&gt;Constructor for PositionMapping.&lt;/p&gt;
+     *
+     * @param factory a {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} object.
+     * @param headerLine a {@link java.lang.String} object.
+     */
+    public PositionMapping(MZTabColumnFactory factory, String headerLine) {
+<span class="fc" id="L45">        this(factory, headerLine.split(&quot;\t&quot;));</span>
+<span class="fc" id="L46">    }</span>
+
+    /**
+     * &lt;p&gt;Constructor for PositionMapping.&lt;/p&gt;
+     *
+     * @param factory a {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} object.
+     * @param headerList an array of {@link java.lang.String} objects.
+     */
+<span class="fc" id="L54">    public PositionMapping(MZTabColumnFactory factory, String[] headerList) {</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        for (int physicalPosition = 0; physicalPosition &lt; headerList.length; physicalPosition++) {</span>
+<span class="fc" id="L56">            IMZTabColumn column = factory.findColumnByHeader(headerList[physicalPosition]);</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">            if (column != null) {</span>
+<span class="fc" id="L58">                put(physicalPosition, column);</span>
+            }
+        }
+<span class="fc" id="L61">    }</span>
+
+    /**
+     * &lt;p&gt;put.&lt;/p&gt;
+     *
+     * @param physicalPosition the 0-based index in the split header line.
+     * @param column the column at that position.
+     */
+    public void put(Integer physicalPosition, IMZTabColumn column) {
+<span class="fc" id="L70">        this.mappings.put(physicalPosition, column);</span>
+<span class="fc" id="L71">    }</span>
+
+    /**
+     * &lt;p&gt;isEmpty.&lt;/p&gt;
+     *
+     * @return a boolean.
+     */
+    public boolean isEmpty() {
+<span class="nc" id="L79">        return mappings.isEmpty();</span>
+    }
+
+    /**
+     * &lt;p&gt;size.&lt;/p&gt;
+     *
+     * @return a int.
+     */
+    public int size() {
+<span class="nc" id="L88">        return mappings.size();</span>
+    }
+
+    /**
+     * &lt;p&gt;containsKey.&lt;/p&gt;
+     *
+     * @param key a {@link java.lang.Integer} object.
+     * @return a boolean.
+     */
+    public boolean containsKey(Integer key) {
+<span class="nc" id="L98">        return mappings.containsKey(key);</span>
+    }
+
+    /**
+     * &lt;p&gt;keySet.&lt;/p&gt;
+     *
+     * @return a {@link java.util.Set} object.
+     */
+    public Set&lt;Integer&gt; keySet() {
+<span class="nc" id="L107">        return mappings.keySet();</span>
+    }
+
+    /**
+     * &lt;p&gt;values.&lt;/p&gt;
+     *
+     * @return the mapped columns in physical order.
+     */
+    public Collection&lt;IMZTabColumn&gt; values() {
+<span class="nc" id="L116">        return mappings.values();</span>
+    }
+
+    /**
+     * &lt;p&gt;get.&lt;/p&gt;
+     *
+     * @param key the 0-based index in the split header line.
+     * @return the column at that position, or null.
+     */
+    public IMZTabColumn get(Integer key) {
+<span class="fc" id="L126">        return mappings.get(key);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MzTabNonValidatingWriter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io</a> &gt; <span class="el_source">MzTabNonValidatingWriter.java</span></div><h1>MzTabNonValidatingWriter.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.dataformat.csv.CsvMapper;
+import com.fasterxml.jackson.dataformat.csv.CsvSchema;
+import org.lifstools.mztab2.model.MzTab;
+import org.lifstools.mztab2.model.MzTabProfile;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Objects;
+import java.util.regex.Pattern;
+import org.lifstools.mztab2.model.Comment;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import uk.ac.ebi.pride.jmztab2.model.Section;
+import org.lifstools.mztab2.io.serialization.Serializers;
+import java.util.List;
+import java.util.Collections;
+import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+
+/**
+ * &lt;p&gt;
+ * MzTabNonValidatingWriter allows to write MzTab objects without additional
+ * validation checks. Use this if you are sure that your object structure
+ * conforms to the mzTab constraints. Otherwise, use the
+ * MzTabValidatingWriter.&lt;/p&gt;
+ *
+ * &lt;p&gt;
+ * To create a non-validating instance, call:&lt;/p&gt;
+ * {@code MzTabWriter plainWriter = new MzTabNonValidatingWriter();}
+ * &lt;p&gt;
+ * To create a &lt;b&gt;validating&lt;/b&gt; writer using the default checks also applied by
+ * the parser, call:&lt;/p&gt;
+ * {@code MzTabWriter validatingWriter = new MzTabValidatingWriter.Default();}
+ *
+ * @author nilshoffmann
+ * @see MzTabValidatingWriter
+ */
+<span class="fc" id="L63">@Slf4j</span>
+public class MzTabNonValidatingWriter implements MzTabWriter&lt;Void&gt; {
+
+<span class="fc" id="L66">    private static final Pattern LINE_BREAK = Pattern.compile(&quot;\\R+&quot;);</span>
+
+    private final MzTabWriterDefaults writerDefaults;
+
+<span class="fc" id="L70">    public MzTabNonValidatingWriter() {</span>
+<span class="fc" id="L71">        this.writerDefaults = new MzTabWriterDefaults();</span>
+<span class="fc" id="L72">    }</span>
+
+<span class="fc" id="L74">    public MzTabNonValidatingWriter(MzTabWriterDefaults writerDefaults) {</span>
+<span class="fc" id="L75">        this.writerDefaults = writerDefaults;</span>
+<span class="fc" id="L76">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * Write the mzTab object to the provided output stream writer.&lt;/p&gt;
+     *
+     * This method does not close the output stream but will issue a
+     * &lt;code&gt;flush&lt;/code&gt; on the provided output stream writer!
+     *
+     * @param writer a {@link java.io.OutputStreamWriter} object.
+     * @param mzTab a {@link org.lifstools.mztab2.model.MzTab} object.
+     * @throws java.io.IOException if any.
+     */
+    @Override
+    public Optional&lt;Void&gt; write(OutputStreamWriter writer, MzTab mzTab) throws IOException {
+<span class="fc" id="L91">        if (!writer.getEncoding().</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            equals(&quot;UTF8&quot;)) {</span>
+<span class="fc" id="L93">            throw new IllegalArgumentException(</span>
+                &quot;OutputStreamWriter encoding must be UTF8 but is &quot; + writer.
+<span class="fc" id="L95">                    getEncoding());</span>
+        }
+<span class="fc" id="L97">        writeMzTab(mzTab, writer);</span>
+<span class="fc" id="L98">        return Optional.empty();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * Write the mzTab object to the provided path.&lt;/p&gt;
+     *
+     *
+     * @param path a {@link java.nio.file.Path} object.
+     * @param mzTab a {@link org.lifstools.mztab2.model.MzTab} object.
+     * @return the validation messages.
+     * @throws java.io.IOException if any.
+     */
+    @Override
+    public Optional&lt;Void&gt; write(Path path, MzTab mzTab) throws IOException {
+<span class="fc" id="L113">        try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8, StandardOpenOption.CREATE,</span>
+            StandardOpenOption.WRITE)) {
+<span class="fc" id="L115">            writeMzTab(mzTab, writer);</span>
+        }
+<span class="fc" id="L117">        return Optional.empty();</span>
+    }
+
+    void writeMzTab(MzTab mzTab, final Writer writer) throws IOException {
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (writerDefaults.isWriteComments()) {</span>
+<span class="fc" id="L122">            writeComments(mzTab.getComment(), writer);</span>
+        }
+<span class="fc" id="L124">        writeMetadataWithJackson(mzTab, writer);</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        MzTabProfile profile = mzTab.getMetadata() == null ? null : mzTab.</span>
+<span class="fc" id="L126">            getMetadata().getMzTabProfile();</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (isWritten(mzTab.getSmallMoleculeSummary(), profile, &quot;S&quot;)) {</span>
+<span class="fc" id="L128">            writer.write(&quot;\n&quot;);</span>
+<span class="fc" id="L129">            writeSmallMoleculeSummaryWithJackson(mzTab, writer);</span>
+        }
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (isWritten(mzTab.getSmallMoleculeFeature(), profile, &quot;F&quot;)) {</span>
+<span class="fc" id="L132">            writer.write(&quot;\n&quot;);</span>
+<span class="fc" id="L133">            writeSmallMoleculeFeaturesWithJackson(mzTab, writer);</span>
+        }
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        if (isWritten(mzTab.getSmallMoleculeEvidence(), profile, &quot;E&quot;)) {</span>
+<span class="fc" id="L136">            writer.write(&quot;\n&quot;);</span>
+<span class="fc" id="L137">            writeSmallMoleculeEvidenceWithJackson(mzTab, writer);</span>
+        }
+<span class="fc" id="L139">        writer.flush();</span>
+<span class="fc" id="L140">    }</span>
+
+    /**
+     * Writes the comments at the top of the file, before the metadata (#238):
+     * the model does not record where a comment was, and a comment may be
+     * placed anywhere. Comments with a line number come first, in the order
+     * of their line numbers, then the others, in list order. The line numbers
+     * are where the comments were read from; the written file has its own.
+     * A line break in a comment is written as a space, so that a comment
+     * stays one line.
+     */
+    static void writeComments(List&lt;Comment&gt; comments, Writer writer) throws IOException {
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (comments == null) {</span>
+<span class="fc" id="L153">            return;</span>
+        }
+<span class="fc" id="L155">        List&lt;Comment&gt; ordered = comments.stream().filter(Objects::nonNull)</span>
+<span class="fc" id="L156">            .sorted(Comparator.comparing(Comment::getLineNumber,</span>
+<span class="fc" id="L157">                Comparator.nullsLast(Comparator.naturalOrder())))</span>
+<span class="fc" id="L158">            .toList();</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        for (Comment comment : ordered) {</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">            String msg = comment.getMsg() == null ? &quot;&quot; : LINE_BREAK.matcher(</span>
+<span class="fc" id="L161">                comment.getMsg().strip()).replaceAll(&quot; &quot;);</span>
+<span class="fc" id="L162">            writer.write(Section.Comment.getPrefix());</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            if (!msg.isEmpty()) {</span>
+<span class="fc" id="L164">                writer.write(MZTabConstants.TAB);</span>
+<span class="fc" id="L165">                writer.write(msg);</span>
+            }
+<span class="fc" id="L167">            writer.write(MZTabConstants.NEW_LINE);</span>
+<span class="fc" id="L168">        }</span>
+<span class="fc" id="L169">    }</span>
+
+    /**
+     * A table without rows is written (as its header) only if the file
+     * declares no profile, as in mzTab-M 2.0, or its profile has the table.
+     * Otherwise e.g. a profile &quot;M&quot; file would be written with three tables.
+     */
+    static boolean isWritten(List&lt;?&gt; rows, MzTabProfile profile, String table) {
+<span class="fc bfc" id="L177" title="All 6 branches covered.">        return (rows != null &amp;&amp; !rows.isEmpty()) || profile == null || Arrays.</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">            asList(profile.getValue().split(&quot;\\+&quot;)).contains(table);</span>
+    }
+
+    void writeMetadataWithJackson(MzTab mztabfile, Writer writer) throws IOException {
+<span class="fc" id="L182">        CsvMapper mapper = writerDefaults.metadataMapper();</span>
+<span class="fc" id="L183">        CsvSchema schema = writerDefaults.metaDataSchema(mapper);</span>
+        
+        try {
+<span class="fc" id="L186">            mapper.writer(schema).</span>
+<span class="fc" id="L187">                writeValue(writer, mztabfile.getMetadata());</span>
+<span class="nc" id="L188">        } catch (JsonProcessingException ex) {</span>
+<span class="nc" id="L189">            throw new IOException(ex);</span>
+<span class="fc" id="L190">        }</span>
+<span class="fc" id="L191">    }</span>
+
+    void writeSmallMoleculeSummaryWithJackson(MzTab mztabfile, Writer writer) throws IOException {
+<span class="fc" id="L194">        CsvMapper mapper = writerDefaults.smallMoleculeSummaryMapper();</span>
+        try {
+<span class="fc" id="L196">            CsvSchema schema = writerDefaults.smallMoleculeSummarySchema(mapper,</span>
+                mztabfile);
+<span class="fc" id="L198">            mapper.writer(schema).</span>
+<span class="fc" id="L199">                withAttribute(Serializers.CSV_SCHEMA_ATTRIBUTE, schema).</span>
+<span class="fc" id="L200">                writeValue(writer, Optional.ofNullable(mztabfile.getSmallMoleculeSummary()).</span>
+<span class="fc" id="L201">                    orElse(Collections.emptyList()));</span>
+<span class="fc" id="L202">        } catch (JsonProcessingException | MZTabException ex) {</span>
+<span class="fc" id="L203">            throw new IOException(ex);</span>
+<span class="fc" id="L204">        }</span>
+<span class="fc" id="L205">    }</span>
+
+    void writeSmallMoleculeFeaturesWithJackson(MzTab mztabfile, Writer writer) throws IOException {
+<span class="fc" id="L208">        CsvMapper mapper = writerDefaults.smallMoleculeFeatureMapper();</span>
+        try {
+<span class="fc" id="L210">            CsvSchema schema = writerDefaults.smallMoleculeFeatureSchema(mapper,</span>
+                mztabfile);
+<span class="fc" id="L212">            mapper.writer(schema).</span>
+<span class="fc" id="L213">                withAttribute(Serializers.CSV_SCHEMA_ATTRIBUTE, schema).</span>
+<span class="fc" id="L214">                writeValue(writer, Optional.ofNullable(mztabfile.getSmallMoleculeFeature()).</span>
+<span class="fc" id="L215">                    orElse(Collections.emptyList()));</span>
+<span class="nc" id="L216">        } catch (JsonProcessingException | MZTabException ex) {</span>
+<span class="nc" id="L217">            throw new IOException(ex);</span>
+<span class="fc" id="L218">        }</span>
+<span class="fc" id="L219">    }</span>
+
+    void writeSmallMoleculeEvidenceWithJackson(MzTab mztabfile, Writer writer) throws IOException {
+<span class="fc" id="L222">        CsvMapper mapper = writerDefaults.smallMoleculeEvidenceMapper();</span>
+        try {
+<span class="fc" id="L224">            CsvSchema schema = writerDefaults.</span>
+<span class="fc" id="L225">                smallMoleculeEvidenceSchema(mapper,</span>
+                    mztabfile);
+<span class="fc" id="L227">            mapper.writer(schema).</span>
+<span class="fc" id="L228">                withAttribute(Serializers.CSV_SCHEMA_ATTRIBUTE, schema).</span>
+<span class="fc" id="L229">                writeValue(writer, Optional.ofNullable(mztabfile.getSmallMoleculeEvidence()).</span>
+<span class="fc" id="L230">                    orElse(Collections.emptyList()));</span>
+<span class="fc" id="L231">        } catch (JsonProcessingException | MZTabException ex) {</span>
+<span class="fc" id="L232">            throw new IOException(ex);</span>
+<span class="fc" id="L233">        }</span>
+<span class="fc" id="L234">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StudyVariableValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.validators</a> &gt; <span class="el_source">StudyVariableValidator.java</span></div><h1>StudyVariableValidator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2019 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.validators;
+
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.StudyVariable;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.SortedMap;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
+
+/**
+ * Validates that the study variable section is present in metadata, resolves
+ * the assay references of the study variables and checks their names and
+ * descriptions. Whether study variables list their assays is checked by
+ * {@link StudyVariableAssayRefsValidator}.
+ *
+ * @author nilshoffmann
+ */
+<span class="fc" id="L37">public class StudyVariableValidator implements RefiningValidator&lt;Metadata&gt; {</span>
+
+    @Override
+    public List&lt;MZTabError&gt; validateRefine(Metadata metadata, MZTabParserContext parserContext) {
+<span class="fc" id="L41">        SortedMap&lt;Integer, Assay&gt; assayMap = parserContext.getAssayMap();</span>
+<span class="fc" id="L42">        SortedMap&lt;Integer, StudyVariable&gt; svMap = parserContext.getStudyVariableMap();</span>
+<span class="fc" id="L43">        List&lt;MZTabError&gt; errorList = new LinkedList&lt;&gt;();</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (svMap.isEmpty()) {</span>
+<span class="fc" id="L45">            errorList.add(new MZTabError(</span>
+<span class="fc" id="L46">                    LogicalErrorType.SingleStudyVariableName, -1).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));</span>
+        } else {
+            // Resolve deferred assay_refs against the (now complete) assay map.
+            // Referenced assays may have been defined after the study variable.
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            for (StudyVariable sv : svMap.values()) {</span>
+<span class="pc bpc" id="L51" title="2 of 4 branches missed.">                if (sv == null || sv.getAssayRefs() == null) {</span>
+<span class="nc" id="L52">                    continue;</span>
+                }
+<span class="fc" id="L54">                List&lt;Assay&gt; refs = sv.getAssayRefs();</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">                for (int i = 0; i &lt; refs.size(); i++) {</span>
+<span class="fc" id="L56">                    Integer refId = refs.get(i).getId();</span>
+<span class="fc" id="L57">                    Assay resolved = assayMap.get(refId);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">                    if (resolved == null) {</span>
+<span class="fc" id="L59">                        errorList.add(new MZTabError(</span>
+                                LogicalErrorType.NotDefineInMetadata, -1,
+<span class="fc" id="L61">                                Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + sv.getId() + &quot;]-&quot;</span>
+                                + StudyVariable.JSON_PROPERTY_ASSAY_REFS
+<span class="fc" id="L63">                                + &quot;\t&quot; + Metadata.JSON_PROPERTY_ASSAY + &quot;[&quot; + refId + &quot;]&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));</span>
+                    } else {
+<span class="fc" id="L65">                        refs.set(i, resolved);</span>
+                    }
+                }
+<span class="fc" id="L68">            }</span>
+<span class="pc bpc" id="L69" title="1 of 4 branches missed.">            if (svMap.size() == 1 &amp;&amp; assayMap.size() &gt; 0) {</span>
+                // the only study variable need not be study_variable[1]
+<span class="fc" id="L71">                StudyVariable sv = svMap.get(svMap.firstKey());</span>
+<span class="pc bpc" id="L72" title="2 of 6 branches missed.">                if (sv == null || sv.getName() == null || sv.getName().isEmpty()) {</span>
+<span class="fc" id="L73">                    errorList.add(new MZTabError(</span>
+<span class="fc" id="L74">                            LogicalErrorType.SingleStudyVariableName, -1).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));</span>
+                }
+                // mzTab-M 2.0: study_variable[1-n]-description is mandatory,
+                // also for a single study variable (#416)
+<span class="pc bpc" id="L78" title="1 of 4 branches missed.">                if (sv != null &amp;&amp; sv.getDescription() == null) {</span>
+<span class="fc" id="L79">                    errorList.add(new MZTabError(</span>
+                            LogicalErrorType.NotDefineInMetadata, -1,
+<span class="fc" id="L81">                            Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + sv.getId() + &quot;]-&quot; + StudyVariable.JSON_PROPERTY_DESCRIPTION).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));</span>
+                }
+<span class="fc" id="L83">            } else {</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">                for (Integer id : svMap.keySet()) {</span>
+<span class="fc" id="L85">                    StudyVariable sv = svMap.get(id);</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">                    if (sv == null) {</span>
+<span class="nc" id="L87">                        errorList.add(new MZTabError(</span>
+                                LogicalErrorType.NotDefineInMetadata, -1,
+<span class="nc" id="L89">                                Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + id + &quot;]&quot; + &quot;\t&lt;&quot; + StudyVariable.JSON_PROPERTY_NAME + &quot;&gt;&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));</span>
+                    } else {
+<span class="fc bfc" id="L91" title="All 2 branches covered.">                        if (sv.getName() == null) {</span>
+<span class="fc" id="L92">                            errorList.add(new MZTabError(</span>
+                                    LogicalErrorType.NotDefineInMetadata, -1,
+<span class="fc" id="L94">                                    Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + id + &quot;]&quot; + &quot;\t&lt;&quot; + StudyVariable.JSON_PROPERTY_NAME + &quot;&gt;&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));</span>
+                        } else {
+                            // mzTab-M 2.0: &quot;undefined&quot; is only for the single
+                            // study variable of software that does not
+                            // capture study variables (#416)
+<span class="pc bpc" id="L99" title="1 of 4 branches missed.">                            if (sv.getName().equals(&quot;undefined&quot;) &amp;&amp; svMap.size() &gt; 1) {</span>
+<span class="fc" id="L100">                                errorList.add(new MZTabError(</span>
+                                        LogicalErrorType.UndefinedStudyVariableNameOnceOnly, -1,
+                                        Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + id + &quot;]&quot; + &quot;\t&lt;&quot; + StudyVariable.JSON_PROPERTY_NAME
+<span class="fc" id="L103">                                        + &quot;&gt;&quot;).location(Locations.metadataKey(Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + id + &quot;]&quot;)));</span>
+                            }
+                        }
+<span class="fc" id="L106">                        if (sv.</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">                                getDescription() == null) {</span>
+<span class="fc" id="L108">                            errorList.add(new MZTabError(</span>
+                                    LogicalErrorType.NotDefineInMetadata, -1,
+<span class="fc" id="L110">                                    Metadata.JSON_PROPERTY_STUDY_VARIABLE + &quot;[&quot; + id + &quot;]-&quot; + StudyVariable.JSON_PROPERTY_DESCRIPTION).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));</span>
+                        }
+                    }
+<span class="fc" id="L113">                }</span>
+            }
+        }
+
+<span class="fc" id="L117">        return errorList;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

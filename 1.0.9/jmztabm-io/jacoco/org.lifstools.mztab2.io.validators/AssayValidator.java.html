@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AssayValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.validators</a> &gt; <span class="el_source">AssayValidator.java</span></div><h1>AssayValidator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2019 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.validators;
+
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.Metadata;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.SortedMap;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
+
+/**
+ * Validates that the assay section is present in metadata, and that every
+ * assay has a name and an ms_run_ref. A missing name is
+ * {@link LogicalErrorType#AssayNameMissing}, reported at the first line of the
+ * assay.
+ *
+ * @author nilshoffmann
+ */
+<span class="fc" id="L36">public class AssayValidator implements RefiningValidator&lt;Metadata&gt; {</span>
+
+    @Override
+    public List&lt;MZTabError&gt; validateRefine(Metadata metadata, MZTabParserContext parserContext) {
+<span class="fc" id="L40">        SortedMap&lt;Integer, Assay&gt; assayMap = parserContext.getAssayMap();</span>
+<span class="fc" id="L41">        List&lt;MZTabError&gt; errorList = new LinkedList&lt;&gt;();</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (assayMap.isEmpty()) {</span>
+<span class="fc" id="L43">            errorList.add(new MZTabError(</span>
+                    LogicalErrorType.NotDefineInMetadata, -1,
+<span class="fc" id="L45">                    Metadata.JSON_PROPERTY_ASSAY + &quot;&quot;).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_ASSAY)));</span>
+        }
+
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        for (Integer id : assayMap.keySet()) {</span>
+            // the name is mandatory in mzTab-M 2.0, too (#336, HUPO-PSI/mzTab-M#21)
+<span class="pc bpc" id="L50" title="1 of 4 branches missed.">            if (assayMap.get(id).getName() == null || assayMap.get(id).getName().isBlank()) {</span>
+                // the assay is defined by its other lines; report the
+                // missing name at the first of them
+<span class="fc" id="L53">                String element = Metadata.JSON_PROPERTY_ASSAY + &quot;[&quot; + id + &quot;]&quot;;</span>
+<span class="fc" id="L54">                errorList.add(new MZTabError(</span>
+                        LogicalErrorType.AssayNameMissing,
+<span class="fc" id="L56">                        parserContext.getAssayFirstLine(id),</span>
+<span class="fc" id="L57">                        element, element).location(Locations.metadataKey(element)));</span>
+            }
+<span class="fc" id="L59">            if (assayMap.get(id).</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">                    getMsRunRef() == null || assayMap.get(id).</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">                            getMsRunRef().isEmpty()) {</span>
+<span class="fc" id="L62">                errorList.add(new MZTabError(</span>
+                        LogicalErrorType.NotDefineInMetadata, -1,
+<span class="fc" id="L64">                        Metadata.JSON_PROPERTY_ASSAY + &quot;[&quot; + id + &quot;]-&quot; + Assay.JSON_PROPERTY_MS_RUN_REF).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_ASSAY)));</span>
+            }
+<span class="fc" id="L66">        }</span>
+<span class="fc" id="L67">        return errorList;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

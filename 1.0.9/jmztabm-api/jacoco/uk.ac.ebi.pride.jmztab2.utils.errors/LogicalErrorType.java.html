@@ -1,0 +1,386 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LogicalErrorType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m API</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.errors</a> &gt; <span class="el_source">LogicalErrorType.java</span></div><h1>LogicalErrorType.java</h1><pre class="source lang-java linenums">package uk.ac.ebi.pride.jmztab2.utils.errors;
+
+import java.util.Arrays;
+
+/**
+ * Reporting errors related to the logical relationships among the different
+ * sections in a file. Reference:
+ * http://code.google.com/p/mztab/wiki/jmzTab_message for details.
+ *
+ * @author qingwei
+ * @since 29/01/13
+ *
+ */
+public final class LogicalErrorType extends MZTabErrorType {
+
+    private LogicalErrorType() {
+
+    }
+
+    /**
+     * Constant &lt;code&gt;NULL&lt;/code&gt;
+     */
+<span class="fc" id="L23">    public static final MZTabErrorType NULL = createError(Category.Logical, &quot;NULL&quot;);</span>
+    /**
+     * Constant &lt;code&gt;NotNULL&lt;/code&gt;
+     */
+<span class="fc" id="L27">    public static final MZTabErrorType NotNULL = createWarn(Category.Logical, &quot;NotNULL&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;LineOrder&lt;/code&gt;
+     */
+<span class="fc" id="L32">    public static final MZTabErrorType LineOrder = createError(Category.Logical, &quot;LineOrder&quot;);</span>
+    /**
+     * Constant &lt;code&gt;HeaderLine&lt;/code&gt;
+     */
+<span class="fc" id="L36">    public static final MZTabErrorType HeaderLine = createError(Category.Logical, &quot;HeaderLine&quot;);</span>
+    /**
+     * Constant &lt;code&gt;NoHeaderLine&lt;/code&gt;
+     */
+<span class="fc" id="L40">    public static final MZTabErrorType NoHeaderLine = createError(Category.Logical, &quot;NoHeaderLine&quot;);</span>
+
+    // not defined in metadata.
+    /**
+     * Constant &lt;code&gt;MsRunNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L46">    public static final MZTabErrorType MsRunNotDefined = createError(Category.Logical, &quot;MsRunNotDefined&quot;);</span>
+    /**
+     * Constant &lt;code&gt;AssayNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L50">    public static final MZTabErrorType AssayNotDefined = createError(Category.Logical, &quot;AssayNotDefined&quot;);</span>
+    /**
+     * Constant &lt;code&gt;StudyVariableNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L54">    public static final MZTabErrorType StudyVariableNotDefined = createError(Category.Logical, &quot;StudyVariableNotDefined&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProteinSearchEngineScoreNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L58">    public static final MZTabErrorType ProteinSearchEngineScoreNotDefined = createWarn(Category.Logical, &quot;ProteinSearchEngineScoreNotDefined&quot;);</span>
+    /**
+     * Constant &lt;code&gt;PeptideSearchEngineScoreNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L62">    public static final MZTabErrorType PeptideSearchEngineScoreNotDefined = createWarn(Category.Logical, &quot;PeptideSearchEngineScoreNotDefined&quot;);</span>
+    /**
+     * Constant &lt;code&gt;PSMSearchEngineScoreNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L66">    public static final MZTabErrorType PSMSearchEngineScoreNotDefined = createWarn(Category.Logical, &quot;PSMSearchEngineScoreNotDefined&quot;);</span>
+    /**
+     * Constant &lt;code&gt;SmallMoleculeSearchEngineScoreNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L70">    public static final MZTabErrorType SmallMoleculeSearchEngineScoreNotDefined = createWarn(Category.Logical, &quot;SmallMoleculeSearchEngineScoreNotDefined&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;MsRunHashMethodNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L75">    public static final MZTabErrorType MsRunHashMethodNotDefined = createWarn(Category.Logical, &quot;MsRunHashMethodNotDefined&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;NotDefineInMetadata&lt;/code&gt;
+     */
+<span class="fc" id="L80">    public static final MZTabErrorType NotDefineInMetadata = createError(Category.Logical, &quot;NotDefineInMetadata&quot;);</span>
+    /**
+     * Constant &lt;code&gt;NotDefineInHeader&lt;/code&gt;
+     */
+<span class="fc" id="L84">    public static final MZTabErrorType NotDefineInHeader = createError(Category.Logical, &quot;NotDefineInHeader&quot;);</span>
+    /**
+     * Constant &lt;code&gt;DuplicationDefine&lt;/code&gt;
+     */
+<span class="fc" id="L88">    public static final MZTabErrorType DuplicationDefine = createError(Category.Logical, &quot;DuplicationDefine&quot;);</span>
+    /**
+     * Constant &lt;code&gt;DuplicationAccession&lt;/code&gt;
+     */
+<span class="fc" id="L92">    public static final MZTabErrorType DuplicationAccession = createError(Category.Logical, &quot;DuplicationAccession&quot;);</span>
+    /**
+     * Constant &lt;code&gt;AssayRefs&lt;/code&gt;
+     */
+<span class="fc" id="L96">    public static final MZTabErrorType AssayRefs = createError(Category.Logical, &quot;AssayRefs&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;ProteinCoverage&lt;/code&gt;
+     */
+<span class="fc" id="L101">    public static final MZTabErrorType ProteinCoverage = createError(Category.Logical, &quot;ProteinCoverage&quot;);</span>
+    /**
+     * Constant &lt;code&gt;IdNumber&lt;/code&gt;
+     */
+<span class="fc" id="L105">    public static final MZTabErrorType IdNumber = createError(Category.Logical, &quot;IdNumber&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ModificationPosition&lt;/code&gt;
+     */
+<span class="fc" id="L109">    public static final MZTabErrorType ModificationPosition = createError(Category.Logical, &quot;ModificationPosition&quot;);</span>
+    /**
+     * Constant &lt;code&gt;CHEMMODS&lt;/code&gt;
+     */
+<span class="fc" id="L113">    public static final MZTabErrorType CHEMMODS = createWarn(Category.Logical, &quot;CHEMMODS&quot;);</span>
+    /**
+     * Constant &lt;code&gt;SubstituteIdentifier&lt;/code&gt;
+     */
+<span class="fc" id="L117">    public static final MZTabErrorType SubstituteIdentifier = createError(Category.Logical, &quot;SubstituteIdentifier&quot;);</span>
+    /**
+     * Constant &lt;code&gt;SoftwareVersion&lt;/code&gt;
+     */
+<span class="fc" id="L121">    public static final MZTabErrorType SoftwareVersion = createWarn(Category.Logical, &quot;SoftwareVersion&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;AbundanceColumnTogether&lt;/code&gt;
+     */
+<span class="fc" id="L126">    public static final MZTabErrorType AbundanceColumnTogether = createError(Category.Logical, &quot;AbundanceColumnTogether&quot;);</span>
+    /**
+     * Constant &lt;code&gt;AbundanceColumnSameId&lt;/code&gt;
+     */
+<span class="fc" id="L130">    public static final MZTabErrorType AbundanceColumnSameId = createError(Category.Logical, &quot;AbundanceColumnSameId&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;SpectraRef&lt;/code&gt;: no longer reported, since a &quot;null&quot;
+     * ms_run location is how mzTab-M marks an unknown location (#405). The
+     * code 2021 stays reserved.
+     */
+<span class="fc" id="L137">    public static final MZTabErrorType SpectraRef = createWarn(Category.Logical, &quot;SpectraRef&quot;);</span>
+    /**
+     * Constant &lt;code&gt;AmbiguityMod&lt;/code&gt;
+     */
+<span class="fc" id="L141">    public static final MZTabErrorType AmbiguityMod = createWarn(Category.Logical, &quot;AmbiguityMod&quot;);</span>
+    /**
+     * Constant &lt;code&gt;MsRunLocation&lt;/code&gt;
+     */
+<span class="fc" id="L145">    public static final MZTabErrorType MsRunLocation = createWarn(Category.Logical, &quot;MsRunLocation&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;FixedMod&lt;/code&gt;
+     */
+<span class="fc" id="L150">    public static final MZTabErrorType FixedMod = createError(Category.Logical, &quot;FixedMod&quot;);</span>
+    /**
+     * Constant &lt;code&gt;VariableMod&lt;/code&gt;
+     */
+<span class="fc" id="L154">    public static final MZTabErrorType VariableMod = createError(Category.Logical, &quot;VariableMod&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;PeptideSection&lt;/code&gt;
+     */
+<span class="fc" id="L159">    public static final MZTabErrorType PeptideSection = createWarn(Category.Logical, &quot;PeptideSection&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;QuantificationAbundance&lt;/code&gt;
+     */
+<span class="fc" id="L164">    public static final MZTabErrorType QuantificationAbundance = createError(Category.Logical, &quot;QuantificationAbundance&quot;);</span>
+    /**
+     * Constant &lt;code&gt;DuplicationID&lt;/code&gt;
+     */
+<span class="fc" id="L168">    public static final MZTabErrorType DuplicationID = createError(Category.Logical, &quot;DuplicationID&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;ColumnNotValid&lt;/code&gt;
+     */
+<span class="fc" id="L173">    public static final MZTabErrorType ColumnNotValid = createError(Category.Logical, &quot;ColumnNotValid&quot;);</span>
+    /**
+     * Constant &lt;code&gt;HeaderNotValid&lt;/code&gt;
+     */
+<span class="fc" id="L177">    public static final MZTabErrorType HeaderNotValid = createError(Category.Logical, &quot;HeaderNotValid&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;NoMetadataSection&lt;/code&gt;
+     */
+<span class="fc" id="L182">    public static final MZTabErrorType NoMetadataSection = createError(Category.Logical, &quot;NoMetadataSection&quot;);</span>
+    /**
+     * Constant &lt;code&gt;NoSmallMoleculeEvidenceSection&lt;/code&gt;
+     */
+<span class="fc" id="L186">    public static final MZTabErrorType NoSmallMoleculeEvidenceSection = createInfo(Category.Logical, &quot;NoSmallMoleculeEvidenceSection&quot;);</span>
+    /**
+     * Constant &lt;code&gt;NoSmallMoleculeFeatureSection&lt;/code&gt;
+     */
+<span class="fc" id="L190">    public static final MZTabErrorType NoSmallMoleculeFeatureSection = createInfo(Category.Logical, &quot;NoSmallMoleculeFeatureSection&quot;);</span>
+    /**
+     * Constant &lt;code&gt;NoSmallMoleculeSummarySection&lt;/code&gt;
+     */
+<span class="fc" id="L194">    public static final MZTabErrorType NoSmallMoleculeSummarySection = createInfo(Category.Logical, &quot;NoSmallMoleculeSummarySection&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;NoSmallMoleculeQuantificationUnit&lt;/code&gt;
+     */
+<span class="fc" id="L199">    public static final MZTabErrorType NoSmallMoleculeQuantificationUnit = createError(Category.Logical, &quot;NoSmallMoleculeQuantificationUnit&quot;);</span>
+    /**
+     * Constant &lt;code&gt;NoSmallMoleculeFeatureQuantificationUnit&lt;/code&gt;
+     */
+<span class="fc" id="L203">    public static final MZTabErrorType NoSmallMoleculeFeatureQuantificationUnit = createError(Category.Logical, &quot;NoSmallMoleculeFeatureQuantificationUnit&quot;);</span>
+    /**
+     * Constant &lt;code&gt;NoSmallMoleculeIdentificationReliability&lt;/code&gt;
+     */
+<span class="fc" id="L207">    public static final MZTabErrorType NoSmallMoleculeIdentificationReliability = createInfo(Category.Logical, &quot;NoSmallMoleculeIdentificationReliability&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;ExternalStudyIdFormatNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L212">    public static final MZTabErrorType ExternalStudyIdFormatNotDefined = createError(Category.Logical, &quot;ExternalStudyIdFormatNotDefined&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ExternalStudyFormatNotDefined&lt;/code&gt;
+     */
+<span class="fc" id="L216">    public static final MZTabErrorType ExternalStudyFormatNotDefined = createError(Category.Logical, &quot;ExternalStudyFormatNotDefined&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;NoDatabaseMustHaveNullPrefix&lt;/code&gt;
+     */
+<span class="fc" id="L221">    public static final MZTabErrorType NoDatabaseMustHaveNullPrefix = createError(Category.Logical, &quot;NoDatabaseMustHaveNullPrefix&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;ItemNumberMismatch&lt;/code&gt;
+     */
+<span class="fc" id="L226">    public static final MZTabErrorType ItemNumberMismatch = createError(Category.Logical, &quot;ItemNumberMismatch&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;UnknownRefId&lt;/code&gt;
+     */
+<span class="fc" id="L231">    public static final MZTabErrorType UnknownRefId = createError(Category.Logical, &quot;UnknownRefId&quot;);</span>
+    
+    /**
+     * Constant &lt;code&gt;SingleStudyVariableName&lt;/code&gt;
+     */
+<span class="fc" id="L236">    public static final MZTabErrorType SingleStudyVariableName = createError(Category.Logical, &quot;SingleStudyVariableName&quot;);</span>
+    
+    /**
+     * Constant &lt;code&gt;UndefinedStudyVariableNameOnceOnly&lt;/code&gt;
+     */
+<span class="fc" id="L241">    public static final MZTabErrorType UndefinedStudyVariableNameOnceOnly = createError(Category.Logical, &quot;UndefinedStudyVariableNameOnceOnly&quot;);</span>
+    
+    /**
+     * Constant &lt;code&gt;SpectraIdFormatNotValid&lt;/code&gt;
+     */
+<span class="fc" id="L246">    public static final MZTabErrorType SpectraIdFormatNotValid = createError(Category.Logical, &quot;SpectraIdFormatNotValid&quot;);</span>
+    
+    /**
+     * Constant &lt;code&gt;SpectraIdFormatNotSupported&lt;/code&gt;
+     */
+<span class="fc" id="L251">    public static final MZTabErrorType SpectraIdFormatNotSupported = createWarn(Category.Logical, &quot;SpectraIdFormatNotSupported&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;ProfileInferred&lt;/code&gt;
+     */
+<span class="fc" id="L256">    public static final MZTabErrorType ProfileInferred = createInfo(Category.Logical, &quot;ProfileInferred&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProfileTableMissing&lt;/code&gt;
+     */
+<span class="fc" id="L260">    public static final MZTabErrorType ProfileTableMissing = createError(Category.Logical, &quot;ProfileTableMissing&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProfileTableForbidden&lt;/code&gt;
+     */
+<span class="fc" id="L264">    public static final MZTabErrorType ProfileTableForbidden = createError(Category.Logical, &quot;ProfileTableForbidden&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProfileUnsupportedCombination&lt;/code&gt;
+     */
+<span class="fc" id="L268">    public static final MZTabErrorType ProfileUnsupportedCombination = createError(Category.Logical, &quot;ProfileUnsupportedCombination&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProfileMSFDiscouraged&lt;/code&gt;
+     */
+<span class="fc" id="L272">    public static final MZTabErrorType ProfileMSFDiscouraged = createWarn(Category.Logical, &quot;ProfileMSFDiscouraged&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProfileFieldMismatch&lt;/code&gt;
+     */
+<span class="fc" id="L276">    public static final MZTabErrorType ProfileFieldMismatch = createInfo(Category.Logical, &quot;ProfileFieldMismatch&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProfileSmfIdRefsForbidden&lt;/code&gt;
+     */
+<span class="fc" id="L280">    public static final MZTabErrorType ProfileSmfIdRefsForbidden = createError(Category.Logical, &quot;ProfileSmfIdRefsForbidden&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProfileSmfIdRefsRequired&lt;/code&gt;
+     */
+<span class="fc" id="L284">    public static final MZTabErrorType ProfileSmfIdRefsRequired = createError(Category.Logical, &quot;ProfileSmfIdRefsRequired&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProfileSmeIdRefsForbidden&lt;/code&gt;
+     */
+<span class="fc" id="L288">    public static final MZTabErrorType ProfileSmeIdRefsForbidden = createError(Category.Logical, &quot;ProfileSmeIdRefsForbidden&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ProfileAmbiguityCodeMustBeNull&lt;/code&gt;
+     */
+<span class="fc" id="L292">    public static final MZTabErrorType ProfileAmbiguityCodeMustBeNull = createError(Category.Logical, &quot;ProfileAmbiguityCodeMustBeNull&quot;);</span>
+    /**
+     * Constant &lt;code&gt;UndefinedStudyVariableAssayRefs&lt;/code&gt;
+     */
+<span class="fc" id="L296">    public static final MZTabErrorType UndefinedStudyVariableAssayRefs = createError(Category.Logical, &quot;UndefinedStudyVariableAssayRefs&quot;);</span>
+    /**
+     * Constant &lt;code&gt;InstrumentNotReferenced&lt;/code&gt;
+     */
+<span class="fc" id="L300">    public static final MZTabErrorType InstrumentNotReferenced = createWarn(Category.Logical, &quot;InstrumentNotReferenced&quot;);</span>
+    /**
+     * Constant &lt;code&gt;SampleNotReferenced&lt;/code&gt;
+     */
+<span class="fc" id="L304">    public static final MZTabErrorType SampleNotReferenced = createWarn(Category.Logical, &quot;SampleNotReferenced&quot;);</span>
+    /**
+     * Constant &lt;code&gt;StudyVariableFactorsRemoved&lt;/code&gt;
+     */
+<span class="fc" id="L308">    public static final MZTabErrorType StudyVariableFactorsRemoved = createWarn(Category.Logical, &quot;StudyVariableFactorsRemoved&quot;);</span>
+    /**
+     * Constant &lt;code&gt;ReferenceBeforeDefinition&lt;/code&gt;
+     */
+<span class="fc" id="L312">    public static final MZTabErrorType ReferenceBeforeDefinition = createError(Category.Logical, &quot;ReferenceBeforeDefinition&quot;);</span>
+    /**
+     * Constant &lt;code&gt;MzTabVersionMismatch&lt;/code&gt;: the file declares a version
+     * of mzTab-M other than 2.0, which this validator implements.
+     */
+<span class="fc" id="L317">    public static final MZTabErrorType MzTabVersionMismatch = createError(Category.Logical, &quot;MzTabVersionMismatch&quot;);</span>
+    /**
+     * Constant &lt;code&gt;MzTab21Content&lt;/code&gt;: a file that declares mzTab-M 2.0
+     * uses content that mzTab-M 2.1 introduced.
+     */
+<span class="fc" id="L322">    public static final MZTabErrorType MzTab21Content = createError(Category.Logical, &quot;MzTab21Content&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;DuplicateColumnHeader&lt;/code&gt;
+     */
+<span class="fc" id="L327">    public static final MZTabErrorType DuplicateColumnHeader = createError(Category.Logical, &quot;DuplicateColumnHeader&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;DatabaseIdentifierPrefix&lt;/code&gt;: a database_identifier
+     * whose prefix no database[1-n]-prefix declares (#250).
+     */
+<span class="fc" id="L333">    public static final MZTabErrorType DatabaseIdentifierPrefix = createWarn(Category.Logical, &quot;DatabaseIdentifierPrefix&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;AssayNameMissing&lt;/code&gt;: an assay is defined by its
+     * other lines, but the line with its name, &lt;code&gt;assay[1-n]&lt;/code&gt;, is
+     * missing (#336).
+     */
+<span class="fc" id="L340">    public static final MZTabErrorType AssayNameMissing = createError(Category.Logical, &quot;AssayNameMissing&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;ParserFailure&lt;/code&gt;: an unexpected exception of the
+     * parser, a problem of jmzTab-m rather than of the file.
+     */
+<span class="fc" id="L346">    public static final MZTabErrorType ParserFailure = createError(Category.Logical, &quot;ParserFailure&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;NoDatabaseVersion&lt;/code&gt;: the &quot;no database&quot; entry has no
+     * &lt;code&gt;database[1-n]-version&lt;/code&gt;; a warning, since the version is
+     * described as mandatory where identification has been performed (#403).
+     */
+<span class="fc" id="L353">    public static final MZTabErrorType NoDatabaseVersion = createWarn(Category.Logical, &quot;NoDatabaseVersion&quot;);</span>
+
+    /**
+     * Constant &lt;code&gt;NullReliability&lt;/code&gt;: the &lt;code&gt;reliability&lt;/code&gt; of an
+     * SML row is &quot;null&quot;. The field is nullable, but the specification asks for
+     * a value, so this is a warning (#400).
+     */
+<span class="fc" id="L360">    public static final MZTabErrorType NullReliability = createWarn(Category.Logical, &quot;NullReliability&quot;);</span>
+
+<span class="fc" id="L362">    private static final MZTabErrorType[] VALUES = {</span>
+        NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
+        MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
+        MsRunHashMethodNotDefined, NotDefineInMetadata, NotDefineInHeader, DuplicationDefine, DuplicationAccession, AssayRefs, ProteinCoverage, IdNumber, ModificationPosition, CHEMMODS, SubstituteIdentifier,
+        SoftwareVersion, AbundanceColumnTogether, AbundanceColumnSameId, SpectraRef, AmbiguityMod, MsRunLocation, FixedMod, VariableMod, PeptideSection, QuantificationAbundance, DuplicationID, ColumnNotValid,
+        HeaderNotValid, NoMetadataSection, NoSmallMoleculeEvidenceSection, NoSmallMoleculeFeatureSection, NoSmallMoleculeSummarySection, NoSmallMoleculeQuantificationUnit, NoSmallMoleculeFeatureQuantificationUnit,
+        NoSmallMoleculeIdentificationReliability, ExternalStudyIdFormatNotDefined, ExternalStudyFormatNotDefined, NoDatabaseMustHaveNullPrefix, ItemNumberMismatch, UnknownRefId, SingleStudyVariableName, UndefinedStudyVariableNameOnceOnly,
+        SpectraIdFormatNotValid, SpectraIdFormatNotSupported,
+        ProfileInferred, ProfileTableMissing, ProfileTableForbidden, ProfileUnsupportedCombination, ProfileMSFDiscouraged, ProfileFieldMismatch,
+        ProfileSmfIdRefsForbidden, ProfileSmfIdRefsRequired, ProfileSmeIdRefsForbidden, ProfileAmbiguityCodeMustBeNull,
+        UndefinedStudyVariableAssayRefs, InstrumentNotReferenced, SampleNotReferenced, StudyVariableFactorsRemoved,
+        ReferenceBeforeDefinition, DuplicateColumnHeader, MzTabVersionMismatch, MzTab21Content,
+        DatabaseIdentifierPrefix,
+        AssayNameMissing,
+        ParserFailure,
+        NoDatabaseVersion,
+        NullReliability
+    };
+    
+    public static MZTabErrorType[] getValues() {
+<span class="fc" id="L382">        return Arrays.copyOf(VALUES, VALUES.length);</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

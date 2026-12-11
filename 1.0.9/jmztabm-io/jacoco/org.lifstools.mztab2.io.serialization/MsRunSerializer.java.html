@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MsRunSerializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.serialization</a> &gt; <span class="el_source">MsRunSerializer.java</span></div><h1>MsRunSerializer.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.serialization;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.core.type.WritableTypeId;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.jsontype.TypeSerializer;
+import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import static org.lifstools.mztab2.io.serialization.Serializers.addLineWithNullProperty;
+import static org.lifstools.mztab2.io.serialization.Serializers.addLineWithProperty;
+import static org.lifstools.mztab2.io.serialization.Serializers.addSubElementParameter;
+import static org.lifstools.mztab2.io.serialization.Serializers.addSubElementParameters;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MsRun;
+import java.io.IOException;
+import lombok.extern.slf4j.Slf4j;
+import uk.ac.ebi.pride.jmztab2.model.Section;
+
+/**
+ * &lt;p&gt;MsRunSerializer implementation for {@link org.lifstools.mztab2.model.MsRun}.&lt;/p&gt;
+ *
+ * @author nilshoffmann
+ *
+ */
+<span class="fc" id="L40">@Slf4j</span>
+public class MsRunSerializer extends StdSerializer&lt;MsRun&gt; {
+
+    /**
+     * &lt;p&gt;
+     * Constructor for MsRunSerializer.&lt;/p&gt;
+     */
+    public MsRunSerializer() {
+<span class="fc" id="L48">        this(null);</span>
+<span class="fc" id="L49">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * Constructor for MsRunSerializer.&lt;/p&gt;
+     *
+     * @param t a {@link java.lang.Class} object.
+     */
+    public MsRunSerializer(Class&lt;MsRun&gt; t) {
+<span class="fc" id="L58">        super(t);</span>
+<span class="fc" id="L59">    }</span>
+
+    @Override
+    public void serializeWithType(MsRun value, JsonGenerator gen,
+        SerializerProvider serializers, TypeSerializer typeSer) throws IOException {
+<span class="nc" id="L64">        WritableTypeId typeIdDef = typeSer.writeTypePrefix(gen,</span>
+<span class="nc" id="L65">            typeSer.typeId(value, JsonToken.START_OBJECT));</span>
+<span class="nc" id="L66">        typeSer.writeTypePrefix(gen, typeIdDef);</span>
+<span class="nc" id="L67">        serialize(value, gen, serializers);</span>
+<span class="nc" id="L68">        typeSer.writeTypeSuffix(gen, typeIdDef);</span>
+<span class="nc" id="L69">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void serialize(MsRun msRun, JsonGenerator jg,
+        SerializerProvider sp) throws IOException {
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if (msRun != null) {</span>
+<span class="fc" id="L78">            Serializers.checkIndexedElement(msRun);</span>
+<span class="fc" id="L79">            addLineWithProperty(jg, Section.Metadata.getPrefix(),</span>
+                MsRun.JSON_PROPERTY_NAME, msRun,
+<span class="fc" id="L81">                msRun.getName());</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">            if (msRun.getLocation() == null) {</span>
+                // the location is mandatory; &quot;null&quot; MUST be used when it is unknown
+<span class="fc" id="L84">                addLineWithNullProperty(jg, Section.Metadata.getPrefix(),</span>
+                    MsRun.JSON_PROPERTY_LOCATION, msRun);
+            } else {
+<span class="fc" id="L87">                addLineWithProperty(jg, Section.Metadata.getPrefix(),</span>
+                    MsRun.JSON_PROPERTY_LOCATION,
+<span class="fc" id="L89">                    msRun, msRun.getLocation());</span>
+            }
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (msRun.getInstrumentRef() != null) {</span>
+<span class="fc" id="L92">                addLineWithProperty(jg, Section.Metadata.getPrefix(),</span>
+                    MsRun.JSON_PROPERTY_INSTRUMENT_REF, msRun,
+<span class="fc" id="L94">                    new StringBuilder().append(Metadata.JSON_PROPERTY_INSTRUMENT + &quot;[&quot; + msRun.getInstrumentRef().</span>
+<span class="fc" id="L95">                            getId() + &quot;]&quot;).</span>
+<span class="fc" id="L96">                        toString());</span>
+            }
+<span class="fc" id="L98">            addLineWithProperty(jg, Section.Metadata.getPrefix(),</span>
+                MsRun.JSON_PROPERTY_HASH,
+<span class="fc" id="L100">                msRun, msRun.getHash());</span>
+<span class="fc" id="L101">            addSubElementParameter(jg, Section.Metadata.getPrefix(), msRun,</span>
+                MsRun.JSON_PROPERTY_HASH_METHOD,
+<span class="fc" id="L103">                msRun.getHashMethod());</span>
+<span class="fc" id="L104">            addSubElementParameter(jg, Section.Metadata.getPrefix(), msRun,</span>
+<span class="fc" id="L105">                MsRun.JSON_PROPERTY_FORMAT, msRun.getFormat());</span>
+<span class="fc" id="L106">            addSubElementParameters(jg, Section.Metadata.getPrefix(), msRun,</span>
+                MsRun.JSON_PROPERTY_FRAGMENTATION_METHOD,
+<span class="fc" id="L108">                msRun.getFragmentationMethod(), false);</span>
+<span class="fc" id="L109">            addSubElementParameters(jg, Section.Metadata.getPrefix(), msRun,</span>
+                MsRun.JSON_PROPERTY_SCAN_POLARITY,
+<span class="fc" id="L111">                msRun.getScanPolarity(), false);</span>
+<span class="fc" id="L112">            addSubElementParameter(jg, Section.Metadata.getPrefix(), msRun,</span>
+                MsRun.JSON_PROPERTY_ID_FORMAT,
+<span class="fc" id="L114">                msRun.getIdFormat());</span>
+        } else {
+<span class="nc" id="L116">            log.debug(MsRun.class.getSimpleName() + &quot; is null!&quot;);</span>
+        }
+<span class="fc" id="L118">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

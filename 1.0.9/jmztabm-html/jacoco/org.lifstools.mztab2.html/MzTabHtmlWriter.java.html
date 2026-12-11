@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MzTabHtmlWriter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m HTML</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.html</a> &gt; <span class="el_source">MzTabHtmlWriter.java</span></div><h1>MzTabHtmlWriter.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.html;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.temporal.ChronoUnit;
+import java.util.Base64;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Properties;
+import org.lifstools.mztab2.html.ReportTemplate.Slot;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MzTab;
+import org.lifstools.mztab2.model.ValidationMessage;
+
+/**
+ * Writes an mzTab-M model and its validation messages as a single
+ * self-contained HTML report. The data is embedded as a JSON block and is
+ * streamed directly to the output.
+ */
+public final class MzTabHtmlWriter {
+
+    private static final String DEFAULT_TITLE = &quot;mzTab-M report&quot;;
+    // blob: images are page-created (no network); Plotly's &quot;Download plot as PNG&quot; rasterises through one
+    private static final String CSP_BASE = &quot;default-src 'none'; script-src 'unsafe-inline'%s; &quot;
+            + &quot;style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'&quot;;
+
+    // the report does not show a message's cause: it is the same text for every message of a code, so it
+    // is left out of the embedded data instead of being repeated in every message (#245)
+<span class="fc" id="L57">    private static final ObjectMapper MAPPER = new ObjectMapper()</span>
+<span class="fc" id="L58">            .addMixIn(ValidationMessage.class, WithoutCause.class);</span>
+
+    @JsonIgnoreProperties(ValidationMessage.JSON_PROPERTY_CAUSE)
+    private abstract static class WithoutCause {
+    }
+
+    /** The version of the bundled Plotly.js, as written by the build from the installed npm package. */
+    static String plotlyVersion() {
+<span class="fc" id="L66">        return Resources.plotlyVersion();</span>
+    }
+
+    /** The version of the bundled SmilesDrawer, as written by the build from the installed npm package. */
+    static String smilesDrawerVersion() {
+<span class="fc" id="L71">        return Resources.smilesDrawerVersion();</span>
+    }
+
+    /**
+     * Lazily loaded, validated resources. Plain memoizing accessors are used
+     * instead of holder classes so that a missing resource surfaces as an
+     * IllegalStateException naming it.
+     */
+    private static final class Resources {
+
+        private static Properties props;
+        private static String viewerJs;
+        private static String viewerCss;
+        private static String plotlyJs;
+        private static String plotlySri;
+        private static String plotlyVersion;
+        private static String smilesDrawerVersion;
+
+        static synchronized Properties props() {
+<span class="fc bfc" id="L90" title="All 2 branches covered.">            if (props == null) {</span>
+<span class="fc" id="L91">                Properties p = new Properties();</span>
+<span class="fc" id="L92">                try (InputStream in = MzTabHtmlWriter.class.getResourceAsStream(&quot;html-report.properties&quot;)) {</span>
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">                    if (in == null) {</span>
+<span class="nc" id="L94">                        throw new IllegalStateException(&quot;Missing classpath resource html-report.properties&quot;);</span>
+                    }
+<span class="fc" id="L96">                    p.load(in);</span>
+<span class="nc" id="L97">                } catch (IOException e) {</span>
+<span class="nc" id="L98">                    throw new java.io.UncheckedIOException(&quot;Cannot read html-report.properties&quot;, e);</span>
+<span class="fc" id="L99">                }</span>
+<span class="fc" id="L100">                props = p;</span>
+            }
+<span class="fc" id="L102">            return props;</span>
+        }
+
+        static synchronized String plotlyVersion() {
+<span class="fc bfc" id="L106" title="All 2 branches covered.">            if (plotlyVersion == null) {</span>
+<span class="fc" id="L107">                plotlyVersion = ReportTemplate.readResource(&quot;plotly-version.txt&quot;).trim();</span>
+            }
+<span class="fc" id="L109">            return plotlyVersion;</span>
+        }
+
+        static synchronized String smilesDrawerVersion() {
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            if (smilesDrawerVersion == null) {</span>
+<span class="fc" id="L114">                smilesDrawerVersion = ReportTemplate.readResource(&quot;smilesdrawer-version.txt&quot;).trim();</span>
+            }
+<span class="fc" id="L116">            return smilesDrawerVersion;</span>
+        }
+
+        static String jmztabmVersion() {
+<span class="fc" id="L120">            return props().getProperty(&quot;version&quot;);</span>
+        }
+
+        static synchronized String viewerJs() {
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            if (viewerJs == null) {</span>
+<span class="fc" id="L125">                String js = ReportTemplate.readResource(&quot;viewer.js&quot;);</span>
+<span class="fc" id="L126">                requireNoBreakout(js, &quot;&lt;/script&quot;, &quot;viewer.js&quot;);</span>
+<span class="fc" id="L127">                viewerJs = js;</span>
+            }
+<span class="fc" id="L129">            return viewerJs;</span>
+        }
+
+        static synchronized String viewerCss() {
+<span class="fc bfc" id="L133" title="All 2 branches covered.">            if (viewerCss == null) {</span>
+<span class="fc" id="L134">                String css = ReportTemplate.readResource(&quot;viewer.css&quot;);</span>
+<span class="fc" id="L135">                requireNoBreakout(css, &quot;&lt;/style&quot;, &quot;viewer.css&quot;);</span>
+<span class="fc" id="L136">                viewerCss = css;</span>
+            }
+<span class="fc" id="L138">            return viewerCss;</span>
+        }
+
+        static synchronized String plotlyJs() {
+<span class="fc bfc" id="L142" title="All 2 branches covered.">            if (plotlyJs == null) {</span>
+<span class="fc" id="L143">                String js = ReportTemplate.readResource(&quot;plotly.min.js&quot;);</span>
+<span class="fc" id="L144">                requireNoBreakout(js, &quot;&lt;/script&quot;, &quot;plotly.min.js&quot;);</span>
+<span class="fc" id="L145">                plotlyJs = js;</span>
+            }
+<span class="fc" id="L147">            return plotlyJs;</span>
+        }
+
+        static synchronized String plotlySri() {
+<span class="fc bfc" id="L151" title="All 2 branches covered.">            if (plotlySri == null) {</span>
+<span class="fc" id="L152">                plotlySri = sri(plotlyJs());</span>
+            }
+<span class="fc" id="L154">            return plotlySri;</span>
+        }
+    }
+
+    private final HtmlReportOptions options;
+
+    /**
+     * Creates a writer with {@link HtmlReportOptions#defaults()}.
+     */
+    public MzTabHtmlWriter() {
+<span class="fc" id="L164">        this(HtmlReportOptions.defaults());</span>
+<span class="fc" id="L165">    }</span>
+
+    /**
+     * @param options the report options
+     */
+<span class="fc" id="L170">    public MzTabHtmlWriter(HtmlReportOptions options) {</span>
+<span class="fc" id="L171">        this.options = Objects.requireNonNull(options, &quot;options&quot;);</span>
+<span class="fc" id="L172">    }</span>
+
+    /**
+     * Writes the report as UTF-8. The stream is flushed but not closed.
+     *
+     * @param mzTab the model, or null for a messages-only report
+     * @param messages the validation messages
+     * @param out the target stream
+     * @throws IOException on write failure
+     */
+    public void write(MzTab mzTab, List&lt;ValidationMessage&gt; messages, OutputStream out) throws IOException {
+<span class="fc" id="L183">        Writer w = new BufferedWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8), 1 &lt;&lt; 16);</span>
+<span class="fc" id="L184">        ReportTemplate t = ReportTemplate.get();</span>
+<span class="fc" id="L185">        PlotlyMode mode = options.plotly();</span>
+
+        // Resolve (and validate) all resources before writing anything.
+<span class="fc" id="L188">        String viewerCss = Resources.viewerCss();</span>
+<span class="fc" id="L189">        String viewerJs = Resources.viewerJs();</span>
+<span class="fc" id="L190">        String extraCss = options.extraCss();</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        if (extraCss != null) {</span>
+<span class="fc" id="L192">            requireNoBreakout(extraCss, &quot;&lt;/style&quot;, &quot;extra CSS&quot;);</span>
+        }
+<span class="fc bfc" id="L194" title="All 2 branches covered.">        String plotlyJs = mode == PlotlyMode.INLINE ? Resources.plotlyJs() : null;</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        String plotlySri = mode == PlotlyMode.CDN ? Resources.plotlySri() : null;</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        String plotlyVersion = mode == PlotlyMode.NONE ? null : Resources.plotlyVersion();</span>
+<span class="fc" id="L197">        String smilesDrawerVersion = Resources.smilesDrawerVersion();</span>
+<span class="fc" id="L198">        String jmztabmVersion = Resources.jmztabmVersion();</span>
+
+<span class="fc" id="L200">        t.writeBefore(w, Slot.TITLE);</span>
+<span class="fc" id="L201">        w.write(escapeHtml(title(mzTab)));</span>
+<span class="fc" id="L202">        t.writeBefore(w, Slot.CSP);</span>
+<span class="fc" id="L203">        w.write(&quot;&lt;meta http-equiv=\&quot;Content-Security-Policy\&quot; content=\&quot;&quot; + csp(mode) + &quot;\&quot;&gt;&quot;);</span>
+<span class="fc" id="L204">        t.writeBefore(w, Slot.STYLE);</span>
+<span class="fc" id="L205">        w.write(&quot;&lt;style&gt;&quot;);</span>
+<span class="fc" id="L206">        w.write(viewerCss);</span>
+<span class="fc" id="L207">        w.write(&quot;&lt;/style&gt;&quot;);</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">        if (extraCss != null) {</span>
+<span class="fc" id="L209">            w.write(&quot;&lt;style&gt;&quot;);</span>
+<span class="fc" id="L210">            w.write(extraCss);</span>
+<span class="fc" id="L211">            w.write(&quot;&lt;/style&gt;&quot;);</span>
+        }
+<span class="fc" id="L213">        t.writeBefore(w, Slot.NOTICES);</span>
+<span class="fc" id="L214">        w.write(notices(mode, plotlyVersion, smilesDrawerVersion));</span>
+<span class="fc" id="L215">        t.writeBefore(w, Slot.PLOTLY);</span>
+<span class="fc bfc" id="L216" title="All 3 branches covered.">        switch (mode) {</span>
+            case INLINE -&gt; {
+<span class="fc" id="L218">                w.write(&quot;&lt;script&gt;&quot;);</span>
+<span class="fc" id="L219">                w.write(plotlyJs);</span>
+<span class="fc" id="L220">                w.write(&quot;&lt;/script&gt;&quot;);</span>
+<span class="fc" id="L221">            }</span>
+<span class="fc" id="L222">            case CDN -&gt; w.write(&quot;&lt;script src=\&quot;https://cdn.plot.ly/plotly-cartesian-&quot; + plotlyVersion</span>
+                    + &quot;.min.js\&quot; integrity=\&quot;&quot; + plotlySri + &quot;\&quot; crossorigin=\&quot;anonymous\&quot;&gt;&lt;/script&gt;&quot;);
+            case NONE -&gt; {
+            }
+        }
+<span class="fc" id="L227">        t.writeBefore(w, Slot.DATA);</span>
+<span class="fc" id="L228">        writeData(w, jmztabmVersion, mzTab, messages);</span>
+<span class="fc" id="L229">        t.writeBefore(w, Slot.VIEWER);</span>
+<span class="fc" id="L230">        w.write(&quot;&lt;script&gt;&quot;);</span>
+<span class="fc" id="L231">        w.write(viewerJs);</span>
+<span class="fc" id="L232">        w.write(&quot;&lt;/script&gt;&quot;);</span>
+<span class="fc" id="L233">        t.writeTail(w);</span>
+<span class="fc" id="L234">        w.flush();</span>
+<span class="fc" id="L235">    }</span>
+
+    /**
+     * Writes the report to a file, replacing existing content. Missing
+     * parent directories are created.
+     *
+     * @param mzTab the model, or null for a messages-only report
+     * @param messages the validation messages
+     * @param file the target file
+     * @throws IOException on write failure, or if a parent directory cannot
+     * be created
+     */
+    public void write(MzTab mzTab, List&lt;ValidationMessage&gt; messages, Path file) throws IOException {
+<span class="fc" id="L248">        Path parent = file.toAbsolutePath().getParent();</span>
+<span class="pc bpc" id="L249" title="1 of 2 branches missed.">        if (parent != null) {</span>
+<span class="fc" id="L250">            Files.createDirectories(parent);</span>
+        }
+<span class="fc" id="L252">        try (OutputStream out = Files.newOutputStream(file)) {</span>
+<span class="fc" id="L253">            write(mzTab, messages, out);</span>
+        }
+<span class="fc" id="L255">    }</span>
+
+    private void writeData(Writer w, String jmztabmVersion, MzTab mzTab, List&lt;ValidationMessage&gt; messages) throws IOException {
+        // the mapper's factory already has MAPPER as codec; AUTO_CLOSE_TARGET is off so w stays open
+<span class="fc" id="L259">        try (JsonGenerator g = MAPPER.getFactory().createGenerator(w)) {</span>
+<span class="fc" id="L260">            g.disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);</span>
+<span class="fc" id="L261">            g.setCharacterEscapes(new HtmlSafeCharacterEscapes());</span>
+<span class="fc" id="L262">            g.writeStartObject();</span>
+<span class="fc" id="L263">            g.writeObjectFieldStart(&quot;report_info&quot;);</span>
+<span class="fc" id="L264">            g.writeStringField(&quot;jmztabm_version&quot;, jmztabmVersion);</span>
+<span class="fc" id="L265">            g.writeStringField(&quot;generated&quot;, options.clock().instant().truncatedTo(ChronoUnit.SECONDS).toString());</span>
+<span class="fc bfc" id="L266" title="All 2 branches covered.">            if (options.sourceFileName() == null) {</span>
+<span class="fc" id="L267">                g.writeNullField(&quot;source_file&quot;);</span>
+            } else {
+<span class="fc" id="L269">                g.writeStringField(&quot;source_file&quot;, options.sourceFileName());</span>
+            }
+<span class="pc bpc" id="L271" title="1 of 4 branches missed.">            String version = mzTab != null &amp;&amp; mzTab.getMetadata() != null ? mzTab.getMetadata().getMzTabVersion() : null;</span>
+<span class="fc bfc" id="L272" title="All 2 branches covered.">            if (version == null) {</span>
+<span class="fc" id="L273">                g.writeNullField(&quot;mztab_version&quot;);</span>
+            } else {
+<span class="fc" id="L275">                g.writeStringField(&quot;mztab_version&quot;, version);</span>
+            }
+<span class="fc" id="L277">            g.writeStringField(&quot;plotly&quot;, options.plotly().name());</span>
+<span class="fc" id="L278">            g.writeEndObject();</span>
+<span class="fc bfc" id="L279" title="All 2 branches covered.">            if (mzTab == null) {</span>
+<span class="fc" id="L280">                g.writeNullField(&quot;mztab&quot;);</span>
+            } else {
+<span class="fc" id="L282">                g.writeObjectField(&quot;mztab&quot;, mzTab);</span>
+            }
+<span class="fc" id="L284">            g.writeArrayFieldStart(&quot;messages&quot;);</span>
+<span class="pc bpc" id="L285" title="1 of 2 branches missed.">            if (messages != null) {</span>
+<span class="fc bfc" id="L286" title="All 2 branches covered.">                for (ValidationMessage m : messages) {</span>
+<span class="fc" id="L287">                    g.writeObject(m);</span>
+<span class="fc" id="L288">                }</span>
+            }
+<span class="fc" id="L290">            g.writeEndArray();</span>
+<span class="fc" id="L291">            g.writeEndObject();</span>
+        }
+<span class="fc" id="L293">    }</span>
+
+    private String title(MzTab mzTab) {
+<span class="fc bfc" id="L296" title="All 4 branches covered.">        if (options.title() != null &amp;&amp; !options.title().isBlank()) {</span>
+<span class="fc" id="L297">            return options.title();</span>
+        }
+<span class="fc bfc" id="L299" title="All 2 branches covered.">        Metadata md = mzTab == null ? null : mzTab.getMetadata();</span>
+<span class="fc bfc" id="L300" title="All 2 branches covered.">        if (md != null) {</span>
+<span class="pc bpc" id="L301" title="1 of 4 branches missed.">            if (md.getTitle() != null &amp;&amp; !md.getTitle().isBlank()) {</span>
+<span class="fc" id="L302">                return md.getTitle();</span>
+            }
+<span class="pc bpc" id="L304" title="2 of 4 branches missed.">            if (md.getMzTabID() != null &amp;&amp; !md.getMzTabID().isBlank()) {</span>
+<span class="fc" id="L305">                return md.getMzTabID();</span>
+            }
+        }
+<span class="fc" id="L308">        return DEFAULT_TITLE;</span>
+    }
+
+    private static String csp(PlotlyMode mode) {
+<span class="fc bfc" id="L312" title="All 2 branches covered.">        return String.format(CSP_BASE, mode == PlotlyMode.CDN ? &quot; https://cdn.plot.ly&quot; : &quot;&quot;);</span>
+    }
+
+    private static String notices(PlotlyMode mode, String plotlyVersion, String smilesDrawerVersion) {
+<span class="fc bfc" id="L316" title="All 3 branches covered.">        String plotly = switch (mode) {</span>
+<span class="fc" id="L317">            case INLINE -&gt; &quot; this report bundles Plotly.js (cartesian bundle) version &quot; + plotlyVersion</span>
+                    + &quot; (MIT license) and its d3 components (BSD-3-Clause/ISC). The license banner is at the start&quot;
+                    + &quot; of the inlined Plotly script.&quot;;
+<span class="fc" id="L320">            case CDN -&gt; &quot; this report loads Plotly.js (cartesian bundle) version &quot; + plotlyVersion</span>
+                    + &quot; (MIT license) from cdn.plot.ly.&quot;;
+<span class="fc" id="L322">            case NONE -&gt; &quot;&quot;;</span>
+        };
+<span class="fc" id="L324">        String bundled = &quot; The viewer script bundles SmilesDrawer &quot; + smilesDrawerVersion + &quot; (MIT license) and chroma-js&quot;</span>
+                + &quot; (BSD-3-Clause; its ColorBrewer colors are Apache-2.0); their license&quot;
+                + &quot; texts are in the banner at the start of that script.&quot;;
+        // a comment must not contain &quot;--&quot; followed by &quot;&gt;&quot;; the version strings come from the build
+<span class="fc" id="L328">        return &quot;&lt;!-- Third-party notices:&quot; + plotly.replace(&quot;--&gt;&quot;, &quot;-- &gt;&quot;) + bundled.replace(&quot;--&gt;&quot;, &quot;-- &gt;&quot;) + &quot; --&gt;&quot;;</span>
+    }
+
+    static String escapeHtml(String s) {
+<span class="fc" id="L332">        StringBuilder sb = new StringBuilder(s.length() + 16);</span>
+<span class="fc bfc" id="L333" title="All 2 branches covered.">        for (int i = 0; i &lt; s.length(); i++) {</span>
+<span class="fc" id="L334">            char c = s.charAt(i);</span>
+<span class="pc bpc" id="L335" title="1 of 6 branches missed.">            switch (c) {</span>
+<span class="fc" id="L336">                case '&amp;' -&gt; sb.append(&quot;&amp;amp;&quot;);</span>
+<span class="fc" id="L337">                case '&lt;' -&gt; sb.append(&quot;&amp;lt;&quot;);</span>
+<span class="fc" id="L338">                case '&gt;' -&gt; sb.append(&quot;&amp;gt;&quot;);</span>
+<span class="fc" id="L339">                case '&quot;' -&gt; sb.append(&quot;&amp;quot;&quot;);</span>
+<span class="nc" id="L340">                case '\'' -&gt; sb.append(&quot;&amp;#39;&quot;);</span>
+<span class="fc" id="L341">                default -&gt; sb.append(c);</span>
+            }
+        }
+<span class="fc" id="L344">        return sb.toString();</span>
+    }
+
+    /**
+     * Fails if inlined content contains a closing tag that would break out of
+     * its element.
+     *
+     * @param content the content to inline
+     * @param closingTag the closing tag prefix, for example {@code &lt;/script}
+     * @param name the resource name for the message
+     */
+    static void requireNoBreakout(String content, String closingTag, String name) {
+<span class="fc bfc" id="L356" title="All 2 branches covered.">        if (content.toLowerCase(Locale.ROOT).contains(closingTag)) {</span>
+<span class="fc" id="L357">            throw new IllegalStateException(&quot;Resource &quot; + name + &quot; contains &quot; + closingTag</span>
+                    + &quot; and cannot be inlined safely&quot;);
+        }
+<span class="fc" id="L360">    }</span>
+
+    private static String sri(String content) {
+        try {
+<span class="fc" id="L364">            byte[] digest = MessageDigest.getInstance(&quot;SHA-384&quot;).digest(content.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L365">            return &quot;sha384-&quot; + Base64.getEncoder().encodeToString(digest);</span>
+<span class="nc" id="L366">        } catch (NoSuchAlgorithmException e) {</span>
+<span class="nc" id="L367">            throw new IllegalStateException(e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

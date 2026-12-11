@@ -1,0 +1,500 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MZTabHeaderLineParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.utils.parser</a> &gt; <span class="el_source">MZTabHeaderLineParser.java</span></div><h1>MZTabHeaderLineParser.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.utils.parser;
+
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.MsRun;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.SmallMoleculeSummary;
+import org.lifstools.mztab2.model.StudyVariable;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import uk.ac.ebi.pride.jmztab2.model.MZBoolean;
+import uk.ac.ebi.pride.jmztab2.model.MZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import uk.ac.ebi.pride.jmztab2.model.Section;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
+
+
+/**
+ * A couple of common method used to parse a header line into {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} structure.
+ *
+ * NOTICE: {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} registers a couple of {@link MZTabColumn} keyed by
+ * {@link uk.ac.ebi.pride.jmztab2.model.ColumnPosition}. When parsing a header line, the column's physical (1-based)
+ * position in the header is used directly as its order, so columns are registered in the same order they appear
+ * in the file. {@link uk.ac.ebi.pride.jmztab2.utils.parser.PositionMapping} is then used to map those physical
+ * positions to the registered columns when parsing subsequent data lines.
+ *
+ * @author qingwei
+ * @see SMHLineParser
+ * @see SMFLineParser
+ * @see SMELineParser
+ * @since 11/02/13
+ * 
+ */
+public abstract class MZTabHeaderLineParser extends MZTabLineParser {
+
+    protected MZTabColumnFactory factory;
+    protected Metadata metadata;
+
+    /**
+     * Parse a header line into {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} structure.
+     *
+     * @param context the parser context, keeping dynamic state and lookup associations.
+     * @param factory  SHOULD NOT set null
+     * @param metadata SHOULD NOT set null
+     */
+    protected MZTabHeaderLineParser(MZTabParserContext context, MZTabColumnFactory factory, Metadata metadata) {
+<span class="fc" id="L72">        super(context);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (factory == null) {</span>
+<span class="nc" id="L74">            throw new NullPointerException(&quot;Header line should be parsed first!&quot;);</span>
+        }
+<span class="fc" id="L76">        this.factory = factory;</span>
+
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        if (metadata == null) {</span>
+<span class="nc" id="L79">            throw new NullPointerException(&quot;Metadata should be created first!&quot;);</span>
+        }
+<span class="fc" id="L81">        this.metadata = metadata;</span>
+<span class="fc" id="L82">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * Parse a header line into {@link MZTabColumnFactory} structure. There are several steps in this method:
+     * Step 1: {@link #parseColumns()} focus on validate and parse all columns. 
+     * Step 2: {@link #refine()}
+     */
+    @Override
+    public void parse(int lineNumber, String line, MZTabErrorList errorList) throws MZTabException {
+<span class="fc" id="L93">        super.parse(lineNumber, line, errorList);</span>
+<span class="fc" id="L94">        removeTrailingEmptyCells(widthWithoutTrailingEmptyCells());</span>
+
+<span class="fc" id="L96">        checkDuplicateHeaders();</span>
+        int offset;
+        try {
+<span class="fc" id="L99">            offset = parseColumns();</span>
+<span class="fc" id="L100">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L101">            throw new MZTabException(new MZTabError(LogicalErrorType.HeaderNotValid, lineNumber, section.getName(), e.getMessage(), &quot;&quot; + items.length));</span>
+<span class="fc" id="L102">        }</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">        if (offset != items.length) {</span>
+<span class="nc" id="L104">            this.errorList.add(new MZTabError(LogicalErrorType.HeaderLine, lineNumber, section.getName(), &quot;&quot; + offset, &quot;&quot; + items.length));</span>
+        }
+
+<span class="fc" id="L107">        refine();</span>
+
+<span class="fc" id="L109">    }</span>
+
+    /**
+     * Column headers are case-insensitive and MUST be unique within a section.
+     */
+    private void checkDuplicateHeaders() throws MZTabException {
+<span class="fc" id="L115">        Set&lt;String&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        for (int i = 1; i &lt; items.length; i++) {</span>
+<span class="fc" id="L117">            String header = items[i].trim();</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">            if (!seen.add(header.toLowerCase(Locale.ROOT))) {</span>
+<span class="fc" id="L119">                throw new MZTabException(new MZTabError(LogicalErrorType.DuplicateColumnHeader, lineNumber, header, section.getName()));</span>
+            }
+        }
+<span class="fc" id="L122">    }</span>
+
+    /**
+     * This methods delegates to the subclasses the parsing of the columns. All of the columns are defined in 
+     * {@link uk.ac.ebi.pride.jmztab2.model.SmallMoleculeColumn}, {@link uk.ac.ebi.pride.jmztab2.model.SmallMoleculeFeatureColumn}, or {@link uk.ac.ebi.pride.jmztab2.model.SmallMoleculeEvidenceColumn}.
+     *
+     * @return the next physical index of column available after the parsing.
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException if any structural or logical errors are encountered that prohibit further processing.
+     */
+    protected abstract int parseColumns() throws MZTabException;
+
+
+    /**
+     * Some validate operation need to be done after the whole {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} created.
+     * Thus, user can add them, and called at the end of the
+     * {@link #parse(int, String, MZTabErrorList)} method.
+     *
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException if any structural or logical errors are encountered that prohibit further processing.
+     */
+    protected abstract void refine() throws MZTabException;
+
+
+    /**
+     * Checks that the mandatory columns are present. Every missing column is
+     * reported as {@link FormatErrorType#StableColumn} at its column, not only
+     * the first (#244); then the validation ends, as for a single missing
+     * column: the last missing column is thrown, the others are added to the
+     * error list before.
+     *
+     * @param columnHeaders the headers of the mandatory columns, in order.
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException if a
+     * mandatory column is missing.
+     */
+    protected void checkMandatoryColumns(List&lt;String&gt; columnHeaders) throws MZTabException {
+<span class="fc" id="L156">        List&lt;MZTabError&gt; missing = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        for (String columnHeader : columnHeaders) {</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">            if (factory.findColumnByHeader(columnHeader) == null) {</span>
+<span class="fc" id="L159">                missing.add(new MZTabError(FormatErrorType.StableColumn, lineNumber, columnHeader).column(columnHeader));</span>
+            }
+<span class="fc" id="L161">        }</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        if (!missing.isEmpty()) {</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            for (MZTabError error : missing.subList(0, missing.size() - 1)) {</span>
+<span class="fc" id="L164">                errorList.add(error);</span>
+<span class="fc" id="L165">            }</span>
+<span class="fc" id="L166">            throw new MZTabException(missing.get(missing.size() - 1));</span>
+        }
+<span class="fc" id="L168">    }</span>
+
+    /**
+     * Reports a header column that cannot be read and skips it: the column is
+     * not registered, its cells in the rows are not read, and the rows are
+     * still validated against the other columns (#286).
+     *
+     * @param e the exception that the column's check threw
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException again, if
+     * it carries no error to report.
+     */
+    protected void skipColumn(MZTabException e) throws MZTabException {
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">        if (e.getError() == null) {</span>
+<span class="nc" id="L181">            throw e;</span>
+        }
+<span class="fc" id="L183">        errorList.add(e.getError());</span>
+<span class="fc" id="L184">        factory.skipColumn();</span>
+<span class="fc" id="L185">    }</span>
+
+    /**
+     * Refine optional columns and check, whether they were properly defined.
+     * These re-validate operation will called in {@link #refine()} method.
+     *
+     * A missing column is added to the error list instead of being thrown, so
+     * that all missing columns of a header line are reported, not only the first.
+     *
+     * @param section a {@link Section} object defining the part of the document.
+     * @param columnHeader a {@link java.lang.String} object.
+     */
+    protected void refineOptionalColumn(Section section, String columnHeader) {
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (factory.findColumnByHeader(columnHeader) == null) {</span>
+<span class="fc" id="L199">            errorList.add(new MZTabError(LogicalErrorType.NotDefineInHeader, lineNumber, columnHeader, section.getName()).column(columnHeader));</span>
+        }
+<span class="fc" id="L201">    }</span>
+
+    /**
+     * Additional columns can be added to the end of the protein table. These column headers MUST start with the prefix &quot;opt_&quot;.
+     * Column names MUST only contain the following characters: 'A'-'Z', 'a'-'z', '0'-'9', '_', '-', '[', ']', and ':'.
+     *
+     * the format: opt_{IndexedElement[id]}_{value}. Spaces within the parameter's name MUST be replaced by '_'.
+     *
+     * @param nameLabel a {@link java.lang.String} object.
+     * @param order the column's 1-based physical header position.
+     * @return a boolean.
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException if any structural or logical errors are encountered that prohibit further processing.
+     */
+    protected boolean checkOptColumnName(String nameLabel, int order) throws MZTabException {
+<span class="fc" id="L215">        nameLabel = nameLabel.trim();</span>
+
+<span class="fc" id="L217">        String regexp = MZTabConstants.REGEX_OPT_COLUMN_NAME;</span>
+<span class="fc" id="L218">        Pattern pattern = Pattern.compile(regexp);</span>
+<span class="fc" id="L219">        Matcher matcher = pattern.matcher(nameLabel);</span>
+
+        Integer id;
+        String object_id;
+        String value;
+        MZTabError error;
+        // the whole name, not only a prefix of it (#250)
+<span class="fc bfc" id="L226" title="All 2 branches covered.">        if (matcher.matches()) {</span>
+<span class="fc" id="L227">            object_id = matcher.group(1);</span>
+<span class="fc" id="L228">            value = matcher.group(4);</span>
+
+<span class="fc" id="L230">            Parameter param = null;</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">            if (value.startsWith(MZTabConstants.CV_PREFIX)) {</span>
+<span class="nc" id="L232">                param = checkCVParamOptColumnName(nameLabel, value);</span>
+            }
+
+<span class="fc" id="L235">            Class dataType = getDataType(param);</span>
+
+<span class="fc bfc" id="L237" title="All 2 branches covered.">            if (object_id.contains(MZTabConstants.GLOBAL)) {</span>
+<span class="pc bpc" id="L238" title="1 of 2 branches missed.">                if (param == null) {</span>
+<span class="fc" id="L239">                    factory.addOptionalColumn(value, dataType, order);</span>
+                } else {
+<span class="nc" id="L241">                    factory.addOptionalColumn(param, dataType, order);</span>
+                }
+            } else {
+<span class="fc" id="L244">                id = parseIndex(nameLabel, matcher.group(3));</span>
+
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">                if (object_id.contains(Metadata.JSON_PROPERTY_ASSAY)) {</span>
+<span class="fc" id="L247">                    Assay element = context.getAssayMap().get(id);</span>
+                    // not found assay_id in metadata.
+<span class="pc bpc" id="L249" title="1 of 2 branches missed.">                    if (element == null) {</span>
+<span class="nc" id="L250">                        error = new MZTabError(LogicalErrorType.AssayNotDefined, lineNumber, nameLabel).column(nameLabel);</span>
+<span class="nc" id="L251">                        throw new MZTabException(error);</span>
+<span class="pc bpc" id="L252" title="1 of 2 branches missed.">                    } else if (param == null) {</span>
+<span class="fc" id="L253">                        factory.addOptionalColumn(element, value, dataType, order);</span>
+                    } else {
+<span class="nc" id="L255">                        factory.addOptionalColumn(element, param, dataType, order);</span>
+                    }
+<span class="pc bnc" id="L257" title="All 2 branches missed.">                } else if (object_id.contains(Metadata.JSON_PROPERTY_STUDY_VARIABLE)) {</span>
+<span class="nc" id="L258">                    StudyVariable element = context.getStudyVariableMap().get(id);</span>
+                    // not found study_variable_id in metadata.
+<span class="nc bnc" id="L260" title="All 2 branches missed.">                    if (element == null) {</span>
+<span class="nc" id="L261">                        error = new MZTabError(LogicalErrorType.StudyVariableNotDefined, lineNumber, nameLabel).column(nameLabel);</span>
+<span class="nc" id="L262">                        throw new MZTabException(error);</span>
+<span class="nc bnc" id="L263" title="All 2 branches missed.">                    } else if (param == null) {</span>
+<span class="nc" id="L264">                        factory.addOptionalColumn(element, value, dataType, order);</span>
+                    } else {
+<span class="nc" id="L266">                        factory.addOptionalColumn(element, param, dataType, order);</span>
+                    }
+<span class="nc bnc" id="L268" title="All 2 branches missed.">                } else if (object_id.contains(Metadata.JSON_PROPERTY_MS_RUN)) {</span>
+                    // not found ms_run_id in metadata.
+<span class="nc" id="L270">                    MsRun element = context.getMsRunMap().get(id);</span>
+<span class="nc bnc" id="L271" title="All 2 branches missed.">                    if (element == null) {</span>
+<span class="nc" id="L272">                        error = new MZTabError(LogicalErrorType.MsRunNotDefined, lineNumber, nameLabel).column(nameLabel);</span>
+<span class="nc" id="L273">                        throw new MZTabException(error);</span>
+<span class="nc bnc" id="L274" title="All 2 branches missed.">                    } else if (param == null) {</span>
+<span class="nc" id="L275">                        factory.addOptionalColumn(element, value, dataType, order);</span>
+                    } else {
+<span class="nc" id="L277">                        factory.addOptionalColumn(element, param, dataType, order);</span>
+                    }
+                }
+            }
+
+<span class="fc" id="L282">            return true;</span>
+        } else {
+<span class="fc" id="L284">            throw new MZTabException(new MZTabError(FormatErrorType.OptionalCVParamColumn, lineNumber, nameLabel).column(nameLabel));</span>
+        }
+    }
+
+    /**
+     * An kind of {@link CVParamOptionColumn} which use CV parameter accessions in following the format:
+     * opt_{OBJECT_ID}_cv_{accession}_{parameter name}. Spaces within the parameter' s name MUST be replaced by '_'.
+     */
+    private Parameter checkCVParamOptColumnName(String nameLabel, String valueLabel) throws MZTabException {
+<span class="fc" id="L293">        nameLabel = nameLabel.trim();</span>
+<span class="fc" id="L294">        valueLabel = valueLabel.trim();</span>
+
+<span class="fc" id="L296">        String regexp = MZTabConstants.REGEX_CV_PARAM_OPT_COLUMN_NAME;</span>
+<span class="fc" id="L297">        Pattern pattern = Pattern.compile(regexp);</span>
+<span class="fc" id="L298">        Matcher matcher = pattern.matcher(valueLabel);</span>
+
+        Parameter param;
+<span class="pc bpc" id="L301" title="2 of 4 branches missed.">        if (!matcher.find() || matcher.end() != valueLabel.length()) {</span>
+<span class="nc" id="L302">            throw new MZTabException(new MZTabError(FormatErrorType.OptionalCVParamColumn, lineNumber, nameLabel).column(nameLabel));</span>
+        } else {
+<span class="fc" id="L304">            String accession = matcher.group(2);</span>
+<span class="fc" id="L305">            String name = matcher.group(4);</span>
+            // e.g. opt_global_cv_MS:1002217: the accession is read as the
+            // name, there is no accession (#251)
+<span class="pc bpc" id="L308" title="5 of 6 branches missed.">            if (accession == null || name == null || name.trim().length() == 0) {</span>
+<span class="fc" id="L309">                throw new MZTabException(new MZTabError(FormatErrorType.OptionalCVParamColumn, lineNumber, nameLabel).column(nameLabel));</span>
+            }
+
+<span class="nc bnc" id="L312" title="All 2 branches missed.">            param = matcher.group(4) == null ? null : new Parameter().cvAccession(accession).name(name);</span>
+        }
+
+<span class="nc" id="L315">        return param;</span>
+    }
+
+    /**
+     * Some {@link CVParamOptionColumn}, their data type have defined. Currently, we provide two {@link Parameter}
+     * which defined in the mzTab specification. One is &quot;emPAI value&quot; (MS:1001905), data type is Double;
+     * another is &quot;decoy peptide&quot; (MS:1002217), the data type is Boolean (0/1). Besides them, &quot;opt_&quot; start optional
+     * column data type is String.
+     *
+     * @see #checkOptColumnName(String, int)
+     */
+    private Class getDataType(Parameter param) {
+        Class dataType;
+
+<span class="pc bpc" id="L329" title="1 of 2 branches missed.">        if (param == null) {</span>
+<span class="fc" id="L330">            dataType = String.class;</span>
+<span class="nc bnc" id="L331" title="All 2 branches missed.">        } else if (param.getCvAccession().equals(&quot;MS:1001905&quot;)) {</span>
+<span class="nc" id="L332">            dataType = Double.class;</span>
+<span class="nc bnc" id="L333" title="All 2 branches missed.">        } else if (param.getCvAccession().equals(&quot;MS:1002217&quot;)) {</span>
+<span class="nc" id="L334">            dataType = MZBoolean.class;</span>
+<span class="nc bnc" id="L335" title="All 2 branches missed.">        } else if (param.getCvAccession().equals(&quot;PRIDE:0000303&quot;)) {</span>
+<span class="nc" id="L336">            dataType = MZBoolean.class;</span>
+        } else {
+<span class="nc" id="L338">            dataType = String.class;</span>
+        }
+
+<span class="fc" id="L341">        return dataType;</span>
+    }
+
+    /**
+     * &lt;p&gt;checkAbundanceColumns.&lt;/p&gt;
+     *
+     * @param offset a int.
+     * @param order the column's 1-based physical header position.
+     * @return a int.
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException if any structural or logical errors are encountered that prohibit further processing.
+     */
+    protected int checkAbundanceColumns(int offset, int order) throws MZTabException {
+<span class="fc" id="L353">        String headerString = items[offset];</span>
+<span class="fc bfc" id="L354" title="All 2 branches covered.">        if (headerString.contains(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_ASSAY)) {</span>
+<span class="fc" id="L355">            checkAbundanceAssayColumn(headerString, order);</span>
+<span class="fc" id="L356">            return offset;</span>
+<span class="pc bpc" id="L357" title="1 of 4 branches missed.">        } else if (headerString.contains(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_STUDY_VARIABLE) || headerString.contains(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_VARIATION_STUDY_VARIABLE)) {</span>
+<span class="fc" id="L358">            checkAbundanceStudyVariableColumns(headerString, order);</span>
+<span class="fc" id="L359">            return offset;</span>
+        } else {
+<span class="nc" id="L361">            MZTabError error = new MZTabError(FormatErrorType.AbundanceColumn, lineNumber, headerString).column(headerString);</span>
+<span class="nc" id="L362">            throw new MZTabException(error);</span>
+        }
+    }
+
+    /**
+     * Check (protein|peptide|smallmolecule)_abundance is correct, and return object value label.
+     * For example, protein_abundance_std_error_study_variable[id], return study_variable[id].
+     */
+    private String checkAbundanceSection(String abundanceHeader) throws MZTabException {
+        // the column as written in the file; the message keeps the lower-cased header
+<span class="fc" id="L372">        String column = abundanceHeader;</span>
+<span class="fc" id="L373">        abundanceHeader = abundanceHeader.trim().toLowerCase();</span>
+
+<span class="fc" id="L375">        Pattern pattern = Pattern.compile(MZTabConstants.REGEX_ABUNDANCE_COLUMN_NAME);</span>
+<span class="fc" id="L376">        Matcher matcher = pattern.matcher(abundanceHeader);</span>
+
+<span class="pc bpc" id="L378" title="1 of 2 branches missed.">        if (matcher.find()) {</span>
+//            String sectionName = matcher.group(1);
+//            if (sectionName != null &amp;&amp;
+//                    !(sectionName.equals(Section.Protein.getName()) &amp;&amp; section != Section.Protein_Header) &amp;&amp;
+//                    !(sectionName.equals(Section.Peptide.getName()) &amp;&amp; section != Section.Peptide_Header) &amp;&amp;
+//                    !(sectionName.equals(Section.Small_Molecule.getName()) &amp;&amp; section != Section.Small_Molecule_Header)) {
+<span class="fc" id="L384">                return matcher.group(1);</span>
+//            }
+
+//            MZTabError error = new MZTabError(FormatErrorType.AbundanceColumn, lineNumber, abundanceHeader);
+//            throw new MZTabException(error);
+        } else {
+<span class="nc" id="L390">            MZTabError error = new MZTabError(FormatErrorType.AbundanceColumn, lineNumber, abundanceHeader).column(column);</span>
+<span class="nc" id="L391">            throw new MZTabException(error);</span>
+        }
+    }
+
+    private void checkAbundanceAssayColumn(String abundanceHeader, int order) throws MZTabException {
+<span class="fc" id="L396">        String valueLabel = checkAbundanceSection(abundanceHeader);</span>
+
+<span class="fc" id="L398">        Pattern pattern = Pattern.compile(MZTabConstants.REGEX_ABUNDANCE_ASSAY_COLUMN_NAME);</span>
+<span class="fc" id="L399">        Matcher matcher = pattern.matcher(valueLabel);</span>
+<span class="pc bpc" id="L400" title="1 of 2 branches missed.">        if (!matcher.find()) {</span>
+<span class="nc" id="L401">            MZTabError error = new MZTabError(FormatErrorType.AbundanceColumn, lineNumber, abundanceHeader).column(abundanceHeader);</span>
+<span class="nc" id="L402">            throw new MZTabException(error);</span>
+        }
+
+<span class="fc" id="L405">        int id = parseIndex(abundanceHeader, matcher.group(1));</span>
+<span class="fc" id="L406">        Assay assay = context.getAssayMap().get(id);</span>
+<span class="fc bfc" id="L407" title="All 2 branches covered.">        if (assay == null) {</span>
+<span class="fc" id="L408">            MZTabError error = new MZTabError(LogicalErrorType.AssayNotDefined, lineNumber, abundanceHeader).column(abundanceHeader);</span>
+<span class="fc" id="L409">            throw new MZTabException(error);</span>
+        }
+
+<span class="fc" id="L412">        factory.addAbundanceOptionalColumn(assay, order);</span>
+<span class="fc" id="L413">    }</span>
+
+
+    private void checkAbundanceStudyVariableColumns(String header,
+                                                    int order) throws MZTabException {
+        // the column as written in the file; messages keep the lower-cased header
+<span class="fc" id="L419">        String column = header;</span>
+<span class="fc" id="L420">        header = header.trim().toLowerCase();</span>
+
+<span class="fc bfc" id="L422" title="All 2 branches covered.">        if (!header.contains(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_STUDY_VARIABLE</span>
+<span class="pc bpc" id="L423" title="1 of 2 branches missed.">            ) &amp;&amp; !header.contains(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_VARIATION_STUDY_VARIABLE)) {</span>
+<span class="nc" id="L424">            MZTabError error = new MZTabError(FormatErrorType.AbundanceColumn, lineNumber, header).column(column);</span>
+<span class="nc" id="L425">            throw new MZTabException(error);</span>
+        } else {
+<span class="fc" id="L427">            StudyVariable abundanceStudyVariable = checkAbundanceStudyVariableColumn(header, column);</span>
+
+            //adds one column: abundance_study_variable[n] or abundance_variation_study_variable[n], depending on the header
+<span class="fc" id="L430">            factory.addAbundanceOptionalColumn(abundanceStudyVariable, checkAbundanceSection(column), order);</span>
+
+        }
+<span class="fc" id="L433">    }</span>
+
+    /**
+     * Check XXXX_abundance_study_variable[id], XXXX_abundance_stdev_study_variable[id], XXXX_abundance_std_error_study_variable[id]
+     * column header. If parse error, stop validate and raise {@link MZTabException}.
+     * The lower-cased abundanceHeader goes into messages, column (as written in the file) into their location.
+     */
+    private StudyVariable checkAbundanceStudyVariableColumn(String abundanceHeader, String column) throws MZTabException {
+<span class="fc" id="L441">        String valueLabel = checkAbundanceSection(column);</span>
+
+<span class="fc" id="L443">        Pattern pattern = Pattern.compile(MZTabConstants.REGEX_STUDY_VARIABLE_COLUMN_NAME);</span>
+<span class="fc" id="L444">        Matcher matcher = pattern.matcher(valueLabel);</span>
+<span class="fc bfc" id="L445" title="All 2 branches covered.">        if (!matcher.find()) {</span>
+<span class="fc" id="L446">            MZTabError error = new MZTabError(FormatErrorType.AbundanceColumn, lineNumber, abundanceHeader).column(column);</span>
+<span class="fc" id="L447">            throw new MZTabException(error);</span>
+        }
+
+<span class="fc" id="L450">        int id = parseIndex(abundanceHeader, matcher.group(1), column);</span>
+<span class="fc" id="L451">        StudyVariable studyVariable = context.getStudyVariableMap().get(id);</span>
+<span class="pc bpc" id="L452" title="1 of 2 branches missed.">        if (studyVariable == null) {</span>
+<span class="nc" id="L453">            MZTabError error = new MZTabError(LogicalErrorType.StudyVariableNotDefined, lineNumber, abundanceHeader).column(column);</span>
+<span class="nc" id="L454">            throw new MZTabException(error);</span>
+        }
+
+<span class="fc" id="L457">        return studyVariable;</span>
+    }
+
+    /**
+     * Parse header to a index id number.
+     * If exists parse error, stop validate and throw {@link uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException} directly.
+     *
+     * @param header a {@link java.lang.String} object.
+     * @param id a {@link java.lang.String} object.
+     * @return a int.
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException if any structural or logical errors are encountered that prohibit further processing.
+     */
+    protected int parseIndex(String header, String id) throws MZTabException {
+<span class="fc" id="L470">        return parseIndex(header, id, header);</span>
+    }
+
+    /**
+     * Like {@link #parseIndex(String, String)}, with the column as written in
+     * the file for the error's location when header was normalised.
+     */
+    private int parseIndex(String header, String id, String column) throws MZTabException {
+        try {
+<span class="fc" id="L479">            Integer index = Integer.parseInt(id);</span>
+<span class="pc bpc" id="L480" title="1 of 2 branches missed.">            if (index &lt; 1) {</span>
+<span class="nc" id="L481">                throw new NumberFormatException();</span>
+            }
+
+<span class="fc" id="L484">            return index;</span>
+<span class="nc" id="L485">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L486">            MZTabError error = new MZTabError(LogicalErrorType.IdNumber, lineNumber, header, id).column(column);</span>
+<span class="nc" id="L487">            throw new MZTabException(error);</span>
+        }
+    }
+
+    /**
+     * &lt;p&gt;Getter for the field &lt;code&gt;factory&lt;/code&gt;.&lt;/p&gt;
+     *
+     * @return a {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} object.
+     */
+    public MZTabColumnFactory getFactory() {
+<span class="fc" id="L497">        return factory;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

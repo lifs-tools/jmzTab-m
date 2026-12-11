@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AbundanceColumn.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ebi.pride.jmztab2.model</a> &gt; <span class="el_source">AbundanceColumn.java</span></div><h1>AbundanceColumn.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package uk.ac.ebi.pride.jmztab2.model;
+
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.StudyVariable;
+import java.util.SortedMap;
+import java.util.TreeMap;
+
+/**
+ * If the data exporter wishes to report only final results for 'Summary' files (i.e. following averaging over replicates),
+ * then these MUST be reported as quantitative values in the columns associated with the study_variable[1-n] (e.g.
+ * abundance_study_variable[1]). mzTab allows the reporting of abundance, standard deviation, and standard error
+ * for any study_variable. The unit of values in the abundance column MUST be specified in the metadata section of the mzTab file.
+ * The reported values SHOULD represent the final result of the performed data analysis. The exact meaning of the values will
+ * thus depend on the used analysis pipeline and quantitation method and is not expected to be comparable across multiple mzTab files.
+ *
+ * @author qingwei
+ * @author nilshoffmann
+ * @since 23/05/13
+ *
+ */
+public class AbundanceColumn extends MZTabColumn {
+
+    /**
+     * Abundance column kinds. {@link #toString()} returns the column name.
+     */
+<span class="fc" id="L41">    public enum Field {</span>
+<span class="fc" id="L42">        ABUNDANCE_ASSAY(&quot;abundance_assay&quot;, Double.class),</span>
+<span class="fc" id="L43">        ABUNDANCE_STUDY_VARIABLE(&quot;abundance_study_variable&quot;, Double.class),</span>
+<span class="fc" id="L44">        ABUNDANCE_VARIATION_STUDY_VARIABLE(&quot;abundance_variation_study_variable&quot;, Double.class);</span>
+
+        private final String name;
+        private final Class columnType;
+
+<span class="fc" id="L49">        Field(String name, Class columnType) {</span>
+<span class="fc" id="L50">            this.name = name;</span>
+<span class="fc" id="L51">            this.columnType = columnType;</span>
+<span class="fc" id="L52">        }</span>
+
+        @Override
+        public String toString() {
+<span class="fc" id="L56">            return name;</span>
+        }
+    }
+
+    /**
+     * Generate an abundance column. The header is {Field#name}[element id],
+     * the data type is Double.
+     */
+    private AbundanceColumn(Field field, Object element, int order) {
+<span class="fc" id="L65">        super(field.name, field.columnType, true, order);</span>
+<span class="fc" id="L66">        setElement(element);</span>
+<span class="fc" id="L67">    }</span>
+
+    /**
+     * Generate an abundance optional column as measured in the given assay,
+     * with header abundance_assay[id].
+     *
+     * @param section SHOULD be a small molecule table section.
+     * @param assay SHOULD not be null.
+     * @param order the column's order within its section, e.g. its 1-based
+     * header position.
+     * @return an abundance optional column as measured in the given assay.
+     */
+    public static MZTabColumn createOptionalColumn(Section section, Assay assay, int order) {
+<span class="fc" id="L80">        checkSection(section);</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        if (assay == null) {</span>
+<span class="nc" id="L82">            throw new NullPointerException(&quot;Assay should not be null!&quot;);</span>
+        }
+<span class="fc" id="L84">        return new AbundanceColumn(Field.ABUNDANCE_ASSAY, assay, order);</span>
+    }
+
+    /**
+     * Generate an abundance optional column for the given study variable.
+     *
+     * @param section SHOULD be a small molecule table section.
+     * @param studyVariable SHOULD not be null.
+     * @param columnHeader the column header with the leading &quot;abundance_&quot;
+     * removed; must start with &quot;study_variable&quot; or &quot;variation_study_variable&quot;.
+     * @param order the column's order within its section, e.g. its 1-based
+     * header position.
+     * @return the abundance column.
+     */
+    public static MZTabColumn createOptionalColumn(Section section, StudyVariable studyVariable, String columnHeader, int order) {
+<span class="fc" id="L99">        checkSection(section);</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (studyVariable == null) {</span>
+<span class="nc" id="L101">            throw new NullPointerException(&quot;Study Variable should not be null!&quot;);</span>
+        }
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (columnHeader.startsWith(&quot;study_variable&quot;)) {</span>
+<span class="fc" id="L104">            return new AbundanceColumn(Field.ABUNDANCE_STUDY_VARIABLE, studyVariable, order);</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        } else if (columnHeader.startsWith(&quot;variation_study_variable&quot;)) {</span>
+<span class="fc" id="L106">            return new AbundanceColumn(Field.ABUNDANCE_VARIATION_STUDY_VARIABLE, studyVariable, order);</span>
+        }
+<span class="nc" id="L108">        throw new IllegalArgumentException(&quot;column header &quot; + columnHeader + &quot; is not allowed for abundance definition!&quot;);</span>
+    }
+
+    /**
+     * Generate abundance_study_variable[id] at {@code lastOrder + 1} and
+     * abundance_variation_study_variable[id] at {@code lastOrder + 2}.
+     *
+     * @param section SHOULD be a small molecule table section.
+     * @param studyVariable SHOULD not be null.
+     * @param lastOrder the order of the column preceding the new columns.
+     * @return both columns keyed by position.
+     */
+    public static SortedMap&lt;ColumnPosition, MZTabColumn&gt; createOptionalColumns(Section section, StudyVariable studyVariable, int lastOrder) {
+<span class="nc" id="L121">        MZTabColumn abundance = createOptionalColumn(section, studyVariable, &quot;study_variable&quot;, lastOrder + 1);</span>
+<span class="nc" id="L122">        MZTabColumn variation = createOptionalColumn(section, studyVariable, &quot;variation_study_variable&quot;, lastOrder + 2);</span>
+<span class="nc" id="L123">        SortedMap&lt;ColumnPosition, MZTabColumn&gt; columns = new TreeMap&lt;&gt;();</span>
+<span class="nc" id="L124">        columns.put(abundance.getPosition(), abundance);</span>
+<span class="nc" id="L125">        columns.put(variation.getPosition(), variation);</span>
+<span class="nc" id="L126">        return columns;</span>
+    }
+
+    private static void checkSection(Section section) {
+<span class="pc bpc" id="L130" title="2 of 4 branches missed.">        if (section.isComment() || section.isMetadata()) {</span>
+<span class="nc" id="L131">            throw new IllegalArgumentException(&quot;Section should be SmallMolecule, SmallMoleculeFeature or SmallMoleculeEvidence.&quot;);</span>
+        }
+<span class="fc" id="L133">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClosestKey.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io</a> &gt; <span class="el_source">ClosestKey.java</span></div><h1>ClosestKey.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io;
+
+import java.util.Collection;
+import java.util.Locale;
+
+/**
+ * Finds the known key that an unknown key most likely means, for the &quot;Did you
+ * mean&quot; hints of unknown JSON keys (Warn-1047, #284) and unknown metadata keys
+ * (Warn-1049, #92).
+ */
+public final class ClosestKey {
+
+    private static final int MAX_DISTANCE = 2;
+
+    private ClosestKey() {
+    }
+
+    /**
+     * The known key that the unknown one most likely means: the same apart
+     * from case, '_', '-' and '.', or at most {@value #MAX_DISTANCE} edits
+     * from it after that.
+     *
+     * @param key the unknown key
+     * @param known the keys of the object
+     * @return the known key, or null if none is close
+     */
+    public static String closest(String key, Collection&lt;Object&gt; known) {
+<span class="pc bpc" id="L43" title="1 of 2 branches missed.">        if (known == null) {</span>
+<span class="nc" id="L44">            return null;</span>
+        }
+<span class="fc" id="L46">        String normalized = normalize(key);</span>
+<span class="fc" id="L47">        String best = null;</span>
+<span class="fc" id="L48">        int bestDistance = MAX_DISTANCE + 1;</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        for (Object candidate : known) {</span>
+<span class="fc" id="L50">            String name = String.valueOf(candidate);</span>
+<span class="fc" id="L51">            int distance = distance(normalized, normalize(name));</span>
+<span class="pc bpc" id="L52" title="1 of 4 branches missed.">            if (distance &lt; bestDistance &amp;&amp; distance &lt; normalized.length() / 2 + 1) {</span>
+<span class="fc" id="L53">                best = name;</span>
+<span class="fc" id="L54">                bestDistance = distance;</span>
+            }
+<span class="fc" id="L56">        }</span>
+<span class="fc" id="L57">        return best;</span>
+    }
+
+    private static String normalize(String key) {
+<span class="fc" id="L61">        return key.toLowerCase(Locale.ROOT).replaceAll(&quot;[^a-z0-9]&quot;, &quot;&quot;);</span>
+    }
+
+    /** Levenshtein distance. */
+    private static int distance(String a, String b) {
+<span class="fc" id="L66">        int[] previous = new int[b.length() + 1];</span>
+<span class="fc" id="L67">        int[] current = new int[b.length() + 1];</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        for (int j = 0; j &lt;= b.length(); j++) {</span>
+<span class="fc" id="L69">            previous[j] = j;</span>
+        }
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        for (int i = 1; i &lt;= a.length(); i++) {</span>
+<span class="fc" id="L72">            current[0] = i;</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">            for (int j = 1; j &lt;= b.length(); j++) {</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;</span>
+<span class="fc" id="L75">                current[j] = Math.min(Math.min(current[j - 1] + 1, previous[j] + 1),</span>
+                    previous[j - 1] + cost);
+            }
+<span class="fc" id="L78">            int[] swap = previous;</span>
+<span class="fc" id="L79">            previous = current;</span>
+<span class="fc" id="L80">            current = swap;</span>
+        }
+<span class="fc" id="L82">        return previous[b.length()];</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

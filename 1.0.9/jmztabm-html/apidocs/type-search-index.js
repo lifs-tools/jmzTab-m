@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html","k":"18"},{"p":"org.lifstools.mztab2.html","l":"HtmlReportOptions","k":"11"},{"p":"org.lifstools.mztab2.html","l":"MzTabHtmlWriter"},{"p":"org.lifstools.mztab2.html","l":"PlotlyMode","k":"9"}];updateSearchResults();

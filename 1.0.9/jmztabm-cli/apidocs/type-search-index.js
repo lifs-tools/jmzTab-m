@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html","k":"18"},{"p":"org.lifstools.mztab2.cli","l":"MZTabCommandLine"},{"p":"org.lifstools.mztab2.cli","l":"RealStderrAppender"}];updateSearchResults();

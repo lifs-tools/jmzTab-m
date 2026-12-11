@@ -1,0 +1,841 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MZTabCommandLine.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m CLI</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.cli</a> &gt; <span class="el_source">MZTabCommandLine.java</span></div><h1>MZTabCommandLine.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.cli;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.LoggerContext;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import org.lifstools.mztab2.html.HtmlReportOptions;
+import org.lifstools.mztab2.html.MzTabHtmlWriter;
+import org.lifstools.mztab2.html.PlotlyMode;
+import org.lifstools.mztab2.io.MzTabFileParser;
+import org.lifstools.mztab2.io.MzTabNonValidatingWriter;
+import org.lifstools.mztab2.io.json.MzTabJsonReader;
+import org.lifstools.mztab2.model.MzTab;
+import org.lifstools.mztab2.model.ValidationMessage;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+import static org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum.ERROR;
+import static org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum.WARN;
+import org.lifstools.mztab2.validation.CvMappingValidator;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.time.Instant;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.Locale;
+import java.util.ArrayList;
+import java.util.Properties;
+import java.util.stream.Collectors;
+import jakarta.xml.bind.JAXBException;
+import org.apache.commons.cli.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorTypeMap;
+import uk.ac.ebi.pride.jmztab2.utils.errors.ValidationStrictness;
+
+/**
+ * &lt;p&gt;
+ * MZTabCommandLine class.&lt;/p&gt;
+ *
+ * @author qingwei
+ * @author nilshoffmann
+ * @since 17/09/13
+ *
+ */
+<span class="nc" id="L69">public class MZTabCommandLine {</span>
+
+    private static final String HTML_OPT = &quot;toHtml&quot;;
+    private static final String HTML_PLOTLY_OPT = &quot;htmlPlotly&quot;;
+    private static final String STRICT_OPT = &quot;strict&quot;;
+
+    // ValidationMessage.code holds MZTabError.toString(): &quot;[Warn-1043] line 12: ...&quot;
+<span class="fc" id="L76">    private static final Pattern MESSAGE_CODE = Pattern.compile(&quot;^(\\[[A-Za-z]+-\\d+\\])&quot;);</span>
+<span class="fc" id="L77">    private static final Logger LOGGER = LoggerFactory.getLogger(</span>
+        MZTabCommandLine.class);
+
+    private static String getAppInfo() throws IOException {
+<span class="fc" id="L81">        Properties p = new Properties();</span>
+<span class="fc" id="L82">        p.load(MZTabCommandLine.class.getResourceAsStream(</span>
+            &quot;/application.properties&quot;));
+<span class="fc" id="L84">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L85">        String buildDate = p.getProperty(&quot;app.build.date&quot;, &quot;no build date&quot;);</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">        if (!&quot;no build date&quot;.equals(buildDate)) {</span>
+<span class="fc" id="L87">            Instant instant = Instant.ofEpochMilli(Long.parseLong(buildDate));</span>
+<span class="fc" id="L88">            buildDate = instant.toString();</span>
+        }
+        /*
+         *Property keys are in src/main/resources/application.properties
+         */
+<span class="fc" id="L93">        sb.append(&quot;Running &quot;).</span>
+<span class="fc" id="L94">            append(p.getProperty(&quot;app.name&quot;, &quot;undefined app&quot;)).</span>
+<span class="fc" id="L95">            append(&quot;\n\r&quot;).</span>
+<span class="fc" id="L96">            append(&quot; version: '&quot;).</span>
+<span class="fc" id="L97">            append(p.getProperty(&quot;app.version&quot;, &quot;unknown version&quot;)).</span>
+<span class="fc" id="L98">            append(&quot;'&quot;).</span>
+<span class="fc" id="L99">            append(&quot;\n\r&quot;).</span>
+<span class="fc" id="L100">            append(&quot; build-date: '&quot;).</span>
+<span class="fc" id="L101">            append(buildDate).</span>
+<span class="fc" id="L102">            append(&quot;'&quot;).</span>
+<span class="fc" id="L103">            append(&quot;\n\r&quot;).</span>
+<span class="fc" id="L104">            append(&quot; scm-location: '&quot;).</span>
+<span class="fc" id="L105">            append(p.getProperty(&quot;scm.location&quot;, &quot;no scm location&quot;)).</span>
+<span class="fc" id="L106">            append(&quot;'&quot;).</span>
+<span class="fc" id="L107">            append(&quot;\n\r&quot;).</span>
+<span class="fc" id="L108">            append(&quot; commit: '&quot;).</span>
+<span class="fc" id="L109">            append(p.getProperty(&quot;scm.commit.id&quot;, &quot;no commit id&quot;)).</span>
+<span class="fc" id="L110">            append(&quot;'&quot;).</span>
+<span class="fc" id="L111">            append(&quot;\n\r&quot;).</span>
+<span class="fc" id="L112">            append(&quot; branch: '&quot;).</span>
+<span class="fc" id="L113">            append(p.getProperty(&quot;scm.branch&quot;, &quot;no branch&quot;)).</span>
+<span class="fc" id="L114">            append(&quot;'&quot;).</span>
+<span class="fc" id="L115">            append(&quot;\n\r&quot;);</span>
+<span class="fc" id="L116">        return sb.toString();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * Runs the command line parser for mzTab, including validation.&lt;/p&gt;
+     *
+     * @param args an array of {@link java.lang.String} objects.
+     * @throws java.lang.Exception if any.
+     */
+    @SuppressWarnings(&quot;static-access&quot;)
+    public static void main(String[] args) throws Exception {
+<span class="nc" id="L128">        MZTabErrorTypeMap typeMap = new MZTabErrorTypeMap();</span>
+<span class="nc" id="L129">        CommandLineParser parser = new PosixParser();</span>
+<span class="nc" id="L130">        Options options = new Options();</span>
+<span class="nc" id="L131">        String logLevelOpt = addLogLevelOption(options);</span>
+<span class="nc" id="L132">        String verboseOpt = addVerboseOption(options);</span>
+<span class="nc" id="L133">        String helpOpt = addHelpOption(options);</span>
+<span class="nc" id="L134">        String versionOpt = addVersionOption(options);</span>
+<span class="nc" id="L135">        String msgOpt = addMessageOption(options);</span>
+<span class="nc" id="L136">        String outOpt = addOutFileOption(options);</span>
+<span class="nc" id="L137">        String checkOpt = addCheckOption(options);</span>
+<span class="nc" id="L138">        String levelOpt = addLevelOption(options);</span>
+<span class="nc" id="L139">        String serializeOpt = addSerializeOption(options);</span>
+<span class="nc" id="L140">        String deserializeOpt = addDeserializeOption(options);</span>
+<span class="nc" id="L141">        String checkSemanticOpt = addCheckSemanticOption(options);</span>
+<span class="nc" id="L142">        addHtmlOption(options);</span>
+<span class="nc" id="L143">        addHtmlPlotlyOption(options);</span>
+<span class="nc" id="L144">        addStrictOption(options);</span>
+
+        //TODO add option to set whether extra terms not defined in mapping file create a warning or error
+//        options.addOption()
+        // Parse command line
+<span class="nc" id="L149">        CommandLine line = parser.parse(options, args);</span>
+<span class="nc bnc" id="L150" title="All 4 branches missed.">        if (line.getOptions().length == 0 || line.hasOption(helpOpt)) {</span>
+<span class="nc" id="L151">            HelpFormatter formatter = new HelpFormatter();</span>
+<span class="nc" id="L152">            formatter.printHelp(&quot;jmztabm-cli&quot;, options);</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">        } else if (line.hasOption(msgOpt)) {</span>
+<span class="nc" id="L154">            handleMsgOption(line, msgOpt, typeMap);</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">        } else if (line.hasOption(versionOpt)) {</span>
+<span class="nc" id="L156">            LOGGER.info(getAppInfo());</span>
+        } else {
+<span class="nc bnc" id="L158" title="All 2 branches missed.">            if (line.hasOption(logLevelOpt)) {</span>
+<span class="nc" id="L159">                handleLogLevelOption(line.getOptionValue(logLevelOpt));</span>
+<span class="nc bnc" id="L160" title="All 2 branches missed.">            } else if (line.hasOption(verboseOpt)) {</span>
+<span class="nc" id="L161">                handleVerboseOption();</span>
+            } else {
+<span class="nc" id="L163">                LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();</span>
+<span class="nc" id="L164">                LOGGER.info(&quot;Using default global logger level: '{}'&quot;, ctx.getLogger(Logger.ROOT_LOGGER_NAME).getLevel());</span>
+            }
+<span class="nc" id="L166">            boolean hadErrorsOrWarnings = handleValidationOptions(line, outOpt,</span>
+                levelOpt, serializeOpt,
+                deserializeOpt, checkOpt, checkSemanticOpt);
+<span class="nc bnc" id="L169" title="All 2 branches missed.">            if (hadErrorsOrWarnings) {</span>
+<span class="nc" id="L170">                System.exit(1);</span>
+            }
+        }
+<span class="nc" id="L173">    }</span>
+
+    protected static String addVersionOption(Options options) {
+<span class="nc" id="L176">        String versionOpt = &quot;version&quot;;</span>
+<span class="nc" id="L177">        options.addOption(&quot;v&quot;, versionOpt, false, &quot;Print version information.&quot;);</span>
+<span class="nc" id="L178">        return versionOpt;</span>
+    }
+
+    protected static String addHelpOption(Options options) {
+<span class="nc" id="L182">        String helpOpt = &quot;help&quot;;</span>
+<span class="nc" id="L183">        options.addOption(&quot;h&quot;, helpOpt, false, &quot;Print help message.&quot;);</span>
+<span class="nc" id="L184">        return helpOpt;</span>
+    }
+
+    protected static String addCheckSemanticOption(Options options) throws IllegalArgumentException {
+<span class="fc" id="L188">        String checkSemanticOpt = &quot;s&quot;;</span>
+<span class="fc" id="L189">        Option checkSemanticOption = OptionBuilder.</span>
+<span class="fc" id="L190">            withLongOpt(&quot;checkSemantic&quot;).</span>
+<span class="fc" id="L191">            isRequired(false).</span>
+<span class="fc" id="L192">            hasOptionalArgs(1).</span>
+<span class="fc" id="L193">            withDescription(&quot;Example: -s /path/to/mappingFile.xml. Use the provided mapping file for semantic validation. If no mapping file is provided, the default one will be used. Requires an active internet connection!&quot;).</span>
+<span class="fc" id="L194">            create(checkSemanticOpt);</span>
+<span class="fc" id="L195">        options.addOption(checkSemanticOption);</span>
+<span class="fc" id="L196">        return checkSemanticOpt;</span>
+    }
+
+    protected static String addDeserializeOption(Options options) {
+<span class="fc" id="L200">        String deserializeOpt = &quot;fromJson&quot;;</span>
+<span class="fc" id="L201">        options.addOption(null, deserializeOpt, false,</span>
+            &quot;Example: --fromJson. Will parse inFile as JSON and write mzTab representation to disk. Requires validation to be successful!&quot;);
+<span class="fc" id="L203">        return deserializeOpt;</span>
+    }
+
+    protected static String addSerializeOption(Options options) {
+<span class="fc" id="L207">        String serializeOpt = &quot;toJson&quot;;</span>
+<span class="fc" id="L208">        options.addOption(null, serializeOpt, false,</span>
+            &quot;Example: --toJson. Will write a json representation of inFile to disk. Requires validation to be successful!&quot;);
+<span class="fc" id="L210">        return serializeOpt;</span>
+    }
+
+    protected static String addHtmlOption(Options options) {
+<span class="fc" id="L214">        Option html = new Option(null, HTML_OPT, true,</span>
+            &quot;Example: --toHtml [report.html]. Will write an interactive, self-contained HTML report of inFile &quot;
+            + &quot;and its validation messages (structural, and semantic with -s). Without a file name, &quot;
+            + &quot;&lt;inFile name&gt;.html is written to the current directory. Written even if validation fails.&quot;);
+<span class="fc" id="L218">        html.setOptionalArg(true);</span>
+<span class="fc" id="L219">        html.setArgName(&quot;file&quot;);</span>
+<span class="fc" id="L220">        options.addOption(html);</span>
+<span class="fc" id="L221">        return HTML_OPT;</span>
+    }
+
+    protected static String addHtmlPlotlyOption(Options options) {
+<span class="fc" id="L225">        options.addOption(null, HTML_PLOTLY_OPT, true,</span>
+            &quot;Example: --htmlPlotly inline|cdn|none. How --toHtml provides Plotly for the plots: 'inline' (default) &quot;
+            + &quot;bundles it into the report, 'cdn' keeps the report small, the report then loads Plotly from &quot;
+            + &quot;cdn.plot.ly when opened, 'none' omits the plots.&quot;);
+<span class="fc" id="L229">        return HTML_PLOTLY_OPT;</span>
+    }
+
+    protected static String addStrictOption(Options options) {
+<span class="fc" id="L233">        options.addOption(null, STRICT_OPT, false,</span>
+            &quot;Example: -c in.mzTab --strict. Strict validation, e.g. for repositories: the run fails (exit code 1) &quot;
+            + &quot;on any warning of the structural or the semantic validation, as on an error, whatever -l is &quot;
+            + &quot;(-l Error is raised to Warn, so that warnings are found). Info messages do not fail the run. &quot;
+            + &quot;The messages keep their codes and levels.&quot;);
+<span class="fc" id="L238">        return STRICT_OPT;</span>
+    }
+
+    /**
+     * The level of the validation: with {@code --strict}, at least Warn, so
+     * that the warnings that fail a strict run are collected.
+     *
+     * @param line the command line
+     * @param level the level chosen with -l, or the default
+     * @return the level to validate at
+     */
+    protected static MZTabErrorType.Level validationLevel(CommandLine line, MZTabErrorType.Level level) {
+<span class="pc bpc" id="L250" title="1 of 6 branches missed.">        if (line.hasOption(STRICT_OPT) &amp;&amp; (level == null || level == MZTabErrorType.Level.Error)) {</span>
+<span class="fc" id="L251">            LOGGER.info(&quot;--{}: validating at level 'Warn' instead of '{}', so that warnings are found&quot;,</span>
+<span class="pc bpc" id="L252" title="1 of 2 branches missed.">                STRICT_OPT, level == null ? MZTabErrorType.Level.Error : level);</span>
+<span class="fc" id="L253">            return MZTabErrorType.Level.Warn;</span>
+        }
+<span class="fc" id="L255">        return level;</span>
+    }
+
+    /**
+     * Which messages fail the run: with {@code --strict}, errors and
+     * warnings; without it, the warnings and errors that the level lets in
+     * (Info and Warn: both; Error: errors only), as before.
+     *
+     * @param line the command line
+     * @param level the level of the validation
+     * @return the strictness of the run
+     */
+    protected static ValidationStrictness strictness(CommandLine line, MZTabErrorType.Level level) {
+<span class="fc bfc" id="L268" title="All 2 branches covered.">        if (line.hasOption(STRICT_OPT)) {</span>
+<span class="fc" id="L269">            return ValidationStrictness.STRICT;</span>
+        }
+<span class="pc bpc" id="L271" title="1 of 2 branches missed.">        return ValidationStrictness.forValidationLevel(level == null ? MZTabErrorType.Level.Error : level);</span>
+    }
+
+    protected static String addLevelOption(Options options) {
+<span class="fc" id="L275">        String levelOpt = &quot;l&quot;;</span>
+<span class="fc" id="L276">        options.addOption(levelOpt, &quot;level&quot;, true,</span>
+            &quot;Choose validation level (Info, Warn, Error), default level is Info!&quot;);
+<span class="fc" id="L278">        return levelOpt;</span>
+    }
+    
+    protected static String addLogLevelOption(Options options) {
+<span class="fc" id="L282">        String levelOpt = &quot;logLevel&quot;;</span>
+<span class="fc" id="L283">        options.addOption(null, levelOpt, true,</span>
+            &quot;Choose verbosity of logging level (Trace, Debug, Info, Warn, Error), default level is Info! Debug and Trace are written to stderr.&quot;);
+<span class="fc" id="L285">        return levelOpt;</span>
+    }
+
+    protected static String addVerboseOption(Options options) {
+<span class="fc" id="L289">        String verboseOpt = &quot;verbose&quot;;</span>
+<span class="fc" id="L290">        options.addOption(null, verboseOpt, false,</span>
+            &quot;Show what the parser and the validators do (debug log of jmzTab-m) on stderr. Use --logLevel Trace for more.&quot;);
+<span class="fc" id="L292">        return verboseOpt;</span>
+    }
+
+    /**
+     * Sets the loggers of jmzTab-m to DEBUG; the libraries stay at their level.
+     */
+    protected static void handleVerboseOption() {
+<span class="fc" id="L299">        LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();</span>
+<span class="fc" id="L300">        ctx.getLogger(&quot;org.lifstools&quot;).setLevel(Level.DEBUG);</span>
+<span class="fc" id="L301">        ctx.getLogger(&quot;uk.ac.ebi.pride.jmztab2&quot;).setLevel(Level.DEBUG);</span>
+<span class="fc" id="L302">    }</span>
+    
+    protected static String addCheckOption(Options options) throws IllegalArgumentException {
+<span class="fc" id="L305">        String checkOpt = &quot;c&quot;;</span>
+<span class="fc" id="L306">        Option checkSemanticOption = OptionBuilder.</span>
+<span class="fc" id="L307">            withLongOpt(&quot;check&quot;).</span>
+<span class="fc" id="L308">            isRequired(false).</span>
+<span class="fc" id="L309">            hasArgs(1).</span>
+<span class="fc" id="L310">            withDescription(&quot;Example: -c /path/to/file.mztab. Check and validate the provided a mzTab file.&quot;).</span>
+<span class="fc" id="L311">            create(checkOpt);</span>
+<span class="fc" id="L312">        options.addOption(checkSemanticOption);</span>
+<span class="fc" id="L313">        return checkOpt;</span>
+    }
+
+    protected static String addOutFileOption(Options options) {
+<span class="fc" id="L317">        String outOpt = &quot;o&quot;;</span>
+<span class="fc" id="L318">        options.addOption(outOpt, &quot;outFile&quot;, true,</span>
+            &quot;Example: -o \&quot;output.txt\&quot;. Record validation messages into outfile. If not set, print validation messages to stdout/stderr.&quot;);
+<span class="fc" id="L320">        return outOpt;</span>
+    }
+
+    protected static String addMessageOption(Options options) throws IllegalArgumentException {
+<span class="nc" id="L324">        String msgOpt = &quot;message&quot;;</span>
+<span class="nc" id="L325">        Option msgOption = OptionBuilder.withLongOpt(&quot;message&quot;).hasArgs(1).</span>
+<span class="nc" id="L326">            withDescription(</span>
+                &quot;Example: -m 1002. Print validation message detail information based on error code.&quot;).
+<span class="nc" id="L328">            create(&quot;m&quot;);</span>
+<span class="nc" id="L329">        options.addOption(msgOption);</span>
+<span class="nc" id="L330">        return msgOpt;</span>
+    }
+    
+    protected static void handleLogLevelOption(String logLevel) {
+<span class="pc bpc" id="L334" title="1 of 2 branches missed.">        if (logLevel != null) {</span>
+<span class="fc" id="L335">           LOGGER.info(&quot;Setting global logger level to: {}&quot;, logLevel.toUpperCase());</span>
+<span class="fc" id="L336">           LOGGER.info(&quot;Setting org.lifs-tools logger level to: {}&quot;, logLevel.toUpperCase());</span>
+<span class="fc" id="L337">           LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();</span>
+<span class="pc bpc" id="L338" title="5 of 6 branches missed.">           switch(logLevel.toUpperCase()) {</span>
+               case &quot;INFO&quot;:
+<span class="nc" id="L340">                ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.INFO);</span>
+<span class="nc" id="L341">                ctx.getLogger(&quot;org.lifstools&quot;).setLevel(Level.INFO);</span>
+<span class="nc" id="L342">                ctx.getLogger(&quot;uk.ac.ebi.pride.jmztab2&quot;).setLevel(Level.INFO);</span>
+<span class="nc" id="L343">                break;   </span>
+               case &quot;WARN&quot;:
+<span class="nc" id="L345">                ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.WARN);</span>
+<span class="nc" id="L346">                ctx.getLogger(&quot;org.lifstools&quot;).setLevel(Level.WARN);</span>
+<span class="nc" id="L347">                ctx.getLogger(&quot;uk.ac.ebi.pride.jmztab2&quot;).setLevel(Level.WARN);</span>
+<span class="nc" id="L348">                break;</span>
+               case &quot;ERROR&quot;:
+<span class="nc" id="L350">                ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.ERROR);</span>
+<span class="nc" id="L351">                ctx.getLogger(&quot;org.lifstools&quot;).setLevel(Level.ERROR);</span>
+<span class="nc" id="L352">                ctx.getLogger(&quot;uk.ac.ebi.pride.jmztab2&quot;).setLevel(Level.ERROR);</span>
+<span class="nc" id="L353">                break;</span>
+               case &quot;DEBUG&quot;:
+<span class="nc" id="L355">                ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.DEBUG);</span>
+<span class="nc" id="L356">                ctx.getLogger(&quot;org.lifstools&quot;).setLevel(Level.DEBUG);</span>
+<span class="nc" id="L357">                ctx.getLogger(&quot;uk.ac.ebi.pride.jmztab2&quot;).setLevel(Level.DEBUG);</span>
+<span class="nc" id="L358">                break;</span>
+               case &quot;TRACE&quot;:
+<span class="fc" id="L360">                ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.TRACE);</span>
+<span class="fc" id="L361">                ctx.getLogger(&quot;org.lifstools&quot;).setLevel(Level.TRACE);</span>
+<span class="fc" id="L362">                ctx.getLogger(&quot;uk.ac.ebi.pride.jmztab2&quot;).setLevel(Level.TRACE);</span>
+<span class="fc" id="L363">                break;</span>
+               default:
+<span class="nc" id="L365">                LOGGER.warn(&quot;Unknown log level '{}', keeping the default&quot;, logLevel);</span>
+                break;
+           }
+        }
+<span class="fc" id="L369">    }</span>
+
+    protected static boolean handleValidationOptions(CommandLine line,
+        String outOpt, String levelOpt, String serializeOpt,
+        String deserializeOpt, String checkOpt, String checkSemanticOpt) throws IOException, JAXBException, IllegalArgumentException, URISyntaxException {
+<span class="fc" id="L374">        File outFile = null;</span>
+<span class="fc bfc" id="L375" title="All 2 branches covered.">        if (line.hasOption(outOpt)) {</span>
+<span class="fc" id="L376">            outFile = new File(line.getOptionValue(outOpt));</span>
+<span class="fc" id="L377">            LOGGER.info(&quot;Redirecting validator output to file {}&quot;, outFile);</span>
+        }
+
+<span class="fc" id="L380">        PrintStream stdout = System.out;</span>
+<span class="fc" id="L381">        PrintStream stderr = System.err;</span>
+<span class="fc" id="L382">        PrintStream out = System.out;</span>
+        try {
+<span class="fc bfc" id="L384" title="All 2 branches covered.">            if (outFile != null) {</span>
+<span class="fc" id="L385">                out = new PrintStream(new BufferedOutputStream(</span>
+                    new FileOutputStream(outFile, false)), true, &quot;UTF8&quot;);
+            }
+<span class="fc" id="L388">            System.setOut(out);</span>
+<span class="fc" id="L389">            System.setErr(out);</span>
+<span class="fc" id="L390">            LOGGER.info(getAppInfo());</span>
+<span class="fc" id="L391">            MZTabErrorType.Level level = MZTabErrorType.Level.Info;</span>
+<span class="fc bfc" id="L392" title="All 2 branches covered.">            if (line.hasOption(levelOpt)) {</span>
+<span class="fc" id="L393">                level = MZTabErrorType.findLevel(line.getOptionValue(</span>
+                    levelOpt));
+<span class="fc" id="L395">                LOGGER.info(&quot;Validator set to level '{}'&quot;, level);</span>
+            } else {
+<span class="fc" id="L397">                LOGGER.info(</span>
+                    &quot;Validator set to default level '{}'&quot;, level);
+            }
+<span class="fc" id="L400">            boolean serializeToJson = false;</span>
+<span class="pc bpc" id="L401" title="1 of 2 branches missed.">            if (line.hasOption(serializeOpt)) {</span>
+<span class="nc" id="L402">                serializeToJson = true;</span>
+            }
+
+<span class="fc" id="L405">            boolean deserializeFromJson = false;</span>
+<span class="fc bfc" id="L406" title="All 2 branches covered.">            if (line.hasOption(deserializeOpt)) {</span>
+<span class="fc" id="L407">                deserializeFromJson = true;</span>
+            }
+<span class="fc" id="L409">            return handleValidation(line, checkOpt, out, level,</span>
+                checkSemanticOpt,
+                serializeToJson, deserializeFromJson);
+<span class="nc" id="L412">        } catch (IOException ex) {</span>
+<span class="nc" id="L413">            LOGGER.error(</span>
+                &quot;Caught an IO Exception: &quot;, ex);
+<span class="nc" id="L415">            return true;</span>
+        } finally {
+            // Restore the console before closing a stream opened here, so
+            // that anything reported afterwards is not written to a closed
+            // stream; closing System.out itself would swallow it, too.
+<span class="fc" id="L420">            System.setOut(stdout);</span>
+<span class="fc" id="L421">            System.setErr(stderr);</span>
+<span class="fc bfc" id="L422" title="All 2 branches covered.">            if (outFile != null) {</span>
+<span class="fc" id="L423">                out.close();</span>
+            }
+        }
+    }
+
+    protected static void handleMsgOption(CommandLine line, String msgOpt,
+        MZTabErrorTypeMap typeMap) throws NumberFormatException {
+<span class="nc" id="L430">        String[] values = line.getOptionValues(msgOpt);</span>
+<span class="nc" id="L431">        Integer code = Integer.valueOf(values[0]);</span>
+<span class="nc" id="L432">        MZTabErrorType type = typeMap.getType(code);</span>
+
+<span class="nc bnc" id="L434" title="All 2 branches missed.">        if (type == null) {</span>
+<span class="nc" id="L435">            LOGGER.warn(</span>
+                &quot;Could not find MZTabErrorType for code:&quot; + code);
+        } else {
+<span class="nc" id="L438">            LOGGER.info(&quot;MZTabErrorType for code {}: {}&quot;, code, type);</span>
+        }
+<span class="nc" id="L440">    }</span>
+
+    protected static boolean handleValidation(CommandLine line, String checkOpt,
+        PrintStream outFile, MZTabErrorType.Level level, String checkSemanticOpt,
+        boolean toJson, boolean fromJson) throws URISyntaxException, JAXBException, IllegalArgumentException, IOException {
+<span class="fc" id="L445">        boolean errorsOrWarnings = false;</span>
+<span class="fc" id="L446">        level = validationLevel(line, level);</span>
+<span class="fc" id="L447">        ValidationStrictness strictness = strictness(line, level);</span>
+<span class="pc bpc" id="L448" title="1 of 2 branches missed.">        if (line.hasOption(checkOpt)) {</span>
+<span class="fc" id="L449">            String value = line.getOptionValue(checkOpt);</span>
+<span class="pc bpc" id="L450" title="1 of 2 branches missed.">            if (value == null) {</span>
+<span class="nc" id="L451">                throw new IllegalArgumentException(&quot;No input file provided for validation!&quot;);</span>
+            }
+<span class="fc" id="L453">            File inFile = new File(value.trim());</span>
+<span class="fc" id="L454">            PlotlyMode plotlyMode = PlotlyMode.INLINE;</span>
+<span class="fc bfc" id="L455" title="All 2 branches covered.">            if (line.hasOption(HTML_PLOTLY_OPT)) {</span>
+<span class="fc" id="L456">                String modeValue = line.getOptionValue(HTML_PLOTLY_OPT);</span>
+                try {
+<span class="fc" id="L458">                    plotlyMode = PlotlyMode.valueOf(modeValue.trim().toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L459">                } catch (IllegalArgumentException | NullPointerException ex) {</span>
+<span class="fc" id="L460">                    LOGGER.error(&quot;Invalid value '{}' for --{}: use inline, cdn or none&quot;, modeValue, HTML_PLOTLY_OPT);</span>
+<span class="fc" id="L461">                    return true;</span>
+<span class="fc" id="L462">                }</span>
+            }
+<span class="fc" id="L464">            List&lt;MZTabError&gt; jsonMessages = List.of();</span>
+<span class="fc bfc" id="L465" title="All 2 branches covered.">            if (fromJson) {</span>
+<span class="fc" id="L466">                File tmpFile = new File(inFile.getParentFile(),</span>
+<span class="fc" id="L467">                    inFile.getName() + &quot;.mztab&quot;);</span>
+<span class="fc" id="L468">                LOGGER.info(&quot;Parsing '{}', converting to mzTab file: '{}'&quot;,</span>
+<span class="fc" id="L469">                    inFile.getAbsolutePath(), tmpFile.getAbsolutePath());</span>
+<span class="fc" id="L470">                MzTabNonValidatingWriter w = new MzTabNonValidatingWriter();</span>
+                MzTab mzTab;
+                try {
+<span class="fc" id="L473">                    MzTabJsonReader.Result read = new MzTabJsonReader(createJsonMapper()).read(inFile);</span>
+                    // e.g. unknown keys (#284): reported with the messages of the parser
+<span class="fc" id="L475">                    jsonMessages = read.messages();</span>
+<span class="fc" id="L476">                    mzTab = read.mzTab();</span>
+<span class="nc" id="L477">                } catch (IOException ex) {</span>
+                    // Do not continue: the JSON file itself is not mzTab and
+                    // would only produce misleading validation errors.
+<span class="nc" id="L480">                    LOGGER.error(&quot;Could not read '{}' as mzTab-M JSON: {}&quot;,</span>
+<span class="nc bnc" id="L481" title="All 2 branches missed.">                        inFile.getAbsolutePath(), ex.getMessage() == null</span>
+<span class="nc" id="L482">                        ? ex.getClass().getSimpleName() : ex.getMessage());</span>
+<span class="nc" id="L483">                    return true;</span>
+<span class="fc" id="L484">                }</span>
+<span class="fc bfc" id="L485" title="All 2 branches covered.">                if (mzTab == null) {</span>
+                    // e.g. the &quot;null&quot; that --toJson writes for a file it
+                    // could not parse
+<span class="fc" id="L488">                    LOGGER.error(&quot;Could not read '{}' as mzTab-M JSON: the file contains no mzTab-M object&quot;,</span>
+<span class="fc" id="L489">                        inFile.getAbsolutePath());</span>
+<span class="fc" id="L490">                    return true;</span>
+                }
+<span class="fc" id="L492">                LOGGER.info(&quot;Writing JSON as mzTab to file: {}&quot;, tmpFile.</span>
+<span class="fc" id="L493">                    getAbsolutePath());</span>
+<span class="fc" id="L494">                w.write(tmpFile.toPath(), mzTab);</span>
+<span class="fc" id="L495">                inFile = tmpFile;</span>
+            }
+<span class="fc" id="L497">            LOGGER.info(&quot;Beginning validation of mztab file: {}&quot;, inFile.</span>
+<span class="fc" id="L498">                getAbsolutePath());</span>
+            try {
+<span class="fc" id="L500">                MzTabFileParser mzTabParser = new MzTabFileParser(inFile).inputMessages(jsonMessages);</span>
+<span class="fc" id="L501">                MZTabErrorList errorList = mzTabParser.parse(outFile, level);</span>
+<span class="fc bfc" id="L502" title="All 2 branches covered.">                if (!errorList.isEmpty()) {</span>
+                    // the warnings and errors that fail the run
+<span class="fc" id="L504">                    long nErrorsOrWarnings = strictness.failures(errorList);</span>
+<span class="fc bfc" id="L505" title="All 2 branches covered.">                    errorsOrWarnings = nErrorsOrWarnings &gt; 0;</span>
+                    //these are reported to std.err already.
+<span class="fc" id="L507">                    String summary = &quot;There were &quot; + errorList.size() + &quot; validation messages including &quot; + nErrorsOrWarnings + &quot; warnings or errors during validation of your file, please check the output for details!&quot;;</span>
+<span class="fc bfc" id="L508" title="All 2 branches covered.">                    if (errorsOrWarnings) {</span>
+<span class="fc" id="L509">                        LOGGER.error(summary);</span>
+                    } else {
+<span class="fc" id="L511">                        LOGGER.info(summary);</span>
+                    }
+<span class="fc" id="L513">                } else {</span>
+<span class="fc" id="L514">                    LOGGER.info(&quot;There were 0 validation messages during validation of your file!&quot;);</span>
+                }
+<span class="pc bpc" id="L516" title="1 of 2 branches missed.">                if (errorList.isTruncated()) {</span>
+                    // every message the level lets in counts toward the maximum
+<span class="nc" id="L518">                    LOGGER.error(&quot;Validation stopped after {} messages, the maximum: the rest of the file was not validated.&quot;,</span>
+<span class="nc" id="L519">                        errorList.getMaxErrorCount());</span>
+<span class="nc" id="L520">                    errorsOrWarnings = true;</span>
+                }
+<span class="fc" id="L522">                LOGGER.info(value);</span>
+<span class="pc bpc" id="L523" title="1 of 2 branches missed.">                if (toJson) {</span>
+<span class="nc" id="L524">                    errorsOrWarnings |= writeJson(new File(inFile.getName() + &quot;.json&quot;),</span>
+<span class="nc" id="L525">                        mzTabParser.getMZTabFile(), errorList);</span>
+                }
+                // not ||: semantic validation also runs after structural warnings
+<span class="fc" id="L528">                List&lt;ValidationMessage&gt; semanticMessages = new ArrayList&lt;&gt;();</span>
+                try {
+<span class="fc" id="L530">                    errorsOrWarnings |= handleSemanticValidation(line,</span>
+                        checkSemanticOpt, inFile, outFile,
+                        mzTabParser, level, semanticMessages);
+<span class="fc" id="L533">                } catch (URISyntaxException | JAXBException | IOException | RuntimeException ex) {</span>
+                    // the model and the structural messages exist: still write the report below
+<span class="fc" id="L535">                    LOGGER.error(&quot;Semantic validation failed with exception: &quot;, ex);</span>
+<span class="fc" id="L536">                    errorsOrWarnings = true;</span>
+<span class="fc" id="L537">                }</span>
+<span class="fc bfc" id="L538" title="All 2 branches covered.">                if (line.hasOption(HTML_OPT)) {</span>
+                    // written whatever the validation outcome; only a failure to write changes the result
+                    try {
+<span class="fc" id="L541">                        writeHtmlReport(inFile, line.getOptionValue(HTML_OPT), mzTabParser,</span>
+                            errorList, semanticMessages, plotlyMode);
+<span class="fc" id="L543">                    } catch (IOException ioex) {</span>
+<span class="fc" id="L544">                        LOGGER.error(&quot;Caught exception while writing the HTML report for '&quot;</span>
+<span class="fc" id="L545">                            + inFile.getAbsolutePath() + &quot;'&quot;, ioex);</span>
+<span class="fc" id="L546">                        errorsOrWarnings = true;</span>
+<span class="fc" id="L547">                    }</span>
+                }
+<span class="fc bfc" id="L549" title="All 2 branches covered.">                if (line.hasOption(STRICT_OPT)) {</span>
+<span class="fc" id="L550">                    logStrictVerdict(errorList, semanticMessages, errorsOrWarnings);</span>
+                }
+<span class="fc" id="L552">                LOGGER.info(&quot;Finished validation!&quot;);</span>
+<span class="nc" id="L553">            } catch(IOException | RuntimeException ex) {</span>
+<span class="nc" id="L554">                LOGGER.error(&quot;Validation of file '&quot; + inFile.getAbsolutePath() + &quot;' failed with exception: &quot;, ex);</span>
+<span class="nc" id="L555">                return true;</span>
+<span class="fc" id="L556">            }</span>
+        }
+<span class="fc" id="L558">        return errorsOrWarnings;</span>
+    }
+
+    /**
+     * Logs the outcome of a {@code --strict} run with the number of errors
+     * and warnings of the structural and the semantic validation.
+     *
+     * @param structural the messages of the structural validation
+     * @param semantic the messages of the semantic validation
+     * @param failed whether the run failed
+     */
+    private static void logStrictVerdict(MZTabErrorList structural, List&lt;ValidationMessage&gt; semantic, boolean failed) {
+<span class="fc" id="L570">        long errors = structural.getErrorList().stream()</span>
+<span class="pc bpc" id="L571" title="1 of 2 branches missed.">            .filter(e -&gt; e.getType().getLevel() == MZTabErrorType.Level.Error).count()</span>
+<span class="pc bpc" id="L572" title="1 of 2 branches missed.">            + semantic.stream().filter(m -&gt; ValidationStrictness.levelOf(m.getMessageType()) == MZTabErrorType.Level.Error).count();</span>
+<span class="fc" id="L573">        long warnings = structural.getErrorList().stream()</span>
+<span class="fc bfc" id="L574" title="All 2 branches covered.">            .filter(e -&gt; e.getType().getLevel() == MZTabErrorType.Level.Warn).count()</span>
+<span class="pc bpc" id="L575" title="1 of 2 branches missed.">            + semantic.stream().filter(m -&gt; ValidationStrictness.levelOf(m.getMessageType()) == MZTabErrorType.Level.Warn).count();</span>
+<span class="fc" id="L576">        String counts = plural(errors, &quot;error&quot;) + &quot; and &quot; + plural(warnings, &quot;warning&quot;);</span>
+<span class="fc bfc" id="L577" title="All 2 branches covered.">        if (failed) {</span>
+<span class="fc" id="L578">            LOGGER.error(&quot;Strict validation failed: {}; with --{}, warnings fail the run as errors do.&quot;, counts, STRICT_OPT);</span>
+        } else {
+<span class="fc" id="L580">            LOGGER.info(&quot;Strict validation passed: {}.&quot;, counts);</span>
+        }
+<span class="fc" id="L582">    }</span>
+
+    private static String plural(long count, String noun) {
+<span class="fc bfc" id="L585" title="All 2 branches covered.">        return count + &quot; &quot; + noun + (count == 1 ? &quot;&quot; : &quot;s&quot;);</span>
+    }
+
+    /**
+     * Creates the mapper used to read mzTab-M JSON. Unknown and ignored
+     * properties do not stop reading; {@link MzTabJsonReader} reports the
+     * unknown ones as Warn-1047.
+     *
+     * @return the object mapper
+     */
+    protected static ObjectMapper createJsonMapper() {
+<span class="fc" id="L596">        return MzTabJsonReader.createMapper();</span>
+    }
+
+    protected static boolean handleSemanticValidation(CommandLine line,
+        String checkSemanticOpt, File inFile, PrintStream outFile,
+        MzTabFileParser mzTabParser,
+        MZTabErrorType.Level level,
+        List&lt;ValidationMessage&gt; collected) throws JAXBException, MalformedURLException, URISyntaxException {
+<span class="fc" id="L604">        boolean errorsOrWarnings = false;</span>
+<span class="fc bfc" id="L605" title="All 2 branches covered.">        if (line.hasOption(checkSemanticOpt)) {</span>
+<span class="fc" id="L606">            String semValue = line.getOptionValue(</span>
+                checkSemanticOpt);
+            URI mappingFile;
+<span class="pc bpc" id="L609" title="1 of 2 branches missed.">            if (semValue != null) {</span>
+//                if (!&quot;mappingFile&quot;.equals(semValues[0])) {
+//                    LOGGER.error(&quot;Please use the checkSemantic option as follows, if you want to supply a custom mapping file: '-checkSemantic mappingFile=&lt;path/to/mappingfile.xml&gt;'&quot;);
+//                    return true;
+//                }
+                // read file from path
+<span class="fc" id="L615">                File mapping = new File(semValue.trim()).getAbsoluteFile();</span>
+<span class="pc bpc" id="L616" title="1 of 4 branches missed.">                if (!mapping.isFile() || !mapping.canRead()) {</span>
+<span class="fc" id="L617">                    LOGGER.error(</span>
+                        &quot;Mapping file '{}' does not exist or is not readable; semantic validation was not run.&quot;,
+                        mapping);
+<span class="fc" id="L620">                    return true;</span>
+                }
+<span class="fc" id="L622">                mappingFile = mapping.toURI();</span>
+<span class="fc" id="L623">            } else {</span>
+<span class="nc" id="L624">                LOGGER.info(</span>
+                    &quot;Using default mapping file from classpath: /mappings/mzTab-M-mapping.xml&quot;);
+                // read default file
+<span class="nc" id="L627">                mappingFile = CvMappingValidator.class.getResource(</span>
+                    &quot;/mappings/mzTab-M-mapping.xml&quot;).
+<span class="nc" id="L629">                    toURI();</span>
+            }
+<span class="fc bfc" id="L631" title="All 2 branches covered.">            if (mzTabParser.getMZTabFile() == null) {</span>
+<span class="fc" id="L632">                LOGGER.error(</span>
+                    &quot;Semantic validation was not run: the errors above prevent reading the file's content.&quot;);
+<span class="fc" id="L634">                return true;</span>
+            }
+<span class="fc" id="L636">            LOGGER.info(</span>
+                &quot;Beginning semantic validation of mztab file: &quot; + inFile.
+<span class="fc" id="L638">                    getAbsolutePath() + &quot; with mapping file: &quot; + mappingFile.</span>
+<span class="fc" id="L639">                    toASCIIString());</span>
+            CvMappingValidator cvMappingValidator;
+            try {
+<span class="fc" id="L642">                cvMappingValidator = CvMappingValidator.of(mappingFile.toURL(),</span>
+                    true);
+<span class="fc" id="L644">            } catch (JAXBException ex) {</span>
+<span class="fc" id="L645">                LOGGER.error(</span>
+                    &quot;Mapping file '{}' is not a valid CV mapping file: {}&quot;,
+<span class="fc" id="L647">                    mappingFile, rootCauseMessage(ex));</span>
+<span class="fc" id="L648">                return true;</span>
+<span class="fc" id="L649">            }</span>
+            List&lt;ValidationMessage&gt; allMessages;
+            try {
+<span class="fc" id="L652">                allMessages = cvMappingValidator.validate(mzTabParser.</span>
+<span class="fc" id="L653">                    getMZTabFile());</span>
+<span class="nc" id="L654">            } catch (RuntimeException ex) {</span>
+<span class="nc" id="L655">                LOGGER.error(&quot;Semantic validation was aborted: {}&quot;, ex.</span>
+<span class="nc" id="L656">                    getMessage(), ex);</span>
+<span class="nc" id="L657">                return true;</span>
+<span class="fc" id="L658">            }</span>
+<span class="fc" id="L659">            List&lt;ValidationMessage&gt; validationMessages = allMessages.</span>
+<span class="fc" id="L660">                stream().</span>
+<span class="fc" id="L661">                filter((message) -&gt;</span>
+                {
+<span class="pc bpc" id="L663" title="1 of 4 branches missed.">                    switch (level) {</span>
+                        case Error:
+<span class="pc bpc" id="L665" title="1 of 2 branches missed.">                            return message.getMessageType() == ERROR;</span>
+                        case Warn:
+<span class="pc bpc" id="L667" title="1 of 2 branches missed.">                            return message.getMessageType() == ERROR || message.</span>
+<span class="pc bpc" id="L668" title="1 of 2 branches missed.">                                getMessageType() == WARN;</span>
+                        case Info:
+<span class="fc" id="L670">                            return true;</span>
+                    }
+<span class="nc" id="L672">                    return false;</span>
+                }).
+<span class="fc" id="L674">                collect(Collectors.toList());</span>
+            // lines for the output, the JSON and the HTML report
+<span class="fc" id="L676">            resolveLines(validationMessages, mzTabParser);</span>
+<span class="fc" id="L677">            collected.addAll(validationMessages);</span>
+            // the warnings and errors that fail the run
+<span class="fc" id="L679">            long nErrorsOrWarnings = strictness(line, level).failures(validationMessages);</span>
+<span class="fc bfc" id="L680" title="All 2 branches covered.">            errorsOrWarnings = nErrorsOrWarnings &gt; 0;</span>
+<span class="pc bpc" id="L681" title="1 of 2 branches missed.">            if (outFile != null) {</span>
+<span class="fc bfc" id="L682" title="All 2 branches covered.">                for (ValidationMessage message : validationMessages) {</span>
+<span class="fc" id="L683">                    outFile.println(describe(message));</span>
+<span class="fc" id="L684">                }</span>
+            } else {
+<span class="nc bnc" id="L686" title="All 2 branches missed.">                for (ValidationMessage message : validationMessages) {</span>
+<span class="nc" id="L687">                    LOGGER.error(&quot;{}&quot;, describe(message));</span>
+<span class="nc" id="L688">                }</span>
+            }
+<span class="fc bfc" id="L690" title="All 2 branches covered.">            if (!validationMessages.isEmpty()) {</span>
+<span class="fc" id="L691">                String summary = &quot;There were &quot; + validationMessages.size() + &quot; validation messages including &quot; + nErrorsOrWarnings + &quot; warnings or errors during semantic validation of your file, please check the output for details!&quot;;</span>
+<span class="pc bpc" id="L692" title="1 of 2 branches missed.">                if (errorsOrWarnings) {</span>
+<span class="fc" id="L693">                    LOGGER.error(summary);</span>
+                } else {
+<span class="nc" id="L695">                    LOGGER.info(summary);</span>
+                }
+<span class="fc" id="L697">            } else {</span>
+<span class="fc" id="L698">                LOGGER.info(</span>
+                    &quot;No errors found for semantic validation on level &quot; + level);
+            }
+        }
+<span class="fc" id="L702">        return errorsOrWarnings;</span>
+    }
+
+    /**
+     * Gives semantic messages without a line the line of their location in
+     * the file the parser read.
+     *
+     * @param messages the messages, changed in place
+     * @param parser the parser of the file
+     */
+    static void resolveLines(List&lt;ValidationMessage&gt; messages, MzTabFileParser parser) {
+<span class="fc bfc" id="L713" title="All 2 branches covered.">        for (ValidationMessage message : messages) {</span>
+<span class="pc bpc" id="L714" title="2 of 4 branches missed.">            if (message.getLineNumber() == null || message.getLineNumber() &lt;= 0) {</span>
+<span class="fc" id="L715">                parser.lineOf(message.getLocation()).ifPresent(</span>
+<span class="fc" id="L716">                    line -&gt; message.setLineNumber((long) line));</span>
+            }
+<span class="fc" id="L718">        }</span>
+<span class="fc" id="L719">    }</span>
+
+    /**
+     * A semantic message on one line, like the structural ones:
+     * {@code [Warn-3005] line 12: message (rule id)}, with the location instead
+     * of the line when there is none, and the suggestion on a second line.
+     *
+     * @param message the message
+     * @return the text, without a final line separator
+     */
+    static String describe(ValidationMessage message) {
+<span class="fc" id="L730">        String code = null;</span>
+<span class="fc bfc" id="L731" title="All 2 branches covered.">        if (message.getCode() != null) {</span>
+<span class="fc" id="L732">            Matcher m = MESSAGE_CODE.matcher(message.getCode());</span>
+<span class="pc bpc" id="L733" title="1 of 2 branches missed.">            if (m.find()) {</span>
+<span class="fc" id="L734">                code = m.group(1);</span>
+            }
+        }
+<span class="fc bfc" id="L737" title="All 2 branches covered.">        if (code == null) {</span>
+<span class="pc bpc" id="L738" title="1 of 2 branches missed.">            code = &quot;[&quot; + (message.getMessageType() == null ? &quot;?&quot;</span>
+<span class="fc" id="L739">                : message.getMessageType().name()) + &quot;]&quot;;</span>
+        }
+<span class="pc bpc" id="L741" title="1 of 4 branches missed.">        String where = message.getLineNumber() != null &amp;&amp; message.getLineNumber() &gt; 0</span>
+<span class="fc" id="L742">            ? &quot;line &quot; + message.getLineNumber() : Locations.describe(message.getLocation());</span>
+<span class="fc" id="L743">        StringBuilder sb = new StringBuilder(code).append(' ').append(where).append(&quot;: &quot;).</span>
+<span class="fc" id="L744">            append(message.getMessage());</span>
+<span class="fc bfc" id="L745" title="All 2 branches covered.">        if (message.getRuleId() != null) {</span>
+<span class="fc" id="L746">            sb.append(&quot; (rule &quot;).append(message.getRuleId()).append(')');</span>
+        }
+<span class="pc bpc" id="L748" title="1 of 4 branches missed.">        if (message.getSuggestion() != null &amp;&amp; !message.getSuggestion().isBlank()) {</span>
+<span class="fc" id="L749">            sb.append('\n').append(&quot;  &quot;).append(message.getSuggestion());</span>
+        }
+<span class="fc" id="L751">        return sb.toString();</span>
+    }
+
+    /**
+     * The default report location: the file name of the input with
+     * {@code .html} appended, in the current directory (like --toJson).
+     */
+    protected static File defaultHtmlFile(File inFile) {
+<span class="fc" id="L759">        return new File(inFile.getName() + &quot;.html&quot;);</span>
+    }
+
+    /**
+     * Writes the HTML report: structural messages first, then the semantic
+     * ones. A parser without a model gives a messages-only report.
+     *
+     * @param target the report file, or null for the default location
+     * @throws IOException if the report cannot be written
+     */
+    protected static void writeHtmlReport(File inFile, String target, MzTabFileParser parser,
+        MZTabErrorList structural, List&lt;ValidationMessage&gt; semantic, PlotlyMode mode) throws IOException {
+<span class="pc bpc" id="L771" title="2 of 4 branches missed.">        File reportFile = target == null || target.isBlank() ? defaultHtmlFile(inFile) : new File(target.trim());</span>
+<span class="fc" id="L772">        List&lt;ValidationMessage&gt; messages = new ArrayList&lt;&gt;(MZTabErrorList.convertToValidationMessages(structural));</span>
+<span class="fc" id="L773">        messages.addAll(semantic);</span>
+<span class="fc" id="L774">        LOGGER.info(&quot;Writing HTML report to {}&quot;, reportFile.getAbsolutePath());</span>
+<span class="fc" id="L775">        new MzTabHtmlWriter(HtmlReportOptions.defaults().withPlotly(mode).withSourceFileName(inFile.getName()))</span>
+<span class="fc" id="L776">            .write(parser.getMZTabFile(), messages, reportFile.toPath());</span>
+<span class="fc" id="L777">        LOGGER.info(&quot;Wrote HTML report ({}) to {}&quot;, humanReadableSize(reportFile.length()),</span>
+<span class="fc" id="L778">            reportFile.getAbsolutePath());</span>
+<span class="fc" id="L779">    }</span>
+
+    /**
+     * Writes the model as JSON (--toJson), only if the structural validation
+     * reported no error: after an error the model is missing or incomplete,
+     * e.g. without the table that could not be read (#285). Warnings do not
+     * stop it. An existing file is left as it is when nothing is written.
+     *
+     * @param jsonFile the JSON file
+     * @param mzTab the model, null if the parser built none
+     * @param errors the messages of the structural validation
+     * @return true if no JSON was written
+     */
+    protected static boolean writeJson(File jsonFile, MzTab mzTab, MZTabErrorList errors) {
+<span class="pc bpc" id="L793" title="1 of 4 branches missed.">        if (mzTab == null || errors.hasErrors()) {</span>
+<span class="fc" id="L794">            LOGGER.error(&quot;Not writing JSON to '{}': the validation reported errors, so the model is incomplete.&quot;</span>
+<span class="fc" id="L795">                + &quot; Fix the errors and run --toJson again.&quot;, jsonFile.getAbsolutePath());</span>
+<span class="fc" id="L796">            return true;</span>
+        }
+<span class="fc" id="L798">        LOGGER.info(&quot;Writing mzTab object as json to {}&quot;, jsonFile.getAbsolutePath());</span>
+        try {
+<span class="fc" id="L800">            new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT).writeValue(jsonFile, mzTab);</span>
+<span class="fc" id="L801">            return false;</span>
+<span class="fc" id="L802">        } catch (IOException | RuntimeException ex) {</span>
+            // never &quot;null&quot;: some exceptions have no message
+<span class="fc" id="L804">            LOGGER.error(&quot;Could not write JSON to '{}': {}&quot;, jsonFile.getAbsolutePath(),</span>
+<span class="pc bpc" id="L805" title="1 of 2 branches missed.">                ex.getMessage() == null ? ex.getClass().getName() : ex.getMessage(), ex);</span>
+<span class="fc" id="L806">            return true;</span>
+        }
+    }
+
+    /**
+     * A byte count in B, kB, MB or GB (powers of 1000), with one decimal
+     * above bytes.
+     */
+    protected static String humanReadableSize(long bytes) {
+<span class="fc bfc" id="L815" title="All 2 branches covered.">        if (bytes &lt; 1000) {</span>
+<span class="fc" id="L816">            return bytes + &quot; B&quot;;</span>
+        }
+<span class="fc" id="L818">        String[] units = {&quot;kB&quot;, &quot;MB&quot;, &quot;GB&quot;};</span>
+<span class="fc" id="L819">        double value = bytes;</span>
+<span class="fc" id="L820">        int unit = -1;</span>
+        do {
+<span class="fc" id="L822">            value /= 1000;</span>
+<span class="fc" id="L823">            unit++;</span>
+<span class="fc bfc" id="L824" title="All 4 branches covered.">        } while (value &gt;= 999.95 &amp;&amp; unit &lt; units.length - 1);</span>
+<span class="fc" id="L825">        return String.format(Locale.ROOT, &quot;%.1f %s&quot;, value, units[unit]);</span>
+    }
+
+    /**
+     * The message of the innermost cause, e.g. the missing file or the XML
+     * error behind a JAXBException, whose own message is often null.
+     */
+    private static String rootCauseMessage(Throwable t) {
+<span class="fc" id="L833">        Throwable cause = t;</span>
+<span class="pc bpc" id="L834" title="1 of 4 branches missed.">        while (cause.getCause() != null &amp;&amp; cause.getCause() != cause) {</span>
+<span class="fc" id="L835">            cause = cause.getCause();</span>
+        }
+<span class="pc bpc" id="L837" title="1 of 2 branches missed.">        return cause.getMessage() != null ? cause.getMessage() : cause.toString();</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

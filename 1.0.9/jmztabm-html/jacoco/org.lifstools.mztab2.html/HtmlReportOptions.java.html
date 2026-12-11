@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HtmlReportOptions.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m HTML</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.html</a> &gt; <span class="el_source">HtmlReportOptions.java</span></div><h1>HtmlReportOptions.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.html;
+
+import java.time.Clock;
+import java.util.Locale;
+import java.util.Objects;
+
+/**
+ * Options for {@link MzTabHtmlWriter}.
+ *
+ * @param plotly the Plotly delivery mode
+ * @param title the report title, or null to derive it from the mzTab metadata
+ * @param sourceFileName the name of the source file, or null
+ * @param clock the clock used for the generation timestamp
+ * @param extraCss a stylesheet written after the viewer's own, or null
+ */
+public record HtmlReportOptions(PlotlyMode plotly, String title, String sourceFileName, Clock clock,
+        String extraCss) {
+
+    /**
+     * Validates the required components and refuses extra CSS that contains {@code &lt;/style}.
+     */
+<span class="fc" id="L37">    public HtmlReportOptions {</span>
+<span class="fc" id="L38">        Objects.requireNonNull(plotly, &quot;plotly&quot;);</span>
+<span class="fc" id="L39">        Objects.requireNonNull(clock, &quot;clock&quot;);</span>
+<span class="fc bfc" id="L40" title="All 4 branches covered.">        if (extraCss != null &amp;&amp; extraCss.toLowerCase(Locale.ROOT).contains(&quot;&lt;/style&quot;)) {</span>
+<span class="fc" id="L41">            throw new IllegalArgumentException(&quot;extraCss contains &lt;/style and cannot be inlined safely&quot;);</span>
+        }
+<span class="fc" id="L43">    }</span>
+
+    /**
+     * @return a description that shows the length of the extra CSS instead of its (possibly very large) content
+     */
+    @Override
+    public String toString() {
+<span class="fc" id="L50">        return &quot;HtmlReportOptions[plotly=&quot; + plotly + &quot;, title=&quot; + title + &quot;, sourceFileName=&quot; + sourceFileName</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                + &quot;, clock=&quot; + clock + &quot;, extraCss=&quot; + (extraCss == null ? &quot;null&quot; : &quot;&lt;&quot; + extraCss.length() + &quot; chars&gt;&quot;)</span>
+                + &quot;]&quot;;
+    }
+
+    /**
+     * @return the default options: INLINE, no title, no source file, system UTC clock, no extra CSS
+     */
+    public static HtmlReportOptions defaults() {
+<span class="fc" id="L59">        return new HtmlReportOptions(PlotlyMode.INLINE, null, null, Clock.systemUTC(), null);</span>
+    }
+
+    /**
+     * @param m the Plotly mode
+     * @return a copy with the given Plotly mode
+     */
+    public HtmlReportOptions withPlotly(PlotlyMode m) {
+<span class="fc" id="L67">        return new HtmlReportOptions(m, title, sourceFileName, clock, extraCss);</span>
+    }
+
+    /**
+     * @param t the title
+     * @return a copy with the given title
+     */
+    public HtmlReportOptions withTitle(String t) {
+<span class="fc" id="L75">        return new HtmlReportOptions(plotly, t, sourceFileName, clock, extraCss);</span>
+    }
+
+    /**
+     * @param s the source file name
+     * @return a copy with the given source file name
+     */
+    public HtmlReportOptions withSourceFileName(String s) {
+<span class="fc" id="L83">        return new HtmlReportOptions(plotly, title, s, clock, extraCss);</span>
+    }
+
+    /**
+     * @param c the clock
+     * @return a copy with the given clock
+     */
+    public HtmlReportOptions withClock(Clock c) {
+<span class="fc" id="L91">        return new HtmlReportOptions(plotly, title, sourceFileName, c, extraCss);</span>
+    }
+
+    /**
+     * @param css a stylesheet written in a second {@code &lt;style&gt;} element after the viewer's own, so it can
+     * override the viewer's CSS variables; it may embed fonts as {@code data:} URLs. Must not contain
+     * {@code &lt;/style}.
+     * @throws IllegalArgumentException if the CSS contains {@code &lt;/style}
+     * @return a copy with the given extra CSS
+     */
+    public HtmlReportOptions withExtraCss(String css) {
+<span class="fc" id="L102">        return new HtmlReportOptions(plotly, title, sourceFileName, clock, css);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,1154 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Serializers.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.serialization</a> &gt; <span class="el_source">Serializers.java</span></div><h1>Serializers.java</h1><pre class="source lang-java linenums">/* 
+ * Copyright 2018 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.serialization;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.dataformat.csv.CsvSchema;
+import org.lifstools.mztab2.model.Assay;
+import org.lifstools.mztab2.model.IndexedElement;
+import org.lifstools.mztab2.model.OptColumnMapping;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.StudyVariable;
+import org.lifstools.mztab2.model.Uri;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import jakarta.validation.ValidationException;
+import java.lang.reflect.Proxy;
+import lombok.extern.slf4j.Slf4j;
+import org.lifstools.mztab2.model.IndexedElementImpl;
+import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NULL;
+import uk.ac.ebi.pride.jmztab2.model.MetadataElement;
+import uk.ac.ebi.pride.jmztab2.model.MetadataProperty;
+
+/**
+ * &lt;p&gt;
+ * Utility class providing helper methods for other serializers.&lt;/p&gt;
+ *
+ * @author nilshoffmann
+ * @since 11/30/17
+ *
+ */
+<span class="fc" id="L64">@Slf4j</span>
+<span class="nc" id="L65">public class Serializers {</span>
+
+    /**
+     * &lt;p&gt;
+     * getReference.&lt;/p&gt;
+     *
+     * @param element a {@link java.lang.Object} object.
+     * @param idx a {@link java.lang.Integer} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String getReference(Object element, Integer idx) {
+<span class="fc" id="L76">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L77">        sb.append(getElementName(element).</span>
+<span class="fc" id="L78">                orElseThrow(()</span>
+                        -&gt; {
+<span class="nc" id="L80">                    return new IllegalArgumentException(</span>
+                            &quot;No mzTab element name mapping available for &quot; + element.
+<span class="nc" id="L82">                                    getClass().</span>
+<span class="nc" id="L83">                                    getName());</span>
+                }));
+
+<span class="fc" id="L86">        return sb.toString();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * printAbundanceAssay.&lt;/p&gt;
+     *
+     * @param a a {@link org.lifstools.mztab2.model.Assay} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String printAbundanceAssay(Assay a) {
+<span class="nc" id="L97">        StringBuilder sb = new StringBuilder();</span>
+<span class="nc" id="L98">        return sb.append(&quot;abundance_assay[&quot;).</span>
+<span class="nc" id="L99">                append(a.getId()).</span>
+<span class="nc" id="L100">                append(&quot;]&quot;).</span>
+<span class="nc" id="L101">                toString();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * printAbundanceStudyVar.&lt;/p&gt;
+     *
+     * @param sv a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String printAbundanceStudyVar(StudyVariable sv) {
+<span class="nc" id="L112">        StringBuilder sb = new StringBuilder();</span>
+<span class="nc" id="L113">        return sb.append(&quot;abundance_study_variable[&quot;).</span>
+<span class="nc" id="L114">                append(sv.getId()).</span>
+<span class="nc" id="L115">                append(&quot;]&quot;).</span>
+<span class="nc" id="L116">                toString();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * printAbundanceCoeffVarStudyVar.&lt;/p&gt;
+     *
+     * @param sv a {@link org.lifstools.mztab2.model.StudyVariable} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String printAbundanceCoeffVarStudyVar(StudyVariable sv) {
+<span class="nc" id="L127">        StringBuilder sb = new StringBuilder();</span>
+<span class="nc" id="L128">        return sb.append(&quot;abundance_coeffvar_study_variable[&quot;).</span>
+<span class="nc" id="L129">                append(sv.getId()).</span>
+<span class="nc" id="L130">                append(&quot;]&quot;).</span>
+<span class="nc" id="L131">                toString();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * printOptColumnMapping.&lt;/p&gt;
+     *
+     * @param ocm a {@link org.lifstools.mztab2.model.OptColumnMapping} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String printOptColumnMapping(OptColumnMapping ocm) {
+<span class="fc" id="L142">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L143">        log.debug(&quot;Identifier={}; OptColumnMapping: {}&quot;, ocm.getIdentifier(), ocm);</span>
+<span class="fc bfc" id="L144" title="All 4 branches covered.">        if (&quot;global&quot;.equals(ocm.getIdentifier()) || ocm.getIdentifier().startsWith(&quot;global&quot;)) {</span>
+<span class="fc" id="L145">            sb.append(&quot;opt_&quot;);</span>
+<span class="fc" id="L146">            sb.append(ocm.getIdentifier());</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">            if (ocm.getParam() != null) {</span>
+<span class="fc" id="L148">                sb.append(&quot;_cv_&quot;).</span>
+<span class="fc" id="L149">                        append(ocm.getParam().</span>
+<span class="fc" id="L150">                                getCvAccession()).</span>
+<span class="fc" id="L151">                        append(&quot;_&quot;).</span>
+<span class="fc" id="L152">                        append(ocm.getParam().</span>
+<span class="fc" id="L153">                                getName().</span>
+<span class="fc" id="L154">                                replaceAll(&quot; &quot;, &quot;_&quot;));</span>
+            }
+        } else {
+<span class="fc" id="L157">            log.debug(&quot;OptColumnMapping: {}&quot;, ocm);</span>
+            // object reference case, value is now the actual value
+<span class="fc" id="L159">            sb.append(ocm.getIdentifier());</span>
+        }
+<span class="fc" id="L161">        log.debug(&quot;asString: {}&quot;, sb.toString());</span>
+//        //TODO: check for valid characters in definition
+//        //valid characters: ‘A’-‘Z’, ‘a’-‘z’, ‘0’-‘9’, ‘’, ‘-’, ‘[’, ‘]’, and ‘:’.
+//        //[A-Za-z0-9\[\]-:]+
+<span class="fc" id="L165">        return sb.toString();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * addIndexedLine for elements like assay[1] that have an id and one
+     * additional property element&lt;/p&gt;
+     *
+     * @param &lt;T&gt; the type of {@link IndexedElement}.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param sp a {@link com.fasterxml.jackson.databind.SerializerProvider}
+     * object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param indexedElement a {@link org.lifstools.mztab2.model.Parameter} object.
+     */
+    public static &lt;T extends Object&gt; void addIndexedLine(
+            JsonGenerator jg, SerializerProvider sp, String prefix,
+            Object element, T indexedElement) {
+<span class="fc" id="L184">        addIndexedLine(jg, sp, prefix, element, Arrays.asList(indexedElement));</span>
+<span class="fc" id="L185">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * addIndexedLine for elements like assay[1] that have an id and a list of
+     * additional property elements&lt;/p&gt;
+     *
+     * @param &lt;T&gt; the type of {@link IndexedElement}.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param sp a {@link com.fasterxml.jackson.databind.SerializerProvider}
+     * object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param indexedElementList a {@link java.util.List} object.
+     */
+    public static &lt;T extends Object&gt; void addIndexedLine(
+            JsonGenerator jg, SerializerProvider sp, String prefix,
+            Object element,
+            List&lt;T&gt; indexedElementList) {
+<span class="fc" id="L204">        Optional&lt;List&lt;T&gt;&gt; iel = Optional.ofNullable(indexedElementList);</span>
+<span class="pc bpc" id="L205" title="2 of 4 branches missed.">        if (!iel.isPresent() || indexedElementList.isEmpty()) {</span>
+
+<span class="nc" id="L207">            log.debug(</span>
+                    &quot;Skipping null or empty indexed element list values for {}&quot;,
+<span class="nc" id="L209">                    getElementName(</span>
+                            element));
+<span class="nc" id="L211">            return;</span>
+        }
+        try {
+<span class="fc" id="L214">            jg.writeStartArray();</span>
+            //prefix
+<span class="fc" id="L216">            jg.writeString(prefix);</span>
+            //key
+<span class="fc" id="L218">            jg.writeString(new StringBuilder().append(getElementName(element).</span>
+<span class="fc" id="L219">                    orElseThrow(()</span>
+                            -&gt; {
+<span class="nc" id="L221">                        return new ElementNameMappingException(&quot;unknown&quot;, element);</span>
+                    })).
+<span class="fc" id="L223">                    toString());</span>
+            //value
+<span class="fc" id="L225">            jg.writeString(indexedElementList.stream().</span>
+<span class="fc" id="L226">                    map((indexedElement)</span>
+                            -&gt; {
+<span class="fc" id="L228">                        Object obj = indexedElement;</span>
+<span class="pc bpc" id="L229" title="1 of 4 branches missed.">                        if (Proxy.isProxyClass(indexedElement.getClass()) &amp;&amp; IndexedElement.class.isAssignableFrom(indexedElement.getClass())) {</span>
+<span class="fc" id="L230">                            IndexedElement ie = (IndexedElement)indexedElement;</span>
+<span class="fc" id="L231">                            obj = (Object)ie.getPayload();</span>
+<span class="fc" id="L232">                            log.debug(&quot;Encountered proxied class: {} with payload class: {}&quot;, indexedElement.getClass(), obj.getClass());</span>
+                        }
+<span class="fc bfc" id="L234" title="All 2 branches covered.">                        if (obj instanceof IndexedElement) {</span>
+<span class="fc" id="L235">                            IndexedElement impl = (IndexedElement)obj;</span>
+<span class="fc" id="L236">                            obj = impl.getPayload();</span>
+<span class="fc" id="L237">                            log.debug(&quot;Encountered IndexedElement, retrieving payload of class {} for serialization&quot;, obj.getClass());</span>
+                        }
+<span class="fc bfc" id="L239" title="All 2 branches covered.">                        if (obj instanceof Parameter) {</span>
+<span class="fc" id="L240">                            return new ParameterConverter().convert(</span>
+                                    (Parameter) obj);
+<span class="pc bpc" id="L242" title="1 of 2 branches missed.">                        } else if (obj instanceof Uri) {</span>
+<span class="fc" id="L243">                            return new UriConverter().convert((Uri) obj);</span>
+                        } else {
+<span class="nc" id="L245">                            throw new IllegalArgumentException(</span>
+<span class="nc" id="L246">                                    &quot;Serialization of type &quot; + obj.getClass() + &quot; currently not supported!&quot;);</span>
+                        }
+                    }).
+<span class="fc" id="L249">                    collect(Collectors.joining(&quot;|&quot;)));</span>
+<span class="fc" id="L250">            jg.writeEndArray();</span>
+<span class="nc" id="L251">        } catch (IOException ex) {</span>
+
+<span class="nc" id="L253">            log.error(&quot;Caught IO Exception while trying to write indexed line:&quot;,</span>
+                    ex);
+<span class="fc" id="L255">        }</span>
+<span class="fc" id="L256">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * addLineWithParameters.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param parameterList a {@link java.util.List} object.
+     */
+    public static void addLineWithParameters(JsonGenerator jg, String prefix,
+            Object element,
+            List&lt;Parameter&gt; parameterList) {
+<span class="pc bpc" id="L270" title="2 of 4 branches missed.">        if (parameterList == null || parameterList.isEmpty()) {</span>
+
+<span class="nc" id="L272">            log.debug(</span>
+<span class="nc" id="L273">                    &quot;Skipping null or empty parameter list values for &quot; + getElementName(</span>
+                            element));
+<span class="nc" id="L275">            return;</span>
+        }
+        try {
+<span class="fc" id="L278">            jg.writeStartArray();</span>
+            //prefix
+<span class="fc" id="L280">            jg.writeString(prefix);</span>
+            //key
+<span class="fc" id="L282">            jg.writeString(new StringBuilder().append(getElementName(element).</span>
+<span class="fc" id="L283">                    orElseThrow(()</span>
+                            -&gt; {
+<span class="nc" id="L285">                        return new ElementNameMappingException(&quot;unknown&quot;, element);</span>
+                    })).
+<span class="fc" id="L287">                    toString());</span>
+            //value
+<span class="fc" id="L289">            jg.writeString(parameterList.stream().</span>
+<span class="fc" id="L290">                    map((parameter)</span>
+                            -&gt; {
+<span class="fc" id="L292">                        return new ParameterConverter().convert(parameter);</span>
+                    }).
+<span class="fc" id="L294">                    collect(Collectors.joining(&quot;|&quot;)));</span>
+<span class="fc" id="L295">            jg.writeEndArray();</span>
+<span class="nc" id="L296">        } catch (IOException ex) {</span>
+<span class="nc" id="L297">            log.error(</span>
+                    &quot;Caught IO Exception while trying to write line with parameters:&quot;,
+                    ex);
+<span class="fc" id="L300">        }</span>
+<span class="fc" id="L301">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * addLineWithPropertyParameters.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param propertyName a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param value a {@link java.util.List} object.
+     */
+    public static void addLineWithPropertyParameters(JsonGenerator jg,
+            String prefix,
+            String propertyName, Object element,
+            List&lt;Parameter&gt; value) {
+<span class="pc bpc" id="L317" title="2 of 4 branches missed.">        if (value == null || value.isEmpty()) {</span>
+
+<span class="nc" id="L319">            log.debug(&quot;Skipping null or empty values for {}&quot;,</span>
+<span class="nc" id="L320">                    getElementName(</span>
+                            element));
+<span class="nc" id="L322">            return;</span>
+        }
+<span class="fc" id="L324">        addLineWithProperty(jg, prefix, propertyName, element, value.stream().</span>
+<span class="fc" id="L325">                map((parameter)</span>
+                        -&gt; {
+<span class="fc" id="L327">                    return new ParameterConverter().convert(parameter);</span>
+                }).
+<span class="fc" id="L329">                collect(Collectors.joining(&quot;|&quot;)));</span>
+<span class="fc" id="L330">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * addLineWithMetadataProperty.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param property a {@link uk.ac.ebi.pride.jmztab2.model.MetadataProperty}
+     * object.
+     * @param element a {@link java.lang.Object} object.
+     * @param value a {@link java.lang.Object} object.
+     */
+    public static void addLineWithMetadataProperty(JsonGenerator jg,
+            String prefix, MetadataProperty property, Object element,
+            Object... value) {
+<span class="fc" id="L346">        addLineWithProperty(jg, prefix, property.getName(), element, value);</span>
+<span class="fc" id="L347">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * addLineWithNullProperty.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param propertyName a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     */
+    public static void addLineWithNullProperty(JsonGenerator jg, String prefix,
+            String propertyName, Object element) {
+        try {
+<span class="fc" id="L361">            jg.writeStartArray();</span>
+            //prefix
+<span class="fc" id="L363">            jg.writeString(prefix);</span>
+            //key
+<span class="fc" id="L365">            String key = getElementName(element).</span>
+<span class="fc" id="L366">                    orElseThrow(()</span>
+                            -&gt; {
+<span class="nc" id="L368">                        return new ElementNameMappingException(propertyName, element);</span>
+                    });
+<span class="pc bpc" id="L370" title="1 of 2 branches missed.">            if (propertyName == null) {</span>
+<span class="nc" id="L371">                jg.writeString(key);</span>
+            } else {
+<span class="fc" id="L373">                jg.writeString(key + &quot;-&quot; + propertyName);</span>
+            }
+            //value
+<span class="fc" id="L376">            jg.writeString(NULL);</span>
+<span class="fc" id="L377">            jg.writeEndArray();</span>
+<span class="nc" id="L378">        } catch (IOException ex) {</span>
+
+<span class="nc" id="L380">            log.error(</span>
+                    &quot;Caught exception while trying to write line with null property:&quot;,
+                    ex);
+<span class="fc" id="L383">        }</span>
+<span class="fc" id="L384">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * addLineWithProperty.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param propertyName a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param value a {@link java.lang.Object} object.
+     */
+    public static void addLineWithProperty(JsonGenerator jg, String prefix,
+            String propertyName, Object element,
+            Object... value) {
+<span class="pc bpc" id="L399" title="2 of 4 branches missed.">        if (value == null || value.length == 0) {</span>
+
+<span class="nc" id="L401">            log.debug(&quot;Skipping null or empty values for {}&quot;,</span>
+<span class="nc" id="L402">                    getElementName(</span>
+                            element));
+<span class="nc" id="L404">            return;</span>
+        }
+<span class="pc bpc" id="L406" title="1 of 4 branches missed.">        if (value.length == 1 &amp;&amp; (value[0] == null)) {</span>
+
+<span class="fc" id="L408">            log.debug(&quot;Skipping empty value for {}&quot;, getElementName(</span>
+                    element));
+<span class="fc" id="L410">            return;</span>
+        }
+        try {
+<span class="fc" id="L413">            jg.writeStartArray();</span>
+            //prefix
+<span class="fc" id="L415">            jg.writeString(prefix);</span>
+            //key
+<span class="fc" id="L417">            String key = getElementName(element).</span>
+<span class="fc" id="L418">                    orElseThrow(()</span>
+                            -&gt; {
+<span class="nc" id="L420">                        return new ElementNameMappingException(propertyName, element);</span>
+                    });
+<span class="fc bfc" id="L422" title="All 2 branches covered.">            if (propertyName == null) {</span>
+<span class="fc" id="L423">                jg.writeString(key);</span>
+            } else {
+<span class="fc" id="L425">                jg.writeString(key + &quot;-&quot; + propertyName);</span>
+            }
+            //value
+<span class="fc bfc" id="L428" title="All 2 branches covered.">            for (Object o : value) {</span>
+<span class="fc" id="L429">                jg.writeObject(o);</span>
+            }
+<span class="fc" id="L431">            jg.writeEndArray();</span>
+<span class="nc" id="L432">        } catch (IOException ex) {</span>
+
+<span class="nc" id="L434">            log.error(</span>
+                    &quot;Caught IO exception while trying to write line with property:&quot;,
+                    ex);
+<span class="fc" id="L437">        }</span>
+<span class="fc" id="L438">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * addLine.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param value a {@link java.lang.Object} object.
+     */
+    public static void addLine(JsonGenerator jg, String prefix, Object element,
+            Object... value) {
+<span class="fc" id="L451">        addLineWithProperty(jg, prefix, null, element, value);</span>
+<span class="fc" id="L452">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * getElementName.&lt;/p&gt;
+     *
+     * @param element a {@link java.lang.Object} object.
+     * @return a {@link java.util.Optional} object.
+     */
+    public static Optional&lt;String&gt; getElementName(Object element) {
+<span class="fc bfc" id="L462" title="All 2 branches covered.">        if (element instanceof String) {</span>
+<span class="fc" id="L463">            return Optional.of((String) element);</span>
+        }
+<span class="fc bfc" id="L465" title="All 2 branches covered.">        if (element instanceof MetadataElement) {</span>
+<span class="fc" id="L466">            return Optional.ofNullable(((MetadataElement) element).getName());</span>
+        }
+<span class="fc" id="L468">        JsonPropertyOrder rootElement = element.getClass().</span>
+<span class="fc" id="L469">                getAnnotation(JsonPropertyOrder.class);</span>
+<span class="pc bpc" id="L470" title="1 of 2 branches missed.">        if (rootElement != null) {</span>
+<span class="fc" id="L471">            String underscoreName = camelCaseToUnderscoreLowerCase(</span>
+<span class="fc" id="L472">                    element.getClass().getSimpleName());</span>
+<span class="pc bpc" id="L473" title="1 of 2 branches missed.">            if (element instanceof IndexedElement) {</span>
+<span class="nc" id="L474">                Integer id = Optional.ofNullable(((IndexedElement) element).getId()).orElseThrow(()</span>
+<span class="nc" id="L475">                        -&gt; new NullPointerException(</span>
+                                &quot;Field 'id' must not be null for element '&quot; + underscoreName + &quot;'!&quot;)
+                );
+<span class="nc" id="L478">                return Optional.of(</span>
+                        underscoreName + &quot;[&quot; + id + &quot;]&quot;);
+            } 
+<span class="fc" id="L481">            Optional&lt;IndexedElement&gt; ielement = IndexedElement.of(element);</span>
+<span class="pc bpc" id="L482" title="1 of 2 branches missed.">            if (ielement.isPresent()) {</span>
+<span class="fc" id="L483">                Integer id = Optional.ofNullable(ielement.get().getId()).orElseThrow(()</span>
+<span class="nc" id="L484">                        -&gt; new NullPointerException(</span>
+                                &quot;Field 'id' must not be null for element '&quot; + underscoreName + &quot;'!&quot;)
+                );
+<span class="fc" id="L487">                return Optional.of(</span>
+                        underscoreName + &quot;[&quot; + id + &quot;]&quot;);
+            }
+                
+<span class="nc" id="L491">            return Optional.ofNullable(underscoreName);</span>
+        }
+<span class="nc" id="L493">        return Optional.empty();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * getPropertyNames.&lt;/p&gt;
+     *
+     * @param element a {@link java.lang.Object} object.
+     * @return a {@link java.util.List} object.
+     */
+    public static List&lt;String&gt; getPropertyNames(Object element) {
+<span class="nc" id="L504">        return Arrays.asList(element.getClass().</span>
+<span class="nc" id="L505">                getAnnotationsByType(JsonProperty.class)).</span>
+<span class="nc" id="L506">                stream().</span>
+<span class="nc" id="L507">                map((jsonProperty)</span>
+                        -&gt; {
+<span class="nc" id="L509">                    return jsonProperty.value();</span>
+                }).
+<span class="nc" id="L511">                collect(Collectors.toList());</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * asMap.&lt;/p&gt;
+     *
+     * @param element a {@link java.lang.Object} object.
+     * @return a {@link java.util.Map} object.
+     */
+    public static Map&lt;String, Object&gt; asMap(Object element) {
+<span class="nc" id="L522">        ObjectMapper objectMapper = new ObjectMapper();</span>
+<span class="nc" id="L523">        return objectMapper.convertValue(element, Map.class);</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * camelCaseToUnderscoreLowerCase.&lt;/p&gt;
+     *
+     * @param camelCase a {@link java.lang.String} object.
+     * @return a {@link java.lang.String} object.
+     */
+    public static String camelCaseToUnderscoreLowerCase(String camelCase) {
+<span class="fc" id="L534">        Matcher m = Pattern.compile(&quot;(?&lt;=[a-z])[A-Z]&quot;).</span>
+<span class="fc" id="L535">                matcher(camelCase);</span>
+
+<span class="fc" id="L537">        StringBuffer sb = new StringBuffer();</span>
+<span class="fc bfc" id="L538" title="All 2 branches covered.">        while (m.find()) {</span>
+<span class="fc" id="L539">            m.appendReplacement(sb, &quot;_&quot; + m.group().</span>
+<span class="fc" id="L540">                    toLowerCase());</span>
+        }
+<span class="fc" id="L542">        m.appendTail(sb);</span>
+<span class="fc" id="L543">        return sb.toString().</span>
+<span class="fc" id="L544">                toLowerCase();</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * addSubElementStrings.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param subElementName a {@link java.lang.String} object.
+     * @param subElements a {@link java.util.List} object.
+     * @param oneLine a boolean.
+     */
+    public static void addSubElementStrings(JsonGenerator jg, String prefix,
+            Object element, String subElementName, List&lt;?&gt; subElements,
+            boolean oneLine) {
+<span class="fc bfc" id="L561" title="All 2 branches covered.">        if (checkForNull(element, subElements, subElementName)) {</span>
+<span class="fc" id="L562">            return;</span>
+        }
+<span class="fc" id="L564">        Serializers.getElementName(element).</span>
+<span class="fc" id="L565">                ifPresent((elementName)</span>
+                        -&gt; {
+<span class="fc bfc" id="L567" title="All 2 branches covered.">                    if (oneLine) {</span>
+<span class="fc" id="L568">                        addLine(jg, prefix,</span>
+                                elementName + &quot;-&quot; + subElementName,
+<span class="fc" id="L570">                                subElements.stream().</span>
+<span class="fc" id="L571">                                        map((t)</span>
+                                                -&gt; {
+<span class="fc" id="L573">                                            return t.toString();</span>
+                                        }).
+<span class="fc" id="L575">                                        collect(Collectors.joining(&quot;&quot; + MZTabConstants.BAR)));</span>
+                    } else {
+<span class="fc" id="L577">                        IntStream.range(0, subElements.</span>
+<span class="fc" id="L578">                                size()).</span>
+<span class="fc" id="L579">                                forEachOrdered(i</span>
+                                        -&gt; {
+<span class="fc" id="L581">                                    addLine(jg, prefix,</span>
+                                            elementName + &quot;-&quot; + subElementName + &quot;[&quot; + (i + 1) + &quot;]&quot;,
+                                            subElements.
+<span class="fc" id="L584">                                                    get(i));</span>
+<span class="fc" id="L585">                                });</span>
+                    }
+<span class="fc" id="L587">                });</span>
+
+<span class="fc" id="L589">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * addSubElementParameter.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param subElementName a {@link java.lang.String} object.
+     * @param subElement a {@link org.lifstools.mztab2.model.Parameter} object.
+     */
+    public static void addSubElementParameter(JsonGenerator jg, String prefix,
+            Object element, String subElementName, Parameter subElement) {
+<span class="fc bfc" id="L603" title="All 2 branches covered.">        if (subElement == null) {</span>
+<span class="fc" id="L604">            String elementName = Serializers.getElementName(element).</span>
+<span class="fc" id="L605">                    orElse(&quot;undefined&quot;);</span>
+
+<span class="fc" id="L607">            log.debug(&quot;''{}-{}'' is null or empty!&quot;, new Object[]{</span>
+                elementName,
+                subElementName});
+<span class="fc" id="L610">            return;</span>
+        }
+<span class="fc" id="L612">        addSubElementStrings(jg, prefix, element, subElementName, Arrays.asList(</span>
+<span class="fc" id="L613">                new ParameterConverter().convert(subElement)), true);</span>
+<span class="fc" id="L614">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * addSubElementParameters.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param prefix a {@link java.lang.String} object.
+     * @param element a {@link java.lang.Object} object.
+     * @param subElementName a {@link java.lang.String} object.
+     * @param subElements a {@link java.util.List} object.
+     * @param oneLine a boolean.
+     */
+    public static void addSubElementParameters(JsonGenerator jg, String prefix,
+            Object element, String subElementName, List&lt;Parameter&gt; subElements,
+            boolean oneLine) {
+<span class="fc bfc" id="L630" title="All 2 branches covered.">        if (checkForNull(element, subElements, subElementName)) {</span>
+<span class="fc" id="L631">            return;</span>
+        }
+<span class="fc" id="L633">        addSubElementStrings(jg, prefix, element, subElementName,</span>
+<span class="fc" id="L634">                subElements.stream().</span>
+<span class="fc" id="L635">                        map((parameter)</span>
+                                -&gt; {
+                            try {
+<span class="fc" id="L638">                                return new ParameterConverter().convert(parameter);</span>
+<span class="nc" id="L639">                            } catch (IllegalArgumentException npe) {</span>
+
+<span class="nc" id="L641">                                log.debug(&quot;parameter is null for {}&quot;,</span>
+                                        subElementName);
+<span class="nc" id="L643">                                return &quot;null&quot;;</span>
+                            }
+                        }).
+<span class="fc" id="L646">                        collect(Collectors.toList()), oneLine);</span>
+<span class="fc" id="L647">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * checkForNull.&lt;/p&gt;
+     *
+     * @param element a {@link java.lang.Object} object.
+     * @param subElements a {@link java.util.List} object.
+     * @param subElementName a {@link java.lang.String} object.
+     * @return a boolean.
+     */
+    public static boolean checkForNull(Object element, List&lt;?&gt; subElements,
+            String subElementName) {
+<span class="fc" id="L660">        String elementName = Serializers.getElementName(element).</span>
+<span class="fc" id="L661">                orElse(&quot;undefined&quot;);</span>
+<span class="pc bpc" id="L662" title="1 of 4 branches missed.">        if (subElements == null || subElements.isEmpty()) {</span>
+
+<span class="fc" id="L664">            log.debug(&quot;''{}-{}'' is null or empty!&quot;, new Object[]{</span>
+                elementName,
+                subElementName});
+<span class="fc" id="L667">            return true;</span>
+        }
+<span class="fc" id="L669">        return false;</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * writeString.&lt;/p&gt;
+     *
+     * @param columnName a {@link java.lang.String} object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param value a {@link java.lang.String} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeString(String columnName, JsonGenerator jg,
+            String value) throws IOException {
+<span class="fc bfc" id="L684" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L685">            jg.writeNullField(columnName);</span>
+        } else {
+<span class="fc" id="L687">            jg.writeStringField(columnName, value);</span>
+        }
+<span class="fc" id="L689">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeString.&lt;/p&gt;
+     *
+     * @param column a {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn}
+     * object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param value a {@link java.lang.String} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeString(IMZTabColumn column, JsonGenerator jg,
+            String value) throws IOException {
+<span class="fc" id="L704">        writeString(column.getHeader(), jg, value);</span>
+<span class="fc" id="L705">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeObject.&lt;/p&gt;
+     *
+     * @param columnName a {@link java.lang.String} object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param sp a {@link com.fasterxml.jackson.databind.SerializerProvider}
+     * object.
+     * @param value a {@link java.lang.Object} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeObject(String columnName, JsonGenerator jg,
+            SerializerProvider sp,
+            Object value) throws IOException {
+<span class="fc bfc" id="L722" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L723">            jg.writeNullField(columnName);</span>
+        } else {
+<span class="fc bfc" id="L725" title="All 2 branches covered.">            if (value instanceof Parameter) {</span>
+<span class="fc" id="L726">                jg.writeStringField(columnName, new ParameterConverter().</span>
+<span class="fc" id="L727">                        convert((Parameter) value));</span>
+<span class="pc bpc" id="L728" title="1 of 2 branches missed.">            } else if (value instanceof String) {</span>
+<span class="fc" id="L729">                jg.writeStringField(columnName, (String) value);</span>
+            } else {
+<span class="nc" id="L731">                throw new IllegalArgumentException(</span>
+<span class="nc" id="L732">                        &quot;Serialization of objects of type &quot; + value.getClass()</span>
+                        + &quot; currently not supported!&quot;);
+            }
+
+        }
+<span class="fc" id="L737">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeObject.&lt;/p&gt;
+     *
+     * @param column a {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn}
+     * object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param sp a {@link com.fasterxml.jackson.databind.SerializerProvider}
+     * object.
+     * @param value a {@link java.lang.Object} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeObject(IMZTabColumn column, JsonGenerator jg,
+            SerializerProvider sp, Object value) throws IOException {
+<span class="fc" id="L754">        writeObject(column.getHeader(), jg, sp, value);</span>
+<span class="fc" id="L755">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeAsNumberArray.&lt;/p&gt;
+     *
+     * @param column a {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn}
+     * object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param elements a {@link java.util.List} object.
+     */
+    public static void writeAsNumberArray(IMZTabColumn column, JsonGenerator jg,
+            List&lt;? extends Number&gt; elements) {
+<span class="fc" id="L768">        writeAsNumberArray(column.getHeader(), jg, elements);</span>
+<span class="fc" id="L769">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeAsNumberArray.&lt;/p&gt;
+     *
+     * @param columnName a {@link java.lang.String} object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param elements a {@link java.util.List} object.
+     */
+    public static void writeAsNumberArray(String columnName, JsonGenerator jg,
+            List&lt;? extends Number&gt; elements) {
+        try {
+<span class="pc bpc" id="L782" title="1 of 2 branches missed.">            if (elements == null) {</span>
+<span class="nc" id="L783">                jg.writeNullField(columnName);</span>
+            } else {
+<span class="fc" id="L785">                String arrayElements = elements.stream().</span>
+<span class="fc" id="L786">                        map((number)</span>
+                                -&gt; {
+<span class="fc bfc" id="L788" title="All 2 branches covered.">                            if (number == null) {</span>
+<span class="fc" id="L789">                                return MZTabConstants.NULL;</span>
+<span class="pc bpc" id="L790" title="1 of 2 branches missed.">                            } else if (number instanceof Short) {</span>
+<span class="nc" id="L791">                                return &quot;&quot; + number.shortValue();</span>
+<span class="fc bfc" id="L792" title="All 2 branches covered.">                            } else if (number instanceof Integer) {</span>
+<span class="fc" id="L793">                                return &quot;&quot; + number.intValue();</span>
+<span class="pc bpc" id="L794" title="1 of 2 branches missed.">                            } else if (number instanceof Long) {</span>
+<span class="nc" id="L795">                                return &quot;&quot; + number.longValue();</span>
+<span class="pc bpc" id="L796" title="1 of 2 branches missed.">                            } else if (number instanceof Float) {</span>
+<span class="nc" id="L797">                                return &quot;&quot; + number.floatValue();</span>
+                            } else {
+<span class="fc" id="L799">                                return &quot;&quot; + number.doubleValue();</span>
+                            }
+                        }).
+<span class="fc" id="L802">                        collect(Collectors.joining(&quot;&quot; + MZTabConstants.BAR));</span>
+<span class="fc bfc" id="L803" title="All 2 branches covered.">                if (arrayElements.isEmpty()) {</span>
+<span class="fc" id="L804">                    jg.writeNullField(columnName);</span>
+                } else {
+<span class="fc" id="L806">                    jg.writeStringField(columnName, arrayElements);</span>
+                }
+            }
+<span class="nc" id="L809">        } catch (IOException ex) {</span>
+<span class="nc" id="L810">            log.error(</span>
+                    &quot;Caught IO exception while trying to write as number array: &quot;,
+                    ex);
+<span class="fc" id="L813">        }</span>
+<span class="fc" id="L814">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeAsStringArray.&lt;/p&gt;
+     *
+     * @param column a {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn}
+     * object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param elements a {@link java.util.List} object.
+     */
+    public static void writeAsStringArray(IMZTabColumn column, JsonGenerator jg,
+            List&lt;String&gt; elements) {
+<span class="fc" id="L827">        writeAsStringArray(column.getHeader(), jg, elements);</span>
+<span class="fc" id="L828">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeAsStringArray.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param elements a {@link java.util.List} object.
+     */
+    public static void writeAsStringArray(JsonGenerator jg,
+            List&lt;String&gt; elements) {
+        try {
+<span class="nc bnc" id="L840" title="All 2 branches missed.">            if (elements == null) {</span>
+<span class="nc" id="L841">                jg.writeNull();</span>
+            } else {
+<span class="nc" id="L843">                String arrayElements = elements.stream().</span>
+<span class="nc" id="L844">                        map((t)</span>
+                                -&gt; {
+<span class="nc bnc" id="L846" title="All 2 branches missed.">                            if (t == null) {</span>
+<span class="nc" id="L847">                                return MZTabConstants.NULL;</span>
+                            }
+<span class="nc" id="L849">                            return t;</span>
+                        }).
+<span class="nc" id="L851">                        collect(Collectors.joining(&quot;&quot; + MZTabConstants.BAR));</span>
+<span class="nc bnc" id="L852" title="All 2 branches missed.">                if (arrayElements.isEmpty()) {</span>
+<span class="nc" id="L853">                    jg.writeNull();</span>
+                } else {
+<span class="nc" id="L855">                    jg.writeString(arrayElements);</span>
+                }
+            }
+<span class="nc" id="L858">        } catch (IOException ex) {</span>
+<span class="nc" id="L859">            log.error(&quot;Error while trying to write as string array:&quot;, ex);</span>
+<span class="nc" id="L860">        }</span>
+<span class="nc" id="L861">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeAsStringArray.&lt;/p&gt;
+     *
+     * @param columnName a {@link java.lang.String} object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param elements a {@link java.util.List} object.
+     */
+    public static void writeAsStringArray(String columnName, JsonGenerator jg,
+            List&lt;String&gt; elements) {
+        try {
+<span class="fc bfc" id="L874" title="All 2 branches covered.">            if (elements == null) {</span>
+<span class="fc" id="L875">                jg.writeNullField(columnName);</span>
+            } else {
+<span class="fc" id="L877">                String arrayElements = elements.stream().</span>
+<span class="fc" id="L878">                        map((t)</span>
+                                -&gt; {
+<span class="fc bfc" id="L880" title="All 2 branches covered.">                            if (t == null) {</span>
+<span class="fc" id="L881">                                return MZTabConstants.NULL;</span>
+                            }
+<span class="fc" id="L883">                            return t;</span>
+                        }).
+<span class="fc" id="L885">                        collect(Collectors.joining(&quot;&quot; + MZTabConstants.BAR));</span>
+<span class="fc bfc" id="L886" title="All 2 branches covered.">                if (arrayElements.isEmpty()) {</span>
+<span class="fc" id="L887">                    jg.writeNullField(columnName);</span>
+                } else {
+<span class="fc" id="L889">                    jg.writeStringField(columnName, arrayElements);</span>
+                }
+            }
+<span class="nc" id="L892">        } catch (IOException ex) {</span>
+<span class="nc" id="L893">            log.error(&quot;Error while trying to write as string array: &quot;, ex);</span>
+<span class="fc" id="L894">        }</span>
+<span class="fc" id="L895">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeNumber.&lt;/p&gt;
+     *
+     * @param columnName a {@link java.lang.String} object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param value a {@link java.lang.Integer} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeNumber(String columnName, JsonGenerator jg,
+            Integer value) throws IOException {
+<span class="fc bfc" id="L909" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L910">            jg.writeNullField(columnName);</span>
+        } else {
+<span class="fc" id="L912">            jg.writeNumberField(columnName, value);</span>
+        }
+<span class="fc" id="L914">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeNumber.&lt;/p&gt;
+     *
+     * @param column a {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn}
+     * object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param value a {@link java.lang.Integer} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeNumber(IMZTabColumn column, JsonGenerator jg,
+            Integer value) throws IOException {
+<span class="fc" id="L929">        writeNumber(column.getHeader(), jg, value);</span>
+<span class="fc" id="L930">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeNumber.&lt;/p&gt;
+     *
+     * @param columnName a {@link java.lang.String} object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param value a {@link java.lang.Double} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeNumber(String columnName, JsonGenerator jg,
+            Double value) throws IOException {
+<span class="fc bfc" id="L944" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L945">            jg.writeNullField(columnName);</span>
+        } else {
+<span class="fc bfc" id="L947" title="All 2 branches covered.">            if (value.equals(Double.NaN)) {</span>
+<span class="fc" id="L948">                jg.writeStringField(columnName, MZTabConstants.CALCULATE_ERROR);</span>
+<span class="pc bpc" id="L949" title="1 of 2 branches missed.">            } else if (value.equals(Double.POSITIVE_INFINITY)) {</span>
+<span class="nc" id="L950">                jg.writeStringField(columnName, MZTabConstants.INFINITY);</span>
+            } else {
+<span class="fc" id="L952">                jg.writeNumberField(columnName, value);</span>
+            }
+        }
+<span class="fc" id="L955">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeNumber.&lt;/p&gt;
+     *
+     * @param column a {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn}
+     * object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param value a {@link java.lang.Double} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeNumber(IMZTabColumn column, JsonGenerator jg,
+            Double value) throws IOException {
+<span class="fc" id="L970">        writeNumber(column.getHeader(), jg, value);</span>
+<span class="fc" id="L971">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeNumber.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param value a {@link java.lang.Integer} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeNumber(JsonGenerator jg, Integer value) throws IOException {
+<span class="nc bnc" id="L983" title="All 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L984">            jg.writeNull();</span>
+        } else {
+<span class="nc" id="L986">            jg.writeNumber(value);</span>
+        }
+<span class="nc" id="L988">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeNumber.&lt;/p&gt;
+     *
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param value a {@link java.lang.Double} object.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeNumber(JsonGenerator jg, Double value) throws IOException {
+<span class="nc bnc" id="L1000" title="All 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L1001">            jg.writeNull();</span>
+        } else {
+<span class="nc" id="L1003">            jg.writeNumber(value);</span>
+        }
+<span class="nc" id="L1005">    }</span>
+
+    /**
+     * &lt;p&gt;
+     * writeOptColumnMappings.&lt;/p&gt;
+     *
+     * @param optColumnMappings a {@link java.util.List} object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param sp the serialization provider.
+     * @throws java.io.IOException if an operation on the JsonGenerator object
+     * fails.
+     */
+    public static void writeOptColumnMappings(
+            List&lt;OptColumnMapping&gt; optColumnMappings,
+            JsonGenerator jg, SerializerProvider sp) throws IOException {
+<span class="fc" id="L1020">        Set&lt;String&gt; written = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L1021">        for (OptColumnMapping ocm : Optional.ofNullable(</span>
+                optColumnMappings).
+<span class="fc bfc" id="L1023" title="All 2 branches covered.">                orElse(Collections.emptyList())) {</span>
+<span class="fc" id="L1024">            String columnName = Serializers.printOptColumnMapping(ocm);</span>
+<span class="fc" id="L1025">            written.add(columnName);</span>
+            // write global or indexed element param objects
+<span class="fc bfc" id="L1027" title="All 2 branches covered.">            if (ocm.getParam() != null) {</span>
+<span class="fc" id="L1028">                writeObject(columnName, jg, sp, ocm.</span>
+<span class="fc bfc" id="L1029" title="All 2 branches covered.">                        getValue() == null</span>
+<span class="pc bpc" id="L1030" title="2 of 4 branches missed.">                                ? (ocm.getParam().getValue() == null || ocm.getParam().getValue().isEmpty()</span>
+<span class="pc" id="L1031">                                ? NULL : ocm.getParam().getValue()) : ocm.getValue());</span>
+            } else { // write global opt column objects with the value
+<span class="fc" id="L1033">                writeObject(columnName, jg, sp, ocm.</span>
+<span class="fc bfc" id="L1034" title="All 2 branches covered.">                        getValue() == null ? NULL : ocm.getValue());</span>
+            }
+<span class="fc" id="L1036">        }</span>
+        // The header holds the optional columns of all rows: write null for
+        // those this row doesn't have, so that it has as many cells as the
+        // header (an omitted column would be written as an empty cell).
+<span class="fc bfc" id="L1040" title="All 2 branches covered.">        for (String columnName : schemaColumns(sp, OPT_COLUMN_PREFIX)) {</span>
+<span class="fc bfc" id="L1041" title="All 2 branches covered.">            if (!written.contains(columnName)) {</span>
+<span class="fc" id="L1042">                jg.writeNullField(columnName);</span>
+            }
+<span class="fc" id="L1044">        }</span>
+<span class="fc" id="L1045">    }</span>
+
+    private static final String OPT_COLUMN_PREFIX = &quot;opt_&quot;;
+
+    /**
+     * Name of the serialization attribute that holds the {@link CsvSchema} a
+     * table is written with. The writer sets it, so that a row can write
+     * &lt;code&gt;null&lt;/code&gt; for every column of the header that it has no value
+     * for.
+     */
+<span class="fc" id="L1055">    public static final String CSV_SCHEMA_ATTRIBUTE = CsvSchema.class.getName();</span>
+
+    /**
+     * Returns the names of the columns of the CSV schema in the serialization
+     * attribute {@link #CSV_SCHEMA_ATTRIBUTE} that start with the prefix, in
+     * schema order, or an empty list if there is no such schema.
+     */
+    static List&lt;String&gt; schemaColumns(SerializerProvider sp, String prefix) {
+<span class="pc bpc" id="L1063" title="1 of 2 branches missed.">        Object schema = sp == null ? null : sp.getAttribute(CSV_SCHEMA_ATTRIBUTE);</span>
+<span class="fc bfc" id="L1064" title="All 2 branches covered.">        if (!(schema instanceof CsvSchema)) {</span>
+<span class="fc" id="L1065">            return Collections.emptyList();</span>
+        }
+<span class="fc" id="L1067">        List&lt;String&gt; names = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L1068" title="All 2 branches covered.">        for (CsvSchema.Column column : (CsvSchema) schema) {</span>
+<span class="fc bfc" id="L1069" title="All 2 branches covered.">            if (column.getName().startsWith(prefix)) {</span>
+<span class="fc" id="L1070">                names.add(column.getName());</span>
+            }
+<span class="fc" id="L1072">        }</span>
+<span class="fc" id="L1073">        return names;</span>
+    }
+
+    /**
+     * &lt;p&gt;
+     * writeIndexedValues.&lt;/p&gt;
+     *
+     * Writes the values to the columns &lt;code&gt;prefix[1]&lt;/code&gt;,
+     * &lt;code&gt;prefix[2]&lt;/code&gt;, ... without a CSV schema; see
+     * {@link #writeIndexedDoubles(String, JsonGenerator, SerializerProvider, List)}.
+     *
+     * @param prefix a {@link java.lang.String} object.
+     * @param jg a {@link com.fasterxml.jackson.core.JsonGenerator} object.
+     * @param values a {@link java.util.List} object.
+     */
+    public static void writeIndexedDoubles(String prefix,
+            JsonGenerator jg, List&lt;Double&gt; values) {
+<span class="nc" id="L1090">        writeIndexedDoubles(prefix, jg, null, values);</span>
+<span class="nc" id="L1091">    }</span>
+
+    /**
+     * Writes the values to the columns &lt;code&gt;prefix[1]&lt;/code&gt;,
+     * &lt;code&gt;prefix[2]&lt;/code&gt;, ... If the serialization provider holds the CSV
+     * schema of the table (attribute {@link #CSV_SCHEMA_ATTRIBUTE}), the values
+     * go to that schema's columns with this prefix, in order, and columns
+     * without a value are written as null, so that the row has as many cells
+     * as the header.
+     *
+     * @param prefix the column name prefix, e.g. abundance_assay.
+     * @param jg the generator.
+     * @param sp the serialization provider, may be null.
+     * @param values the values, may be null.
+     * @throws IllegalArgumentException if there are more values than columns
+     * with this prefix in the CSV schema.
+     * @throws java.io.UncheckedIOException if an operation on the
+     * JsonGenerator object fails.
+     */
+    public static void writeIndexedDoubles(String prefix,
+            JsonGenerator jg, SerializerProvider sp, List&lt;Double&gt; values) {
+<span class="fc" id="L1112">        List&lt;Double&gt; nonNullValues = Optional.ofNullable(values).</span>
+<span class="fc" id="L1113">                orElse(Collections.emptyList());</span>
+<span class="fc" id="L1114">        List&lt;String&gt; columns = schemaColumns(sp, prefix + &quot;[&quot;);</span>
+<span class="fc bfc" id="L1115" title="All 2 branches covered.">        if (columns.isEmpty()) {</span>
+<span class="fc" id="L1116">            columns = IntStream.range(0, nonNullValues.size()).</span>
+<span class="fc" id="L1117">                    mapToObj(i -&gt; prefix + &quot;[&quot; + (i + 1) + &quot;]&quot;).</span>
+<span class="fc" id="L1118">                    collect(Collectors.toList());</span>
+<span class="fc bfc" id="L1119" title="All 2 branches covered.">        } else if (nonNullValues.size() &gt; columns.size()) {</span>
+<span class="fc" id="L1120">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L1121">                    &quot;Column \&quot;&quot; + prefix + &quot;\&quot; has &quot; + nonNullValues.size()</span>
+<span class="fc" id="L1122">                    + &quot; values, but the header has only &quot; + columns.size()</span>
+                    + &quot; &quot; + prefix + &quot;[n] columns: &quot; + columns);
+        }
+        try {
+<span class="fc bfc" id="L1126" title="All 2 branches covered.">            for (int i = 0; i &lt; columns.size(); i++) {</span>
+<span class="fc" id="L1127">                Serializers.writeNumber(columns.get(i), jg,</span>
+<span class="fc bfc" id="L1128" title="All 2 branches covered.">                        i &lt; nonNullValues.size() ? nonNullValues.get(i) : null);</span>
+            }
+<span class="nc" id="L1130">        } catch (IOException ex) {</span>
+<span class="nc" id="L1131">            throw new UncheckedIOException(</span>
+                    &quot;Could not write the \&quot;&quot; + prefix + &quot;\&quot; columns&quot;, ex);
+<span class="fc" id="L1133">        }</span>
+<span class="fc" id="L1134">    }</span>
+
+    public static void checkIndexedElement(Object element) {
+<span class="fc" id="L1137">        Optional&lt;IndexedElement&gt; indexedElement = IndexedElement.of(element);</span>
+<span class="pc bpc" id="L1138" title="1 of 2 branches missed.">        if (indexedElement.isPresent()) {</span>
+<span class="fc" id="L1139">            Integer id = IndexedElement.of(element).get().getId();</span>
+<span class="pc bpc" id="L1140" title="1 of 2 branches missed.">            if (id == null) {</span>
+<span class="nc" id="L1141">                throw new ValidationException(</span>
+<span class="nc" id="L1142">                        &quot;'id' field of &quot; + element.toString() + &quot; must not be null!&quot;);</span>
+            }
+<span class="pc bpc" id="L1144" title="1 of 2 branches missed.">            if (id &lt; 1) {</span>
+<span class="nc" id="L1145">                throw new ValidationException(</span>
+<span class="nc" id="L1146">                        &quot;'id' field of &quot; + element.toString() + &quot; must have a value greater to equal to 1!&quot;);</span>
+            }
+<span class="fc" id="L1148">        } else {</span>
+<span class="nc" id="L1149">            throw new ValidationException(&quot;Supposed IndexedElement '&quot;+ element.toString() + &quot;' is not an indexed element!&quot;);</span>
+        }
+<span class="fc" id="L1151">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

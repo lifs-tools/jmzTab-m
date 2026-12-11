@@ -1,0 +1,4 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+jmzTab-m CLI,org.lifstools.mztab2.cli,MZTabCommandLine,396,1233,58,108,102,314,54,74,6,36
+jmzTab-m CLI,org.lifstools.mztab2.cli,RealStderrAppender.new FileOutputStream() {...},1,4,0,0,1,1,1,1,1,1
+jmzTab-m CLI,org.lifstools.mztab2.cli,RealStderrAppender,0,26,0,4,0,9,0,5,0,3

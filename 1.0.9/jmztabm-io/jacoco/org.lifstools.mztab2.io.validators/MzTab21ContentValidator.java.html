@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang=""><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MzTab21ContentValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">jmzTab-m IO</a> &gt; <a href="index.source.html" class="el_package">org.lifstools.mztab2.io.validators</a> &gt; <span class="el_source">MzTab21ContentValidator.java</span></div><h1>MzTab21ContentValidator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.lifstools.mztab2.io.validators;
+
+import java.util.LinkedList;
+import java.util.List;
+import org.lifstools.mztab2.model.Metadata;
+import org.lifstools.mztab2.model.StudyVariableGroup;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
+
+/**
+ * jmzTab-m 1.0.x validates mzTab-M 2.0 strictly (#297): a file that declares
+ * mzTab-M 2.0 must not use the metadata that mzTab-M 2.1 introduced,
+ * mzTab-profile and study_variable_group[1-n] (Error-2090). A file without
+ * the small molecule summary section is checked by the file parser. The check
+ * runs once all metadata lines have been read, so the order of the
+ * mzTab-version line does not matter.
+ */
+<span class="fc" id="L35">public class MzTab21ContentValidator implements RefiningValidator&lt;Metadata&gt; {</span>
+
+    /**
+     * The prefix of the mzTab-M versions that jmzTab-m 1.0.x validates.
+     */
+    public static final String VERSION_PREFIX = &quot;2.0.&quot;;
+
+    /**
+     * Whether the metadata declares mzTab-M 2.0.
+     *
+     * @param metadata the metadata
+     * @return true if mzTab-version is 2.0.x
+     */
+    public static boolean declares20(Metadata metadata) {
+<span class="pc bpc" id="L49" title="2 of 4 branches missed.">        return metadata != null &amp;&amp; metadata.getMzTabVersion() != null</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            &amp;&amp; metadata.getMzTabVersion().startsWith(VERSION_PREFIX);</span>
+    }
+
+    @Override
+    public List&lt;MZTabError&gt; validateRefine(Metadata metadata, MZTabParserContext parserContext) {
+<span class="fc" id="L55">        List&lt;MZTabError&gt; errorList = new LinkedList&lt;&gt;();</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (!declares20(metadata)) {</span>
+<span class="nc" id="L57">            return errorList;</span>
+        }
+<span class="fc" id="L59">        String version = metadata.getMzTabVersion();</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (metadata.getMzTabProfile() != null) {</span>
+<span class="fc" id="L61">            errorList.add(new MZTabError(LogicalErrorType.MzTab21Content, -1,</span>
+                version, Metadata.JSON_PROPERTY_MZ_TAB_PROFILE).
+<span class="fc" id="L63">                location(Locations.metadataKey(Metadata.JSON_PROPERTY_MZ_TAB_PROFILE)));</span>
+        }
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        if (metadata.getStudyVariableGroup() != null) {</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            for (StudyVariableGroup group : metadata.getStudyVariableGroup()) {</span>
+<span class="fc" id="L67">                String element = Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + &quot;[&quot; + group.getId() + &quot;]&quot;;</span>
+<span class="fc" id="L68">                errorList.add(new MZTabError(LogicalErrorType.MzTab21Content, -1,</span>
+                    version, element).
+<span class="fc" id="L70">                    location(Locations.metadataKey(element)));</span>
+<span class="fc" id="L71">            }</span>
+        }
+<span class="fc" id="L73">        return errorList;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
