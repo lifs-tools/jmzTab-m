@@ -33,8 +33,9 @@ class FixTextCoverageTest {
         // + 1 format JsonTypeMismatch (1048, #285)
         // + 1 format MTDUnknownKey (1049, #92)
         // + 1 logical NoDatabaseVersion (2091, #403)
+        // + 1 format BareIndexReference (1050, #404)
         // + 1 logical NullReliability (2092, #400)
-        assertEquals(166, allTypes().count());
+        assertEquals(167, allTypes().count());
     }
 
     @ParameterizedTest
