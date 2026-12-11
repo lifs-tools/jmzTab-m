@@ -257,12 +257,19 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType MTDUnknownKey = createWarn(Format, "MTDUnknownKey");
 
+    /**
+     * Constant <code>BareIndexReference</code>: a reference to a metadata
+     * element written as a bare number n, which the field reference allows
+     * (Type Integer), was read as element[n], the form of the examples (#404).
+     */
+    public static final MZTabErrorType BareIndexReference = createWarn(Format, "BareIndexReference");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, MZTabVersionUnsupported, ChemicalStructureSyntax, DatabasePrefix,
-        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey
+        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference
     };
 
     public static MZTabErrorType[] getValues() {
