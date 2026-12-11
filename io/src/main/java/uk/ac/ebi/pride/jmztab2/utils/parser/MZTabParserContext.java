@@ -149,6 +149,14 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("Sample should not be null");
         }
 
+        Sample existing = this.sampleMap.get(sample.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (sample.getName() != null) {
+                existing.setName(sample.getName());
+            }
+            return existing;
+        }
         this.sampleMap.put(sample.getId(), sample);
         metadata.addSampleItem(sample);
         return sample;
@@ -396,6 +404,11 @@ public class MZTabParserContext {
         if (instrument == null) {
             throw new IllegalArgumentException("Instrument should not be null");
         }
+        Instrument existing = instrumentMap.get(instrument.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            return existing;
+        }
         instrumentMap.put(instrument.getId(), instrument);
         metadata.addInstrumentItem(instrument);
         return instrument;
@@ -530,6 +543,14 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("Software should not be null");
         }
 
+        Software existing = softwareMap.get(software.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (software.getParameter() != null) {
+                existing.setParameter(software.getParameter());
+            }
+            return existing;
+        }
         softwareMap.put(software.getId(), software);
         metadata.addSoftwareItem(software);
         return software;
@@ -609,6 +630,11 @@ public class MZTabParserContext {
     public Publication addPublication(Metadata metadata, Publication publication) {
         if (publication == null) {
             throw new IllegalArgumentException("Publication should not be null");
+        }
+        Publication existing = publicationMap.get(publication.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            return existing;
         }
         publicationMap.put(publication.getId(), publication);
         metadata.addPublicationItem(publication);
@@ -692,6 +718,11 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("Contact should not be null");
         }
 
+        Contact existing = contactMap.get(contact.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            return existing;
+        }
         contactMap.put(contact.getId(), contact);
         metadata.addContactItem(contact);
         return contact;
@@ -824,6 +855,14 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("MsRun should not be null");
         }
 
+        MsRun existing = msRunMap.get(msRun.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (msRun.getName() != null) {
+                existing.setName(msRun.getName());
+            }
+            return existing;
+        }
         msRunMap.put(msRun.getId(), msRun);
         metadata.addMsRunItem(msRun);
         return msRun;
@@ -1143,6 +1182,14 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("Assay should not be null");
         }
 
+        Assay existing = assayMap.get(assay.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (assay.getName() != null) {
+                existing.setName(assay.getName());
+            }
+            return existing;
+        }
         assayMap.put(assay.getId(), assay);
         metadata.addAssayItem(assay);
         return assay;
@@ -1282,6 +1329,14 @@ public class MZTabParserContext {
     public StudyVariable addStudyVariable(Metadata metadata, StudyVariable studyVariable) {
         if (studyVariable == null) {
             throw new IllegalArgumentException("StudyVariable should not be null");
+        }
+        StudyVariable existing = studyVariableMap.get(studyVariable.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (studyVariable.getName() != null) {
+                existing.setName(studyVariable.getName());
+            }
+            return existing;
         }
         studyVariableMap.put(studyVariable.getId(), studyVariable);
         metadata.addStudyVariableItem(studyVariable);
@@ -1479,6 +1534,14 @@ public class MZTabParserContext {
         if (studyVariableGroup == null) {
             throw new IllegalArgumentException("StudyVariableGroup should not be null");
         }
+        StudyVariableGroup existing = studyVariableGroupMap.get(studyVariableGroup.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (studyVariableGroup.getParameter() != null) {
+                existing.setParameter(studyVariableGroup.getParameter());
+            }
+            return existing;
+        }
         studyVariableGroupMap.put(studyVariableGroup.getId(), studyVariableGroup);
         metadata.addStudyVariableGroupItem(studyVariableGroup);
         return studyVariableGroup;
@@ -1639,6 +1702,11 @@ public class MZTabParserContext {
             throw new NullPointerException("Controlled vocabularies/ontologies can not set null!");
         }
 
+        CV existing = cvMap.get(cv.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            return existing;
+        }
         cvMap.put(cv.getId(), cv);
         metadata.addCvItem(cv);
         return cv;
@@ -1870,6 +1938,14 @@ public class MZTabParserContext {
     public Database addDatabase(Metadata metadata, Database database) {
         if (database == null) {
             throw new IllegalArgumentException("Database should not be null");
+        }
+        Database existing = databaseMap.get(database.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (database.getParam() != null) {
+                existing.setParam(database.getParam());
+            }
+            return existing;
         }
         databaseMap.put(database.getId(), database);
         metadata.addDatabaseItem(database);
