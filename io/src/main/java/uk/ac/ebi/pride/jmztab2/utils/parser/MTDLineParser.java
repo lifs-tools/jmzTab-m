@@ -1112,6 +1112,12 @@ public class MTDLineParser extends MZTabLineParser {
                 name(valueLabel));
         } else {
             switch (property) {
+                case MS_RUN_NAME:
+                    // MsRun.name of the schema, written by MsRunSerializer;
+                    // the field reference has no ms_run[1-n]-name yet
+                    // (#387, HUPO-PSI/mzTab-M#214)
+                    msRun = context.addMsRunName(metadata, id, valueLabel);
+                    break;
                 case MS_RUN_LOCATION:
                     // "null" MUST be used when the location is unknown
                     msRun = context.addMsRunLocation(metadata, id, checkURI(
