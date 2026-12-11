@@ -130,7 +130,9 @@ public final class LogicalErrorType extends MZTabErrorType {
     public static final MZTabErrorType AbundanceColumnSameId = createError(Category.Logical, "AbundanceColumnSameId");
 
     /**
-     * Constant <code>SpectraRef</code>
+     * Constant <code>SpectraRef</code>: no longer reported, since a "null"
+     * ms_run location is how mzTab-M marks an unknown location (#405). The
+     * code 2021 stays reserved.
      */
     public static final MZTabErrorType SpectraRef = createWarn(Category.Logical, "SpectraRef");
     /**
@@ -350,6 +352,13 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType NoDatabaseVersion = createWarn(Category.Logical, "NoDatabaseVersion");
 
+    /**
+     * Constant <code>NullReliability</code>: the <code>reliability</code> of an
+     * SML row is "null". The field is nullable, but the specification asks for
+     * a value, so this is a warning (#400).
+     */
+    public static final MZTabErrorType NullReliability = createWarn(Category.Logical, "NullReliability");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -365,7 +374,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         DatabaseIdentifierPrefix,
         AssayNameMissing,
         ParserFailure,
-        NoDatabaseVersion
+        NoDatabaseVersion,
+        NullReliability
     };
     
     public static MZTabErrorType[] getValues() {

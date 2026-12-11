@@ -129,8 +129,16 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                             smallMoleculeSummary.inchi(inchis);
                             break;
                         case RELIABILITY:
-                            smallMoleculeSummary.reliability(checkString(column,
-                                target, false));
+                            // Nullable in mzTab-M, but a value is expected (#400).
+                            String reliability = checkString(column, target, true);
+                            if (reliability == null && target != null
+                                && MZTabConstants.NULL.equals(target.trim())) {
+                                errorList.add(new MZTabError(
+                                    LogicalErrorType.NullReliability, lineNumber,
+                                    String.valueOf(smallMoleculeSummary.getSmlId())).
+                                    column(column.getHeader()));
+                            }
+                            smallMoleculeSummary.reliability(reliability);
                             break;
                         case SMF_ID_REFS:
                             smallMoleculeSummary.smfIdRefs(checkIntegerList(

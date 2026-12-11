@@ -430,6 +430,22 @@ describe("SML detail", () => {
     expect(root.querySelector('a[href^="javascript"]')).toBeNull();
   });
 
+  it("nullListItemsKeepTheirPosition", async () => {
+    // #381: a "null" between bars is a missing value at its position
+    const data = synthData({ assays: 1, smls: [{ id: 1, refs: [] }] });
+    const row = data.mztab!.smallMoleculeSummary[0] as Record<string, unknown>;
+    row.database_identifier = ["HMDB:HMDB0000001", "LM:LMFA01"];
+    row.chemical_name = [null, "Palmitic acid"];
+    row.uri = ["https://example.org/a", null];
+    row.theoretical_neutral_mass = [256.24, null];
+    const root = await show(renderSml(buildModel(data), 1));
+    const field = (label: string) =>
+      Array.from(root.querySelectorAll("dl.fields dt")).find((dt) => dt.textContent === label)!.nextElementSibling!.textContent;
+    expect(field("Name")).toBe("null | Palmitic acid");
+    expect(field("URI")).toBe("https://example.org/a | null");
+    expect(field("Theo. neutral mass")).toBe("256.24 | null");
+  });
+
   it("plotsDisabledWithoutPlotly", async () => {
     delete win.Plotly;
     const root = await show(renderSml(synth(msn()), 1));
