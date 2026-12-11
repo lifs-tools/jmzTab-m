@@ -124,6 +124,8 @@ Then build a project that uses jmzTab-m 1.0.9 with `-Pcentral.manual.testing`.
 
 == Release notes
 
+=== 1.0.10 (unreleased)
+
 === 1.0.9 2026-12-11
 
 . *Behaviour change:* jmzTab-m 1.0.x validates mzTab-M 2.0 only, and strictly (#297). A file that declares another `mzTab-version`, e.g. `2.1.0-M`, is rejected at that line with Error-2072 and is not validated further; validate it with jmzTab-m 2.1 or later. A file that declares 2.0 but uses content that mzTab-M 2.1 introduced is Error-2090: a `mzTab-profile`, a `study_variable_group[1-n]`, or no small molecule summary (SML) section, which mzTab-M 2.0 requires. The model is then not built.
