@@ -16,9 +16,10 @@
 package org.lifstools.mztab2.io.validators;
 
 import org.lifstools.mztab2.model.Metadata;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
+import org.lifstools.mztab2.model.Software;
 import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
@@ -26,7 +27,7 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
 
 /**
  * Validates that the software section is present in metadata and contains at
- * least one item.
+ * least one item, and that each software has its software[n] parameter line.
  *
  * @author nilshoffmann
  */
@@ -40,7 +41,22 @@ public class SoftwareValidator implements RefiningValidator<Metadata> {
                     Metadata.JSON_PROPERTY_SOFTWARE,
                     metadata.getMzTabVersion()).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_SOFTWARE)));
         }
-        return Collections.emptyList();
+        List<MZTabError> errors = new ArrayList<>();
+        for (Software software : metadata.getSoftware()) {
+            // software[1-n] is mandatory (#412): a software with only
+            // -setting lines has no parameter. A software[n] line whose
+            // value is no parameter is reported where it is read.
+            if (software != null && software.getParameter() == null
+                    && software.getId() != null
+                    && !parserContext.isSoftwareParameterDeclared(software.getId())) {
+                String element = Metadata.JSON_PROPERTY_SOFTWARE + "[" + software.getId() + "]";
+                // no line of its own: reported at the first line of the software
+                errors.add(new MZTabError(
+                        LogicalErrorType.NotDefineInMetadata, -1, element).
+                        location(Locations.metadataKey(element)));
+            }
+        }
+        return errors;
     }
 
 }
