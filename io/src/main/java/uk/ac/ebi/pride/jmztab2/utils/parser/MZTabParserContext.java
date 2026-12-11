@@ -70,6 +70,8 @@ public class MZTabParserContext {
     private SortedMap<Integer, MsRun> msRunMap = new TreeMap<>();
     /** The ids of the ms_runs whose location line was read, "null" included. */
     private SortedSet<Integer> msRunLocationsDeclared = new TreeSet<>();
+    /** The ids of the software whose software[id] line was read, also if its value is no parameter. */
+    private final SortedSet<Integer> softwareParametersDeclared = new TreeSet<>();
     /** Column and prefix pairs of undeclared database prefixes already reported (#250). */
     private final java.util.Set<String> undeclaredPrefixesReported = new java.util.HashSet<>();
     /** Sections with a line with trailing empty cells already reported (#250). */
@@ -572,6 +574,7 @@ public class MZTabParserContext {
         if (id <= 0) {
             throw new IllegalArgumentException("Software id should be greater than 0!");
         }
+        softwareParametersDeclared.add(id);
         Software software = softwareMap.get(id);
         if (param == null) {
             return software;
@@ -958,6 +961,17 @@ public class MZTabParserContext {
      */
     public boolean isMsRunLocationDeclared(Integer id) {
         return msRunLocationsDeclared.contains(id);
+    }
+
+    /**
+     * Whether the file has a software[id] line. Its value may be no valid
+     * parameter, which is reported where it is read (#412).
+     *
+     * @param id the id of the software.
+     * @return true if the software[id] line was read.
+     */
+    public boolean isSoftwareParameterDeclared(Integer id) {
+        return softwareParametersDeclared.contains(id);
     }
 
     /**
