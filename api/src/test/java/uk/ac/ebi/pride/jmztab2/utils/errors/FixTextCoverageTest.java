@@ -33,7 +33,8 @@ class FixTextCoverageTest {
         // + 1 logical AssayNameMissing (2088, #336)
         // + 1 logical NoDatabaseVersion (2091, #403)
         // + 1 logical NullReliability (2092, #400)
-        assertEquals(139, allTypes().count());
+        // + 1 format BareIndexReference (1050, #404)
+        assertEquals(140, allTypes().count());
     }
 
     @ParameterizedTest
