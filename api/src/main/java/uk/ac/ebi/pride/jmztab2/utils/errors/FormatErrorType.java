@@ -257,12 +257,20 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType MTDUnknownKey = createWarn(Format, "MTDUnknownKey");
 
+    /**
+     * Constant <code>JoinedReferenceList</code>: several references joined
+     * with "|" in a metadata line that takes one reference per line, e.g.
+     * assay[1]-ms_run_ref ms_run[1]|ms_run[2], as jmzTab-m wrote them before
+     * 1.0.9; each reference was read (#406).
+     */
+    public static final MZTabErrorType JoinedReferenceList = createWarn(Format, "JoinedReferenceList");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, MZTabVersionUnsupported, ChemicalStructureSyntax, DatabasePrefix,
-        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey
+        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, JoinedReferenceList
     };
 
     public static MZTabErrorType[] getValues() {
