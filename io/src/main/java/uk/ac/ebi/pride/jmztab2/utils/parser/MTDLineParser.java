@@ -411,6 +411,13 @@ public class MTDLineParser extends MZTabLineParser {
         String valueLabel, MetadataElement element) throws MZTabException {
         IndexedElement indexedElement = parseIndexedElement(valueLabel, element);
         if (indexedElement == null) {
+            String elements = bareIndexesAsElements(valueLabel, element);
+            indexedElement = parseIndexedElement(elements, element);
+            if (indexedElement != null) {
+                reportBareIndexes(defineLabel, valueLabel, elements);
+            }
+        }
+        if (indexedElement == null) {
             MZTabError error = new MZTabError(FormatErrorType.IndexedElement,
                 lineNumber, Error_Header + defineLabel, valueLabel);
             throw new MZTabException(error);
@@ -427,12 +434,54 @@ public class MTDLineParser extends MZTabLineParser {
         String valueLabel, MetadataElement element) throws MZTabException {
         List<IndexedElement> indexedElementList = parseRefList(valueLabel,
             element);
+        if (indexedElementList.isEmpty()) {
+            String elements = bareIndexesAsElements(valueLabel, element);
+            indexedElementList = parseRefList(elements, element);
+            if (!indexedElementList.isEmpty()) {
+                reportBareIndexes(defineLabel, valueLabel, elements);
+            }
+        }
         if (indexedElementList == null || indexedElementList.isEmpty()) {
             MZTabError error = new MZTabError(FormatErrorType.IndexedElement,
                 lineNumber, Error_Header + defineLabel, valueLabel);
             throw new MZTabException(error);
         }
         return indexedElementList;
+    }
+
+    /**
+     * The field reference gives references to metadata elements the type
+     * Integer or Integer List, while its examples use the element form. Reads
+     * each bare number n of the "|" separated value as element[n] (#404).
+     *
+     * @return the value with element[n] for each bare n, or null if it has none
+     */
+    private static String bareIndexesAsElements(String valueLabel,
+        MetadataElement element) {
+        String value = parseString(valueLabel);
+        if (value == null) {
+            return null;
+        }
+        boolean bare = false;
+        List<String> items = new ArrayList<>();
+        for (String item : value.split(Pattern.quote(MZTabConstants.BAR_S), -1)) {
+            item = item.trim();
+            if (item.matches("\\d+")) {
+                bare = true;
+                item = element + "[" + item + "]";
+            }
+            items.add(item);
+        }
+        if (!bare) {
+            return null;
+        }
+        return String.join(MZTabConstants.BAR_S, items);
+    }
+
+    private void reportBareIndexes(String defineLabel, String valueLabel,
+        String elements) {
+        errorList.add(new MZTabError(FormatErrorType.BareIndexReference,
+            lineNumber, defineLabel, valueLabel, elements));
     }
 
     /**
