@@ -1297,17 +1297,28 @@ public class MTDLineParser extends MZTabLineParser {
                     }
                     break;
                 case ASSAY_MS_RUN_REF:
-                    indexedElement = checkIndexedElement(defineLabel, valueLabel,
-                        MetadataElement.MS_RUN);
-                    MsRun msRun = context.getMsRunMap().
-                        get(indexedElement.getId());
-                    if (msRun == null) {
-                        context.addForwardReference(new ForwardReference(
-                            lineNumber, defineLabel, valueLabel,
-                            MetadataElement.ASSAY, id,
-                            MetadataElement.MS_RUN, indexedElement.getId()));
+                    // one run per line; jmzTab-m up to 1.0.8 joined them with "|" (#406)
+                    List<IndexedElement> runRefs;
+                    if (valueLabel.contains(MZTabConstants.BAR_S)) {
+                        runRefs = checkIndexedElementList(defineLabel,
+                            valueLabel, MetadataElement.MS_RUN);
+                        errorList.add(new MZTabError(
+                            FormatErrorType.JoinedReferenceList, lineNumber,
+                            defineLabel, valueLabel));
                     } else {
-                        context.addAssayMsRun(metadata, id, msRun);
+                        runRefs = List.of(checkIndexedElement(defineLabel,
+                            valueLabel, MetadataElement.MS_RUN));
+                    }
+                    for (IndexedElement runRef : runRefs) {
+                        MsRun msRun = context.getMsRunMap().get(runRef.getId());
+                        if (msRun == null) {
+                            context.addForwardReference(new ForwardReference(
+                                lineNumber, defineLabel, valueLabel,
+                                MetadataElement.ASSAY, id,
+                                MetadataElement.MS_RUN, runRef.getId()));
+                        } else {
+                            context.addAssayMsRun(metadata, id, msRun);
+                        }
                     }
                     break;
                 default:
