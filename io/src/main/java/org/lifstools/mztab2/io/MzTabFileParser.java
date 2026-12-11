@@ -1003,6 +1003,10 @@ public class MzTabFileParser {
                         entrySet()) {
                         SmallMoleculeSummary smi = row.getValue();
                         String reliability = smi.getReliability();
+                        if (reliability == null) {
+                            // "null" was reported as Warn-2092 (#400).
+                            continue;
+                        }
                         Matcher matcher = p.matcher(reliability);
                         if (!matcher.matches()) {
                             errorList.add(new MZTabError(

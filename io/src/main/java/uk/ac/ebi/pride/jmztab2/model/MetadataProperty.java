@@ -47,6 +47,7 @@ public enum MetadataProperty {
     SMALL_MOLECULE_IDENTIFICATION_RELIABILITY(MetadataElement.SMALL_MOLECULE,                   "identification_reliability"),
     SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT(MetadataElement.SMALL_MOLECULE_FEATURE,          "quantification_unit"),
 
+    MS_RUN_NAME                           (MetadataElement.MS_RUN,                              "name"),
     MS_RUN_FORMAT                         (MetadataElement.MS_RUN,                              "format"),
     MS_RUN_LOCATION                       (MetadataElement.MS_RUN,                              "location"),
     MS_RUN_INSTRUMENT_REF                 (MetadataElement.MS_RUN,                              "instrument_ref"),

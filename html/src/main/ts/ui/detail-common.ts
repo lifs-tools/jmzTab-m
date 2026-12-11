@@ -45,7 +45,8 @@ export function value(v: unknown): Value {
   if (typeof v === "string") return v === "" ? null : v;
   if (typeof v === "boolean") return String(v);
   if (Array.isArray(v)) {
-    const parts = v.map(value).filter((p): p is Node | string => p !== null);
+    // a null item is a missing value at its position (#381): shown as "null", so positions stay aligned
+    const parts = v.length > 1 ? v.map((x) => value(x) ?? "null") : v.map(value).filter((p): p is Node | string => p !== null);
     if (parts.length === 0) return null;
     if (parts.every((p) => typeof p === "string")) return parts.join(" | ");
     const span = el("span");
@@ -58,10 +59,13 @@ export function value(v: unknown): Value {
 
 /** URIs as links (http/https only; anything else stays text). */
 export function uris(v: unknown): Value {
-  const list = (Array.isArray(v) ? v : [v]).filter((u): u is string => typeof u === "string" && u !== "");
+  const all = Array.isArray(v) ? v : [v];
+  const list = all.filter((u): u is string => typeof u === "string" && u !== "");
   if (list.length === 0) return null;
   const span = el("span");
-  list.forEach((u, i) => span.append(...(i > 0 ? [" | ", extLink(u)] : [extLink(u)])));
+  // a null item keeps its position as "null" (#381)
+  const items = all.length > 1 ? all.map((u) => (typeof u === "string" && u !== "" ? u : null)) : list;
+  items.forEach((u, i) => span.append(...(i > 0 ? [" | "] : []), u === null ? "null" : extLink(u)));
   return span;
 }
 
