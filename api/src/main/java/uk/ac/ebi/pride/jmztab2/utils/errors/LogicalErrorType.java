@@ -130,7 +130,9 @@ public final class LogicalErrorType extends MZTabErrorType {
     public static final MZTabErrorType AbundanceColumnSameId = createError(Category.Logical, "AbundanceColumnSameId");
 
     /**
-     * Constant <code>SpectraRef</code>
+     * Constant <code>SpectraRef</code>: no longer reported, since a "null"
+     * ms_run location is how mzTab-M marks an unknown location (#405). The
+     * code 2021 stays reserved.
      */
     public static final MZTabErrorType SpectraRef = createWarn(Category.Logical, "SpectraRef");
     /**
