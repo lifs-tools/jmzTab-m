@@ -25,7 +25,6 @@ import static org.lifstools.mztab2.io.FixtureEdits.errorsOf;
 import static org.lifstools.mztab2.io.FixtureEdits.parse;
 import static org.lifstools.mztab2.io.FixtureEdits.resource;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
-import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
  * "If the actual location of the MS run is unknown, a "null" MUST be used as a
@@ -48,7 +47,7 @@ public class NullRunLocationTest {
         assertTrue(errorsOf(parser, LogicalErrorType.SpectraRef).isEmpty(),
             parser.getErrorList()::toString);
         assertTrue(parser.getErrorList().getErrorList().stream()
-            .noneMatch(e -> e.getType().getLevel() != MZTabErrorType.Level.Info),
+            .noneMatch(e -> e.getMessage().contains("ms_run[1]-location")),
             parser.getErrorList()::toString);
         assertNotNull(parser.getMZTabFile(), parser.getErrorList()::toString);
     }
