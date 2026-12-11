@@ -676,6 +676,11 @@ public class MZTabUtils {
         Double value;
         List<Double> valueList = new ArrayList<>(BAR);
         for (String item : list) {
+            if (isNullItem(item)) {
+                // a missing value at this position (#381)
+                valueList.add(null);
+                continue;
+            }
             value = parseDouble(item);
             if (value == null) {
                 valueList.clear();
@@ -686,6 +691,18 @@ public class MZTabUtils {
         }
         
         return valueList;
+    }
+
+    /**
+     * Whether an item of a bar-separated list is the null marker "null", a
+     * missing value at its position: mzTab-M allows "null" values between
+     * bars (#381).
+     *
+     * @param item an item of a list, as {@link #parseStringList} gives it.
+     * @return true if the item is "null".
+     */
+    public static boolean isNullItem(String item) {
+        return item != null && NULL.equalsIgnoreCase(item.trim());
     }
 
     /**
