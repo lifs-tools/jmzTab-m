@@ -213,7 +213,8 @@ def rewrite_copyright(site, year):
     new = f'Copyright &#169; {year} <a href="{HOLDER_URL}">{HOLDER}</a>. All rights reserved.'
     changed = 0
     for page in site.rglob("*.html"):
-        if ".git" in page.parts:
+        # rglob also matches folders, e.g. the JaCoCo report of package org.lifstools.mztab2.html
+        if ".git" in page.parts or not page.is_file():
             continue
         text = page.read_text(encoding="utf-8", errors="surrogateescape")
         updated = COPYRIGHT_LINE.sub(new, text)
