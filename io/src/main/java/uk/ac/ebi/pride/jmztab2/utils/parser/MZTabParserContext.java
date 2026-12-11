@@ -1028,6 +1028,34 @@ public class MZTabParserContext {
     }
 
     /**
+     * Add ms_run[id]-name into metadata, the name of the ms_run (#387).
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param name if empty, ignore operation.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunName(Metadata metadata, Integer id, String name) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("ms_run id should be greater than 0!");
+        }
+        MsRun msRun = msRunMap.get(id);
+        if (isEmpty(name)) {
+            return msRun;
+        }
+        if (msRun == null) {
+            msRun = new MsRun();
+            msRun.id(id);
+            msRun.setName(name);
+            msRunMap.put(id, msRun);
+            metadata.addMsRunItem(msRun);
+        } else {
+            msRun.setName(name);
+        }
+        return msRun;
+    }
+
+    /**
      * <p>addMsRunHash.</p>
      *
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
