@@ -19,6 +19,9 @@ import info.psidev.cvmapping.CvMapping;
 import info.psidev.cvmapping.CvMappingRule;
 import info.psidev.cvmapping.CvReference;
 import info.psidev.cvmapping.CvTerm;
+import java.lang.reflect.Field;
+import java.lang.reflect.ParameterizedType;
+import jakarta.xml.bind.JAXBContext;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,6 +40,7 @@ import org.lifstools.mztab2.model.SmallMoleculeEvidence;
 import org.lifstools.mztab2.model.SmallMoleculeSummary;
 import org.lifstools.mztab2.model.Software;
 import org.lifstools.mztab2.model.ValidationMessage;
+import org.lifstools.mztab2.validation.handlers.SpecRequirements;
 
 /**
  * How a CV mapping rule is evaluated: per element of its scopePath (#455),
@@ -55,7 +59,10 @@ public class CvRuleEvaluationTest {
         "MS:1001347", Set.of("MS:1001348"),
         "MS:1000458", Set.of("MS:1000073", "MS:1000598"),
         "MS:1000031", Set.of("MS:1000449", "MS:1000484"),
-        "MS:1001080", Set.of("MS:1001081")));
+        "MS:1001080", Set.of("MS:1001081"),
+        "MS:1000451", Set.of("MS:1000291", "MS:1000484"),
+        "DOID:4", Set.of("DOID:684", "DOID:9452"),
+        "CHEBI:23367", Set.of("CHEBI:85154", "CHEBI:85155")));
 
     private MzTab mzTab;
 
@@ -367,6 +374,149 @@ public class CvRuleEvaluationTest {
         assertTrue(ms.get(0).getMessage().contains("MS:1000129"), ms.get(0).getMessage());
     }
 
+    @Test
+    public void aRepeatedTermInOneElementIsReported() {
+        // #456: a rule scoped to the whole metadata section makes both
+        // instruments' sources one element; ESI and ETD are both children of
+        // the not repeatable "source", so it is repeated
+        List<ValidationMessage> should = withCode(messages(sourceRule("source_should",
+            "/metadata", CvMappingRule.RequirementLevel.SHOULD, false)), "3026");
+        assertEquals(1, should.size(), () -> should.toString());
+        assertCode("[Warn-3026]", should.get(0));
+        assertTrue(should.get(0).getMessage().contains("MS:1000458"), should.get(0).getMessage());
+        assertTrue(should.get(0).getMessage().contains("MS:1000073, MS:1000598"), should.get(0).getMessage());
+
+        // the limit is only the mapping's: a warning under MUST, an info under MAY
+        List<ValidationMessage> must = withCode(messages(sourceRule("source_must",
+            "/metadata", CvMappingRule.RequirementLevel.MUST, false)), "3026");
+        assertEquals(1, must.size(), () -> must.toString());
+        assertCode("[Warn-3026]", must.get(0));
+        List<ValidationMessage> may = withCode(messages(sourceRule("source_may",
+            "/metadata", CvMappingRule.RequirementLevel.MAY, false)), "3026");
+        assertEquals(1, may.size(), () -> may.toString());
+        assertCode("[Info-3026]", may.get(0));
+
+        // a repeatable term is not reported
+        List<ValidationMessage> repeatable = withCode(messages(sourceRule("source_repeatable",
+            "/metadata", CvMappingRule.RequirementLevel.SHOULD, true)), "3026");
+        assertTrue(repeatable.isEmpty(), () -> repeatable.toString());
+    }
+
+    @Test
+    public void theSameTermInTwoElementsIsNotReported() {
+        // #456: both instruments have ESI as source, one each
+        mzTab.getMetadata().getInstrument().get(1).source(param("MS", "MS:1000073", "ESI"));
+        List<ValidationMessage> ms = withCode(messages(sourceRule("source_should",
+            "/metadata/instrument", CvMappingRule.RequirementLevel.SHOULD, false)), "3026");
+        assertTrue(ms.isEmpty(), () -> ms.toString());
+
+        // scoped to the whole metadata section, the two instruments are one
+        // element, and the two sources a repeat
+        List<ValidationMessage> one = withCode(messages(sourceRule("source_should",
+            "/metadata", CvMappingRule.RequirementLevel.SHOULD, false)), "3026");
+        assertEquals(1, one.size(), () -> one.toString());
+        assertTrue(one.get(0).getMessage().contains("MS:1000073, MS:1000073"), one.get(0).getMessage());
+    }
+
+    @Test
+    public void aListFieldWithARepeatIsNotReported() {
+        // #456: sample[1] has two species and two diseases, instrument[1] two
+        // analyzers, the file two derivatization agents; the specification
+        // defines these fields as lists, so a mapping that marks their terms
+        // as not repeatable does not limit them
+        mzTab.getMetadata().getSample().get(0).
+            addDiseaseItem(param("DOID", "DOID:684", "hepatocellular carcinoma")).
+            addDiseaseItem(param("DOID", "DOID:9452", "fatty liver disease"));
+        mzTab.getMetadata().getInstrument().get(0).
+            addAnalyzerItem(param("MS", "MS:1000291", "linear ion trap")).
+            addAnalyzerItem(param("MS", "MS:1000484", "orbitrap"));
+        mzTab.getMetadata().
+            addDerivatizationAgentItem(param("CHEBI", "CHEBI:85154", "agent 1")).
+            addDerivatizationAgentItem(param("CHEBI", "CHEBI:85155", "agent 2"));
+        for (CvMappingRule rule : List.of(
+            speciesRule("species_may", CvMappingRule.RequirementLevel.MAY,
+                CvMappingRule.CvTermsCombinationLogic.OR, false),
+            rule("disease_may", "/metadata/sample/@disease", "/metadata/sample",
+                CvMappingRule.RequirementLevel.MAY, CvMappingRule.CvTermsCombinationLogic.OR,
+                term("DOID", "DOID:4", "disease", false, true, false)),
+            rule("analyzer_should", "/metadata/instrument/@analyzer", "/metadata/instrument",
+                CvMappingRule.RequirementLevel.SHOULD, CvMappingRule.CvTermsCombinationLogic.AND,
+                term("MS", "MS:1000451", "mass analyzer", false, true, false)),
+            rule("analyzer_file", "/metadata/instrument/@analyzer", "/metadata",
+                CvMappingRule.RequirementLevel.SHOULD, CvMappingRule.CvTermsCombinationLogic.AND,
+                term("MS", "MS:1000451", "mass analyzer", false, true, false)),
+            rule("derivatization_agent_may", "/metadata/@derivatizationAgent", "/metadata",
+                CvMappingRule.RequirementLevel.MAY, CvMappingRule.CvTermsCombinationLogic.AND,
+                term("CHEBI", "CHEBI:23367", "molecular entity", false, true, false)))) {
+            List<ValidationMessage> ms = withCode(messages(rule), "3026");
+            assertTrue(ms.isEmpty(), () -> rule.getId() + ": " + ms);
+        }
+        // a field that is not a list is checked, see aRepeatedTermInOneElementIsReported
+        List<ValidationMessage> source = withCode(messages(sourceRule("source_should",
+            "/metadata", CvMappingRule.RequirementLevel.SHOULD, false)), "3026");
+        assertEquals(1, source.size(), () -> source.toString());
+    }
+
+    @Test
+    public void theListFieldsOfTheBundledMappingAreNotLimited() throws Exception {
+        // #456: the 2.0 mapping marks the terms of these list fields as not
+        // repeatable, but the specification's examples repeat them: two
+        // species and two diseases of sample[1] (l.761-762, l.806-807)
+        mzTab.getMetadata().getSample().get(0).
+            addDiseaseItem(param("DOID", "DOID:684", "hepatocellular carcinoma")).
+            addDiseaseItem(param("DOID", "DOID:9452", "fatty liver disease"));
+        mzTab.getMetadata().getInstrument().get(0).
+            addAnalyzerItem(param("MS", "MS:1000291", "linear ion trap")).
+            addAnalyzerItem(param("MS", "MS:1000484", "orbitrap"));
+        mzTab.getMetadata().
+            addDerivatizationAgentItem(param("CHEBI", "CHEBI:85154", "agent 1")).
+            addDerivatizationAgentItem(param("CHEBI", "CHEBI:85155", "agent 2"));
+        CvMapping bundled = bundledMapping();
+        Set<String> ids = Set.of("sample_species_may", "sample_disease_may",
+            "instrument_analyzer_may", "derivatization_agent_may");
+        List<CvMappingRule> rules = bundled.getCvMappingRuleList().getCvMappingRule().stream().
+            filter(r -> ids.contains(r.getId())).collect(Collectors.toList());
+        assertEquals(ids.size(), rules.size(), () -> rules.toString());
+        for (CvMappingRule rule : rules) {
+            assertTrue(rule.getCvTerm().stream().noneMatch(CvTerm::isIsRepeatable), rule::getId);
+            List<ValidationMessage> ms = withCode(messages(rule), "3026");
+            assertTrue(ms.isEmpty(), () -> rule.getId() + ": " + ms);
+        }
+    }
+
+    @Test
+    public void theListFieldsOfTheBundledMappingAreTheModelsLists() throws Exception {
+        // #456: a rule's field is exempt from isRepeatable="false" exactly
+        // when it holds a list of parameters per element
+        CvMapping bundled = bundledMapping();
+        for (CvMappingRule rule : bundled.getCvMappingRuleList().getCvMappingRule()) {
+            assertEquals(isListProperty(rule.getCvElementPath()), SpecRequirements.isListField(rule),
+                () -> rule.getId() + " on " + rule.getCvElementPath());
+        }
+    }
+
+    private static CvMapping bundledMapping() throws Exception {
+        JAXBContext context = JAXBContext.newInstance(CvMapping.class);
+        return (CvMapping) context.createUnmarshaller().unmarshal(
+            CvMappingValidator.class.getResource("/mappings/mzTab-M-mapping.xml"));
+    }
+
+    /**
+     * Whether the model property at the path, e.g. /metadata/sample/@species,
+     * is a list, following the element type of the lists on the way.
+     */
+    private static boolean isListProperty(String path) throws NoSuchFieldException {
+        Class<?> type = MzTab.class;
+        boolean list = false;
+        for (String step : path.substring(1).split("/")) {
+            Field field = type.getDeclaredField(step.startsWith("@") ? step.substring(1) : step);
+            list = List.class.isAssignableFrom(field.getType());
+            type = list ? (Class<?>) ((ParameterizedType) field.getGenericType()).
+                getActualTypeArguments()[0] : field.getType();
+        }
+        return list;
+    }
+
     private List<ValidationMessage> messages(CvMappingRule rule) {
         CvMapping mapping = new CvMapping();
         mapping.setCvMappingRuleList(new CvMapping.CvMappingRuleList());
@@ -379,6 +529,18 @@ public class CvRuleEvaluationTest {
 
     private static void assertCode(String code, ValidationMessage m) {
         assertTrue(m.getCode().startsWith(code), () -> code + " expected: " + m);
+    }
+
+    private static List<ValidationMessage> withCode(List<ValidationMessage> messages, String code) {
+        return messages.stream().filter(m -> m.getCode().contains("-" + code + "]")).
+            collect(Collectors.toList());
+    }
+
+    private static CvMappingRule sourceRule(String id, String scope,
+        CvMappingRule.RequirementLevel level, boolean repeatable) {
+        return rule(id, "/metadata/instrument/@source", scope, level,
+            CvMappingRule.CvTermsCombinationLogic.OR,
+            term("MS", "MS:1000458", "source", false, true, repeatable));
     }
 
     private static CvMappingRule speciesRule(String id, CvMappingRule.RequirementLevel level,

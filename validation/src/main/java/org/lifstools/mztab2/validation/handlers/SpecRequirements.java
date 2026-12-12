@@ -24,7 +24,7 @@ import java.util.Set;
 /**
  * What the text of mzTab-M 2.0 says about the elements of the mapping rules,
  * where a rule's requirement level alone would report more than the
- * specification asks for (#454, #457). A rule's requirement level says how
+ * specification asks for (#454, #456, #457). A rule's requirement level says how
  * strongly a cv term is wanted; whether an element must be present, and
  * whether a user parameter is enough, is the specification's.
  *
@@ -104,7 +104,62 @@ public final class SpecRequirements {
         // 2.1 mapping (HUPO-PSI/mzTab-M#192, #224)
         "/smallMoleculeEvidence/@identificationMethod|MS:1001060", "MS:1001080");
 
+    /**
+     * The fields, by cvElementPath, that the specification defines as lists
+     * of parameters, numbered [1-n], e.g. {@code sample[1-n]-species[1-n]}:
+     * a rule term marked {@code isRepeatable="false"} is not checked on these
+     * (#456), as such a list may hold several terms of the same kind, e.g.
+     * the two species and the two diseases of sample[1] in the examples
+     * (l.761-762, l.806-807). The 2.0 mapping, which is part of the
+     * specification (l.406), marks the terms of some of these fields as not
+     * repeatable: the sample's species, tissue, cell type and disease, the
+     * instrument's analyzer, ms_run[1-n]-scan_polarity[1-n] and
+     * derivatization_agent[1-n]. As the field definitions and their examples
+     * contradict it, the field definitions are followed (HUPO-PSI/mzTab-M#224
+     * collects the errata of the 2.0 mapping).
+     */
+    private static final Set<String> LIST_FIELDS = Set.of(
+        // sample_processing[1-n] (l.513, a Parameter List)
+        "/metadata/sampleProcessing/@sampleProcessing",
+        // instrument[1-n]-analyzer[1-n] (l.560)
+        "/metadata/instrument/@analyzer",
+        // sample[1-n]-species[1-n] (l.745, its example gives sample[1] two species)
+        "/metadata/sample/@species",
+        // sample[1-n]-tissue[1-n] (l.769)
+        "/metadata/sample/@tissue",
+        // sample[1-n]-cell_type[1-n] (l.783)
+        "/metadata/sample/@cellType",
+        // sample[1-n]-disease[1-n] (l.797, its example gives sample[1] two diseases)
+        "/metadata/sample/@disease",
+        // sample[1-n]-custom[1-n] (l.827)
+        "/metadata/sample/@custom",
+        // ms_run[1-n]-fragmentation_method[1-n] (l.909)
+        "/metadata/msRun/@fragmentationMethod",
+        // ms_run[1-n]-scan_polarity[1-n] (l.926)
+        "/metadata/msRun/@scanPolarity",
+        // assay[1-n]-custom[1-n] (l.994)
+        "/metadata/assay/@custom",
+        // study_variable[1-n]-factors (l.1128, a Param List)
+        "/metadata/studyVariable/@factors",
+        // custom[1-n] (l.1142)
+        "/metadata/@custom",
+        // derivatization_agent[1-n] (l.1284)
+        "/metadata/@derivatizationAgent",
+        // id_confidence_measure[1-n] (l.1342)
+        "/metadata/@idConfidenceMeasure");
+
     private SpecRequirements() {
+    }
+
+    /**
+     * Whether the rule's field is a list of parameters by the specification,
+     * so that {@code isRepeatable="false"} is not checked on it (#456).
+     *
+     * @param rule the rule
+     * @return true for a field in {@link #LIST_FIELDS}
+     */
+    public static boolean isListField(CvMappingRule rule) {
+        return LIST_FIELDS.contains(rule.getCvElementPath());
     }
 
     /**

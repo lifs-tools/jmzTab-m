@@ -41,7 +41,7 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
  * rule terms allow are a CvTermXor (3011, at the rule's requirement level),
  * at the element. Two different children of the same rule term are not: XOR
  * counts rule terms, not accessions; whether a term may be repeated is
- * {@code isRepeatable}'s concern, which this validator does not check.
+ * {@code isRepeatable}'s concern ({@link RepeatedTermValidationHandler}).
  * Parameters that no rule term allows are reported by
  * {@link ExtraParametersValidationHandler}, an element without any by
  * {@link EmptyRuleHandler}.</p>
