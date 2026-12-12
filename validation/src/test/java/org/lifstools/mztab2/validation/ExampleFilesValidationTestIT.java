@@ -84,13 +84,15 @@ public class ExampleFilesValidationTestIT {
             // no evidence table: its three rules (ms_level, identification_method,
             // derivatized_form) and id_confidence_measure don't apply
             Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, 11),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 1, 6),
-            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 1, 11),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 1, 4),
+            // mzTab-M 2.0 files with all four sections: the inferred profile is
+            // not reported (#422)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 0, 6),
+            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 0, 11),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 0, 5),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 0, 5),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 0, 5),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 0, 5),
+            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 0, 4),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0)

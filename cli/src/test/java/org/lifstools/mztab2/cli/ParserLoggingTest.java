@@ -126,11 +126,17 @@ class ParserLoggingTest {
     @Test
     void traceLogsMetadataKeysAndMessages() throws Exception {
         level(Level.TRACE);
-        parse();
+        // a hash without hash_method: Warn-2033; the example has no other
+        // message, as the inferred profile is not reported for mzTab-M 2.0 (#422)
+        Path file = example().toPath();
+        Files.writeString(file, Files.readString(file).replaceFirst(
+            "(MTD\tms_run\\[1\\]-location\t[^\n]*\n)", "$1MTD\tms_run[1]-hash\tabc\n"));
+        new MzTabFileParser(file.toFile()).parse(new ByteArrayOutputStream(),
+            MZTabErrorType.Level.Info, 500);
         assertTrue(messages(Level.TRACE, ".MTDLineParser").stream()
             .anyMatch(m -> m.contains("mzTab-version")), appender.list.toString());
         assertTrue(messages(Level.TRACE, ".MZTabErrorList").stream()
-            .anyMatch(m -> m.contains("[Info-2052]")), appender.list.toString());
+            .anyMatch(m -> m.contains("[Warn-2033]")), appender.list.toString());
     }
 
     @Test

@@ -35,7 +35,8 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
  * small molecule evidence) are present. This validator:
  * <ul>
  * <li>reads the declared {@code mzTab-profile} or, if absent, infers it from the
- * sections present (emitting an info message);</li>
+ * sections present; mzTab-M 2.0 has no mzTab-profile, so the inferred profile
+ * is not reported (#422);</li>
  * <li>checks that the tables present match the declared/inferred profile and
  * flags prohibited (M+E, M+S+E) and discouraged (M+S+F) combinations;</li>
  * <li>enforces the profile-gated cross-reference rules on SMF_ID_REFS,
@@ -129,8 +130,10 @@ public class MzTabProfileValidator {
     }
 
     /**
-     * Infer the profile from the sections present, report prohibited and
-     * discouraged combinations and emit an inferred-profile info message.
+     * Infer the profile from the sections present and report prohibited and
+     * discouraged combinations. The inferred profile itself is not reported:
+     * jmzTab-m 1.0.x validates mzTab-M 2.0, which has no mzTab-profile (2.0
+     * l.4-6), so Info-2052 would name a concept of mzTab-M 2.1 (#422).
      *
      * @return the effective profile label for use in downstream messages
      */
@@ -139,24 +142,14 @@ public class MzTabProfileValidator {
         int code = (hasSml ? 4 : 0) | (hasSmf ? 2 : 0) | (hasSme ? 1 : 0);
         switch (code) {
             case 0: // M
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M.getValue()).
-                    location(METADATA));
                 return MzTabProfile.M.getValue();
             case 4: // SML -> M+S
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_S.getValue()).
-                    location(METADATA));
                 return MzTabProfile.M_S.getValue();
             case 2: // SMF -> M+F
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_F.getValue()).
-                    location(METADATA));
                 return MzTabProfile.M_F.getValue();
             case 3: // SMF+SME -> M+F+E
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_F_E.getValue()).
-                    location(METADATA));
                 return MzTabProfile.M_F_E.getValue();
             case 7: // SML+SMF+SME -> M+S+F+E
-                errors.add(new MZTabError(LogicalErrorType.ProfileInferred, -1, MzTabProfile.M_S_F_E.getValue()).
-                    location(METADATA));
                 return MzTabProfile.M_S_F_E.getValue();
             case 6: // SML+SMF, no SME -> M+S+F (tolerated but discouraged)
                 errors.add(new MZTabError(LogicalErrorType.ProfileMSFDiscouraged, -1).
@@ -225,9 +218,10 @@ public class MzTabProfileValidator {
             true, Metadata.JSON_PROPERTY_QUANTIFICATION_METHOD,
             SML_LABEL + "/" + SMF_LABEL, effectiveLabel, errors);
 
-        // small_molecule-quantification_unit: required when SML present.
+        // small_molecule-quantification_unit: mandatory in mzTab-M 2.0, as is
+        // the SML section (#422)
         conditionalField(metadata.getSmallMoleculeQuantificationUnit() != null,
-            hasSml, Metadata.JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT,
+            true, Metadata.JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT,
             SML_LABEL, effectiveLabel, errors);
 
         // small_molecule_feature-quantification_unit: required when SMF present.

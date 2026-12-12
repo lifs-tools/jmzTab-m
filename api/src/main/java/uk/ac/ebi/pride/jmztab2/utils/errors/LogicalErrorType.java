@@ -189,9 +189,11 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType NoSmallMoleculeFeatureSection = createInfo(Category.Logical, "NoSmallMoleculeFeatureSection");
     /**
-     * Constant <code>NoSmallMoleculeSummarySection</code>
+     * Constant <code>NoSmallMoleculeSummarySection</code>: a file that
+     * declares mzTab-M 2.0 has no small molecule summary (SML) section, which
+     * mzTab-M 2.0 requires (#422). An error, as the rule is a MUST.
      */
-    public static final MZTabErrorType NoSmallMoleculeSummarySection = createInfo(Category.Logical, "NoSmallMoleculeSummarySection");
+    public static final MZTabErrorType NoSmallMoleculeSummarySection = createError(Category.Logical, "NoSmallMoleculeSummarySection");
 
     /**
      * Constant <code>NoSmallMoleculeQuantificationUnit</code>
@@ -317,7 +319,9 @@ public final class LogicalErrorType extends MZTabErrorType {
     public static final MZTabErrorType MzTabVersionMismatch = createError(Category.Logical, "MzTabVersionMismatch");
     /**
      * Constant <code>MzTab21Content</code>: a file that declares mzTab-M 2.0
-     * uses content that mzTab-M 2.1 introduced.
+     * uses metadata that mzTab-M 2.1 introduced, mzTab-profile or
+     * study_variable_group[1-n]. A missing small molecule summary section is
+     * {@link #NoSmallMoleculeSummarySection} (#422).
      */
     public static final MZTabErrorType MzTab21Content = createError(Category.Logical, "MzTab21Content");
 

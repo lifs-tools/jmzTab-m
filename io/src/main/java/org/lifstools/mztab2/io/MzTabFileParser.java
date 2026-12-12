@@ -90,13 +90,6 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.SMLLineParser;
  */
 public class MzTabFileParser {
 
-    /**
-     * What Error-2090 names for a file that declares mzTab-M 2.0 and has no
-     * small molecule summary section (#297).
-     */
-    private static final String NO_SUMMARY_SECTION
-        = "a profile without the small molecule summary (SML) section";
-
     private MzTab mzTabFile;
     private URI tabFile;
 
@@ -932,13 +925,13 @@ public class MzTabFileParser {
         logSectionEnd(lastSection, lastSectionStart, lastSectionLine);
         stage(STAGE_AFTER_LINES);
         timed("refineNormalMetadata", () -> mtdParser.refineNormalMetadata());
-        // mzTab-M 2.0 requires the small molecule summary section; profiles
-        // without it came with mzTab-M 2.1 (#297)
+        // mzTab-M 2.0 requires the small molecule summary section (2.0
+        // l.4-6); profiles without it came with mzTab-M 2.1 (#297, #422)
         if (smhParser == null && MzTab21ContentValidator.declares20(
             mtdParser.getMetadata())) {
-            errorList.add(new MZTabError(LogicalErrorType.MzTab21Content, -1,
-                mtdParser.getMetadata().getMzTabVersion(),
-                NO_SUMMARY_SECTION));
+            errorList.add(new MZTabError(
+                LogicalErrorType.NoSmallMoleculeSummarySection, -1,
+                mtdParser.getMetadata().getMzTabVersion()));
         }
 
         // Warnings and infos do not prevent the model; with isEmpty() a file

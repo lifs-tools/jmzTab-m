@@ -47,9 +47,9 @@ public class MZTabFileParserExtTest {
         MzTab mzTab = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
                 MTBLS263.fileName(),
                 MZTabErrorType.Level.Info,
-                // MTBLS263 is a legacy full file (no mzTab-profile line): the
-                // inferred profile M+S+F+E is reported as a single info message.
-                1, false);
+                // MTBLS263 is an mzTab-M 2.0 file with all four sections: no
+                // messages; the inferred profile is not reported for 2.0 (#422).
+                0, false);
         assertEquals(3, mzTab.getMetadata().getStudyVariable().get(0).getAssayRefs().size());
     }
 }
