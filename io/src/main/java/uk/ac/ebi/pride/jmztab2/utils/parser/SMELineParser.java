@@ -84,8 +84,10 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             smallMoleculeEvidence.adductIon(adductIon);
                             break;
                         case CHARGE:
-                            smallMoleculeEvidence.charge(checkInteger(column,
-                                checkData(column, target, false)));
+                            // a negative charge is an info (#415)
+                            smallMoleculeEvidence.charge(checkChargeSign(column,
+                                checkInteger(column,
+                                    checkData(column, target, false))));
                             break;
                         case CHEMICAL_FORMULA:
                             String formula = checkString(column, target);
@@ -121,7 +123,11 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             smallMoleculeEvidence.msLevel(checkParameter(column, target, false));
                             break;
                         case RANK:
-                            smallMoleculeEvidence.rank(checkInteger(column, target, false));
+                            // "increasing integers from 1": 2.1 draft
+                            // mzTab_m_2_1_schema.adoc l. 2176, 2.0
+                            // mzTab_m_2_0_schema.adoc l. 1846 (#415)
+                            smallMoleculeEvidence.rank(checkMinimum(column,
+                                checkInteger(column, target, false), 1));
                             break;
                         case SME_ID:
                             smallMoleculeEvidence.smeId(checkInteger(column, target, false));
@@ -147,13 +153,8 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                         Class dataType = column.getDataType();
                         OptColumnMapping optColMapping = new OptColumnMapping();
                         optColMapping.identifier(columnName.substring(MZTabConstants.OPT_PREFIX.length()));
-                        if (dataType.equals(String.class)) {
-                            optColMapping.value(checkString(column, target));
-                        } else if (dataType.equals(Double.class)) {
-                            optColMapping.value(Double.toString(checkDouble(column, target)));
-                        } else if (dataType.equals(MZBoolean.class)) {
-                            optColMapping.value(Boolean.toString(checkMZBoolean(column, target).toBoolean()));
-                        }
+                        // a null or invalid cell is stored as null (#407)
+                        optColMapping.value(checkOptColumnValue(column, target));
                         smallMoleculeEvidence.addOptItem(optColMapping);
                    }
                 } else if (column.getName().equals(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE)) {
