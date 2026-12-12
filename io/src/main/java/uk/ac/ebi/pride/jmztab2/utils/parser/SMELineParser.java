@@ -99,7 +99,13 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             break;
                         case DATABASE_IDENTIFIER:
                             String identifier = checkString(column, target, true);
-                            checkDatabaseIdentifierPrefixes(column, Collections.singletonList(identifier));
+                            // "using the same prefix specified in
+                            // database[n]-prefix"; an identification MUST be
+                            // reported as the database prefix followed by
+                            // null (mzTab-M 2.0 field reference of the SME
+                            // database_identifier, l.1594 and l.1599): an
+                            // undeclared prefix is an error (#418)
+                            checkDatabaseIdentifierPrefixes(column, Collections.singletonList(identifier), true);
                             smallMoleculeEvidence.databaseIdentifier(identifier);
                             break;
                         case DERIVATIZED_FORM:

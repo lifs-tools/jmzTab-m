@@ -265,9 +265,10 @@ public class MzTabWriterTest {
             MZTabErrorType.Level.Info, 500);
         //we expect errors here, since our test file has neither summary, feature nor evidence sections.
         //As profile M (metadata only), quantification_method and database are no longer required;
-        //the remaining errors are the profile-independent study_variable and ms_run scan_polarity checks.
+        //the remaining errors are the profile-independent study_variable and ms_run scan_polarity checks,
+        //and Warn-2100 for the format of ms_run[2] without id_format (#421).
         assertFalse(errors.isEmpty());
-        assertEquals(4, errors.size(), errors.toString());
+        assertEquals(5, errors.size(), errors.toString());
 //        MzTab mzTabReRead = parser.getMZTabFile();
 //        Assert.assertEquals(mzTabFile, mzTabReRead);
     }
