@@ -1021,7 +1021,16 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
             return new SplitList<>(BAR);
         }
 
-        // whitespace after "ms_run[n]:" is removed while parsing (#250)
+        // "There MUST NOT be whitespace around the | and : separators"
+        // (mzTab-M 2.1 field reference, spectra_ref, l.2112); it is removed
+        // while parsing, so it is a warning (Warn-1041) while the general
+        // whitespace rule is open upstream (HUPO-PSI/mzTab-M#175): around
+        // "|" once per cell (#383), after "ms_run[n]:" per item (#250)
+        if (hasWhitespaceAroundBar(result_spectraRef)) {
+            this.errorList.add(new MZTabError(FormatErrorType.ValueWhitespace,
+                lineNumber, column.getHeader(), result_spectraRef, "|").
+                column(column.getHeader()));
+        }
         for (String item : parseStringList(BAR, result_spectraRef)) {
             int colon = item.indexOf(':');
             if (item.startsWith("ms_run[") && colon > 0 && colon + 1 < item.length()

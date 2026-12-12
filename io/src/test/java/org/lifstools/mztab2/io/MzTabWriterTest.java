@@ -284,7 +284,9 @@ public class MzTabWriterTest {
     public void testReadWriteRoundtripWithJacksonLipidomicsExample() throws IOException, URISyntaxException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "lipidomics-example.mzTab", MZTabErrorType.Level.Warn,
-            0);
+            // Warn-1041: whitespace around the "|" of its publication (#383),
+            // which the writer does not write
+            1);
         File tempFile = File.createTempFile("testReadWriteRoundtripWithJackson",
             ".mztab");
         MzTabNonValidatingWriter writer = new MzTabNonValidatingWriter();
@@ -353,7 +355,9 @@ public class MzTabWriterTest {
     public void testReadWriteRoundtripWithJacksonMTBLS263() throws IOException, URISyntaxException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "MTBLS263.mztab", MZTabErrorType.Level.Warn,
-            0);
+            // Warn-1041: whitespace around the "|" of 17 spectra_ref (#383),
+            // which the writer does not write
+            17);
         File tempFile = File.createTempFile(
             "testReadWriteRoundtripWithJacksonMTBLS263",
             ".mztab");
@@ -457,7 +461,9 @@ public class MzTabWriterTest {
     public void testLargeNumberOfFeaturesFromMTBLS263() throws URISyntaxException, IOException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "MTBLS263.mztab", MZTabErrorType.Level.Warn,
-            0);
+            // Warn-1041: whitespace around the "|" of 17 spectra_ref (#383),
+            // which the writer does not write
+            17);
         final int expFactor = 100;
         List<SmallMoleculeSummary> sms = mzTabFile.getSmallMoleculeSummary();
         final AtomicInteger smsIds = new AtomicInteger(sms.size());

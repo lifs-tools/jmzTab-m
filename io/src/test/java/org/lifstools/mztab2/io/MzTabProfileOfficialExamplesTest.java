@@ -30,6 +30,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import java.util.List;
 import java.util.stream.Stream;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
@@ -52,22 +53,28 @@ public class MzTabProfileOfficialExamplesTest {
 
     static Stream<Arguments> data() {
         return Stream.of(
-            Arguments.of(OFFICIAL_PROFILE_M, MzTabProfile.M),
-            Arguments.of(OFFICIAL_PROFILE_MS, MzTabProfile.M_S),
-            Arguments.of(OFFICIAL_PROFILE_MF, MzTabProfile.M_F),
-            Arguments.of(OFFICIAL_PROFILE_MFE, MzTabProfile.M_F_E)
+            Arguments.of(OFFICIAL_PROFILE_M, MzTabProfile.M, List.of()),
+            Arguments.of(OFFICIAL_PROFILE_MS, MzTabProfile.M_S, List.of()),
+            Arguments.of(OFFICIAL_PROFILE_MF, MzTabProfile.M_F, List.of()),
+            // Warn-1041: "pubmed:29039908 | doi:…", whitespace around the "|"
+            // that mzTab-M 2.1 forbids (#383)
+            Arguments.of(OFFICIAL_PROFILE_MFE, MzTabProfile.M_F_E, List.of(1041))
         );
     }
 
     @ParameterizedTest(name = "{0} declares and validates as profile {1}")
     @MethodSource("data")
     public void testOfficialProfileExampleValidates(ClassPathFile resource,
-        MzTabProfile expectedProfile) throws IOException {
+        MzTabProfile expectedProfile, List<Integer> expectedWarnings) throws IOException {
         File testFile = new File(EXTRACT_FILES.getBaseDir(), resource.fileName());
         Assertions.assertTrue(testFile.exists() && testFile.isFile());
         MzTabFileParser parser = new MzTabFileParser(testFile);
         parser.parse(System.err, MZTabErrorType.Level.Warn, 500);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(expectedWarnings, parser.getErrorList().getErrorList().stream()
+            .map(e -> e.getType().getCode()).toList(),
+            parser.getErrorList().toString());
+        Assertions.assertTrue(parser.getErrorList().getErrorList().stream()
+            .allMatch(e -> e.getType().getLevel() == MZTabErrorType.Level.Warn),
             parser.getErrorList().toString());
         MzTab mzTab = parser.getMZTabFile();
         Assertions.assertNotNull(mzTab);

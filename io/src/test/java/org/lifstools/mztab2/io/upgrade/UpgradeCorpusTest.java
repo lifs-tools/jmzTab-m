@@ -81,7 +81,9 @@ class UpgradeCorpusTest {
 
     static Stream<Arguments> cases() {
         return Stream.of(
-            upgraded("lipidomics-example.mzTab"),
+            // Warn-1041: whitespace around the "|" of its publication (#383)
+            refused("lipidomics-example.mzTab"),
+            new Case("lipidomics-example.mzTab", true, UpgradeStatus.UPGRADED, -1, -1),
             upgraded("MouseLiver_negative.mzTab"),
             upgraded("StandardMix_negative_exportPositionLevel.mzTab"),
             upgraded("StandardMix_negative_exportSpeciesLevel.mzTab"),
@@ -93,7 +95,9 @@ class UpgradeCorpusTest {
             upgraded("xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"),
             // the factors equal the study variable names: one genotype group
             new Case("upgrade/riken-mouse-brain-2.0.mztab", false, UpgradeStatus.UPGRADED, 0, 1),
-            upgraded("upgrade/msdial-4-gcms-2.0.mztab"),
+            // Warn-1041: whitespace around the "|" of its spectra_ref (#383)
+            refused("upgrade/msdial-4-gcms-2.0.mztab"),
+            new Case("upgrade/msdial-4-gcms-2.0.mztab", true, UpgradeStatus.UPGRADED, -1, -1),
             // study_variable[3] is "Malayan" with the factor value "Malay": the factors do not map
             new Case("upgrade/lipidcompass-trimmed-2.0.mztab", false, UpgradeStatus.UPGRADED, 3, 0),
             // Warn-1039 and Warn-1043 in the input

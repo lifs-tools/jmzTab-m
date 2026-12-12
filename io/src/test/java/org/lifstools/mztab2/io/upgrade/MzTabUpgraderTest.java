@@ -73,6 +73,15 @@ class MzTabUpgraderTest {
         return target;
     }
 
+    /**
+     * The lipidomics example without the warnings that mzTab-M 2.1 gives it,
+     * which would make the upgrade refuse it: the whitespace around the "|"
+     * of its publication (#383).
+     */
+    private Path lipidomicsExample() throws IOException {
+        return replace(copy(LIPIDOMICS_EXAMPLE), "pubmed:29039908 | doi:", "pubmed:29039908|doi:");
+    }
+
     private static Path replace(Path file, String from, String to) throws IOException {
         String content = Files.readString(file, StandardCharsets.UTF_8);
         assertTrue(content.contains(from), "the fixture must contain " + from);
@@ -119,7 +128,7 @@ class MzTabUpgraderTest {
 
     @Test
     void upgradesLipidomicsExampleCleanly() throws IOException {
-        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path in = lipidomicsExample();
         Path out = dir.resolve("out.mzTab");
 
         UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
@@ -138,7 +147,7 @@ class MzTabUpgraderTest {
 
     @Test
     void upgradesFileWithByteOrderMarkAndCrlf() throws IOException {
-        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path in = lipidomicsExample();
         String content = Files.readString(in, StandardCharsets.UTF_8);
         Files.writeString(in, "\uFEFF" + content.replace("\n", "\r\n"), StandardCharsets.UTF_8);
         Path out = dir.resolve("out.mzTab");
@@ -187,7 +196,7 @@ class MzTabUpgraderTest {
 
     @Test
     void unsupportedVersionRefused() throws IOException {
-        Path in = replace(copy(LIPIDOMICS_EXAMPLE), "MTD\tmzTab-version\t2.0.0-M", "MTD\tmzTab-version\t1.0.0-M");
+        Path in = replace(lipidomicsExample(), "MTD\tmzTab-version\t2.0.0-M", "MTD\tmzTab-version\t1.0.0-M");
         Path out = dir.resolve("out.mzTab");
 
         UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
@@ -201,7 +210,7 @@ class MzTabUpgraderTest {
 
     @Test
     void outputEqualsInputRefused() throws IOException {
-        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path in = lipidomicsExample();
         byte[] before = Files.readAllBytes(in);
 
         for (Path out : List.of(in, dir.resolve(".").resolve(in.getFileName()))) {
@@ -217,7 +226,7 @@ class MzTabUpgraderTest {
 
     @Test
     void invalidUtf8Refused() throws IOException {
-        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path in = lipidomicsExample();
         Files.write(in, new byte[]{'C', 'O', 'M', '\t', (byte) 0xC3, '\n'}, java.nio.file.StandardOpenOption.APPEND);
         Path out = dir.resolve("out.mzTab");
 
@@ -232,7 +241,7 @@ class MzTabUpgraderTest {
     @Test
     void unreadableModelRefused() throws IOException {
         // a data line without its header line: no model
-        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path in = lipidomicsExample();
         Files.writeString(in, "SML\t1\n", java.nio.file.StandardOpenOption.APPEND);
         Path out = dir.resolve("out.mzTab");
 
@@ -308,7 +317,7 @@ class MzTabUpgraderTest {
 
     @Test
     void missingOutputFolderRefused() throws IOException {
-        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path in = lipidomicsExample();
         Path missing = dir.resolve("missing");
         Path out = missing.resolve("out.mzTab");
 
@@ -332,7 +341,7 @@ class MzTabUpgraderTest {
     @Test
     void newOutputHasTheUmaskPermissions() throws IOException {
         assumeTrue(posix(), "POSIX file permissions only");
-        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path in = lipidomicsExample();
         // a file created as --toJson creates its output, with the permissions the umask gives
         Path probe = dir.resolve("probe");
         Files.newOutputStream(probe).close();
@@ -354,7 +363,7 @@ class MzTabUpgraderTest {
     @ValueSource(strings = {"rw-------", "rw-r--r--", "rw-rw----"})
     void replacedOutputKeepsItsPermissions(String permissions) throws IOException {
         assumeTrue(posix(), "POSIX file permissions only");
-        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path in = lipidomicsExample();
         Path outDir = Files.createDirectory(dir.resolve("out"));
         Path out = Files.writeString(outDir.resolve("out.mzTab"), "old");
         Files.setPosixFilePermissions(out, PosixFilePermissions.fromString(permissions));
@@ -380,7 +389,7 @@ class MzTabUpgraderTest {
     @Test
     void replacedReadOnlyOutputStaysReadOnly() throws IOException {
         assumeTrue(posix(), "POSIX file permissions only");
-        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path in = lipidomicsExample();
         Path out = Files.writeString(dir.resolve("out.mzTab"), "old");
         Files.setPosixFilePermissions(out, PosixFilePermissions.fromString("r--r-----"));
 
@@ -394,7 +403,7 @@ class MzTabUpgraderTest {
     @Test
     void trailingCellsOfAMovedVersionLineCiteItsLine() throws IOException {
         // the version line is padded and not the first metadata line: R5 trims it, then R1 moves it
-        Path in = replace(copy(LIPIDOMICS_EXAMPLE),
+        Path in = replace(lipidomicsExample(),
             "MTD\tmzTab-version\t2.0.0-M\nMTD\tmzTab-ID\tISAS-2018-1234\n",
             "MTD\tmzTab-ID\tISAS-2018-1234\nMTD\tmzTab-version\t2.0.0-M\t\t\n");
         Path out = dir.resolve("out.mzTab");
@@ -416,7 +425,7 @@ class MzTabUpgraderTest {
     @Test
     void anUpgradedFileWithAMovedVersionLineHasItFirst() throws IOException {
         // mzTab-M 2.1 requires the version line first (#327); a 2.0 input is not held to it
-        Path in = replace(copy(LIPIDOMICS_EXAMPLE),
+        Path in = replace(lipidomicsExample(),
             "MTD\tmzTab-version\t2.0.0-M\nMTD\tmzTab-ID\tISAS-2018-1234\n",
             "MTD\tmzTab-ID\tISAS-2018-1234\nMTD\tmzTab-version\t2.0.0-M\n");
         List<MZTabError> input = parse(in).getErrorList().getErrorList();
@@ -436,7 +445,7 @@ class MzTabUpgraderTest {
 
     @Test
     void messagesCiteOutputLines() throws IOException {
-        Path in = replace(copy(LIPIDOMICS_EXAMPLE), "MTD\tstudy_variable[1]-assay_refs\tassay[1]\n",
+        Path in = replace(lipidomicsExample(), "MTD\tstudy_variable[1]-assay_refs\tassay[1]\n",
             "MTD\tstudy_variable[1]-assay_refs\tassay[1]\nMTD\tstudy_variable[1]-factors\t[, , treatment, none]\n");
         Path out = dir.resolve("out.mzTab");
 

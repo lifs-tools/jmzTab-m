@@ -78,14 +78,16 @@ public class MZTabFileParserTest {
 
     static Stream<Arguments> data() {
         return Stream.of(
-            Arguments.of(MTBLS263, MZTabErrorType.Level.Warn, 0, false),
+            // 17 Warn-1041: whitespace around the "|" of a spectra_ref (#383)
+            Arguments.of(MTBLS263, MZTabErrorType.Level.Warn, 17, false),
             Arguments.of(MOUSELIVER_NEGATIVE, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(MOUSELIVER_NEGATIVE_MZTAB_NULL_COLUNIT, MZTabErrorType.Level.Error, 1, false),
             Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
+            // Warn-1041: whitespace around the "|" of its publication (#383)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 1, false),
             Arguments.of(LIPIDOMICS_EXAMPLE_WRONG_MSSCAN_REF, MZTabErrorType.Level.Error, 1, true),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Error, 0, false),

@@ -82,9 +82,23 @@ public class UpgradeCommandLineTest {
         assertEquals(new File("a.b-2.1.mztab"), MZTabCommandLine.defaultUpgradeFile(new File("a.b.mztab")));
     }
 
+    /**
+     * The lipidomics example without the warnings that mzTab-M 2.1 gives it,
+     * which would make the upgrade refuse it: the whitespace around the "|"
+     * of its publication (#383).
+     */
+    private String lipidomicsExample() throws IOException {
+        Path file = Path.of(resource("/metabolomics/lipidomics-example.mzTab"));
+        String content = Files.readString(file, StandardCharsets.UTF_8);
+        String from = "pubmed:29039908 | doi:";
+        assertTrue(content.contains(from), "the fixture must contain " + from);
+        Files.writeString(file, content.replace(from, "pubmed:29039908|doi:"), StandardCharsets.UTF_8);
+        return file.toString();
+    }
+
     @Test
     public void cleanUpgradeSucceeds() throws Exception {
-        String in = resource("/metabolomics/lipidomics-example.mzTab");
+        String in = lipidomicsExample();
         Path target = tempDir.resolve("upgraded.mzTab");
 
         Run run = run("-c", in, "--upgrade", target.toString());
@@ -186,7 +200,7 @@ public class UpgradeCommandLineTest {
 
     @Test
     public void semanticUpgradeSucceedsOffline() throws Exception {
-        String in = resource("/metabolomics/lipidomics-example.mzTab");
+        String in = lipidomicsExample();
         Path mapping = Files.writeString(tempDir.resolve("mapping.xml"), MAPPING_WITHOUT_RULES);
         Path cache = tempDir.resolve("cv-cache");
         Path target = tempDir.resolve("upgraded.mzTab");
