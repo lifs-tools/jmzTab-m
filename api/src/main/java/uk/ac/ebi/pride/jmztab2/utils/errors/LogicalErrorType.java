@@ -441,6 +441,16 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType PublicationTypeCase = createWarn(Category.Logical, "PublicationTypeCase");
 
+    /**
+     * Constant <code>NullDatabaseUri</code>: the database[n]-uri of a
+     * database other than "no database", e.g. "de novo", is "null". mzTab-M
+     * 2.0 gives "null" only for the "no database" case (field reference,
+     * database[1-n]-uri), but a de novo identification has no URI, and mzTab-M
+     * 2.1 shows "null" for it: a warning (#483). jmzTab-m 2.1 reports nothing
+     * and reserves the code.
+     */
+    public static final MZTabErrorType NullDatabaseUri = createWarn(Category.Logical, "NullDatabaseUri");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -462,7 +472,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         NegativeCharge,
         UndeclaredDatabasePrefix, MsRunFormatPairing, ColunitQuantificationColumn,
         AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced,
-        PublicationTypeCase
+        PublicationTypeCase,
+        NullDatabaseUri
     };
     
     public static MZTabErrorType[] getValues() {

@@ -73,6 +73,8 @@ public class MZTabParserContext {
     /** The ids of the databases whose database[id] line was read, also if its value is no parameter. */
     private final SortedSet<Integer> databaseParametersDeclared = new TreeSet<>();
     private final SortedSet<Integer> databasePrefixesDeclared = new TreeSet<>();
+    /** The ids of the databases whose database[id]-uri line was read, "null" included (#483). */
+    private final SortedSet<Integer> databaseUrisDeclared = new TreeSet<>();
     /** Column and prefix pairs of undeclared database prefixes already reported (#250). */
     private final java.util.Set<String> undeclaredPrefixesReported = new java.util.HashSet<>();
     /** Sections with a line with trailing empty cells already reported (#250). */
@@ -995,6 +997,18 @@ public class MZTabParserContext {
      */
     public boolean isDatabasePrefixDeclared(Integer id) {
         return databasePrefixesDeclared.contains(id);
+    }
+
+    /**
+     * Whether the file has a database[id]-uri line. The uri of the model is
+     * null both without one and for the line "null", e.g. of a "de novo"
+     * entry, which has no URI (#483).
+     *
+     * @param id the id of the database.
+     * @return true if the database[id]-uri line was read.
+     */
+    public boolean isDatabaseUriDeclared(Integer id) {
+        return databaseUrisDeclared.contains(id);
     }
 
     /**
@@ -2091,6 +2105,7 @@ public class MZTabParserContext {
         if (id <= 0) {
             throw new IllegalArgumentException("database id should be greater than 0!");
         }
+        databaseUrisDeclared.add(id);
 
         Database database = databaseMap.get(id);
         if (database == null) {
