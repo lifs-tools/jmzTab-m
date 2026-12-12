@@ -81,7 +81,9 @@ class UpgradeCorpusTest {
 
     static Stream<Arguments> cases() {
         return Stream.of(
-            // Warn-1041: whitespace around the "|" of its publication (#383)
+            // Warn-1041: whitespace around the "|" of its publication (#383);
+            // Warn-1054 and Warn-1055: chemical_name before database_identifier,
+            // opt_global_mass_error before spectra_ref (#414)
             refused("lipidomics-example.mzTab"),
             new Case("lipidomics-example.mzTab", true, UpgradeStatus.UPGRADED, -1, -1),
             upgraded("MouseLiver_negative.mzTab"),
@@ -98,8 +100,10 @@ class UpgradeCorpusTest {
             // Warn-1041: whitespace around the "|" of its spectra_ref (#383)
             refused("upgrade/msdial-4-gcms-2.0.mztab"),
             new Case("upgrade/msdial-4-gcms-2.0.mztab", true, UpgradeStatus.UPGRADED, -1, -1),
-            // study_variable[3] is "Malayan" with the factor value "Malay": the factors do not map
-            new Case("upgrade/lipidcompass-trimmed-2.0.mztab", false, UpgradeStatus.UPGRADED, 3, 0),
+            // study_variable[3] is "Malayan" with the factor value "Malay": the factors do not map;
+            // Warn-1054: chemical_name before database_identifier in the SMH header (#414)
+            refused("upgrade/lipidcompass-trimmed-2.0.mztab"),
+            new Case("upgrade/lipidcompass-trimmed-2.0.mztab", true, UpgradeStatus.UPGRADED, 3, 0),
             // Warn-1039 and Warn-1043 in the input
             refused("upgrade/mtbls263-2.0.mztab"),
             new Case("upgrade/mtbls263-2.0.mztab", true, UpgradeStatus.UPGRADED, -1, -1),

@@ -85,15 +85,44 @@ public class UpgradeCommandLineTest {
     /**
      * The lipidomics example without the warnings that mzTab-M 2.1 gives it,
      * which would make the upgrade refuse it: the whitespace around the "|"
-     * of its publication (#383).
+     * of its publication (#383), chemical_name before database_identifier in
+     * the SMH header and opt_global_mass_error in the middle of the SEH
+     * header (#414).
      */
     private String lipidomicsExample() throws IOException {
         Path file = Path.of(resource("/metabolomics/lipidomics-example.mzTab"));
         String content = Files.readString(file, StandardCharsets.UTF_8);
         String from = "pubmed:29039908 | doi:";
         assertTrue(content.contains(from), "the fixture must contain " + from);
-        Files.writeString(file, content.replace(from, "pubmed:29039908|doi:"), StandardCharsets.UTF_8);
+        content = content.replace(from, "pubmed:29039908|doi:");
+        content = moveColumn(content, "SMH", "SML", "chemical_name", "uri");
+        content = moveColumn(content, "SEH", "SME", "opt_global_mass_error", null);
+        Files.writeString(file, content, StandardCharsets.UTF_8);
         return file.toString();
+    }
+
+    /**
+     * Moves a column of a table, its header and its cell in every row, before
+     * another column, or to the end for {@code null}.
+     */
+    private static String moveColumn(String content, String header, String row, String column, String before) {
+        String[] lines = content.split("\n", -1);
+        int from = -1;
+        int to = -1;
+        for (int i = 0; i < lines.length; i++) {
+            List<String> cells = new ArrayList<>(List.of(lines[i].split("\t", -1)));
+            if (cells.get(0).equals(header)) {
+                from = cells.indexOf(column);
+                to = before == null ? cells.size() : cells.indexOf(before);
+                assertTrue(from > 0 && to > 0, column + " and " + before + " in " + header);
+            } else if (!cells.get(0).equals(row)) {
+                continue;
+            }
+            String cell = cells.remove(from);
+            cells.add(from < to ? to - 1 : to, cell);
+            lines[i] = String.join("\t", cells);
+        }
+        return String.join("\n", lines);
     }
 
     @Test

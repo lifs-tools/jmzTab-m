@@ -23,6 +23,7 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -76,10 +77,41 @@ class MzTabUpgraderTest {
     /**
      * The lipidomics example without the warnings that mzTab-M 2.1 gives it,
      * which would make the upgrade refuse it: the whitespace around the "|"
-     * of its publication (#383).
+     * of its publication (#383), chemical_name before database_identifier in
+     * the SMH header and opt_global_mass_error in the middle of the SEH
+     * header (#414).
      */
     private Path lipidomicsExample() throws IOException {
-        return replace(copy(LIPIDOMICS_EXAMPLE), "pubmed:29039908 | doi:", "pubmed:29039908|doi:");
+        Path file = replace(copy(LIPIDOMICS_EXAMPLE), "pubmed:29039908 | doi:", "pubmed:29039908|doi:");
+        String content = Files.readString(file, StandardCharsets.UTF_8);
+        content = moveColumn(content, "SMH", "SML", "chemical_name", "uri");
+        content = moveColumn(content, "SEH", "SME", "opt_global_mass_error", null);
+        Files.writeString(file, content, StandardCharsets.UTF_8);
+        return file;
+    }
+
+    /**
+     * Moves a column of a table, its header and its cell in every row, before
+     * another column, or to the end for {@code null}.
+     */
+    static String moveColumn(String content, String header, String row, String column, String before) {
+        String[] lines = content.split("\n", -1);
+        int from = -1;
+        int to = -1;
+        for (int i = 0; i < lines.length; i++) {
+            List<String> cells = new ArrayList<>(List.of(lines[i].split("\t", -1)));
+            if (cells.get(0).equals(header)) {
+                from = cells.indexOf(column);
+                to = before == null ? cells.size() : cells.indexOf(before);
+                assertTrue(from > 0 && to > 0, column + " and " + before + " in " + header);
+            } else if (!cells.get(0).equals(row)) {
+                continue;
+            }
+            String cell = cells.remove(from);
+            cells.add(from < to ? to - 1 : to, cell);
+            lines[i] = String.join("\t", cells);
+        }
+        return String.join("\n", lines);
     }
 
     private static Path replace(Path file, String from, String to) throws IOException {

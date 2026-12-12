@@ -86,8 +86,10 @@ public class MZTabFileParserTest {
             Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            // Warn-1041: whitespace around the "|" of its publication (#383)
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 1, false),
+            // Warn-1041: whitespace around the "|" of its publication (#383);
+            // Warn-1054: chemical_name before database_identifier, Warn-1055:
+            // opt_global_mass_error before spectra_ref (#414)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 3, false),
             Arguments.of(LIPIDOMICS_EXAMPLE_WRONG_MSSCAN_REF, MZTabErrorType.Level.Error, 1, true),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Error, 0, false),

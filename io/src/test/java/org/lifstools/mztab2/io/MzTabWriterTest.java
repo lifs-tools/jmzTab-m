@@ -285,8 +285,9 @@ public class MzTabWriterTest {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "lipidomics-example.mzTab", MZTabErrorType.Level.Warn,
             // Warn-1041: whitespace around the "|" of its publication (#383),
-            // which the writer does not write
-            1);
+            // Warn-1054 and Warn-1055 for its column order (#414); the writer
+            // writes neither
+            3);
         File tempFile = File.createTempFile("testReadWriteRoundtripWithJackson",
             ".mztab");
         MzTabNonValidatingWriter writer = new MzTabNonValidatingWriter();

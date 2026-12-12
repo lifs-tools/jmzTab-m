@@ -54,11 +54,13 @@ public class MzTabProfileOfficialExamplesTest {
     static Stream<Arguments> data() {
         return Stream.of(
             Arguments.of(OFFICIAL_PROFILE_M, MzTabProfile.M, List.of()),
-            Arguments.of(OFFICIAL_PROFILE_MS, MzTabProfile.M_S, List.of()),
+            // Warn-1054: chemical_name before database_identifier (#414)
+            Arguments.of(OFFICIAL_PROFILE_MS, MzTabProfile.M_S, List.of(1054)),
             Arguments.of(OFFICIAL_PROFILE_MF, MzTabProfile.M_F, List.of()),
             // Warn-1041: "pubmed:29039908 | doi:…", whitespace around the "|"
-            // that mzTab-M 2.1 forbids (#383)
-            Arguments.of(OFFICIAL_PROFILE_MFE, MzTabProfile.M_F_E, List.of(1041))
+            // that mzTab-M 2.1 forbids (#383); Warn-1055: opt_global_mass_error
+            // before spectra_ref (#414)
+            Arguments.of(OFFICIAL_PROFILE_MFE, MzTabProfile.M_F_E, List.of(1041, 1055))
         );
     }
 
