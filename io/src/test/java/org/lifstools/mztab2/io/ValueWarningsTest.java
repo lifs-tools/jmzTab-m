@@ -42,6 +42,8 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
  */
 public class ValueWarningsTest {
 
+    private static final String PUBLICATION = "pubmed:29039908|doi:10.1021/acs.analchem.7b03576";
+
     private static final String SPECTRA_REF = "ms_run[1]:controllerType=0 controllerNumber=1 scan=731";
 
     @TempDir
@@ -51,7 +53,10 @@ public class ValueWarningsTest {
 
     @BeforeEach
     void setUp() {
-        fixture = new FixtureVariants("/metabolomics/lipidomics-example.mzTab", tempDir);
+        // the fixture writes "pubmed:29039908 | doi:10.1021/...", whitespace
+        // around "|" that mzTab-M 2.1 forbids (Warn-1041, #383)
+        fixture = new FixtureVariants("/metabolomics/lipidomics-example.mzTab", tempDir,
+            mtdValue("publication[1]", PUBLICATION));
     }
 
     private static void assertOne(MZTabErrorList errors, MZTabErrorType type) {
@@ -148,7 +153,7 @@ public class ValueWarningsTest {
     @Test
     void whitespaceInsideAPublicationItem() throws IOException {
         MZTabErrorList errors = fixture.parse(mtdValue("publication[1]",
-            "pubmed:29039908 | doi: 10.1021/acs.analchem.7b03576"));
+            "pubmed:29039908|doi: 10.1021/acs.analchem.7b03576"));
         assertOne(errors, FormatErrorType.ValueWhitespace);
         assertNone(errors, FormatErrorType.Publication);
     }
@@ -176,9 +181,13 @@ public class ValueWarningsTest {
     }
 
     @Test
-    void spacesAroundTheBarOfAPublicationAreFine() throws IOException {
-        // the fixture writes "pubmed:29039908 | doi:10.1021/..."
-        assertNone(fixture.parse(), FormatErrorType.ValueWhitespace);
+    void spacesAroundTheBarOfAPublication() throws IOException {
+        // "There MUST NOT be whitespace around the | and : separators"
+        // (mzTab-M 2.1); jmzTab-m up to 2.0 accepted it silently (#383)
+        MZTabErrorList errors = fixture.parse(mtdValue("publication[1]",
+            "pubmed:29039908 | doi:10.1021/acs.analchem.7b03576"));
+        assertOne(errors, FormatErrorType.ValueWhitespace);
+        assertNone(errors, FormatErrorType.Publication);
     }
 
     // 1043 ChemicalStructureSyntax
@@ -240,13 +249,23 @@ public class ValueWarningsTest {
 
     // 2069 DatabaseIdentifierPrefix
 
-    @ParameterizedTest
-    @ValueSource(strings = {"HMDB:HMDB0000123", "LMSP0501AB02"})
-    void anSmeDatabaseIdentifierWithAnUndeclaredPrefix(String identifier) throws IOException {
+    @Test
+    void anSmeDatabaseIdentifierWithoutPrefix() throws IOException {
         MZTabErrorList errors = fixture.parse(firstRowCell("SEH", "SME",
-            "database_identifier", identifier));
+            "database_identifier", "LMSP0501AB02"));
         assertOne(errors, LogicalErrorType.DatabaseIdentifierPrefix);
         String message = ofType(errors, LogicalErrorType.DatabaseIdentifierPrefix).get(0).getMessage();
+        assertTrue(message.contains("PUBCHEM-CPD, LM, LCTR"), message);
+    }
+
+    @Test
+    void anSmeDatabaseIdentifierWithAnUndeclaredPrefix() throws IOException {
+        // an error in the SME section since #418 (Error-2099)
+        MZTabErrorList errors = fixture.parse(firstRowCell("SEH", "SME",
+            "database_identifier", "HMDB:HMDB0000123"));
+        assertNone(errors, LogicalErrorType.DatabaseIdentifierPrefix);
+        assertOne(errors, LogicalErrorType.UndeclaredDatabasePrefix);
+        String message = ofType(errors, LogicalErrorType.UndeclaredDatabasePrefix).get(0).getMessage();
         assertTrue(message.contains("PUBCHEM-CPD, LM, LCTR"), message);
     }
 
@@ -276,7 +295,8 @@ public class ValueWarningsTest {
             assertTrue(rows > 2, "rows: " + rows);
             return String.join("\n", lines);
         });
-        assertOne(errors, LogicalErrorType.DatabaseIdentifierPrefix);
+        // Error-2099 in the SME section since #418
+        assertOne(errors, LogicalErrorType.UndeclaredDatabasePrefix);
     }
 
     @Test

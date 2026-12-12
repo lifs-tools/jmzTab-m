@@ -269,8 +269,10 @@ public class UnquotedCommaParameterTest {
     }
 
     private static List<MZTabError> errorsAndWarnings(MzTabFileParser parser) {
+        // the base file gives ms_run[2]-format without -id_format, Warn-2100 (#421)
         return TestResources.withoutVersionMismatch(parser.getErrorList()).stream().
             filter(e -> e.getType().getLevel() != MZTabErrorType.Level.Info).
+            filter(e -> e.getType() != LogicalErrorType.MsRunFormatPairing).
             collect(Collectors.toList());
     }
 }

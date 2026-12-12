@@ -48,8 +48,9 @@ public class MZTabFileParserExtTest {
                 MTBLS263.fileName(),
                 MZTabErrorType.Level.Info,
                 // MTBLS263 is a legacy full file (no mzTab-profile line): the
-                // inferred profile M+S+F+E is reported as a single info message.
-                1, false);
+                // inferred profile M+S+F+E is reported as a single info message,
+                // and 17 spectra_ref have whitespace around their "|" (Warn-1041, #383).
+                18, false);
         assertEquals(3, mzTab.getMetadata().getStudyVariable().get(0).getAssayRefs().size());
     }
 }

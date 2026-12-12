@@ -38,16 +38,26 @@ final class FixtureVariants {
 
     private final String resource;
     private final Path tempDir;
+    private final UnaryOperator<String> base;
 
     FixtureVariants(String resource, Path tempDir) {
+        this(resource, tempDir, UnaryOperator.identity());
+    }
+
+    /**
+     * @param base a change applied to the fixture before any other, e.g. to
+     * remove a message that the fixture itself gives
+     */
+    FixtureVariants(String resource, Path tempDir, UnaryOperator<String> base) {
         this.resource = resource;
         this.tempDir = tempDir;
+        this.base = base;
     }
 
     String text() throws IOException {
         try (InputStream is = FixtureVariants.class.getResourceAsStream(resource)) {
             assertNotNull(is, resource);
-            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+            return base.apply(new String(is.readAllBytes(), StandardCharsets.UTF_8));
         }
     }
 

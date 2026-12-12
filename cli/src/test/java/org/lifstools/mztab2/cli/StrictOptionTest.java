@@ -71,9 +71,12 @@ class StrictOptionTest {
         return resource("/metabolomics/gcxgc-ms-example.mztab");
     }
 
-    /** An mzTab-M 2.1 file with infos only. */
+    /**
+     * An mzTab-M 2.1 file with infos only. official-profile-ms.mztab has
+     * Warn-1054 for its column order since #414.
+     */
     private String valid() throws IOException {
-        return resource("/metabolomics/official-profile-ms.mztab");
+        return resource("/metabolomics/official-profile-m.mztab");
     }
 
     @Test
