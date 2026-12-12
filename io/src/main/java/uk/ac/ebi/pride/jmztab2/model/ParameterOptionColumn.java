@@ -51,6 +51,15 @@ public class ParameterOptionColumn extends OptionColumn {
     }
 
     /**
+     * Returns the CV parameter that names this column.
+     *
+     * @return the parameter with its accession and name.
+     */
+    public Parameter getParameter() {
+        return param;
+    }
+
+    /**
      * get column header like: opt_{OBJECT_ID}_cv_{accession}_{parameter name}
      * Spaces within the parameter's name MUST be replaced by '_'.
      *

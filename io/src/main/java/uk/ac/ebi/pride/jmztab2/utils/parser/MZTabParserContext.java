@@ -79,6 +79,8 @@ public class MZTabParserContext {
     private final SortedSet<Integer> databaseUrisDeclared = new TreeSet<>();
     /** Column and prefix pairs of undeclared database prefixes already reported (#250). */
     private final java.util.Set<String> undeclaredPrefixesReported = new java.util.HashSet<>();
+    /** Columns with an invalid related spectrum USI already reported (#389). */
+    private final java.util.Set<String> invalidRelatedSpectrumUsisReported = new java.util.HashSet<>();
     /** Sections with a line with trailing empty cells already reported (#250). */
     private final java.util.Set<uk.ac.ebi.pride.jmztab2.model.Section> trailingEmptyCellsReported =
         java.util.EnumSet.noneOf(uk.ac.ebi.pride.jmztab2.model.Section.class);
@@ -1026,6 +1028,17 @@ public class MZTabParserContext {
      */
     public boolean firstUndeclaredPrefix(String column, String prefix) {
         return undeclaredPrefixesReported.add(column + "\t" + prefix);
+    }
+
+    /**
+     * Records that the column has a value that is not a valid related
+     * spectrum USI.
+     *
+     * @param column the column header.
+     * @return true the first time for the column, which is reported.
+     */
+    public boolean firstInvalidRelatedSpectrumUsi(String column) {
+        return invalidRelatedSpectrumUsisReported.add(column);
     }
 
     /**

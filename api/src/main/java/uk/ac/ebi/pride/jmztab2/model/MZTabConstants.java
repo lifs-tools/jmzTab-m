@@ -81,6 +81,17 @@ public final class MZTabConstants {
     /** More complex for isotopes: \[\d*M([\w\d]+)*([+-][\w\d]+)*\]\d*[+-] **/
     /** Constant <code>REGEX_ADDUCT="^\[\d*M([+-][\w\d]+)*\]\d*[+-]$"</code> */
     public static final String REGEX_ADDUCT = "^\\[\\d*M([+-][\\w\\d]+)*\\]\\d*[+-]$";
+    /**
+     * A Universal Spectrum Identifier (HUPO-PSI USI 1.0.0, section 3):
+     * mzspec:&lt;collection&gt;:&lt;msRun&gt;:&lt;indexType&gt;:&lt;indexNumber&gt;,
+     * optionally followed by :&lt;interpretation&gt;. The prefix is lower case,
+     * the msRun may contain colons, so the index type marks its end: scan,
+     * index, nativeId or trace, and accession, which the mzTab-M 2.1 example
+     * of a library spectrum uses (mzTab_format_specification_2_1-M.adoc
+     * l.369, as GNPS does). An MS run identifier without the index type and
+     * number does not match (#389).
+     */
+    public static final String REGEX_SPECTRUM_USI = "^mzspec:[^:\\s]+:.+:(scan|index|nativeId|trace|accession):[^:\\s]+(:.+)?$";
     
     /** Constant <code>REGEX_SPECTRA_REF_THERMO_NATIVE = "controllerType=[\\d]+ controllerNumber=[1-9]\\d* scan=[1-9]\\d*"</code> */
     public static final String REGEX_SPECTRA_REF_THERMO_NATIVE = "controllerType=[\\d]+ controllerNumber=[1-9]\\d* scan=[1-9]\\d*";
