@@ -33,6 +33,7 @@ import org.lifstools.mztab2.model.Parameter;
 import org.lifstools.mztab2.model.SmallMoleculeEvidence;
 import org.lifstools.mztab2.model.SmallMoleculeFeature;
 import org.lifstools.mztab2.model.SmallMoleculeSummary;
+import org.lifstools.mztab2.model.StudyVariableGroup;
 import org.lifstools.mztab2.model.ValidationMessage;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.MASSTER_MTBLS39_TRIMMED_2_1;
 import org.lifstools.mztab2.test.utils.ExtractClassPathFiles;
@@ -221,6 +222,38 @@ public class MappingRulesTest {
         assertTrue(CvMappingValidator.isRequired(mzTab, "/metadata/@smallMoleculeQuantificationUnit"));
         assertTrue(CvMappingValidator.isRequired(mzTab, "/metadata/@quantificationMethod"));
         assertFalse(CvMappingValidator.isRequired(mzTab, "/metadata/database/@param"));
+    }
+
+    /**
+     * The rule study_variable_group_type_may is MAY, so whatever it reports
+     * about the type of a study variable group is an Info; it cannot
+     * contradict the structural Warn-2103 for a type that is not a STATO term
+     * (#386). Without any group, the type is missing (Info-3010). The terms of
+     * the rule do not allow children, so a term outside the rule, a user
+     * parameter or a group without type gives no message of this rule at all:
+     * the structural Warn-2103 is the only message about such a type.
+     */
+    @Test
+    public void aStudyVariableGroupTypeIsReportedAtMostAsInfo() {
+        List<String> rule = List.of("study_variable_group_type_may");
+        List<ValidationMessage> noGroup = messagesOf(rule);
+        assertEquals(1, noGroup.size(), () -> noGroup.toString());
+        assertTrue(noGroup.get(0).getCode().startsWith("[Info-3010]"), noGroup.get(0).getCode());
+
+        StudyVariableGroup group = new StudyVariableGroup().id(1).
+            parameter(new Parameter().name("treatment"));
+        mzTab.getMetadata().addStudyVariableGroupItem(group);
+        for (Parameter type : java.util.Arrays.asList(null,
+            param("STATO", "STATO:0000252", "categorical variable"),
+            param("STATO", "STATO:0000228", "ordinal variable"),
+            param("OBI", "OBI:0000750", "study design independent variable"),
+            new Parameter().name("categorical"))) {
+            group.type(type);
+            List<ValidationMessage> ms = messagesOf(rule);
+            ms.forEach(m -> assertEquals(ValidationMessage.MessageTypeEnum.INFO,
+                m.getMessageType(), () -> type + ": " + m));
+            assertTrue(ms.isEmpty(), () -> type + ": " + ms);
+        }
     }
 
     private void assertMissing(String ruleId) {
