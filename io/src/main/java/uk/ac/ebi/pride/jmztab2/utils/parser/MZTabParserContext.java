@@ -987,7 +987,8 @@ public class MZTabParserContext {
 
     /**
      * Whether the file has a database[id]-prefix line. The prefix of the model
-     * is "null" without one, the value of the "no database" entry (#418).
+     * is null both without one and for the line "null", the value of the "no
+     * database" entry (#418, #390).
      *
      * @param id the id of the database.
      * @return true if the database[id]-prefix line was read.

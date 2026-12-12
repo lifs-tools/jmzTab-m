@@ -57,9 +57,8 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
                     continue;
                 }
                 String database = Metadata.JSON_PROPERTY_DATABASE + "[" + db.getId() + "]";
-                // the prefix of the model is "null" without a prefix line
-                if ((db.getPrefix() == null || MZTabConstants.NULL.equals(db.getPrefix()))
-                        && !parserContext.isDatabasePrefixDeclared(db.getId())) {
+                // the prefix of the model is null without a prefix line
+                if (isNullPrefix(db) && !parserContext.isDatabasePrefixDeclared(db.getId())) {
                     // database[1-n]-prefix: Mandatory True (mzTab-M 2.0 field
                     // reference, l.813) (#418)
                     String prefix = database + "-" + Database.JSON_PROPERTY_PREFIX;
@@ -73,8 +72,7 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
                     // "For the 'no database' case 'null' must be used" for the
                     // prefix and the uri (mzTab-M 2.0 field reference, l.811
                     // and l.846)
-                    if (db.getPrefix() != null && !db.getPrefix().
-                            equals("null")) {
+                    if (!isNullPrefix(db)) {
                         errorList.add(new MZTabError(
                                 LogicalErrorType.NoDatabaseMustHaveNullPrefix,
                                 -1,
@@ -110,6 +108,15 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
             }
         }
         return errorList;
+    }
+
+    /**
+     * Whether the database has the prefix of the "no database" case. The
+     * parser reads the null marker as null (#390); the string "null" is
+     * accepted as well, e.g. from JSON written before.
+     */
+    private static boolean isNullPrefix(Database db) {
+        return db.getPrefix() == null || MZTabConstants.NULL.equals(db.getPrefix());
     }
 
 }
