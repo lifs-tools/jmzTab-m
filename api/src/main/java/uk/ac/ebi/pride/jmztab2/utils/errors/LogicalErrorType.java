@@ -514,6 +514,15 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType RelatedSpectrumUsiInvalid = createError(Category.Logical, "RelatedSpectrumUsiInvalid");
 
+    /**
+     * Constant <code>StudyVariableGroupTypeNotStato</code>: a
+     * <code>study_variable_group[1-n]-type</code> is not a STATO term. The
+     * type is optional (mzTab-M 2.1 field reference, Mandatory False), and the
+     * CV mapping lists the STATO terms for it with MAY, so this is a warning,
+     * not an error (#386).
+     */
+    public static final MZTabErrorType StudyVariableGroupTypeNotStato = createWarn(Category.Logical, "StudyVariableGroupTypeNotStato");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -539,7 +548,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         NegativeCharge,
         UndeclaredDatabasePrefix, MsRunFormatPairing, ColunitQuantificationColumn,
         AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced,
-        RelatedSpectrumUsiInvalid
+        RelatedSpectrumUsiInvalid,
+        StudyVariableGroupTypeNotStato
     };
     
     public static MZTabErrorType[] getValues() {

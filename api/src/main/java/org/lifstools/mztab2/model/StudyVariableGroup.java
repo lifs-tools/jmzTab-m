@@ -33,7 +33,7 @@ import jakarta.validation.Valid;
 import org.hibernate.validator.constraints.*;
 
 /**
- * Specification of study_variable_group. (empty) name/parameter: A parameter defining the group to which study variables belong. This allows grouping of related study variables that belong to the same experimental design factor in multi-factorial designs. The parameter can be either a CV Parameter (e.g., [OBI, OBI:0001667, organism development stage, ]) or a user-defined parameter (e.g., [,,sex,]). For software that does not capture study variables, a single study_variable_group MUST be reported, linking to the single study variable, and MUST have the identifier \&quot;undefined\&quot;. Added in mzTab-M 2.1. description: A textual description of the study variable group. type: The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable], or [STATO, STATO:0000251, continuous variable]. datatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, and xsd:anyURI. Date, time and dateTime values MUST be encoded in ISO 8601 format. unit: An optional parameter specifying the unit of the study variable group (e.g., day, hour, concentration, etc.). 
+ * Specification of study_variable_group. (empty) name/parameter: A parameter defining the group to which study variables belong. This allows grouping of related study variables that belong to the same experimental design factor in multi-factorial designs. The parameter can be either a CV Parameter (e.g., [OBI, OBI:0001667, organism development stage, ]) or a user-defined parameter (e.g., [,,sex,]). For software that does not capture study variables, a single study_variable_group MUST be reported, linking to the single study variable, and MUST have the identifier \&quot;undefined\&quot;. Added in mzTab-M 2.1. description: An optional textual description of the study variable group. type: The optional statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The CV mapping of mzTab-M 2.1 lists [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable] and [STATO, STATO:0000251, continuous variable] for it (MAY). datatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, and xsd:anyURI. Date, time and dateTime values MUST be encoded in ISO 8601 format. unit: An optional parameter specifying the unit of the study variable group (e.g., day, hour, concentration, etc.). 
  */
 @JsonPropertyOrder({
   StudyVariableGroup.JSON_PROPERTY_ID,
@@ -64,7 +64,7 @@ public class StudyVariableGroup {
   private Parameter parameter;
 
   public static final String JSON_PROPERTY_DESCRIPTION = "description";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private String description;
 
   public static final String JSON_PROPERTY_TYPE = "type";
@@ -176,20 +176,19 @@ public class StudyVariableGroup {
     setParameter(name);
   }
 
-  public StudyVariableGroup description(@jakarta.annotation.Nonnull String description) {
+  public StudyVariableGroup description(@jakarta.annotation.Nullable String description) {
     
     this.description = description;
     return this;
   }
 
   /**
-   * A textual description of the study variable group.
+   * An optional textual description of the study variable group.
    * @return description
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
 
-  @JsonProperty(value = JSON_PROPERTY_DESCRIPTION, required = true)
+  @JsonProperty(value = JSON_PROPERTY_DESCRIPTION, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public String getDescription() {
@@ -197,9 +196,9 @@ public class StudyVariableGroup {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_DESCRIPTION, required = true)
+  @JsonProperty(value = JSON_PROPERTY_DESCRIPTION, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setDescription(@jakarta.annotation.Nonnull String description) {
+  public void setDescription(@jakarta.annotation.Nullable String description) {
     this.description = description;
   }
 
@@ -210,7 +209,7 @@ public class StudyVariableGroup {
   }
 
   /**
-   * The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of the examples below. [STATO, STATO:0000252, categorical variable] is a variable that can only assume a finite number of values without inherent ordering. [STATO, STATO:0000228, ordinal variable] is an ordered variable where the sequence matters but intervals between levels are undefined. These values represent categories with a defined sequence or ranking. [STATO, STATO:0000251, continuous variable] is a variable that can take any value within a range on a continuous scale. 
+   * The optional statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The CV mapping of mzTab-M 2.1 lists the STATO terms below for it (MAY); jmzTab-m reports a type that is not a STATO term as a warning. [STATO, STATO:0000252, categorical variable] is a variable that can only assume a finite number of values without inherent ordering. [STATO, STATO:0000228, ordinal variable] is an ordered variable where the sequence matters but intervals between levels are undefined. These values represent categories with a defined sequence or ranking. [STATO, STATO:0000251, continuous variable] is a variable that can take any value within a range on a continuous scale. 
    * @return type
    */
   @jakarta.annotation.Nullable

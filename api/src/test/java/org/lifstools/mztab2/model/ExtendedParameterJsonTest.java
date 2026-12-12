@@ -98,6 +98,29 @@ class ExtendedParameterJsonTest {
         assertNull(read.getValueParameter());
     }
 
+    /**
+     * The value of an extended parameter is optional (#385): it is written as
+     * null and read back.
+     */
+    @Test
+    void aMissingValueIsWrittenAsNull() throws Exception {
+        ExtendedParameter p = new ExtendedParameter().cvLabel("MS").
+            cvAccession("MS:1000031").name("instrument model").value(null);
+        JsonNode node = mapper.valueToTree(p);
+        assertTrue(node.has("value"), node.toString());
+        assertTrue(node.get("value").isNull(), node.toString());
+        ExtendedParameter read = mapper.treeToValue(node, ExtendedParameter.class);
+        assertEquals(p, read);
+        assertNull(read.getValue());
+        assertNull(read.getValueParameter());
+        // a JSON object without a value is read, too
+        ExtendedParameter withoutValue = mapper.readValue(
+            "{\"cv_label\":\"MS\",\"cv_accession\":\"MS:1000031\",\"name\":\"instrument model\"}",
+            ExtendedParameter.class);
+        assertEquals("instrument model", withoutValue.getName());
+        assertNull(withoutValue.getValueParameter());
+    }
+
     @Test
     void assayAndMsRunParametersRoundTrip() throws Exception {
         MsRun msRun = new MsRun().id(1).addParametersItem(instrumentModel());

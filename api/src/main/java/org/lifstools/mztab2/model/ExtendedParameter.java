@@ -150,11 +150,12 @@ public class ExtendedParameter extends Parameter {
   }
 
   /**
-   * The JSON value: the nested parameter, or else the string value.
+   * The JSON value: the nested parameter, or else the string value, which
+   * may be null (#385).
    *
    * @return the value for JSON
    */
-  @JsonProperty(value = JSON_PROPERTY_VALUE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_VALUE, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
   private Object getJsonValue() {
     return valueParameter != null ? valueParameter : super.getValue();
@@ -165,7 +166,7 @@ public class ExtendedParameter extends Parameter {
    *
    * @param value the value read from JSON
    */
-  @JsonProperty(value = JSON_PROPERTY_VALUE, required = true)
+  @JsonProperty(value = JSON_PROPERTY_VALUE, required = false)
   @JsonDeserialize(using = StringOrParameterDeserializer.class)
   private void setJsonValue(Object value) {
     if (value instanceof Parameter) {
