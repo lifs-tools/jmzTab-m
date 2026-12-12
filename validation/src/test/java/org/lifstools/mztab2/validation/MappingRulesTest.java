@@ -155,9 +155,11 @@ public class MappingRulesTest {
 
         mzTab.addSmallMoleculeEvidenceItem(new SmallMoleculeEvidence().smeId(1).
             msLevel(param("MS", "MS:1000511", "ms level")));
+        // conditional on the profile in mzTab-M 2.1: an Info here, the
+        // profile check reports it as missing (#454)
         List<ValidationMessage> sme = messagesOf(List.of("id_confidence_measure_must"));
         assertEquals(1, sme.size(), () -> sme.toString());
-        assertTrue(sme.get(0).getCode().startsWith("[Error-3010]"), sme.get(0).getCode());
+        assertTrue(sme.get(0).getCode().startsWith("[Info-3010]"), sme.get(0).getCode());
     }
 
     @Test
@@ -229,9 +231,11 @@ public class MappingRulesTest {
      * about the type of a study variable group is an Info; it cannot
      * contradict the structural Warn-2103 for a type that is not a STATO term
      * (#386). Without any group, the type is missing (Info-3010). The terms of
-     * the rule do not allow children, so a term outside the rule, a user
-     * parameter or a group without type gives no message of this rule at all:
-     * the structural Warn-2103 is the only message about such a type.
+     * the rule do not allow children; a term outside the rule is its
+     * Info-3005 (#457), a group without type its Info-3010 for the file, as
+     * for any MAY rule whose value is null (#454). A user parameter gives no
+     * message of this rule: the structural Warn-2103 is the only message
+     * about such a type.
      */
     @Test
     public void aStudyVariableGroupTypeIsReportedAtMostAsInfo() {
@@ -252,14 +256,20 @@ public class MappingRulesTest {
             List<ValidationMessage> ms = messagesOf(rule);
             ms.forEach(m -> assertEquals(ValidationMessage.MessageTypeEnum.INFO,
                 m.getMessageType(), () -> type + ": " + m));
-            assertTrue(ms.isEmpty(), () -> type + ": " + ms);
+            boolean reported = type == null
+                || "OBI:0000750".equals(type.getCvAccession());
+            assertEquals(reported ? 1 : 0, ms.size(), () -> type + ": " + ms);
         }
     }
 
+    /**
+     * The field is conditional on the profile in mzTab-M 2.1: the profile
+     * check reports it as missing, the rule only with an Info (#454).
+     */
     private void assertMissing(String ruleId) {
         List<ValidationMessage> ms = messagesOf(List.of(ruleId));
         assertEquals(1, ms.size(), () -> ms.toString());
-        assertTrue(ms.get(0).getCode().startsWith("[Error-3010]"), ms.get(0).getCode());
+        assertTrue(ms.get(0).getCode().startsWith("[Info-3010]"), ms.get(0).getCode());
     }
 
     private List<ValidationMessage> messagesOf(List<String> ruleIds) {

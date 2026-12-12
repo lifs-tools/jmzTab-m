@@ -50,4 +50,9 @@ public class StubLookupService extends CvParameterLookupService {
         }
         return ParameterComparisonResult.NOT_RELATED;
     }
+
+    @Override
+    public boolean hasDescendants(Parameter term) {
+        return childrenByParent.containsKey(term.getCvAccession());
+    }
 }

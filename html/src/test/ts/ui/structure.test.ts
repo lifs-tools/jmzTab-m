@@ -254,7 +254,13 @@ describe("theme", () => {
 });
 
 describe("live theme switch", () => {
-  it("redraws connected figures with the new theme when the scheme changes", () => {
+  it("redraws connected figures with the new theme when the scheme changes", async () => {
+    // The module registers its one scheme listener with the first figure ever drawn. jsdom 31 implements
+    // matchMedia, so earlier tests in this file already consumed that registration on jsdom's own query;
+    // load a fresh copy of the module (and of the library whose draw() is spied on) so this test sees it.
+    vi.resetModules();
+    const { default: SmilesDrawer } = await import("smiles-drawer");
+    const { structureFigure } = await import("../../../main/ts/ui/structure");
     const mql = {
       matches: false,
       listeners: [] as Array<() => void>,

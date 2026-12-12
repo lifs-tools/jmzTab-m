@@ -303,6 +303,36 @@ public final class TermIndex {
     }
 
     /**
+     * Whether any term of the index has the given term as a parent, over every
+     * relation of the index. Reads the whole index.
+     *
+     * @param oboId the obo id; case-sensitive
+     * @return true if the term has a child; false for an unknown id
+     * @throws IllegalStateException if a stored parent is not a term of the
+     * index: the file is corrupt
+     */
+    public boolean hasChildren(String oboId) {
+        int target = ordinal(oboId);
+        if (target < 0) {
+            return false;
+        }
+        for (int ordinal = 0; ordinal < termCount; ordinal++) {
+            long position = skipIdLabelAndObsolete(offset(ordinal));
+            for (int r = 0; r < relations.size(); r++) {
+                int count = Short.toUnsignedInt(segment.get(SHORT, position));
+                position += 2;
+                for (int p = 0; p < count; p++) {
+                    if (parentOrdinal(position) == target) {
+                        return true;
+                    }
+                    position += 4;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * The number of terms.
      *
      * @return the term count
