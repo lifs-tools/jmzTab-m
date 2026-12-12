@@ -68,7 +68,9 @@ public class MZTabErrorTypeMapTest {
         // + 1 format IntegerBelowMinimum (1052, #415)
         // + 1 logical NegativeCharge (2094, #415)
         // + 1 format OptColumnNameDot (1053, #419)
-        assertEquals(142, result.size());
+        assertEquals(144, result.size());
+        // + 2 format InfinityValue (1056) and ScientificNotation (1057, #384)
+        assertEquals(144, result.size());
     }
     
 }

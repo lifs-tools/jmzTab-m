@@ -280,13 +280,29 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType OptColumnNameDot = createWarn(Format, "OptColumnNameDot");
 
+    /**
+     * Constant <code>InfinityValue</code>: a number written as "INF" or
+     * "-INF". The specification says that infinity is not supported, but
+     * whether a reader must reject it is still open (HUPO-PSI/mzTab-M#203),
+     * so it is read as infinity with a warning (#384).
+     */
+    public static final MZTabErrorType InfinityValue = createWarn(Format, "InfinityValue");
+
+    /**
+     * Constant <code>ScientificNotation</code>: a number written in
+     * scientific notation, e.g. 6.5E2. The specification says that it is not
+     * supported, but whether a reader must reject it is still open
+     * (HUPO-PSI/mzTab-M#178), so it is read with a warning (#384).
+     */
+    public static final MZTabErrorType ScientificNotation = createWarn(Format, "ScientificNotation");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, ChemicalStructureSyntax, DatabasePrefix,
         TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList,
-        IntegerBelowMinimum, OptColumnNameDot
+        IntegerBelowMinimum, OptColumnNameDot, InfinityValue, ScientificNotation
     };
 
     public static MZTabErrorType[] getValues() {
