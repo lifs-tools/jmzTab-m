@@ -126,6 +126,8 @@ Then build a project that uses jmzTab-m 1.0.9 with `-Pcentral.manual.testing`.
 
 === 1.0.10 (unreleased)
 
+. The validator no longer fails with Error-2089 after malformed or incomplete input (#388, #407, #408, #409). A `null` or invalid value in an `opt_` column of a type, e.g. `opt_global_cv_MS:1002217_decoy_peptide` (Boolean) or `opt_global_cv_MS:1001905_emPAI_value` (Double), is stored as `null`; an invalid value is still Error-1025 (Boolean) or Error-1019 (Double). A `colunit-*` value without `=` is only Error-1036; only the first `=` separates the column name from the parameter, whose value may contain one. A `database[n]` whose parameter line is missing is Error-2008, `"database[1]" MUST be defined in the metadata section.`, and one whose parameter line is no parameter only the Error-1012 of that line; the other checks of that database are skipped.
+
 === 1.0.9 2026-12-11
 
 . *Behaviour change:* jmzTab-m 1.0.x validates mzTab-M 2.0 only, and strictly (#297). A file that declares another `mzTab-version`, e.g. `2.1.0-M`, is rejected at that line with Error-2072 and is not validated further; validate it with jmzTab-m 2.1 or later. A file that declares 2.0 but uses content that mzTab-M 2.1 introduced is Error-2090: a `mzTab-profile`, a `study_variable_group[1-n]`, or no small molecule summary (SML) section, which mzTab-M 2.0 requires. The model is then not built.

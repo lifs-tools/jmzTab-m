@@ -664,6 +664,29 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
     }
 
     /**
+     * Checks the value of an {@code opt_} column by the column's data type and
+     * returns it as text: a Double or MZBoolean column is checked as such,
+     * every other column as a String. A {@code null} cell, and a value that is
+     * no Double or MZBoolean (reported by the check), give {@code null}
+     * (#407).
+     *
+     * @param column the opt_ column.
+     * @param target the cell value.
+     * @return the value as text, or null.
+     */
+    protected String checkOptColumnValue(IMZTabColumn column, String target) {
+        Class<?> dataType = column.getDataType();
+        if (Double.class.equals(dataType)) {
+            Double value = checkDouble(column, target);
+            return value == null ? null : Double.toString(value);
+        } else if (MZBoolean.class.equals(dataType)) {
+            MZBoolean value = checkMZBoolean(column, target);
+            return value == null ? null : Boolean.toString(value.toBoolean());
+        }
+        return checkString(column, target);
+    }
+
+    /**
      * Check and translate target to
      * {@link uk.ac.ebi.pride.jmztab2.model.MZBoolean}. Only "0" and "1" allow
      * used in express Boolean (0/1). If parse is incorrect, throws
