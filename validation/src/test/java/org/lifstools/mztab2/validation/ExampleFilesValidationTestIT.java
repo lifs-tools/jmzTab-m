@@ -94,34 +94,46 @@ public class ExampleFilesValidationTestIT {
             // derivatized_form) and id_confidence_measure don't apply. The xcms
             // export has Warn-2072, Warn-2056 (M+S+F), Info-2057 and Error-2059
             // (SML rows without SMF_ID_REFS although an SMF section is present).
-            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 4, 14),
+            // + 5 Info-3010 for MAY rules on single-valued properties that are
+            // null, e.g. ms_run[1]-format (#454)
+            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 4, 19),
             // + 2 Warn-1057 (#384) for the files whose SML and SMF numbers are in
             // scientific notation, e.g. 4.448784E-05; the lipidomics example also
             // has Warn-1041 (whitespace around "|" in publication[1]), Warn-1054
             // and Warn-1055 (columns out of the specification's order, #414)
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 7, 9),
+            // + Info-3010 for derivatized_form and ms_run[n]-hash_method, which no
+            // row or element has (#454)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 7, 11),
             // + 17 Warn-1041: whitespace around "|" in spectra_ref values
-            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 18, 14),
+            // + 4 Info-3010 for MAY rules on null properties (#454)
+            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 18, 18),
             // + Info-2094 for the negative charges of the SMF and of the SME table (#415),
             // + 2 Warn-1057 for numbers in scientific notation (#384)
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 6, 8),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 6, 8),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 4, 8),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 4, 8),
-            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 2, 7),
-            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 1, 0),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 6, 0),
+            // + Info-3010 for derivatized_form, which no SME row has (#454)
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 6, 9),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 6, 9),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 4, 9),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 4, 9),
+            // + Info-3010 for ms_run[n]-hash_method (#454)
+            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 2, 8),
+            // Warn-3007 for identification_method and quantification_method,
+            // which are user parameters only (#454)
+            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 1, 2),
+            // Warn-3007 for best_id_confidence_measure and identification_method,
+            // which are user parameters only, e.g. [,, exact mass, ] (#454)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 6, 2),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0),
             // The current xcms export (mzTab-M 2.1, profile M+F): 2 Info-2057, as
             // small_molecule-quantification_unit and database[1] are given
-            // without the SML and SME sections that need them. The 14 semantic
+            // without the SML and SME sections that need them. The semantic
             // messages are Info-3010 of the optional rules whose fields the file
             // leaves out (sample, instrument, derivatization agent, sample
             // processing, fragmentation method, study variable group); none of
-            // its terms is rejected.
-            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Info, 2, 14),
-            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Warn, 0, 14),
-            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Error, 0, 14)
+            // its terms is rejected. + 5 Info-3010 for MAY rules on null
+            // properties, e.g. ms_run[1]-format (#454)
+            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Info, 2, 19),
+            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Warn, 0, 19),
+            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Error, 0, 19)
         );
     }
 

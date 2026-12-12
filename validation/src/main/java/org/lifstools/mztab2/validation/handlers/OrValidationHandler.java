@@ -15,24 +15,23 @@
  */
 package org.lifstools.mztab2.validation.handlers;
 
-import org.lifstools.mztab2.cvmapping.CvMappingUtils;
+import java.util.ArrayList;
+import java.util.List;
 import org.lifstools.mztab2.cvmapping.RuleEvaluationResult;
-import org.lifstools.mztab2.cvmapping.SetOperations;
-import org.lifstools.mztab2.io.serialization.ParameterConverter;
 import org.lifstools.mztab2.model.ValidationMessage;
 import org.lifstools.mztab2.validation.CvTermValidationHandler;
-import info.psidev.cvmapping.CvMappingRule;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Set;
-import uk.ac.ebi.pride.jmztab2.utils.errors.CrossCheckErrorType;
-import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
-import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
  * Implements 'OR' logic, meaning alternative possible terms or term roots for
  * an object may be present.
+ *
+ * <p>Any of the rule terms (or, where allowed, their children) satisfies the
+ * rule. Applied to one element of the rule's scope (#455), there is nothing
+ * left to report here: an element without a cv parameter is reported by
+ * {@link EmptyRuleHandler}, and an element whose cv parameters no rule term
+ * allows is reported, per parameter, by
+ * {@link ExtraParametersValidationHandler}.</p>
+ *
  * @author nilshoffmann
  */
 public class OrValidationHandler implements CvTermValidationHandler {
@@ -40,47 +39,6 @@ public class OrValidationHandler implements CvTermValidationHandler {
     @Override
     public List<ValidationMessage> handleParameters(RuleEvaluationResult result,
         boolean errorOnTermNotInRule) {
-        // or logic means, any of the defined terms may be present, or none
-        final List<ValidationMessage> messages = new ArrayList<>();
-        // all defined terms or children thereof need to appear
-        Set<String> matchedParameters = SetOperations.intersection(result.
-            getAllowedParameters().
-            keySet(), result.getFoundParameters().
-                keySet());
-        if (matchedParameters.isEmpty()) {
-            for (String s : result.getAllowedParameters().
-                keySet()) {
-                MZTabErrorType errorType = null;
-                switch (result.getRule().
-                    getRequirementLevel()) {
-                    case MAY:
-                        errorType = CrossCheckErrorType.CvTermOptional;
-                        break;
-                    case SHOULD:
-                        errorType = CrossCheckErrorType.CvTermRecommended;
-                        break;
-                    case MUST:
-                        errorType = CrossCheckErrorType.CvTermRequired;
-                        break;
-                    default:
-                        throw new IllegalArgumentException(
-                            "Unknown requirement level value: " + result.
-                                getRule().
-                                getRequirementLevel() + "! Supported are: " + Arrays.
-                                toString(CvMappingRule.RequirementLevel.
-                                    values()));
-                }
-                MZTabError error = new MZTabError(errorType, -1,
-                    new ParameterConverter().convert(result.
-                        getAllowedParameters().
-                        get(
-                            s)), result.getRule().
-                        getCvElementPath(), CvMappingUtils.
-                        niceToString(
-                            result.getRule()));
-                messages.add(RuleMessages.atRulePath(error, result.getRule()));
-            }
-        }
-        return messages;
+        return new ArrayList<>();
     }
 }

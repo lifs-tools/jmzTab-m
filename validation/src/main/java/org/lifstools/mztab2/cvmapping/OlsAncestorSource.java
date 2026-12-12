@@ -16,6 +16,7 @@
 package org.lifstools.mztab2.cvmapping;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.lifstools.mztab2.model.Parameter;
 import org.springframework.web.client.HttpClientErrorException;
@@ -46,5 +47,16 @@ public class OlsAncestorSource implements AncestorSource {
             stream().
             map(CvMappingUtils::asParameter).
             collect(Collectors.toList());
+    }
+
+    @Override
+    public Optional<Boolean> hasDescendants(Parameter term) {
+        try {
+            Identifier ident = new Identifier(term.getCvAccession(),
+                Identifier.IdentifierType.OBO);
+            return Optional.of(!client.getTermChildren(ident, term.getCvLabel(), 1).isEmpty());
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
     }
 }
