@@ -96,11 +96,12 @@ class MzTabUpgraderTest {
     }
 
     /**
-     * Without Warn-1056 and Warn-1057: the lipidomics example writes its abundances
-     * in scientific notation, which the upgrade keeps (#384).
+     * The messages other than the {@link MzTabUpgrader#LAYOUT_WARNINGS} and the
+     * {@link MzTabUpgrader#NUMBER_FORM_WARNINGS}, which the upgrade keeps (#383, #384, #414).
      */
-    private static List<ValidationMessage> withoutNumberForms(List<ValidationMessage> messages) {
+    static List<ValidationMessage> withoutLayoutWarnings(List<ValidationMessage> messages) {
         return messages.stream()
+            .filter(m -> !MzTabUpgrader.LAYOUT_WARNINGS.contains(MessageKey.of(m).code()))
             .filter(m -> !MzTabUpgrader.NUMBER_FORM_WARNINGS.contains(MessageKey.of(m).code())).toList();
     }
 
@@ -135,15 +136,43 @@ class MzTabUpgraderTest {
 
         assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
         assertEquals(Optional.of(out), result.output());
-        assertEquals(List.of(), withoutNumberForms(errorsAndWarnings(out)));
+        // only the layout and number-form warnings of the input, which the upgrade keeps (#383, #384, #414)
+        assertEquals(List.of(), withoutLayoutWarnings(errorsAndWarnings(out)));
         MzTabFileParser parsed = parse(out);
         assertEquals("2.1.0-M", parsed.getMZTabFile().getMetadata().getMzTabVersion());
         assertEquals(MzTabProfile.M_S_F_E, parsed.getMZTabFile().getMetadata().getMzTabProfile());
-        assertEquals(List.of(), withoutNumberForms(result.inputWarnings()));
-        assertEquals(2, result.inputWarnings().size(), "Warn-1057 of the SML and SMF tables");
+        assertEquals(List.of(), withoutLayoutWarnings(result.inputWarnings()));
         assertEquals(List.of(), result.blockingMessages());
         assertEquals(List.of(), ofType(result, LogicalErrorType.UpgradeRefused));
         assertNoTempFiles(dir);
+    }
+
+    /**
+     * Whitespace that the parser removes (Warn-1041) and columns out of the
+     * specification's order (Warn-1054, Warn-1055) are kept by the upgrade: they are
+     * listed as warnings of the input, but do not stop it (#383, #414).
+     */
+    @Test
+    void layoutWarningsOfTheInputDoNotStopTheUpgrade() throws IOException {
+        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path out = dir.resolve("out.mzTab");
+        // " | " in the publication, chemical_name before database_identifier,
+        // opt_global_mass_error before spectra_ref, numbers in scientific notation
+        Set<String> expected = Set.of("Warn-1041", "Warn-1054", "Warn-1055", "Warn-1057");
+        assertEquals(expected, errorsAndWarnings(in).stream()
+            .map(m -> MessageKey.of(m).code()).filter(c -> !c.equals("Warn-2072"))
+            .collect(Collectors.toSet()));
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        assertEquals(expected, result.inputWarnings().stream()
+            .map(m -> MessageKey.of(m).code()).collect(Collectors.toSet()));
+        // and 2 Warn-1057 for the scientific notation of the SML and SMF tables (#384)
+        assertEquals(5, result.inputWarnings().size());
+        assertEquals(5, ofType(result, LogicalErrorType.UpgradeInputWarning).size());
+        assertEquals(warningKeys(result.inputWarnings()), warningKeys(messages(out)));
+        assertEquals(List.of(), ofType(result, LogicalErrorType.UpgradeRefused));
     }
 
     @Test
@@ -160,7 +189,7 @@ class MzTabUpgraderTest {
         assertArrayEquals(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF}, java.util.Arrays.copyOf(written, 3));
         String text = new String(written, StandardCharsets.UTF_8);
         assertFalse(text.replace("\r\n", "").contains("\n"), "every line keeps its CRLF ending");
-        assertEquals(List.of(), withoutNumberForms(errorsAndWarnings(out)));
+        assertEquals(List.of(), withoutLayoutWarnings(errorsAndWarnings(out)));
         assertEquals("2.1.0-M", parse(out).getMZTabFile().getMetadata().getMzTabVersion());
     }
 

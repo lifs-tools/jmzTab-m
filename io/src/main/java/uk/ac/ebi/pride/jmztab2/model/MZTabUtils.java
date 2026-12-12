@@ -24,7 +24,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -878,8 +877,11 @@ public class MZTabUtils {
     }
 
     /**
-     * A publication on this unit. PubMed ids must be prefixed by "pubmed:",
-     * DOIs by "doi:". Multiple identifiers MUST be separated by "|".
+     * A publication on this unit. Each identifier has the form
+     * {@code <type>:<accession>}; the type MUST be one of "pubmed", "doi" or
+     * "uri", in lower case, and a "uri" accession MUST be an absolute URI
+     * (mzTab-M 2.1 field reference, publication[n], l.262-268). Multiple
+     * identifiers MUST be separated by "|".
      *
      * @param publication a {@link de.isas.mztab2.model.Publication} object.
      * @param lineNumber the line number while parsing.
@@ -904,27 +906,27 @@ public class MZTabUtils {
                 return publication;
             }
             // split at the first ':' only, a DOI may contain ':' itself;
-            // only the type is case-insensitive, the accession is kept as
-            // written (#249)
+            // the accession is kept as written (#249)
             int colon = pub.indexOf(COLON);
             String[] items = colon < 0 ? new String[]{pub} : new String[]{
                 pub.substring(0, colon), pub.substring(colon + 1)};
             if (items.length == 2 && !items[1].trim().isEmpty()) {
                 try {
-                    type = PublicationItem.TypeEnum.fromValue(items[0].
-                        toLowerCase(Locale.ROOT));
+                    // "<type> MUST be one of pubmed, doi or uri, in lower
+                    // case" (mzTab-M 2.1 field reference, l.262): PUBMED:
+                    // or DOI: is an invalid publication (#383)
+                    type = PublicationItem.TypeEnum.fromValue(items[0]);
                     if (type == null) {
                         throw new MZTabException(new MZTabError(
                             FormatErrorType.Publication, lineNumber, target, pub));
                     }
                 
                     accession = items[1].trim();
-                    // the accession is a PubMed id or a DOI, nothing else
-                    // (#250): this also rejects "/" instead of "|" before
-                    // the next item, a DOI URL and a doubled "doi:"
-                    String accessionPattern = type == PublicationItem.TypeEnum.PUBMED
-                        ? REGEX_PUBMED_ID : REGEX_DOI;
-                    if (!accession.matches(accessionPattern)) {
+                    // the accession is a PubMed id, a DOI or an absolute
+                    // URI, nothing else (#250, #383): this also rejects "/"
+                    // instead of "|" before the next item, a DOI URL and a
+                    // doubled "doi:"
+                    if (!isPublicationAccession(type, accession)) {
                         throw new MZTabException(new MZTabError(
                             FormatErrorType.Publication, lineNumber, target, pub));
                     }
@@ -943,6 +945,45 @@ public class MZTabUtils {
         }
         
         return publication;
+    }
+
+    private static final Pattern WHITESPACE_AROUND_BAR = Pattern.compile(
+        "\\s\\||\\|\\s");
+
+    /**
+     * Whether the value has whitespace before or after a "|" separator, e.g.
+     * "pubmed:1 | doi:10.1/x". mzTab-M 2.1 forbids it in publications and
+     * spectra_ref (field reference, l.268 and l.2112); the list parsers
+     * remove it.
+     *
+     * @param value the value as written in the file.
+     * @return true if a "|" has whitespace next to it.
+     */
+    public static boolean hasWhitespaceAroundBar(String value) {
+        return value != null && WHITESPACE_AROUND_BAR.matcher(value).find();
+    }
+
+    /**
+     * Whether the accession fits the publication type: a PubMed id (digits
+     * only), a DOI name (10.…) or an absolute URI (mzTab-M 2.1 field
+     * reference, publication[n], l.264-266).
+     */
+    private static boolean isPublicationAccession(PublicationItem.TypeEnum type,
+        String accession) {
+        switch (type) {
+            case PUBMED:
+                return accession.matches(REGEX_PUBMED_ID);
+            case DOI:
+                return accession.matches(REGEX_DOI);
+            case URI:
+                try {
+                    return new URI(accession).isAbsolute();
+                } catch (URISyntaxException e) {
+                    return false;
+                }
+            default:
+                return false;
+        }
     }
 
     /**

@@ -353,8 +353,15 @@ public class MTDLineParser extends MZTabLineParser {
             containsKey(id)) {
             context.addPublication(metadata, new Publication().id(id));
         }
-        // whitespace inside an item, e.g. "doi: 10.…", is removed while
-        // parsing (#250); spaces around "|" are fine
+        // "There MUST NOT be whitespace around the | and : separators"
+        // (mzTab-M 2.1 field reference, publication[n], l.268). The parser
+        // removes it, so it is a warning (Warn-1041) while the general
+        // whitespace rule is open upstream (HUPO-PSI/mzTab-M#175): around
+        // "|" once per value (#383), around ":" per item (#250)
+        if (hasWhitespaceAroundBar(valueLabel)) {
+            errorList.add(new MZTabError(FormatErrorType.ValueWhitespace,
+                lineNumber, Error_Header + defineLabel, valueLabel, "|"));
+        }
         for (String item : valueLabel.split("\\|")) {
             String pub = item.trim();
             int colon = pub.indexOf(MZTabConstants.COLON);

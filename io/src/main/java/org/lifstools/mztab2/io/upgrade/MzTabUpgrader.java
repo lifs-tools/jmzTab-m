@@ -47,8 +47,9 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
  * Upgrades an mzTab-M 2.0 file to mzTab-M 2.1 by editing only the lines that must
  * change. The upgraded file is written only if its validation has no Error and no
  * Warn that the input did not already have; warnings of the input that remain need
- * {@link UpgradeOptions#allowWarnings()}, except Warn-1056 and Warn-1057 about the
- * form of numbers, which the upgrade keeps (#384). The input file is never changed.
+ * {@link UpgradeOptions#allowWarnings()}, except the {@link #NUMBER_FORM_WARNINGS} and the
+ * {@link #LAYOUT_WARNINGS}, which the upgrade keeps (#383, #384, #414). The input file is
+ * never changed.
  */
 public final class MzTabUpgrader {
 
@@ -66,6 +67,24 @@ public final class MzTabUpgrader {
     static final Set<String> NUMBER_FORM_WARNINGS = Set.of(
         "Warn-" + FormatErrorType.InfinityValue.getCode(),
         "Warn-" + FormatErrorType.ScientificNotation.getCode());
+
+    /**
+     * Warn-1041 (whitespace that the parser removes, e.g. around the "|" of a
+     * publication or spectra_ref, after a ":", or around an e-mail address or ORCID
+     * iD), Warn-1054 (a column out of the specification's order) and Warn-1055 (an
+     * opt_ column before a column of the specification): the layout of the input,
+     * which the parser reads correctly in every case, since it reads the columns by
+     * their header (#383, #414). The upgrade keeps the lines as they are, so these
+     * are listed as warnings of the input but do not stop it. Before, Warn-1041 for
+     * whitespace after a ":" or around an e-mail address or ORCID iD made the
+     * upgrade refuse the file without {@link UpgradeOptions#allowWarnings()}.
+     * Kept apart from the number forms of #384 (Warn-1056, Warn-1057), which are
+     * exempted for the same reason.
+     */
+    static final Set<String> LAYOUT_WARNINGS = Set.of(
+        "Warn-" + FormatErrorType.ValueWhitespace.getCode(),
+        "Warn-" + FormatErrorType.ColumnOrder.getCode(),
+        "Warn-" + FormatErrorType.OptionalColumnNotAtEnd.getCode());
     static final String WARNINGS_REMAIN
         = "warnings already in the input remain; --upgradeAllowWarnings writes the file anyway";
 
@@ -146,7 +165,8 @@ public final class MzTabUpgrader {
             Classification c = classify(in.messages(), out.messages());
             List<String> reasons = new ArrayList<>(c.reasons());
             boolean warningsRemain = c.inputWarnings().stream()
-                .anyMatch(w -> !NUMBER_FORM_WARNINGS.contains(MessageKey.of(w).code()));
+                .anyMatch(w -> !NUMBER_FORM_WARNINGS.contains(MessageKey.of(w).code())
+                    && !LAYOUT_WARNINGS.contains(MessageKey.of(w).code()));
             if (reasons.isEmpty() && warningsRemain && !options.allowWarnings()) {
                 reasons.add(WARNINGS_REMAIN);
             }
