@@ -39,7 +39,8 @@ class FixTextCoverageTest {
         // + 1 logical DuplicateRowId (2093, #413)
         // + 1 format IntegerBelowMinimum (1052, #415)
         // + 1 logical NegativeCharge (2094, #415)
-        assertEquals(171, allTypes().count());
+        // + 1 format OptColumnNameDot (1053, #419)
+        assertEquals(172, allTypes().count());
     }
 
     @ParameterizedTest
