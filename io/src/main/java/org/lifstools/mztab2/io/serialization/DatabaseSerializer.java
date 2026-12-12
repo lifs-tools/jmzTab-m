@@ -89,13 +89,25 @@ public class DatabaseSerializer extends StdSerializer<Database> {
                     Database.JSON_PROPERTY_URI, database,
                     "null");
             } else {
-                addLineWithProperty(jg, Section.Metadata.getPrefix(),
-                    Database.JSON_PROPERTY_PREFIX, database,
-                    database.
-                        getPrefix());
-                addLineWithProperty(jg, Section.Metadata.getPrefix(),
-                    Database.JSON_PROPERTY_URI, database,
-                    database.getUri());
+                if (database.getPrefix() == null) {
+                    // the prefix is mandatory: null is written as "null" (#390)
+                    addLineWithNullProperty(jg, Section.Metadata.getPrefix(),
+                        Database.JSON_PROPERTY_PREFIX, database);
+                } else {
+                    addLineWithProperty(jg, Section.Metadata.getPrefix(),
+                        Database.JSON_PROPERTY_PREFIX, database,
+                        database.getPrefix());
+                }
+                if (database.getUri() == null) {
+                    // the uri is mandatory: null is written as "null", e.g.
+                    // for "de novo" (#390)
+                    addLineWithNullProperty(jg, Section.Metadata.getPrefix(),
+                        Database.JSON_PROPERTY_URI, database);
+                } else {
+                    addLineWithProperty(jg, Section.Metadata.getPrefix(),
+                        Database.JSON_PROPERTY_URI, database,
+                        database.getUri());
+                }
             }
             addLineWithProperty(jg, Section.Metadata.getPrefix(),
                 Database.JSON_PROPERTY_VERSION, database,

@@ -1405,8 +1405,11 @@ public class MTDLineParser extends MZTabLineParser {
                         errorList.add(new MZTabError(FormatErrorType.DatabasePrefix,
                             lineNumber, Error_Header + defineLabel, valueLabel));
                     }
+                    // the null marker of the "no database" case is null in
+                    // the model, as in the tables (#288), and JSON null
+                    // (mzTab-M 2.1 format specification l.319) (#390)
                     database = context.addDatabasePrefix(metadata, id,
-                        valueLabel);
+                        MZTabConstants.NULL.equals(valueLabel) ? null : valueLabel);
                     break;
                 case DATABASE_VERSION:
                     database = context.addDatabaseVersion(metadata, id,
