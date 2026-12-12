@@ -88,7 +88,9 @@ class UpgradeCorpusTest {
             upgraded("StandardMix_positive_exportPositionLevel.mzTab"),
             upgraded("StandardMix_positive_exportSpeciesLevel.mzTab"),
             upgraded("gcxgc-ms-example.mztab"),
-            upgraded("minimal-m-2.0.mztab"),
+            // Warn-2100 in the input: ms_run[2]-format without -id_format (#421)
+            refused("minimal-m-2.0.mztab"),
+            new Case("minimal-m-2.0.mztab", true, UpgradeStatus.UPGRADED, -1, -1),
             upgraded("xcms-test-export.mztab"),
             upgraded("xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"),
             // the factors equal the study variable names: one genotype group

@@ -71,9 +71,13 @@ public class MZTabErrorTypeMapTest {
         // + 1 format IntegerBelowMinimum (1052, #415)
         // + 1 logical NegativeCharge (2094, #415)
         // + 1 format OptColumnNameDot (1053, #419)
-        assertEquals(171, result.size());
+        assertEquals(176, result.size());
         // + 2 format InfinityValue (1056) and ScientificNotation (1057, #384)
-        assertEquals(171, result.size());
+        assertEquals(176, result.size());
+        // + 1 format MTDDefineLabelCase (1058, #417)
+        // + 1 logical UndeclaredDatabasePrefix (2099, #418)
+        // + 1 format ColunitQuantificationColumnWarn (1059), 2 logical MsRunFormatPairing (2100) and ColunitQuantificationColumn (2101) (#421)
+        assertEquals(176, result.size());
     }
     
 }

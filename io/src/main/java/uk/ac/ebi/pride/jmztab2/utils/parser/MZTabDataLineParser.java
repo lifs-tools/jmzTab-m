@@ -1063,6 +1063,24 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      */
     protected void checkDatabaseIdentifierPrefixes(IMZTabColumn column,
         List<String> identifiers) {
+        checkDatabaseIdentifierPrefixes(column, identifiers, false);
+    }
+
+    /**
+     * Reports database identifiers that do not start with a prefix declared
+     * by a database[1-n]-prefix and ":", once per column and prefix: as
+     * Warn-2069, or, if {@code undeclaredPrefixIsError}, an identifier whose
+     * prefix no database declares as Error-2099 (#418). An identifier without
+     * a prefix is fine when a database has the prefix null ("no database"),
+     * otherwise it is Warn-2069.
+     *
+     * @param column the column.
+     * @param identifiers the identifiers, may contain null.
+     * @param undeclaredPrefixIsError whether a prefix that no database
+     * declares is an error.
+     */
+    protected void checkDatabaseIdentifierPrefixes(IMZTabColumn column,
+        List<String> identifiers, boolean undeclaredPrefixIsError) {
         if (identifiers == null || identifiers.isEmpty() || metadata == null
             || metadata.getDatabase() == null || metadata.getDatabase().isEmpty()) {
             return;
@@ -1092,9 +1110,13 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
             // once per column and prefix: it is a problem of the metadata,
             // and a message per row would fill the message limit
             if (!valid && context.firstUndeclaredPrefix(column.getHeader(), prefix)) {
-                this.errorList.add(new MZTabError(
-                    LogicalErrorType.DatabaseIdentifierPrefix, lineNumber,
-                    column.getHeader(), identifier, String.join(", ", declared)).
+                this.errorList.add((undeclaredPrefixIsError && !prefix.isEmpty()
+                    ? new MZTabError(LogicalErrorType.UndeclaredDatabasePrefix,
+                        lineNumber, column.getHeader(), identifier, prefix,
+                        String.join(", ", declared))
+                    : new MZTabError(LogicalErrorType.DatabaseIdentifierPrefix,
+                        lineNumber, column.getHeader(), identifier,
+                        String.join(", ", declared))).
                     column(column.getHeader()));
             }
         }

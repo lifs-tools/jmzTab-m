@@ -216,7 +216,9 @@ public final class LogicalErrorType extends MZTabErrorType {
     public static final MZTabErrorType ExternalStudyFormatNotDefined = createError(Category.Logical, "ExternalStudyFormatNotDefined");
 
     /**
-     * Constant <code>NoDatabaseMustHaveNullPrefix</code>
+     * Constant <code>NoDatabaseMustHaveNullPrefix</code>: the prefix or,
+     * since #418, the uri of the "no database" entry is not "null". The
+     * message names the key as its third argument.
      */
     public static final MZTabErrorType NoDatabaseMustHaveNullPrefix = createError(Category.Logical, "NoDatabaseMustHaveNullPrefix");
 
@@ -451,6 +453,33 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType NegativeCharge = createInfo(Category.Logical, "NegativeCharge");
 
+    /**
+     * Constant <code>UndeclaredDatabasePrefix</code>: the
+     * <code>database_identifier</code> of an SME row has a prefix that no
+     * <code>database[1-n]-prefix</code> declares. The SME field reference
+     * requires the prefix of database[1-n]-prefix and says that an
+     * identification MUST be reported as the database prefix followed by
+     * null, so this is an error (#418). In the SML section it is
+     * Warn-2069 DatabaseIdentifierPrefix.
+     */
+    public static final MZTabErrorType UndeclaredDatabasePrefix = createError(Category.Logical, "UndeclaredDatabasePrefix");
+
+    /**
+     * Constant <code>MsRunFormatPairing</code>: an ms_run has
+     * <code>ms_run[1-n]-format</code> without
+     * <code>ms_run[1-n]-id_format</code>, or the reverse. The other SHOULD
+     * also be present, so this is a warning (#421).
+     */
+    public static final MZTabErrorType MsRunFormatPairing = createWarn(Category.Logical, "MsRunFormatPairing");
+
+    /**
+     * Constant <code>ColunitQuantificationColumn</code>: a colunit line names
+     * a quantification (abundance) column, for which the specification says
+     * that colunit MUST NOT be used (#421). Where the specification has no
+     * MUST NOT, it is Warn-1059 ColunitQuantificationColumnWarn.
+     */
+    public static final MZTabErrorType ColunitQuantificationColumn = createError(Category.Logical, "ColunitQuantificationColumn");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -473,7 +502,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         NoDatabaseVersion,
         NullReliability,
         DuplicateRowId,
-        NegativeCharge
+        NegativeCharge,
+        UndeclaredDatabasePrefix, MsRunFormatPairing, ColunitQuantificationColumn
     };
     
     public static MZTabErrorType[] getValues() {

@@ -196,8 +196,9 @@ public class MappingRulesTest {
         throws Exception {
         // M+S+F, no SME section, no database identifiers: as the specification's
         // profile table, database[1-n] and id_confidence_measure are optional
+        // its ms_runs have a format without id_format: Warn-2100 (#421)
         MzTab masster = SemanticTestResources.parseResource(EXTRACT_FILES.getBaseDir(),
-            MASSTER_MTBLS39_TRIMMED_2_1.fileName(), MZTabErrorType.Level.Warn, 0);
+            MASSTER_MTBLS39_TRIMMED_2_1.fileName(), MZTabErrorType.Level.Error, 0);
         assertTrue(masster.getMetadata().getDatabase() == null
             || masster.getMetadata().getDatabase().isEmpty());
         List<ValidationMessage> ms = CvMappingValidator.of(mapping(), LOOKUP, true).
