@@ -89,6 +89,19 @@ public class SMHLineParser extends MZTabHeaderLineParser {
         return physicalPosition;
     }
 
+    /** {@inheritDoc} */
+    @Override
+    protected int columnPlace(String header) {
+        if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
+            return SmallMoleculeColumn.Stable.values().length;
+        }
+        try {
+            return SmallMoleculeColumn.Stable.forName(header).ordinal();
+        } catch (IllegalArgumentException e) {
+            return -1;
+        }
+    }
+
     /**
      * {@inheritDoc}
      *

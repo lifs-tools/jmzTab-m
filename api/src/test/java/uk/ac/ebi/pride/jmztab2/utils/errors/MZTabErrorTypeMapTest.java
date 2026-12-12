@@ -65,7 +65,8 @@ public class MZTabErrorTypeMapTest {
         // + 1 format BareIndexReference (1050, #404)
         // + 1 format JoinedReferenceList (1051, #406)
         // + 1 logical PublicationTypeCase (2098, #383)
-        assertEquals(139, result.size());
+        // + 2 format ColumnOrder, OptionalColumnNotAtEnd (1054, 1055, #414)
+        assertEquals(141, result.size());
     }
     
 }

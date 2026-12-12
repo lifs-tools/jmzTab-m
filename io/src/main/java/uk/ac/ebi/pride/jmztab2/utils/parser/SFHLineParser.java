@@ -102,6 +102,21 @@ public class SFHLineParser extends MZTabHeaderLineParser {
             || name.startsWith(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_VARIATION_STUDY_VARIABLE);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    protected int columnPlace(String header) {
+        if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
+            // abundance_study_variable[n] is no SMF column (Error-2034)
+            return isStudyVariableAbundance(header) ? -1
+                : SmallMoleculeFeatureColumn.Stable.values().length;
+        }
+        try {
+            return SmallMoleculeFeatureColumn.Stable.forName(header).ordinal();
+        } catch (IllegalArgumentException e) {
+            return -1;
+        }
+    }
+
     /**
      * {@inheritDoc}
      *

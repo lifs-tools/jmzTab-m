@@ -285,7 +285,9 @@ public class MzTabWriterTest {
     public void testReadWriteRoundtripWithJacksonLipidomicsExample() throws IOException, URISyntaxException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "lipidomics-example.mzTab", MZTabErrorType.Level.Warn,
-            0);
+            // Warn-1054 and Warn-1055 for its column order (#414), which the
+            // writer does not write
+            2);
         File tempFile = File.createTempFile("testReadWriteRoundtripWithJackson",
             ".mztab");
         MzTabNonValidatingWriter writer = new MzTabNonValidatingWriter();

@@ -36,7 +36,8 @@ class FixTextCoverageTest {
         // + 1 format BareIndexReference (1050, #404)
         // + 1 format JoinedReferenceList (1051, #406)
         // + 1 logical PublicationTypeCase (2098, #383)
-        assertEquals(142, allTypes().count());
+        // + 2 format ColumnOrder, OptionalColumnNotAtEnd (1054, 1055, #414)
+        assertEquals(144, allTypes().count());
     }
 
     @ParameterizedTest

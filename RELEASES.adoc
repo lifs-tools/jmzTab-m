@@ -127,6 +127,7 @@ Then build a project that uses jmzTab-m 1.0.9 with `-Pcentral.manual.testing`.
 === 1.0.10 (unreleased)
 
 . A publication type that is not in lower case, e.g. `PUBMED:29039908` or `DOI:10.…`, is reported as the new Warn-2098 (#383); it is still read as `pubmed` or `doi`. Before, it passed silently. mzTab-M 2.0 asks for the prefixes "pubmed:" and "doi:" without a MUST, so this is a warning; mzTab-M 2.1 requires lower case, and jmzTab-m 2.1 reports another case as Error-1014.
+. The order of the columns of the SML, SMF and SME tables is checked (#414). A column that comes after a column that mzTab-M 2.0 puts after it is the new Warn-1054, e.g. `chemical_name` before `database_identifier`; an `opt_` column before a column of the specification is the new Warn-1055. Each is reported once per header line, naming the column. The specification says "The order of columns MUST follow the order specified below" and that `opt_` columns "can be added to the end", but jmzTab-m reads the columns by their header, so these are warnings. The abundance columns come after the columns of the specification, in any order among themselves, and `id_confidence_measure[1-n]` between `ms_level` and `rank`. The order of the metadata lines is not checked: it differs between the field reference, the JSON schema and jmzTab-m (HUPO-PSI/mzTab-M#208). The lipidomics example gets both warnings.
 
 === 1.0.9 2026-12-11
 

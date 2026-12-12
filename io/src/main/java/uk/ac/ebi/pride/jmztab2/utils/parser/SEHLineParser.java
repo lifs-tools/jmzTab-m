@@ -110,6 +110,23 @@ public class SEHLineParser extends MZTabHeaderLineParser {
     /**
      * {@inheritDoc}
      *
+     * The id_confidence_measure[1-n] columns come between ms_level and rank.
+     */
+    @Override
+    protected int columnPlace(String header) {
+        if (header.startsWith(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE)) {
+            return 2 * SmallMoleculeEvidenceColumn.Stable.RANK.ordinal() - 1;
+        }
+        try {
+            return 2 * SmallMoleculeEvidenceColumn.Stable.forName(header).ordinal();
+        } catch (IllegalArgumentException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
      * The following optional columns are mandatory:
      * 1. id_confidence_measure[1-n]
      * 

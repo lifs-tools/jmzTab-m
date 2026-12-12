@@ -84,7 +84,8 @@ public class ExampleFilesValidationTestIT {
             // no evidence table: its three rules (ms_level, identification_method,
             // derivatized_form) and id_confidence_measure don't apply
             Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, 11),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 1, 6),
+            // + Warn-1054 and Warn-1055 for its column order (#414)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 3, 6),
             Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 1, 11),
             Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 1, 5),
             Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 1, 5),
@@ -92,7 +93,7 @@ public class ExampleFilesValidationTestIT {
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 1, 5),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 1, 4),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 2, 0),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0)
         );
     }
