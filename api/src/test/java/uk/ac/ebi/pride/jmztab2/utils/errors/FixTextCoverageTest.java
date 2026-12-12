@@ -34,9 +34,9 @@ class FixTextCoverageTest {
         // + 1 logical NoDatabaseVersion (2091, #403)
         // + 1 logical NullReliability (2092, #400)
         // + 1 format BareIndexReference (1050, #404)
-        assertEquals(141, allTypes().count());
         // + 1 format JoinedReferenceList (1051, #406)
-        assertEquals(141, allTypes().count());
+        // + 2 format InfinityValue (1056) and ScientificNotation (1057, #384)
+        assertEquals(143, allTypes().count());
     }
 
     @ParameterizedTest

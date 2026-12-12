@@ -49,6 +49,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.lifstools.mztab2.model.IndexedElementImpl;
 import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
 import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
+import uk.ac.ebi.pride.jmztab2.model.MZTabUtils;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NULL;
 import uk.ac.ebi.pride.jmztab2.model.MetadataElement;
 import uk.ac.ebi.pride.jmztab2.model.MetadataProperty;
@@ -782,23 +783,9 @@ public class Serializers {
             if (elements == null) {
                 jg.writeNullField(columnName);
             } else {
+                // decimals without exponent, infinity as NaN (#384)
                 String arrayElements = elements.stream().
-                        map((number)
-                                -> {
-                            if (number == null) {
-                                return MZTabConstants.NULL;
-                            } else if (number instanceof Short) {
-                                return "" + number.shortValue();
-                            } else if (number instanceof Integer) {
-                                return "" + number.intValue();
-                            } else if (number instanceof Long) {
-                                return "" + number.longValue();
-                            } else if (number instanceof Float) {
-                                return "" + number.floatValue();
-                            } else {
-                                return "" + number.doubleValue();
-                            }
-                        }).
+                        map(MZTabUtils::printNumber).
                         collect(Collectors.joining("" + MZTabConstants.BAR));
                 if (arrayElements.isEmpty()) {
                     jg.writeNullField(columnName);
@@ -944,13 +931,8 @@ public class Serializers {
         if (value == null) {
             jg.writeNullField(columnName);
         } else {
-            if (value.equals(Double.NaN)) {
-                jg.writeStringField(columnName, MZTabConstants.CALCULATE_ERROR);
-            } else if (value.equals(Double.POSITIVE_INFINITY)) {
-                jg.writeStringField(columnName, MZTabConstants.INFINITY);
-            } else {
-                jg.writeNumberField(columnName, value);
-            }
+            jg.writeFieldName(columnName);
+            writeNumber(jg, value);
         }
     }
 
@@ -999,8 +981,12 @@ public class Serializers {
     public static void writeNumber(JsonGenerator jg, Double value) throws IOException {
         if (value == null) {
             jg.writeNull();
+        } else if (value.isNaN() || value.isInfinite()) {
+            // "NaN", also for infinity, which mzTab-M does not support (#384)
+            jg.writeString(MZTabConstants.CALCULATE_ERROR);
         } else {
-            jg.writeNumber(value);
+            // xs:decimal without exponent, e.g. 0.000013346352 (#384)
+            jg.writeNumber(MZTabUtils.printDouble(value));
         }
     }
 
