@@ -434,6 +434,23 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType NullReliability = createWarn(Category.Logical, "NullReliability");
 
+    /**
+     * Constant <code>DuplicateRowId</code>: two rows of the same table have
+     * the same <code>SML_ID</code>, <code>SMF_ID</code> or <code>SME_ID</code>,
+     * which the specification defines as a within file unique identifier;
+     * reported at the second row (#413).
+     */
+    public static final MZTabErrorType DuplicateRowId = createError(Category.Logical, "DuplicateRowId");
+
+    /**
+     * Constant <code>NegativeCharge</code>: the <code>charge</code> of an SMF
+     * or SME row is negative, while the specification gives it as a positive
+     * integer in both polarity modes. An info, reported once per table: the
+     * text has no MUST, and common exporters and the example files of the
+     * specification write negative charges for negative mode (#415).
+     */
+    public static final MZTabErrorType NegativeCharge = createInfo(Category.Logical, "NegativeCharge");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -454,7 +471,9 @@ public final class LogicalErrorType extends MZTabErrorType {
         AssayNameMissing,
         ParserFailure,
         NoDatabaseVersion,
-        NullReliability
+        NullReliability,
+        DuplicateRowId,
+        NegativeCharge
     };
     
     public static MZTabErrorType[] getValues() {
