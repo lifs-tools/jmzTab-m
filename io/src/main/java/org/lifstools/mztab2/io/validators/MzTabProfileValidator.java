@@ -331,14 +331,36 @@ public class MzTabProfileValidator {
                 // legitimate even when an evidence section is present, so there is
                 // no per-feature "must reference evidence" check here.
 
-                // Ambiguity code MUST be null when SME_ID_REFS is null.
-                if (!hasRefs && smf.getSmeIdRefAmbiguityCode() != null
-                    && !failures.cell(row.getKey(), SME_ID_REF_AMBIGUITY_CODE)) {
-                    errors.add(new MZTabError(LogicalErrorType.ProfileAmbiguityCodeMustBeNull,
-                        row.getKey(), String.valueOf(smf.getSmfId())).
-                        column(SME_ID_REF_AMBIGUITY_CODE));
+                if (!failures.cell(row.getKey(), SME_ID_REF_AMBIGUITY_CODE)) {
+                    checkAmbiguityCode(row.getKey(), smf, hasSme, errors);
                 }
             }
+        }
+    }
+
+    /**
+     * SME_ID_REF_ambiguity_code: "If multiple values are given under
+     * SME_ID_REFS, one of the following codes MUST be provided. 1=...; 2=...;
+     * 3=... If there are no or one value under SME_ID_REFs, this MUST be
+     * reported as null." (mzTab-M 2.0 l.1385, 2.1 l.1700; #382). The values
+     * of SME_ID_REFS of a file without SME section are themselves an error
+     * (Error-2060), so their number is not checked then.
+     */
+    private void checkAmbiguityCode(int line, SmallMoleculeFeature smf,
+        boolean hasSme, List<MZTabError> errors) {
+        Integer code = smf.getSmeIdRefAmbiguityCode();
+        int refs = smf.getSmeIdRefs() == null ? 0 : smf.getSmeIdRefs().size();
+        String smfId = String.valueOf(smf.getSmfId());
+        if (refs == 0 && code != null) {
+            errors.add(new MZTabError(LogicalErrorType.ProfileAmbiguityCodeMustBeNull,
+                line, smfId).column(SME_ID_REF_AMBIGUITY_CODE));
+        } else if (refs == 1 && code != null && hasSme) {
+            errors.add(new MZTabError(LogicalErrorType.AmbiguityCodeSingleRef,
+                line, smfId, String.valueOf(code)).column(SME_ID_REF_AMBIGUITY_CODE));
+        } else if (refs > 1 && hasSme && (code == null || code < 1 || code > 3)) {
+            errors.add(new MZTabError(LogicalErrorType.AmbiguityCodeRequired,
+                line, smfId, String.valueOf(refs), String.valueOf(code)).
+                column(SME_ID_REF_AMBIGUITY_CODE));
         }
     }
 }

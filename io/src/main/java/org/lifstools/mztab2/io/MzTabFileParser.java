@@ -995,7 +995,8 @@ public class MzTabFileParser {
                 smallMoleculeFeatureMap, SmallMoleculeFeature::getSmfId, SMF_ID,
                 MzTabAccess.Properties.smallMoleculeFeature, failures);
         }
-        if (smlParser != null && smfParser != null && smeParser != null) {
+        // also without an SML section, which is Error-2036 in mzTab-M 2.0 (#382)
+        if (smfParser != null && smeParser != null) {
             checkIdRefs(smallMoleculeFeatureMap, SmallMoleculeFeature::getSmeIdRefs,
                 SmallMoleculeFeature::getSmfId, SME_ID_REFS,
                 SmallMoleculeFeature.JSON_PROPERTY_SME_ID_REFS,

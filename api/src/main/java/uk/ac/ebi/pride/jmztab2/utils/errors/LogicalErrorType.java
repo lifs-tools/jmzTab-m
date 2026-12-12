@@ -363,6 +363,29 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType NullReliability = createWarn(Category.Logical, "NullReliability");
 
+    /**
+     * Constant <code>AmbiguityCodeRequired</code>: an SMF row has several
+     * SME_ID_REFS values, but its SME_ID_REF_ambiguity_code is not 1, 2 or 3
+     * (#382).
+     */
+    public static final MZTabErrorType AmbiguityCodeRequired = createError(Category.Logical, "AmbiguityCodeRequired");
+
+    /**
+     * Constant <code>AmbiguityCodeSingleRef</code>: an SMF row has one
+     * SME_ID_REFS value and an SME_ID_REF_ambiguity_code, which MUST be null
+     * (#382); {@link #ProfileAmbiguityCodeMustBeNull} reports a code without
+     * SME_ID_REFS.
+     */
+    public static final MZTabErrorType AmbiguityCodeSingleRef = createError(Category.Logical, "AmbiguityCodeSingleRef");
+
+    /**
+     * Constant <code>SmeNotReferenced</code>: in the profile M+F+E, an SME row
+     * is referenced by no SMF row (mzTab-M 2.1, #382). jmzTab-m 1.0.x does not
+     * report it: mzTab-M 2.0 has no profile M+F+E; the code means the same as
+     * in jmzTab-m 2.1.
+     */
+    public static final MZTabErrorType SmeNotReferenced = createError(Category.Logical, "SmeNotReferenced");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -379,7 +402,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         AssayNameMissing,
         ParserFailure,
         NoDatabaseVersion,
-        NullReliability
+        NullReliability,
+        AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced
     };
     
     public static MZTabErrorType[] getValues() {
