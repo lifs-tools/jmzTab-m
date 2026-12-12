@@ -80,6 +80,8 @@ public class MZTabParserContext {
     /** Sections with a line with trailing empty cells already reported (#250). */
     private final java.util.Set<uk.ac.ebi.pride.jmztab2.model.Section> trailingEmptyCellsReported =
         java.util.EnumSet.noneOf(uk.ac.ebi.pride.jmztab2.model.Section.class);
+    /** Section and message type pairs of number forms already reported (#384). */
+    private final java.util.Set<String> numberFormsReported = new java.util.HashSet<>();
     private SortedMap<Integer, Parameter> customItemMap = new TreeMap<>(); 
     private SortedMap<Integer, Parameter> derivatizationItemMap = new TreeMap<>();
     private SortedMap<Integer, Parameter> idConfidenceMeasureMap = new TreeMap<>(); 
@@ -1019,6 +1021,21 @@ public class MZTabParserContext {
      */
     public boolean firstTrailingEmptyCells(uk.ac.ebi.pride.jmztab2.model.Section section) {
         return trailingEmptyCellsReported.add(section);
+    }
+
+    /**
+     * Records a number of the section in a form that is read with a warning,
+     * e.g. scientific notation, so that a table with thousands of such numbers
+     * gets one message and not as many as the message limit (#384).
+     *
+     * @param section the table's data section.
+     * @param type the message type, e.g.
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#ScientificNotation}.
+     * @return true for the first such number of the section, which is reported.
+     */
+    public boolean firstNumberForm(uk.ac.ebi.pride.jmztab2.model.Section section,
+        uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType type) {
+        return numberFormsReported.add(section + "\t" + type.getCode());
     }
 
     /**

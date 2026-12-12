@@ -52,23 +52,25 @@ public class MzTabProfileOfficialExamplesTest {
 
     static Stream<Arguments> data() {
         return Stream.of(
-            Arguments.of(OFFICIAL_PROFILE_M, MzTabProfile.M),
-            Arguments.of(OFFICIAL_PROFILE_MS, MzTabProfile.M_S),
-            Arguments.of(OFFICIAL_PROFILE_MF, MzTabProfile.M_F),
-            Arguments.of(OFFICIAL_PROFILE_MFE, MzTabProfile.M_F_E)
+            Arguments.of(OFFICIAL_PROFILE_M, MzTabProfile.M, 0),
+            Arguments.of(OFFICIAL_PROFILE_MS, MzTabProfile.M_S, 0),
+            Arguments.of(OFFICIAL_PROFILE_MF, MzTabProfile.M_F, 0),
+            // Warn-1057: its SMF abundances are in scientific notation, e.g. 4.448784E-05 (#384)
+            Arguments.of(OFFICIAL_PROFILE_MFE, MzTabProfile.M_F_E, 1)
         );
     }
 
     @ParameterizedTest(name = "{0} declares and validates as profile {1}")
     @MethodSource("data")
     public void testOfficialProfileExampleValidates(ClassPathFile resource,
-        MzTabProfile expectedProfile) throws IOException {
+        MzTabProfile expectedProfile, int expectedWarnings) throws IOException {
         File testFile = new File(EXTRACT_FILES.getBaseDir(), resource.fileName());
         Assertions.assertTrue(testFile.exists() && testFile.isFile());
         MzTabFileParser parser = new MzTabFileParser(testFile);
         parser.parse(System.err, MZTabErrorType.Level.Warn, 500);
-        Assertions.assertEquals(0, parser.getErrorList().size(),
+        Assertions.assertEquals(expectedWarnings, parser.getErrorList().size(),
             parser.getErrorList().toString());
+        Assertions.assertFalse(parser.getErrorList().hasErrors(), parser.getErrorList().toString());
         MzTab mzTab = parser.getMZTabFile();
         Assertions.assertNotNull(mzTab);
         Assertions.assertEquals(expectedProfile,

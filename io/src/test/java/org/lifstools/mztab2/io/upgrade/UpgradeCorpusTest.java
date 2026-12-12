@@ -142,7 +142,9 @@ class UpgradeCorpusTest {
                 outProblems.size(), outProblems.toString());
             assertEquals(outProblems.size(), result.inputWarnings().size());
         } else {
-            assertEquals(List.of(), outProblems);
+            // Warn-1056 and Warn-1057 about the form of numbers stay as in the input (#384)
+            assertEquals(List.of(), outProblems.stream()
+                .filter(m -> !MzTabUpgrader.NUMBER_FORM_WARNINGS.contains(MessageKey.of(m).code())).toList());
         }
         if (c.factorsRemoved() >= 0) {
             assertEquals(c.factorsRemoved(), count(result, LogicalErrorType.UpgradeFactorsRemoved), describe(result));
