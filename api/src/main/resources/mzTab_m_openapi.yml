@@ -1787,11 +1787,11 @@ components:
         [MS, MS:1000031, instrument model, [MS, MS:1000449, LTQ Orbitrap,]]
         [,,A user parameter, The value]
       # hand-maintained: ExtendedParameter extends Parameter, value is written
-      # as string or Parameter object (#301)
+      # as string or Parameter object (#301); value is optional and may be
+      # null, as in the 2.1 JSON schema (#385)
       type: object
       required:
         - name
-        - value
       properties:
         id:
           type: integer
