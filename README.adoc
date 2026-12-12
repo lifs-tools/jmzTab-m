@@ -61,7 +61,7 @@ The `cli` sub-project provides a command line interface for validation of files 
 NOTE: Currently, we do not plan to provide a CLI-based validator for mzTab 1.0, since that is still being provided by the original https://github.com/PRIDE-Utilities/jmzTab[jmzTab project].
 
 After building the project as mentioned above with `./mvnw install`, the `cli/target` folder will contain the `cli-<version>-jmztabm-deployment.zip` file. Alternatively, you can download the latest
-cli zip file from Maven central: https://central.sonatype.com/artifact/org.lifs-tools/jmztabm-cli[latest cli artefact], under "Browse", or from the https://github.com/lifs-tools/jmzTab-m/releases/latest[latest GitHub release] ("bin.zip").
+cli zip file from the https://github.com/lifs-tools/jmzTab-m/releases/latest[latest GitHub release] ("bin.zip").
 
 In order to run the validator, unzip that file, change into the unzipped folder and run
 
@@ -400,12 +400,30 @@ arguments that you would pass normally will work in the same way (please replace
 
   docker run -v <YOUR_DATA_DIR>:/home/data:rw lifs/jmztabm-cli:<VERSION> -c <YOUR_MZTABM_FILE>
 
-== Using the project code releases via Maven Central
+== Using the project code releases
 
 NOTE: As of version 1.0.8, the `groupId` has changed from `de.isas.mztab` to `org.lifs-tools` to reflect the project's GitHub organization (1.0.7 was not released).
 
-The library release artifacts are available from Maven Central.
-If you want to use them, add the following lines to your own Maven pom file:
+Releases from 1.0.8 on are available from the LIFS Tools Artifactory.
+Maven Central has the releases up to 1.0.6, under the `groupId` `de.isas.mztab`.
+
+`jmztabm-validation` depends on `uk.ac.ebi.pride.utilities:ols-client`, which is published only in the EBI Maven repository.
+Declare that repository in your own pom as well.
+The jmzTab-m pom declares it, but the LIFS Tools virtual repository `libs-release` serves the jmzTab-m poms without their repository declarations, so Maven does not see it there.
+
+  <repositories>
+    <repository>
+      <name>LIFS Tools Release Repository</name>
+      <id>lifs-tools-releases</id>
+      <url>https://m.lifs-tools.org/artifactory/lifs-libs-release-local/</url>
+    </repository>
+    <repository>
+      <name>EBI Repository</name>
+      <id>ebi-releases</id>
+      <url>https://www.ebi.ac.uk/Tools/maven/repos/content/groups/ebi-repo</url>
+    </repository>
+   ...
+  </repositories>
 
 To use the IO libraries (reading, writing and structural and logical validation) in your own Maven projects, use the following dependency:
 
@@ -427,7 +445,7 @@ To use the semantic validation with the mapping file in your own Maven project, 
 where `jmztab.version` is the version of jmztabm you wish to use, e.g. for a release version:
 
   <properties>
-    <jmztabm.version>1.0.8</jmztabm.version>
+    <jmztabm.version>1.0.9</jmztabm.version>
   </properties>
 
 as defined in the properties section of your pom file.
