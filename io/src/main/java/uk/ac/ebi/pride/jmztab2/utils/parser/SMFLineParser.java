@@ -99,8 +99,10 @@ public class SMFLineParser extends MZTabDataLineParser<SmallMoleculeFeature> {
                             smallMoleculeFeature.adductIon(adductIon);
                             break;
                         case CHARGE:
-                            smallMoleculeFeature.charge(checkInteger(column,
-                                checkData(column, target, true)));
+                            // a negative charge is an info (#415)
+                            smallMoleculeFeature.charge(checkChargeSign(column,
+                                checkInteger(column,
+                                    checkData(column, target, true))));
                             break;
                         case EXP_MASS_TO_CHARGE:
                             smallMoleculeFeature.expMassToCharge(

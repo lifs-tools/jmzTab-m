@@ -367,6 +367,15 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType DuplicateRowId = createError(Category.Logical, "DuplicateRowId");
 
+    /**
+     * Constant <code>NegativeCharge</code>: the <code>charge</code> of an SMF
+     * or SME row is negative, while the specification gives it as a positive
+     * integer in both polarity modes. An info, reported once per table: the
+     * text has no MUST, and common exporters and the example files of the
+     * specification write negative charges for negative mode (#415).
+     */
+    public static final MZTabErrorType NegativeCharge = createInfo(Category.Logical, "NegativeCharge");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -384,7 +393,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         ParserFailure,
         NoDatabaseVersion,
         NullReliability,
-        DuplicateRowId
+        DuplicateRowId,
+        NegativeCharge
     };
     
     public static MZTabErrorType[] getValues() {

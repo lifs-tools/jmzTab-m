@@ -84,8 +84,10 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             smallMoleculeEvidence.adductIon(adductIon);
                             break;
                         case CHARGE:
-                            smallMoleculeEvidence.charge(checkInteger(column,
-                                checkData(column, target, false)));
+                            // a negative charge is an info (#415)
+                            smallMoleculeEvidence.charge(checkChargeSign(column,
+                                checkInteger(column,
+                                    checkData(column, target, false))));
                             break;
                         case CHEMICAL_FORMULA:
                             String formula = checkString(column, target);
@@ -121,7 +123,10 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             smallMoleculeEvidence.msLevel(checkParameter(column, target, false));
                             break;
                         case RANK:
-                            smallMoleculeEvidence.rank(checkInteger(column, target, false));
+                            // "increasing integers from 1": mzTab-M 2.0,
+                            // mzTab_m_2_0_schema.adoc l. 1846 (#415)
+                            smallMoleculeEvidence.rank(checkMinimum(column,
+                                checkInteger(column, target, false), 1));
                             break;
                         case SME_ID:
                             smallMoleculeEvidence.smeId(checkInteger(column, target, false));
