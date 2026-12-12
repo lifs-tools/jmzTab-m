@@ -16,6 +16,7 @@
 package org.lifstools.mztab2.cvmapping;
 
 import java.util.List;
+import java.util.Optional;
 import org.lifstools.mztab2.model.Parameter;
 import org.springframework.web.client.HttpClientErrorException;
 
@@ -42,5 +43,17 @@ public interface AncestorSource {
      */
     default List<Parameter> descendants(Parameter term) {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Whether a term has descendants, e.g. false for {@code MS:1000511} (ms
+     * level), a term that is used with a value. Optional operation.
+     *
+     * @param term the term, with cvLabel and cvAccession
+     * @return whether the term has descendants, or empty if the source cannot
+     * tell
+     */
+    default Optional<Boolean> hasDescendants(Parameter term) {
+        return Optional.empty();
     }
 }

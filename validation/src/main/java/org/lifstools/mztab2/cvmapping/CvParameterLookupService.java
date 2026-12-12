@@ -44,6 +44,7 @@ public class CvParameterLookupService {
     private final AncestorSource source;
     private final Map<Parameter, List<Parameter>> childCache;
     private final Map<Parameter, List<Parameter>> parentCache;
+    private final Map<String, Boolean> descendantsCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static <K, V> Map<K, V> lruCache(final int maxSize) {
         return new LinkedHashMap<K, V>(maxSize * 4 / 3, 0.75f, true) {
@@ -156,6 +157,7 @@ public class CvParameterLookupService {
     public void clearCaches() {
         this.childCache.clear();
         this.parentCache.clear();
+        this.descendantsCache.clear();
     }
 
     /**
@@ -235,6 +237,33 @@ public class CvParameterLookupService {
      */
     public List<Parameter> resolveChildren(Parameter parameter) throws org.springframework.web.client.HttpClientErrorException {
         return resolveChildren(parameter, -1);
+    }
+
+    /**
+     * Whether a term has descendants in its vocabulary, e.g. false for
+     * {@code MS:1000511} (ms level). A mapping rule term with
+     * {@code useTerm="false"} that has none is allowed itself, as it would
+     * otherwise allow nothing (#457).
+     *
+     * @param term the term, with cvLabel and cvAccession
+     * @return whether the term has descendants; true if the source cannot
+     * tell
+     */
+    public boolean hasDescendants(Parameter term) {
+        String key = term.getCvLabel() + "|" + term.getCvAccession();
+        Boolean cached = descendantsCache.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        boolean has;
+        try {
+            has = source.hasDescendants(term).orElse(true);
+        } catch (RuntimeException e) {
+            log.debug("Cannot tell whether {} has descendants: {}", term.getCvAccession(), e.getMessage());
+            has = true;
+        }
+        descendantsCache.put(key, has);
+        return has;
     }
 
     /**

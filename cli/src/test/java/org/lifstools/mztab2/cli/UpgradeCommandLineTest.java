@@ -151,14 +151,18 @@ public class UpgradeCommandLineTest {
         assertTrue(run.output.lines().noneMatch(l -> l.startsWith("[Warn-1039]")), run.output);
     }
 
-    // one MUST rule that is evaluated offline: every sample declares a disease
+    // one MUST rule that fails offline: an AND rule with two exact terms, of
+    // which the file's ms_run[1] has only positive scan (Error-3006). A missing
+    // sample disease would only be an Info, as the specification makes it
+    // optional (#454)
     private static final String MAPPING = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         + "<CvMapping modelName=\"test\" modelURI=\"https://example.org/model\" modelVersion=\"2.0.0\">\n"
-        + "  <CvReferenceList><CvReference cvName=\"DOID\" cvIdentifier=\"DOID\"/></CvReferenceList>\n"
+        + "  <CvReferenceList><CvReference cvName=\"PSI-MS\" cvIdentifier=\"MS\"/></CvReferenceList>\n"
         + "  <CvMappingRuleList>\n"
-        + "    <CvMappingRule id=\"sample_disease_must\" cvElementPath=\"/metadata/sample/@disease\" requirementLevel=\"MUST\""
-        + " scopePath=\"/metadata/sample\" cvTermsCombinationLogic=\"OR\">\n"
-        + "      <CvTerm termAccession=\"DOID:4\" useTerm=\"false\" termName=\"disease\" isRepeatable=\"true\" allowChildren=\"true\" cvIdentifierRef=\"DOID\"/>\n"
+        + "    <CvMappingRule id=\"msrun_both_polarities_must\" cvElementPath=\"/metadata/msRun/@scanPolarity\" requirementLevel=\"MUST\""
+        + " scopePath=\"/metadata/msRun\" cvTermsCombinationLogic=\"AND\">\n"
+        + "      <CvTerm termAccession=\"MS:1000129\" useTerm=\"true\" termName=\"negative scan\" isRepeatable=\"true\" allowChildren=\"false\" cvIdentifierRef=\"MS\"/>\n"
+        + "      <CvTerm termAccession=\"MS:1000130\" useTerm=\"true\" termName=\"positive scan\" isRepeatable=\"true\" allowChildren=\"false\" cvIdentifierRef=\"MS\"/>\n"
         + "    </CvMappingRule>\n"
         + "  </CvMappingRuleList>\n"
         + "</CvMapping>\n";

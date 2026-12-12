@@ -206,6 +206,25 @@ public final class VocabularyResolver implements AncestorSource {
     }
 
     /**
+     * Answers from the release the term's vocabulary was resolved to, if it
+     * is a release of the cache; empty otherwise, e.g. for a substitute or a
+     * vocabulary that cannot be had.
+     */
+    @Override
+    public Optional<Boolean> hasDescendants(Parameter term) {
+        String label = term.getCvLabel();
+        if (label == null || label.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            return labels.computeIfAbsent(key(label), k -> new Label()).answer(label)
+                .hasDescendants(term.getCvAccession());
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    /**
      * The vocabularies used so far.
      *
      * @return a snapshot, in the order they were resolved
@@ -271,6 +290,11 @@ public final class VocabularyResolver implements AncestorSource {
     private interface Answer {
 
         List<Parameter> ancestors(Parameter term);
+
+        /** Whether the term has descendants; empty if this answer cannot tell. */
+        default Optional<Boolean> hasDescendants(String id) {
+            return Optional.empty();
+        }
     }
 
     /** One label, resolved on first use and once. */
@@ -337,9 +361,26 @@ public final class VocabularyResolver implements AncestorSource {
                 .toList());
         }
 
+        Optional<Boolean> hasDescendants(String id) {
+            if (id == null || index.term(id).isEmpty()) {
+                return Optional.empty();
+            }
+            return Optional.of(index.hasChildren(id));
+        }
+
         Answer answer() {
-            return term -> ancestors(term.getCvAccession())
-                .orElseThrow(() -> new TermNotFoundException(term.getCvAccession(), what));
+            return new Answer() {
+                @Override
+                public List<Parameter> ancestors(Parameter term) {
+                    return Terms.this.ancestors(term.getCvAccession())
+                        .orElseThrow(() -> new TermNotFoundException(term.getCvAccession(), what));
+                }
+
+                @Override
+                public Optional<Boolean> hasDescendants(String id) {
+                    return Terms.this.hasDescendants(id);
+                }
+            };
         }
     }
 
@@ -490,7 +531,7 @@ public final class VocabularyResolver implements AncestorSource {
         private Answer substituted(VocabularyEntry e, Terms terms, String version, String wanted, boolean latest) {
             String instead = wantedFrom + " " + wanted;
             String what = terms.what() + " (used instead of " + instead + ")";
-            return term -> {
+            Answer lookup = term -> {
                 String id = term.getCvAccession();
                 Optional<List<Parameter>> own = terms.ancestors(id);
                 if (own.isPresent()) {
@@ -508,6 +549,17 @@ public final class VocabularyResolver implements AncestorSource {
                     () -> new TermNotFoundException(id, what + ", nor of the latest release, " + l.version()));
                 answeredFromLatest(id, l, version, instead);
                 return ancestors;
+            };
+            return new Answer() {
+                @Override
+                public List<Parameter> ancestors(Parameter term) {
+                    return lookup.ancestors(term);
+                }
+
+                @Override
+                public Optional<Boolean> hasDescendants(String id) {
+                    return terms.hasDescendants(id);
+                }
             };
         }
 
