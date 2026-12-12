@@ -59,8 +59,9 @@ public class MzTabProfileOfficialExamplesTest {
             Arguments.of(OFFICIAL_PROFILE_MF, MzTabProfile.M_F, List.of()),
             // Warn-1041: "pubmed:29039908 | doi:…", whitespace around the "|"
             // that mzTab-M 2.1 forbids (#383); Warn-1055: opt_global_mass_error
-            // before spectra_ref (#414)
-            Arguments.of(OFFICIAL_PROFILE_MFE, MzTabProfile.M_F_E, List.of(1041, 1055))
+            // before spectra_ref (#414); Warn-1057: its SMF abundances are in
+            // scientific notation, e.g. 4.448784E-05 (#384)
+            Arguments.of(OFFICIAL_PROFILE_MFE, MzTabProfile.M_F_E, List.of(1041, 1055, 1057))
         );
     }
 
@@ -73,11 +74,12 @@ public class MzTabProfileOfficialExamplesTest {
         MzTabFileParser parser = new MzTabFileParser(testFile);
         parser.parse(System.err, MZTabErrorType.Level.Warn, 500);
         Assertions.assertEquals(expectedWarnings, parser.getErrorList().getErrorList().stream()
-            .map(e -> e.getType().getCode()).toList(),
+            .map(e -> e.getType().getCode()).sorted().toList(),
             parser.getErrorList().toString());
         Assertions.assertTrue(parser.getErrorList().getErrorList().stream()
             .allMatch(e -> e.getType().getLevel() == MZTabErrorType.Level.Warn),
             parser.getErrorList().toString());
+        Assertions.assertFalse(parser.getErrorList().hasErrors(), parser.getErrorList().toString());
         MzTab mzTab = parser.getMZTabFile();
         Assertions.assertNotNull(mzTab);
         Assertions.assertEquals(expectedProfile,

@@ -47,8 +47,9 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
  * Upgrades an mzTab-M 2.0 file to mzTab-M 2.1 by editing only the lines that must
  * change. The upgraded file is written only if its validation has no Error and no
  * Warn that the input did not already have; warnings of the input that remain need
- * {@link UpgradeOptions#allowWarnings()}, except the {@link #LAYOUT_WARNINGS}. The
- * input file is never changed.
+ * {@link UpgradeOptions#allowWarnings()}, except the {@link #NUMBER_FORM_WARNINGS} and the
+ * {@link #LAYOUT_WARNINGS}, which the upgrade keeps (#383, #384, #414). The input file is
+ * never changed.
  */
 public final class MzTabUpgrader {
 
@@ -57,6 +58,16 @@ public final class MzTabUpgrader {
     private static final String CV_VERSION_UNAVAILABLE = "Error-3017";
     private static final RandomGenerator RANDOM = new SecureRandom();
     private static final Set<PosixFilePermission> OWNER_ONLY = PosixFilePermissions.fromString("rw-------");
+    /**
+     * Warn-1056 (INF) and Warn-1057 (scientific notation): numbers that mzTab-M 2.0
+     * and 2.1 alike do not support, but that are read while HUPO-PSI/mzTab-M#203 and
+     * #178 are open (#384). The upgrade keeps them as they are, so they are listed as
+     * warnings of the input but do not stop it.
+     */
+    static final Set<String> NUMBER_FORM_WARNINGS = Set.of(
+        "Warn-" + FormatErrorType.InfinityValue.getCode(),
+        "Warn-" + FormatErrorType.ScientificNotation.getCode());
+
     /**
      * Warn-1041 (whitespace that the parser removes, e.g. around the "|" of a
      * publication or spectra_ref, after a ":", or around an e-mail address or ORCID
@@ -154,7 +165,8 @@ public final class MzTabUpgrader {
             Classification c = classify(in.messages(), out.messages());
             List<String> reasons = new ArrayList<>(c.reasons());
             boolean warningsRemain = c.inputWarnings().stream()
-                .anyMatch(w -> !LAYOUT_WARNINGS.contains(MessageKey.of(w).code()));
+                .anyMatch(w -> !NUMBER_FORM_WARNINGS.contains(MessageKey.of(w).code())
+                    && !LAYOUT_WARNINGS.contains(MessageKey.of(w).code()));
             if (reasons.isEmpty() && warningsRemain && !options.allowWarnings()) {
                 reasons.add(WARNINGS_REMAIN);
             }

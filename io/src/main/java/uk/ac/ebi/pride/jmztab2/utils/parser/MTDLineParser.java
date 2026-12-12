@@ -132,8 +132,20 @@ public class MTDLineParser extends MZTabLineParser {
         // read, so that the rest of the file is validated as well
         MZTabError caseError = items[1].equals(caseSensitiveLabel(defineLabel))
             ? null : new MZTabError(FormatErrorType.MTDDefineLabel, lineNumber, items[1]);
+        // each key is defined once: a repeated indexed key overwrote the
+        // first value, or added a second one, without a message (#417). The
+        // repeated line is reported and ignored.
+        String key = repeatableKey(defineLabel);
+        if (key != null && definedKeys.contains(key)) {
+            errorList.add(new MZTabError(LogicalErrorType.DuplicationDefine,
+                lineNumber, items[1].trim()));
+            return;
+        }
         try {
             parseNormalMetadata(defineLabel, valueLabel);
+            if (key != null) {
+                definedKeys.add(key);
+            }
         } catch (UnknownKeyException e) {
             // an unknown key has no spelling to compare with (#92)
             caseError = null;
@@ -162,6 +174,31 @@ public class MTDLineParser extends MZTabLineParser {
         return new UnknownKeyException(new MZTabError(FormatErrorType.MTDUnknownKey,
             lineNumber, items[1].trim(),
             suggestion == null ? "" : " Did you mean \"" + suggestion + "\"?"));
+    }
+
+    /**
+     * The indexed keys read so far, in the form of {@link #repeatableKey}.
+     */
+    private final Set<String> definedKeys = new HashSet<>();
+
+    /**
+     * The key under which a repeated indexed key is detected: the lower-case
+     * key with its indexes as numbers, so that sample[01]-species[1] repeats
+     * sample[1]-species[1]. Null for a key that is not checked here: a key
+     * without index, which its handler checks; assay[1-n]-ms_run_ref, which
+     * the specification repeats for each MS run of the assay (mzTab-M 2.0
+     * field reference, assay[1-n]-ms_run_ref example); and the parameter
+     * lists protocol[1-n]-parameters, ms_run[1-n]-parameters and
+     * assay[1-n]-parameters of mzTab-M 2.1, whose lines jmzTab-m adds up
+     * (#253), so that a repeated line loses nothing.
+     */
+    static String repeatableKey(String lowerCaseLabel) {
+        if (!lowerCaseLabel.contains("[")
+            || lowerCaseLabel.endsWith("-" + Assay.JSON_PROPERTY_MS_RUN_REF)
+            || lowerCaseLabel.endsWith("-" + Assay.JSON_PROPERTY_PARAMETERS)) {
+            return null;
+        }
+        return lowerCaseLabel.replaceAll("\\[0*(\\d+)\\]", "[$1]");
     }
 
     /**
@@ -507,13 +544,25 @@ public class MTDLineParser extends MZTabLineParser {
         Pattern pattern = Pattern.compile(MZTabConstants.REGEX_NORMAL_METADATA);
         Matcher matcher = pattern.matcher(defineLabel);
 
-        if (matcher.find()) {
+        // the whole key: with find(), a key such as title.x or
+        // sample[1]-custom[1]-x was read as its first part (#417)
+        if (matcher.matches() && matcher.group(9) == null) {
             // Stage 1: create Unit.
             MetadataElement element = MetadataElement.findElement(matcher.group(
                 1));
             if (element == null) {
                 throw unknownKey(matcher.group(1), Arrays.stream(MetadataElement.values())
                     .map(e -> (Object) e.getName()).toList());
+            }
+            // an element without properties was read from a key such as
+            // custom[1]-x as well (#417)
+            if (matcher.group(4) != null && WITHOUT_PROPERTIES.contains(element)) {
+                throw unknownKey(matcher.group(5), List.of());
+            }
+            // the inner index of e.g. sample[1]-species[1] is numbered 1..n
+            // like the element (#417); a repeated one is reported by parse
+            if (matcher.group(7) != null) {
+                checkIndex(defineLabel, matcher.group(7));
             }
 
             switch (element) {
@@ -603,10 +652,21 @@ public class MTDLineParser extends MZTabLineParser {
             }
 
         } else {
-            throw new MZTabException(new MZTabError(FormatErrorType.MTDLine,
-                lineNumber, line));
+            // not a key of the form element[n]-property[n] (#417)
+            throw unknownKey(defineLabel, List.of());
         }
     }
+
+    /**
+     * The elements whose key has no property: their handlers do not read one.
+     */
+    private static final Set<MetadataElement> WITHOUT_PROPERTIES = EnumSet.of(
+        MetadataElement.TITLE, MetadataElement.DESCRIPTION,
+        MetadataElement.SAMPLE_PROCESSING, MetadataElement.PUBLICATION,
+        MetadataElement.URI, MetadataElement.EXTERNAL_STUDY_URI,
+        MetadataElement.QUANTIFICATION_METHOD, MetadataElement.CUSTOM,
+        MetadataElement.DERIVATIZATION_AGENT,
+        MetadataElement.ID_CONFIDENCE_MEASURE);
 
     protected void handleIdConfidenceMeasure(String defineLabel, Matcher matcher,
         String valueLabel) throws MZTabException {
@@ -631,10 +691,14 @@ public class MTDLineParser extends MZTabLineParser {
                 FormatErrorType.MTDDefineLabel, lineNumber,
                 defineLabel));
         } else {
-            String[] colunitDef = valueLabel.split("=");
+            // only the first "=" separates the column name from the
+            // parameter, whose value may contain one
+            String[] colunitDef = valueLabel.split("=", 2);
             if (colunitDef.length != 2) {
                 errorList.add(new MZTabError(
                     FormatErrorType.InvalidColunitFormat, lineNumber, valueLabel));
+                // no parameter to read (#409)
+                return;
             }
             Parameter p = checkParameter(defineLabel, colunitDef[1]);
             String columnName = colunitDef[0];

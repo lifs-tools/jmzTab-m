@@ -95,10 +95,14 @@ class MzTabUpgraderTest {
             .filter(m -> m.getMessageType() != MessageTypeEnum.INFO).toList();
     }
 
-    /** The messages other than the {@link MzTabUpgrader#LAYOUT_WARNINGS}, which the upgrade keeps. */
+    /**
+     * The messages other than the {@link MzTabUpgrader#LAYOUT_WARNINGS} and the
+     * {@link MzTabUpgrader#NUMBER_FORM_WARNINGS}, which the upgrade keeps (#383, #384, #414).
+     */
     static List<ValidationMessage> withoutLayoutWarnings(List<ValidationMessage> messages) {
         return messages.stream()
-            .filter(m -> !MzTabUpgrader.LAYOUT_WARNINGS.contains(MessageKey.of(m).code())).toList();
+            .filter(m -> !MzTabUpgrader.LAYOUT_WARNINGS.contains(MessageKey.of(m).code()))
+            .filter(m -> !MzTabUpgrader.NUMBER_FORM_WARNINGS.contains(MessageKey.of(m).code())).toList();
     }
 
     private static Set<MessageKey> warningKeys(List<ValidationMessage> messages) {
@@ -132,7 +136,7 @@ class MzTabUpgraderTest {
 
         assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
         assertEquals(Optional.of(out), result.output());
-        // only the layout warnings of the input, which the upgrade keeps (#383, #414)
+        // only the layout and number-form warnings of the input, which the upgrade keeps (#383, #384, #414)
         assertEquals(List.of(), withoutLayoutWarnings(errorsAndWarnings(out)));
         MzTabFileParser parsed = parse(out);
         assertEquals("2.1.0-M", parsed.getMZTabFile().getMetadata().getMzTabVersion());
@@ -153,8 +157,8 @@ class MzTabUpgraderTest {
         Path in = copy(LIPIDOMICS_EXAMPLE);
         Path out = dir.resolve("out.mzTab");
         // " | " in the publication, chemical_name before database_identifier,
-        // opt_global_mass_error before spectra_ref
-        Set<String> expected = Set.of("Warn-1041", "Warn-1054", "Warn-1055");
+        // opt_global_mass_error before spectra_ref, numbers in scientific notation
+        Set<String> expected = Set.of("Warn-1041", "Warn-1054", "Warn-1055", "Warn-1057");
         assertEquals(expected, errorsAndWarnings(in).stream()
             .map(m -> MessageKey.of(m).code()).filter(c -> !c.equals("Warn-2072"))
             .collect(Collectors.toSet()));
@@ -164,8 +168,9 @@ class MzTabUpgraderTest {
         assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
         assertEquals(expected, result.inputWarnings().stream()
             .map(m -> MessageKey.of(m).code()).collect(Collectors.toSet()));
-        assertEquals(3, result.inputWarnings().size());
-        assertEquals(3, ofType(result, LogicalErrorType.UpgradeInputWarning).size());
+        // and 2 Warn-1057 for the scientific notation of the SML and SMF tables (#384)
+        assertEquals(5, result.inputWarnings().size());
+        assertEquals(5, ofType(result, LogicalErrorType.UpgradeInputWarning).size());
         assertEquals(warningKeys(result.inputWarnings()), warningKeys(messages(out)));
         assertEquals(List.of(), ofType(result, LogicalErrorType.UpgradeRefused));
     }

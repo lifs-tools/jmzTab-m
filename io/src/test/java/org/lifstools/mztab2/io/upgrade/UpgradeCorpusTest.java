@@ -88,7 +88,9 @@ class UpgradeCorpusTest {
             upgraded("StandardMix_positive_exportPositionLevel.mzTab"),
             upgraded("StandardMix_positive_exportSpeciesLevel.mzTab"),
             upgraded("gcxgc-ms-example.mztab"),
-            upgraded("minimal-m-2.0.mztab"),
+            // Warn-2100 in the input: ms_run[2]-format without -id_format (#421)
+            refused("minimal-m-2.0.mztab"),
+            new Case("minimal-m-2.0.mztab", true, UpgradeStatus.UPGRADED, -1, -1),
             upgraded("xcms-test-export.mztab"),
             upgraded("xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"),
             // the factors equal the study variable names: one genotype group
@@ -140,7 +142,7 @@ class UpgradeCorpusTest {
                 outProblems.size(), outProblems.toString());
             assertEquals(outProblems.size(), result.inputWarnings().size());
         } else {
-            // the layout warnings of the input are kept and do not stop the upgrade (#383, #414)
+            // the layout and number-form warnings of the input are kept and do not stop the upgrade (#383, #384, #414)
             assertEquals(List.of(), MzTabUpgraderTest.withoutLayoutWarnings(outProblems));
             assertEquals(outProblems.size(), result.inputWarnings().size(), outProblems.toString());
         }

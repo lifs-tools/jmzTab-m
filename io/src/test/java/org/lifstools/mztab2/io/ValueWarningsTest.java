@@ -249,13 +249,23 @@ public class ValueWarningsTest {
 
     // 2069 DatabaseIdentifierPrefix
 
-    @ParameterizedTest
-    @ValueSource(strings = {"HMDB:HMDB0000123", "LMSP0501AB02"})
-    void anSmeDatabaseIdentifierWithAnUndeclaredPrefix(String identifier) throws IOException {
+    @Test
+    void anSmeDatabaseIdentifierWithoutPrefix() throws IOException {
         MZTabErrorList errors = fixture.parse(firstRowCell("SEH", "SME",
-            "database_identifier", identifier));
+            "database_identifier", "LMSP0501AB02"));
         assertOne(errors, LogicalErrorType.DatabaseIdentifierPrefix);
         String message = ofType(errors, LogicalErrorType.DatabaseIdentifierPrefix).get(0).getMessage();
+        assertTrue(message.contains("PUBCHEM-CPD, LM, LCTR"), message);
+    }
+
+    @Test
+    void anSmeDatabaseIdentifierWithAnUndeclaredPrefix() throws IOException {
+        // an error in the SME section since #418 (Error-2099)
+        MZTabErrorList errors = fixture.parse(firstRowCell("SEH", "SME",
+            "database_identifier", "HMDB:HMDB0000123"));
+        assertNone(errors, LogicalErrorType.DatabaseIdentifierPrefix);
+        assertOne(errors, LogicalErrorType.UndeclaredDatabasePrefix);
+        String message = ofType(errors, LogicalErrorType.UndeclaredDatabasePrefix).get(0).getMessage();
         assertTrue(message.contains("PUBCHEM-CPD, LM, LCTR"), message);
     }
 
@@ -285,7 +295,8 @@ public class ValueWarningsTest {
             assertTrue(rows > 2, "rows: " + rows);
             return String.join("\n", lines);
         });
-        assertOne(errors, LogicalErrorType.DatabaseIdentifierPrefix);
+        // Error-2099 in the SME section since #418
+        assertOne(errors, LogicalErrorType.UndeclaredDatabasePrefix);
     }
 
     @Test

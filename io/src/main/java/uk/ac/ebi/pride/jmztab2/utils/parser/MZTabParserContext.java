@@ -72,11 +72,16 @@ public class MZTabParserContext {
     private SortedSet<Integer> msRunLocationsDeclared = new TreeSet<>();
     /** The ids of the software whose software[id] line was read, also if its value is no parameter. */
     private final SortedSet<Integer> softwareParametersDeclared = new TreeSet<>();
+    /** The ids of the databases whose database[id] line was read, also if its value is no parameter. */
+    private final SortedSet<Integer> databaseParametersDeclared = new TreeSet<>();
+    private final SortedSet<Integer> databasePrefixesDeclared = new TreeSet<>();
     /** Column and prefix pairs of undeclared database prefixes already reported (#250). */
     private final java.util.Set<String> undeclaredPrefixesReported = new java.util.HashSet<>();
     /** Sections with a line with trailing empty cells already reported (#250). */
     private final java.util.Set<uk.ac.ebi.pride.jmztab2.model.Section> trailingEmptyCellsReported =
         java.util.EnumSet.noneOf(uk.ac.ebi.pride.jmztab2.model.Section.class);
+    /** Section and message type pairs of number forms already reported (#384). */
+    private final java.util.Set<String> numberFormsReported = new java.util.HashSet<>();
     private SortedMap<Integer, Parameter> customItemMap = new TreeMap<>(); 
     private SortedMap<Integer, Parameter> derivatizationItemMap = new TreeMap<>();
     private SortedMap<Integer, Parameter> idConfidenceMeasureMap = new TreeMap<>(); 
@@ -975,6 +980,28 @@ public class MZTabParserContext {
     }
 
     /**
+     * Whether the file has a database[id] line. Its value may be no valid
+     * parameter, which is reported where it is read (#388, #408).
+     *
+     * @param id the id of the database.
+     * @return true if the database[id] line was read.
+     */
+    public boolean isDatabaseParameterDeclared(Integer id) {
+        return databaseParametersDeclared.contains(id);
+    }
+
+    /**
+     * Whether the file has a database[id]-prefix line. The prefix of the model
+     * is "null" without one, the value of the "no database" entry (#418).
+     *
+     * @param id the id of the database.
+     * @return true if the database[id]-prefix line was read.
+     */
+    public boolean isDatabasePrefixDeclared(Integer id) {
+        return databasePrefixesDeclared.contains(id);
+    }
+
+    /**
      * Records that a database identifier of the column has an undeclared
      * prefix.
      *
@@ -994,6 +1021,21 @@ public class MZTabParserContext {
      */
     public boolean firstTrailingEmptyCells(uk.ac.ebi.pride.jmztab2.model.Section section) {
         return trailingEmptyCellsReported.add(section);
+    }
+
+    /**
+     * Records a number of the section in a form that is read with a warning,
+     * e.g. scientific notation, so that a table with thousands of such numbers
+     * gets one message and not as many as the message limit (#384).
+     *
+     * @param section the table's data section.
+     * @param type the message type, e.g.
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#ScientificNotation}.
+     * @return true for the first such number of the section, which is reported.
+     */
+    public boolean firstNumberForm(uk.ac.ebi.pride.jmztab2.model.Section section,
+        uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType type) {
+        return numberFormsReported.add(section + "\t" + type.getCode());
     }
 
     /**
@@ -2202,6 +2244,9 @@ public class MZTabParserContext {
         if (database == null) {
             throw new IllegalArgumentException("Database should not be null");
         }
+        if (database.getId() != null) {
+            databaseParametersDeclared.add(database.getId());
+        }
         Database existing = databaseMap.get(database.getId());
         if (existing != null) {
             // the property lines came first: keep them (#410)
@@ -2227,6 +2272,7 @@ public class MZTabParserContext {
         if (id <= 0) {
             throw new IllegalArgumentException("database id should be greater than 0!");
         }
+        databasePrefixesDeclared.add(id);
 
         Database database = databaseMap.get(id);
         if (database == null) {

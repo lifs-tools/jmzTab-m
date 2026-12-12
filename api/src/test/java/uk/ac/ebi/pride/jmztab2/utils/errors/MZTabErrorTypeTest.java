@@ -54,6 +54,14 @@ public class MZTabErrorTypeTest {
         MZTabErrorType expResult = error.getType();
         MZTabErrorType result = MZTabErrorType.createError(MZTabErrorType.Category.Logical, "SingleStudyVariableName");
         assertEquals(expResult, result);
+
+        // mzTab-M 2.0 requires the SML section: an error, as on 1.0.x (#422)
+        MZTabError missing = new MZTabError(
+                LogicalErrorType.NoSmallMoleculeSummarySection, -1, "2.0.0-M");
+        result = MZTabErrorType.createError(MZTabErrorType.Category.Logical,
+                "NoSmallMoleculeSummarySection");
+        assertEquals(missing.getType(), result);
+        assertEquals(Level.Error, result.getLevel());
     }
 
     /**
@@ -79,14 +87,6 @@ public class MZTabErrorTypeTest {
                 LogicalErrorType.NoSmallMoleculeEvidenceSection, -1);
         MZTabErrorType expResult = error.getType();
         MZTabErrorType result = MZTabErrorType.createInfo(category, keyword);
-        assertEquals(expResult, result);
-        assertEquals(Level.Info, result.getLevel());
-        
-        keyword = "NoSmallMoleculeSummarySection";
-        error = new MZTabError(
-                LogicalErrorType.NoSmallMoleculeSummarySection, -1);
-        expResult = error.getType();
-        result = MZTabErrorType.createInfo(category, keyword);
         assertEquals(expResult, result);
         assertEquals(Level.Info, result.getLevel());
         
