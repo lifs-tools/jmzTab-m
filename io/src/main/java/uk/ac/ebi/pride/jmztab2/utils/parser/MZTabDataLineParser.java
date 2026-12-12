@@ -40,6 +40,8 @@ import uk.ac.ebi.pride.jmztab2.model.SplitList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.model.Section;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
 
@@ -356,9 +358,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param target SHOULD NOT be empty.
@@ -374,9 +376,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param target SHOULD NOT be empty.
@@ -399,11 +401,48 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                             getHeader(), target).column(column.getHeader()));
             return null;
         }
-        if (value.equals(Double.NaN) || value.equals(Double.POSITIVE_INFINITY)) {
-            return value;
-        }
+        reportNumberForms(column, result);
 
         return value;
+    }
+
+    /**
+     * Warns about numbers of a cell, a single number or a "|" list, that are
+     * read although the spec says that "Scientific notation and infinity is
+     * explicitly not supported" (mzTab-M 2.1 l.317, 2.0 l.278): "INF" and
+     * "-INF" (Warn-1056, open in HUPO-PSI/mzTab-M#203) and scientific notation
+     * (Warn-1057, open in HUPO-PSI/mzTab-M#178). Each is reported once per
+     * table, at its first number, so that a file whose exporter writes every
+     * number in scientific notation is still validated to its end (#384).
+     *
+     * @param column the column.
+     * @param cell the cell, a valid number or list of numbers.
+     */
+    protected void reportNumberForms(IMZTabColumn column, String cell) {
+        for (String item : parseStringList(BAR, cell)) {
+            switch (MZTabUtils.NumberForm.of(item)) {
+                case INFINITY:
+                    if (firstNumberForm(FormatErrorType.InfinityValue)) {
+                        this.errorList.add(new MZTabError(FormatErrorType.InfinityValue,
+                            lineNumber, column.getHeader(), item).column(column.getHeader()));
+                    }
+                    break;
+                case SCIENTIFIC:
+                    if (firstNumberForm(FormatErrorType.ScientificNotation)) {
+                        this.errorList.add(new MZTabError(FormatErrorType.ScientificNotation,
+                            lineNumber, column.getHeader(), item,
+                            MZTabUtils.printDouble(Double.valueOf(item))).column(column.getHeader()));
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+    private boolean firstNumberForm(MZTabErrorType type) {
+        return context == null || section == null
+            || context.firstNumberForm(Section.toDataSection(section), type);
     }
 
     /**
@@ -609,6 +648,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         if (doubleList.isEmpty()) {
             this.errorList.add(new MZTabError(FormatErrorType.DoubleList,
                     lineNumber, column.getHeader(), result, "" + MZTabConstants.BAR).column(column.getHeader()));
+        } else {
+            reportNumberForms(column, result);
         }
 
         return doubleList;
@@ -1137,9 +1178,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType#ProteinCoverage}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param protein_coverage SHOULD NOT be empty.
@@ -1243,9 +1284,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param mass_to_charge SHOULD NOT be empty.
@@ -1262,9 +1303,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param exp_mass_to_charge SHOULD NOT be empty.
@@ -1281,9 +1322,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param calc_mass_to_charge SHOULD NOT be empty.
@@ -1377,6 +1418,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         if (valueList.isEmpty()) {
             this.errorList.add(new MZTabError(FormatErrorType.DoubleList,
                     lineNumber, column.getHeader(), result, "" + BAR).column(column.getHeader()));
+        } else {
+            reportNumberForms(column, result);
         }
 
         return valueList;
@@ -1405,6 +1448,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         if (valueList.isEmpty()) {
             this.errorList.add(new MZTabError(FormatErrorType.DoubleList,
                     lineNumber, column.getHeader(), result, "" + BAR).column(column.getHeader()));
+        } else {
+            reportNumberForms(column, result);
         }
 
         return valueList;

@@ -284,7 +284,9 @@ public class MzTabWriterTest {
     public void testReadWriteRoundtripWithJacksonLipidomicsExample() throws IOException, URISyntaxException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "lipidomics-example.mzTab", MZTabErrorType.Level.Warn,
-            0);
+            2);
+        // 2: Warn-1057 for the scientific notation of the SML and SMF
+        // tables; the writer writes plain decimals, so the output has none (#384)
         File tempFile = File.createTempFile("testReadWriteRoundtripWithJackson",
             ".mztab");
         MzTabNonValidatingWriter writer = new MzTabNonValidatingWriter();
@@ -318,7 +320,9 @@ public class MzTabWriterTest {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "StandardMix_positive_exportPositionLevel.mzTab",
             MZTabErrorType.Level.Warn,
-            0);
+            2);
+        // 2: Warn-1057 for the scientific notation of the SML and SMF
+        // tables; the writer writes plain decimals, so the output has none (#384)
         File tempFile = File.createTempFile(
             "testReadWriteRoundtripWithJacksonLipidomicsStdMix",
             ".mztab");
@@ -336,7 +340,9 @@ public class MzTabWriterTest {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "MouseLiver_negative.mzTab",
             MZTabErrorType.Level.Warn,
-            0);
+            2);
+        // 2: Warn-1057 for the scientific notation of the SML and SMF
+        // tables; the writer writes plain decimals, so the output has none (#384)
         File tempFile = File.createTempFile(
             "testReadWriteRoundtripWithJacksonLipidomicsMouseLiver",
             ".mztab");
