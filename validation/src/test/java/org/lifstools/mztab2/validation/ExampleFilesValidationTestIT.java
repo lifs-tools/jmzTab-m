@@ -88,8 +88,10 @@ public class ExampleFilesValidationTestIT {
             // scientific notation, e.g. 4.448784E-05
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 3, 6),
             Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 1, 11),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 3, 5),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 3, 5),
+            // + Info-2094 for the negative charges of the SMF and of the SME table (#415),
+            // + 2 Warn-1057 for numbers in scientific notation (#384)
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 5, 5),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 5, 5),
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 3, 5),
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 3, 5),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 1, 4),

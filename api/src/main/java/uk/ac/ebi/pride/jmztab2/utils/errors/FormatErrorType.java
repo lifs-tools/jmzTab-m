@@ -267,6 +267,20 @@ public final class FormatErrorType extends MZTabErrorType {
     public static final MZTabErrorType JoinedReferenceList = createWarn(Format, "JoinedReferenceList");
 
     /**
+     * Constant <code>IntegerBelowMinimum</code>: an integer below the smallest
+     * value its column allows, e.g. an SME <code>rank</code> below 1 (#415).
+     */
+    public static final MZTabErrorType IntegerBelowMinimum = createError(Format, "IntegerBelowMinimum");
+
+    /**
+     * Constant <code>OptColumnNameDot</code>: an <code>opt_</code> column name
+     * contains ".", which is not one of the characters that column names MUST
+     * be made of. A warning, since exporters use it; it may become an error
+     * in a later release (#419, HUPO-PSI/mzTab-M#216).
+     */
+    public static final MZTabErrorType OptColumnNameDot = createWarn(Format, "OptColumnNameDot");
+
+    /**
      * Constant <code>InfinityValue</code>: a number written as "INF" or
      * "-INF". The specification says that infinity is not supported, but
      * whether a reader must reject it is still open (HUPO-PSI/mzTab-M#203),
@@ -288,7 +302,7 @@ public final class FormatErrorType extends MZTabErrorType {
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, ChemicalStructureSyntax, DatabasePrefix,
         TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList,
-        InfinityValue, ScientificNotation
+        IntegerBelowMinimum, OptColumnNameDot, InfinityValue, ScientificNotation
     };
 
     public static MZTabErrorType[] getValues() {

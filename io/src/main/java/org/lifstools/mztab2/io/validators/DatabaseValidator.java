@@ -41,6 +41,20 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
         // any database entries that are present.
         if (metadata.getDatabase() != null && !metadata.getDatabase().isEmpty()) {
             for (Database db : metadata.getDatabase()) {
+                if (db.getParam() == null) {
+                    // database[1-n] is mandatory (#408). A database[n] line
+                    // whose value is no parameter is reported where it is
+                    // read (#388). Without the parameter the other checks
+                    // cannot tell whether it is "no database": skip them.
+                    if (db.getId() != null
+                            && !parserContext.isDatabaseParameterDeclared(db.getId())) {
+                        String element = Metadata.JSON_PROPERTY_DATABASE + "[" + db.getId() + "]";
+                        errorList.add(new MZTabError(
+                                LogicalErrorType.NotDefineInMetadata, -1, element).
+                                location(Locations.metadataKey(element)));
+                    }
+                    continue;
+                }
                 if (db.getParam().
                         getName().
                         equals("no database")) {
