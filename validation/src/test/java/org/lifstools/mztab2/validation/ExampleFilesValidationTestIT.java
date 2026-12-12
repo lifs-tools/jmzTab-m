@@ -32,6 +32,7 @@ import static org.lifstools.mztab2.test.utils.ClassPathFile.STANDARDMIX_POSITIVE
 import static org.lifstools.mztab2.test.utils.ClassPathFile.STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL;
 import org.lifstools.mztab2.test.utils.ExtractClassPathFiles;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.XCMS_EXAMPLE;
+import static org.lifstools.mztab2.test.utils.ClassPathFile.XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -78,7 +79,8 @@ public class ExampleFilesValidationTestIT {
         GCXGC_MS_EXAMPLE,
         LIPIDOMICS_EXAMPLE,
         MINIMAL_EXAMPLE,
-        XCMS_EXAMPLE
+        XCMS_EXAMPLE,
+        XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1
     );
 
     static Stream<Arguments> data() {
@@ -109,7 +111,17 @@ public class ExampleFilesValidationTestIT {
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 2, 7),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 1, 0),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 6, 0),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0),
+            // The current xcms export (mzTab-M 2.1, profile M+F): 2 Info-2057, as
+            // small_molecule-quantification_unit and database[1] are given
+            // without the SML and SME sections that need them. The 14 semantic
+            // messages are Info-3010 of the optional rules whose fields the file
+            // leaves out (sample, instrument, derivatization agent, sample
+            // processing, fragmentation method, study variable group); none of
+            // its terms is rejected.
+            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Info, 2, 14),
+            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Warn, 0, 14),
+            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Error, 0, 14)
         );
     }
 

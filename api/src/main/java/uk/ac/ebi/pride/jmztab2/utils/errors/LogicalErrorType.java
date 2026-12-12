@@ -506,6 +506,15 @@ public final class LogicalErrorType extends MZTabErrorType {
     public static final MZTabErrorType SmeNotReferenced = createError(Category.Logical, "SmeNotReferenced");
 
     /**
+     * Constant <code>RelatedSpectrumUsiInvalid</code>: a value of the SME
+     * optional column for "related spectrum USI" (MS:1003260) is not a valid
+     * Universal Spectrum Identifier. The value MUST be a valid USI or "null"
+     * (mzTab-M 2.1, mzTab_format_specification_2_1-M.adoc l.361), so this is
+     * an error; reported once per column (#389).
+     */
+    public static final MZTabErrorType RelatedSpectrumUsiInvalid = createError(Category.Logical, "RelatedSpectrumUsiInvalid");
+
+    /**
      * Constant <code>StudyVariableGroupTypeNotStato</code>: a
      * <code>study_variable_group[1-n]-type</code> is not a STATO term. The
      * type is optional (mzTab-M 2.1 field reference, Mandatory False), and the
@@ -539,6 +548,7 @@ public final class LogicalErrorType extends MZTabErrorType {
         NegativeCharge,
         UndeclaredDatabasePrefix, MsRunFormatPairing, ColunitQuantificationColumn,
         AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced,
+        RelatedSpectrumUsiInvalid,
         StudyVariableGroupTypeNotStato
     };
     
