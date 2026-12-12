@@ -86,6 +86,7 @@ public class MTDLineValidateTest {
 
     @Test
     public void testIndexElement() throws Exception {
+        // each line has its own key: a repeated key is Error-2010 (#417)
         // param name can not set empty.
         parser.
             parse(1, "MTD\tsample_processing[1]\t[, SEP:00173, ,]", errorList);
@@ -95,7 +96,7 @@ public class MTDLineValidateTest {
 
         // second param name can not set empty.
         parser.parse(1,
-            "MTD\tsample_processing[1]\t[SEP, SEP:00142, enzyme digestion, ]|[MS, MS:1001251, , ]",
+            "MTD\tsample_processing[2]\t[SEP, SEP:00142, enzyme digestion, ]|[MS, MS:1001251, , ]",
             errorList);
         assertTrue(errorList.size() == 2);
         assertTrue(errorList.getError(1).
@@ -103,7 +104,7 @@ public class MTDLineValidateTest {
 
         // split char error.
         parser.parse(1,
-            "MTD\tsample_processing[1]\t[SEP, SEP:00142, enzyme digestion, ]/[MS, MS:1001251, Trypsin, ]",
+            "MTD\tsample_processing[3]\t[SEP, SEP:00142, enzyme digestion, ]/[MS, MS:1001251, Trypsin, ]",
             errorList);
         assertTrue(errorList.size() == 3);
         assertTrue(errorList.getError(2).
@@ -132,6 +133,7 @@ public class MTDLineValidateTest {
 
     @Test
     public void testPublication() throws Exception {
+        // each line has its own key: a repeated key is Error-2010 (#417)
 
         // no error.
         parser.parse(1,
@@ -141,21 +143,21 @@ public class MTDLineValidateTest {
 
         // split char error.
         parser.parse(1,
-            "MTD\tpublication[1]\tpubmed:21063943/doi:10.1007/978-1-60761-987-1_6",
+            "MTD\tpublication[2]\tpubmed:21063943/doi:10.1007/978-1-60761-987-1_6",
             errorList);
         assertTrue(errorList.size() == 1);
         assertTrue(errorList.getError(0).
             getType() == FormatErrorType.Publication);
 
         // error publication item
-        parser.parse(1, "MTD\tpublication[1]\tpub:21063943", errorList);
+        parser.parse(1, "MTD\tpublication[3]\tpub:21063943", errorList);
         assertTrue(errorList.size() == 2);
         assertTrue(errorList.getError(1).
             getType() == FormatErrorType.Publication);
 
         // split char error after a DOI: only a DOI itself (10.…) may
         // contain ':' (#249)
-        parser.parse(1, "MTD\tpublication[1]\tdoi:21063943/pubmed:21063943",
+        parser.parse(1, "MTD\tpublication[4]\tdoi:21063943/pubmed:21063943",
             errorList);
         assertTrue(errorList.size() == 3);
         assertTrue(errorList.getError(2).
@@ -163,7 +165,7 @@ public class MTDLineValidateTest {
 
         // a DOI that contains ':'
         parser.parse(1,
-            "MTD\tpublication[1]\tdoi:10.1002/(SICI)1097-0258(19980815/30)17:15/16<1661::AID-SIM968>3.0.CO;2-2",
+            "MTD\tpublication[5]\tdoi:10.1002/(SICI)1097-0258(19980815/30)17:15/16<1661::AID-SIM968>3.0.CO;2-2",
             errorList);
         assertTrue(errorList.size() == 3);
     }
@@ -245,6 +247,7 @@ public class MTDLineValidateTest {
 //    }
     @Test
     public void testDuplicationID() throws Exception {
+        // each line has its own key: a repeated key is Error-2010 (#417)
         parser.parse(1,
             "MTD\tstudy_variable[1]-description\tdescription Group B (spike-in 0.74 fmol/uL)",
             errorList);
@@ -267,7 +270,7 @@ public class MTDLineValidateTest {
             errorList);
         assertTrue(errorList.isEmpty());
 
-        parser.parse(1, "MTD\tstudy_variable[1]-assay_refs\tassay[1] | assay[1]",
+        parser.parse(1, "MTD\tstudy_variable[2]-assay_refs\tassay[1] | assay[1]",
             errorList);
         assertTrue(errorList.getError(0).
             getType() == LogicalErrorType.DuplicationID);

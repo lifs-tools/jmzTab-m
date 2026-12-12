@@ -266,7 +266,13 @@ public class MzTabWriterTest {
         //we expect errors here, since our test file has neither summary, feature nor evidence sections.
         //As profile M (metadata only), quantification_method and database are no longer required;
         //the remaining errors are the profile-independent study_variable and ms_run scan_polarity checks.
-        assertEquals(4, TestResources.withoutVersionMismatch(errors).size(), errors.toString());
+        //The profile is checked also when the file has errors (#420): Info-2052
+        //for the inferred profile M and three Info-2057 for fields that M does not need.
+        //Warn-2100 for the format of ms_run[2] without id_format (#421).
+        assertEquals(4, TestResources.withoutVersionMismatch(errors).stream().
+            filter(e -> e.getType().getLevel() == MZTabErrorType.Level.Error).count(),
+            errors.toString());
+        assertEquals(9, TestResources.withoutVersionMismatch(errors).size(), errors.toString());
 //        MzTab mzTabReRead = parser.getMZTabFile();
 //        Assert.assertEquals(mzTabFile, mzTabReRead);
     }
@@ -284,7 +290,11 @@ public class MzTabWriterTest {
     public void testReadWriteRoundtripWithJacksonLipidomicsExample() throws IOException, URISyntaxException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "lipidomics-example.mzTab", MZTabErrorType.Level.Warn,
-            0);
+            // Warn-1041: whitespace around the "|" of its publication (#383),
+            // Warn-1054 and Warn-1055 for its column order (#414), 2 Warn-1057
+            // for the scientific notation of the SML and SMF tables (#384); the
+            // writer writes none of them
+            5);
         File tempFile = File.createTempFile("testReadWriteRoundtripWithJackson",
             ".mztab");
         MzTabNonValidatingWriter writer = new MzTabNonValidatingWriter();
@@ -318,7 +328,9 @@ public class MzTabWriterTest {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "StandardMix_positive_exportPositionLevel.mzTab",
             MZTabErrorType.Level.Warn,
-            0);
+            2);
+        // 2: Warn-1057 for the scientific notation of the SML and SMF
+        // tables; the writer writes plain decimals, so the output has none (#384)
         File tempFile = File.createTempFile(
             "testReadWriteRoundtripWithJacksonLipidomicsStdMix",
             ".mztab");
@@ -336,7 +348,9 @@ public class MzTabWriterTest {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "MouseLiver_negative.mzTab",
             MZTabErrorType.Level.Warn,
-            0);
+            2);
+        // 2: Warn-1057 for the scientific notation of the SML and SMF
+        // tables; the writer writes plain decimals, so the output has none (#384)
         File tempFile = File.createTempFile(
             "testReadWriteRoundtripWithJacksonLipidomicsMouseLiver",
             ".mztab");
@@ -353,7 +367,9 @@ public class MzTabWriterTest {
     public void testReadWriteRoundtripWithJacksonMTBLS263() throws IOException, URISyntaxException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "MTBLS263.mztab", MZTabErrorType.Level.Warn,
-            0);
+            // Warn-1041: whitespace around the "|" of 17 spectra_ref (#383),
+            // which the writer does not write
+            17);
         File tempFile = File.createTempFile(
             "testReadWriteRoundtripWithJacksonMTBLS263",
             ".mztab");
@@ -457,7 +473,9 @@ public class MzTabWriterTest {
     public void testLargeNumberOfFeaturesFromMTBLS263() throws URISyntaxException, IOException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "MTBLS263.mztab", MZTabErrorType.Level.Warn,
-            0);
+            // Warn-1041: whitespace around the "|" of 17 spectra_ref (#383),
+            // which the writer does not write
+            17);
         final int expFactor = 100;
         List<SmallMoleculeSummary> sms = mzTabFile.getSmallMoleculeSummary();
         final AtomicInteger smsIds = new AtomicInteger(sms.size());

@@ -91,15 +91,22 @@ public class ExampleFilesValidationTestIT {
             // export has Warn-2072, Warn-2056 (M+S+F), Info-2057 and Error-2059
             // (SML rows without SMF_ID_REFS although an SMF section is present).
             Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 4, 11),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 2, 6),
-            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 1, 11),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 2, 5),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 2, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 2, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 2, 5),
+            // + 2 Warn-1057 (#384) for the files whose SML and SMF numbers are in
+            // scientific notation, e.g. 4.448784E-05; the lipidomics example also
+            // has Warn-1041 (whitespace around "|" in publication[1]), Warn-1054
+            // and Warn-1055 (columns out of the specification's order, #414)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 7, 6),
+            // + 17 Warn-1041: whitespace around "|" in spectra_ref values
+            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 18, 11),
+            // + Info-2094 for the negative charges of the SMF and of the SME table (#415),
+            // + 2 Warn-1057 for numbers in scientific notation (#384)
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 6, 5),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 6, 5),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 4, 5),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 4, 5),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 2, 4),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 1, 0),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 1, 0),
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 6, 0),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0)
         );
     }
