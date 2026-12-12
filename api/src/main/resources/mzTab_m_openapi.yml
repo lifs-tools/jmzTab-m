@@ -2353,9 +2353,9 @@ components:
 
         (empty) name/parameter: A parameter defining the group to which study variables belong. This allows grouping of related study variables that belong to the same experimental design factor in multi-factorial designs. The parameter can be either a CV Parameter (e.g., [OBI, OBI:0001667, organism development stage, ]) or a user-defined parameter (e.g., [,,sex,]). For software that does not capture study variables, a single study_variable_group MUST be reported, linking to the single study variable, and MUST have the identifier "undefined". Added in mzTab-M 2.1.
 
-        description: A textual description of the study variable group.
+        description: An optional textual description of the study variable group.
 
-        type: The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable], or [STATO, STATO:0000251, continuous variable].
+        type: The optional statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The CV mapping of mzTab-M 2.1 lists [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable] and [STATO, STATO:0000251, continuous variable] for it (MAY).
 
         datatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, and Parameter (mzTab-M 2.1). For the datatype Parameter, the names of the study variables of the group are parameters, e.g. [NCIT, NCIT:C20197, Male, ]. Date, time and dateTime values MUST be encoded in ISO 8601 format.
 
@@ -2399,7 +2399,6 @@ components:
       required:
         - id
         - name
-        - description
       properties:
         id:
           type: integer
@@ -2414,11 +2413,13 @@ components:
           description: A CV or user parameter defining the study variable group.
         description:
           type: string
-          description: A textual description of the study variable group.
+          # optional in mzTab-M 2.1: Mandatory False, not required in the JSON
+          # schema (#386)
+          description: An optional textual description of the study variable group.
         type:
           $ref: "#/components/schemas/Parameter"
           description: >
-            The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of the examples below.
+            The optional statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The CV mapping of mzTab-M 2.1 lists the STATO terms below for it (MAY); jmzTab-m reports a type that is not a STATO term as a warning.
 
             [STATO, STATO:0000252, categorical variable] is a variable that can only assume a finite number of values without inherent ordering.
 

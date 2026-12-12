@@ -35,6 +35,9 @@ import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.model.ExtendedParameter;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MzTab;
+import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.StudyVariable;
+import org.lifstools.mztab2.model.StudyVariableGroup;
 import org.lifstools.mztab2.model.ValidationMessage;
 import org.lifstools.mztab2.test.utils.ClassPathFile;
 import org.lifstools.mztab2.test.utils.ExtractClassPathFiles;
@@ -150,6 +153,26 @@ public class ProfileBeanValidationTest {
         // also without any value, as set in the model or read from JSON
         p.setValue(null);
         assertEquals(List.of(), new MzTabBeanValidator().validate(mzTab).stream().
+            map(ValidationMessage::getMessage).collect(Collectors.toList()));
+    }
+
+    /**
+     * The description of a study variable group is optional in mzTab-M 2.1
+     * (#386): the bean validator does not report a group without one.
+     */
+    @Test
+    void theBeanValidatorAcceptsAStudyVariableGroupWithoutDescription() {
+        MzTab mzTab = MzTabValidatorTest.createTestFile();
+        StudyVariable sv = new StudyVariable().id(1).name("control");
+        mzTab.getMetadata().addStudyVariableItem(sv);
+        StudyVariableGroup group = new StudyVariableGroup().id(1).
+            parameter(new Parameter().name("treatment")).description("drug treatment").
+            addStudyVariableRefsItem(sv);
+        mzTab.getMetadata().addStudyVariableGroupItem(group);
+        List<String> withDescription = new MzTabBeanValidator().validate(mzTab).stream().
+            map(ValidationMessage::getMessage).collect(Collectors.toList());
+        group.setDescription(null);
+        assertEquals(withDescription, new MzTabBeanValidator().validate(mzTab).stream().
             map(ValidationMessage::getMessage).collect(Collectors.toList()));
     }
 
