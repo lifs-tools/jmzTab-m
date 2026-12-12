@@ -65,7 +65,8 @@ public class MZTabErrorTypeMapTest {
         // + 1 format BareIndexReference (1050, #404)
         // + 1 format JoinedReferenceList (1051, #406)
         // + 1 format MTDDefineLabelCase (1058, #417)
-        assertEquals(139, result.size());
+        // + 1 logical UndeclaredDatabasePrefix (2099, #418)
+        assertEquals(140, result.size());
     }
     
 }

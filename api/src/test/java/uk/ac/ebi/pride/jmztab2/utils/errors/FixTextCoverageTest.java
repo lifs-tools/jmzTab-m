@@ -36,7 +36,8 @@ class FixTextCoverageTest {
         // + 1 format BareIndexReference (1050, #404)
         // + 1 format JoinedReferenceList (1051, #406)
         // + 1 format MTDDefineLabelCase (1058, #417)
-        assertEquals(142, allTypes().count());
+        // + 1 logical UndeclaredDatabasePrefix (2099, #418)
+        assertEquals(143, allTypes().count());
     }
 
     @ParameterizedTest

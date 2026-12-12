@@ -119,6 +119,10 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                         case DATABASE_IDENTIFIER:
                             List<String> identifiers = checkStringList(column, target,
                                 MZTabConstants.BAR);
+                            // the identifier "must be preceded by the resource
+                            // description (prefix)", in lower case (mzTab-M 2.0
+                            // field reference of the SML database_identifier,
+                            // l.1035): a warning (#418)
                             checkDatabaseIdentifierPrefixes(column, identifiers);
                             smallMoleculeSummary.databaseIdentifier(identifiers);
                             break;
