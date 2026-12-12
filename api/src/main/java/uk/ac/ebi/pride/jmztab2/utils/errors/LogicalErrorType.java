@@ -359,6 +359,14 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType NullReliability = createWarn(Category.Logical, "NullReliability");
 
+    /**
+     * Constant <code>DuplicateRowId</code>: two rows of the same table have
+     * the same <code>SML_ID</code>, <code>SMF_ID</code> or <code>SME_ID</code>,
+     * which the specification defines as a within file unique identifier;
+     * reported at the second row (#413).
+     */
+    public static final MZTabErrorType DuplicateRowId = createError(Category.Logical, "DuplicateRowId");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -375,7 +383,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         AssayNameMissing,
         ParserFailure,
         NoDatabaseVersion,
-        NullReliability
+        NullReliability,
+        DuplicateRowId
     };
     
     public static MZTabErrorType[] getValues() {
