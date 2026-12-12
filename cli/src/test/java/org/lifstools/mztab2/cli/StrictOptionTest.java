@@ -137,7 +137,8 @@ class StrictOptionTest {
         Run run = run(strict.toArray(String[]::new));
         assertTrue(run.failed(), run.output());
         assertTrue(run.output().contains("[Warn-"), run.output());
-        assertTrue(run.output().contains("Strict validation failed: 0 errors and 1 warning;"), run.output());
+        // one warning per sample without a disease (#455)
+        assertTrue(run.output().contains("Strict validation failed: 0 errors and 2 warnings;"), run.output());
     }
 
     // one SHOULD rule that is evaluated offline: a sample should declare a disease

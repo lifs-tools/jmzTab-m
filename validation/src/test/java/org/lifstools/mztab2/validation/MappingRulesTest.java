@@ -152,6 +152,40 @@ public class MappingRulesTest {
         assertFalse(CvMappingValidator.isTableAbsent(mzTab, "/metadata/@quantificationMethod"));
     }
 
+    @Test
+    public void theMsLevelTermItselfCarriesTheLevel() {
+        // mzTab-M 2.0: SME 1 ... [MS, MS:1000511, ms level, 2] ... (l.2244): the
+        // rule's root has no children, so it is allowed itself (#457)
+        mzTab.addSmallMoleculeEvidenceItem(new SmallMoleculeEvidence().smeId(1).
+            msLevel(param("MS", "MS:1000511", "ms level").value("2")));
+        List<ValidationMessage> ms = messagesOf(List.of("ms_level_must"));
+        assertTrue(ms.isEmpty(), () -> ms.toString());
+    }
+
+    @Test
+    public void aDatabaseMayBeAUserParameter() {
+        // mzTab-M 2.0: "a userParam SHOULD be inserted", e.g. [,, "de novo", ] (l.1216, #454)
+        mzTab.getMetadata().addDatabaseItem(new org.lifstools.mztab2.model.Database().id(1).
+            prefix("dn").version("Unknown").param(new Parameter().name("de novo")));
+        List<ValidationMessage> ms = messagesOf(List.of("database_must"));
+        assertTrue(ms.isEmpty(), () -> ms.toString());
+    }
+
+    @Test
+    public void aSummaryWithoutIdentificationsNeedNotHaveABestIdConfidenceMeasure() {
+        // mzTab-M 2.0: best_id_confidence_measure is nullable (#454)
+        mzTab.getSmallMoleculeSummary().get(0).bestIdConfidenceMeasure(null);
+        List<ValidationMessage> ms = messagesOf(List.of("best_id_confidence_measure_must"));
+        assertTrue(ms.isEmpty(), () -> ms.toString());
+
+        mzTab.getSmallMoleculeSummary().get(0).addDatabaseIdentifierItem("HMDB:HMDB0000123");
+        // with identifications, an Info: the column is nullable
+        List<ValidationMessage> identified = messagesOf(List.of("best_id_confidence_measure_must"));
+        assertEquals(1, identified.size(), () -> identified.toString());
+        assertTrue(identified.get(0).getCode().startsWith("[Info-3010]"),
+            identified.get(0).getCode());
+    }
+
     private List<ValidationMessage> messagesOf(List<String> ruleIds) {
         return CvMappingValidator.of(mapping(), LOOKUP, true).
             validate(mzTab).stream().

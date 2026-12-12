@@ -83,24 +83,35 @@ public class ExampleFilesValidationTestIT {
         return Stream.of(
             // no evidence table: its three rules (ms_level, identification_method,
             // derivatized_form) and id_confidence_measure don't apply
-            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, 11),
+            // + 5 Info-3010 for MAY rules on single-valued properties that are
+            // null, e.g. ms_run[1]-format (#454)
+            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, 16),
             // mzTab-M 2.0 files with all four sections: the inferred profile is
             // not reported (#422).
             // + 2 Warn-1057 (#384) for the files whose SML and SMF numbers are in
             // scientific notation, e.g. 4.448784E-05
             // + Warn-1054 and Warn-1055 for its column order (#414)
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 4, 6),
-            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 0, 11),
+            // + Info-3010 for derivatized_form and ms_run[n]-hash_method, which
+            // no row or element has (#454)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 4, 8),
+            // + 4 Info-3010 for MAY rules on null properties (#454)
+            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 0, 15),
             // + Info-2094 for the negative charges of the SMF and of the SME table (#415),
             // + 2 Warn-1057 for numbers in scientific notation (#384)
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 4, 5),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 4, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 2, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 2, 5),
-            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 0, 4),
-            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
-            // Warn-1054 and Warn-1055 (#414), 2 Warn-1057 (#384)
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 4, 0),
+            // + Info-3010 for derivatized_form, which no SME row has (#454)
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 4, 6),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 4, 6),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 2, 6),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 2, 6),
+            // + Info-3010 for ms_run[n]-hash_method (#454)
+            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 0, 5),
+            // Warn-3007 for identification_method and quantification_method,
+            // which are user parameters only (#454)
+            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 2),
+            // Warn-1054 and Warn-1055 (#414), 2 Warn-1057 (#384); Warn-3007 for
+            // best_id_confidence_measure and identification_method, which are
+            // user parameters only, e.g. [,, exact mass, ] (#454)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 4, 2),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0)
         );
     }
