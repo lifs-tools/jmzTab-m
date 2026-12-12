@@ -84,15 +84,19 @@ public class ExampleFilesValidationTestIT {
             // no evidence table: its three rules (ms_level, identification_method,
             // derivatized_form) and id_confidence_measure don't apply
             Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, 11),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 1, 6),
+            // + 2 Warn-1057 (#384) for the files whose SML and SMF numbers are in
+            // scientific notation, e.g. 4.448784E-05
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 3, 6),
             Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 1, 11),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 1, 5),
+            // + Info-2094 for the negative charges of the SMF and of the SME table (#415),
+            // + 2 Warn-1057 for numbers in scientific notation (#384)
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 5, 5),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 5, 5),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 3, 5),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 3, 5),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 1, 4),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 2, 0),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0)
         );
     }
