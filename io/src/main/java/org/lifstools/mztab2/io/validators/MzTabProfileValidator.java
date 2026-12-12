@@ -81,8 +81,35 @@ public class MzTabProfileValidator {
         Map<Integer, SmallMoleculeSummary> smallMoleculeSummaryMap,
         Map<Integer, SmallMoleculeFeature> smallMoleculeFeatureMap,
         Map<Integer, SmallMoleculeEvidence> smallMoleculeEvidenceMap) {
+        return validateProfile(metadata, smallMoleculeSummaryMap,
+            smallMoleculeFeatureMap, smallMoleculeEvidenceMap, ReadFailures.NONE);
+    }
+
+    /**
+     * Validate the profile of the given metadata against the sections actually
+     * present in the file, skipping the checks of values that could not be
+     * read, so that a file with errors gets no follow-up messages (#420).
+     *
+     * @param metadata the parsed metadata
+     * @param smallMoleculeSummaryMap the parsed SML rows (may be empty), keyed
+     * by their line in the file: the keys are the lines of row messages
+     * @param smallMoleculeFeatureMap the parsed SMF rows (may be empty), keyed
+     * by their line in the file
+     * @param smallMoleculeEvidenceMap the parsed SME rows (may be empty), keyed
+     * by their line in the file
+     * @param failures the cells and metadata keys that could not be read
+     * @return the list of profile validation errors, may be empty
+     */
+    public List<MZTabError> validateProfile(Metadata metadata,
+        Map<Integer, SmallMoleculeSummary> smallMoleculeSummaryMap,
+        Map<Integer, SmallMoleculeFeature> smallMoleculeFeatureMap,
+        Map<Integer, SmallMoleculeEvidence> smallMoleculeEvidenceMap,
+        ReadFailures failures) {
 
         List<MZTabError> errors = new LinkedList<>();
+        if (failures == null) {
+            failures = ReadFailures.NONE;
+        }
 
         boolean hasSml = smallMoleculeSummaryMap != null && !smallMoleculeSummaryMap.isEmpty();
         boolean hasSmf = smallMoleculeFeatureMap != null && !smallMoleculeFeatureMap.isEmpty();
@@ -96,6 +123,10 @@ public class MzTabProfileValidator {
         if (declared != null) {
             effectiveLabel = declared.getValue();
             checkTablesAgainstDeclaredProfile(declared, hasSml, hasSmf, hasSme, errors);
+        } else if (failures.metadataKey(Metadata.JSON_PROPERTY_MZ_TAB_PROFILE)) {
+            // the declared profile could not be read: nothing to infer (#420)
+            effectiveLabel = inferAndReport(hasSml, hasSmf, hasSme,
+                new LinkedList<>());
         } else {
             effectiveLabel = inferAndReport(hasSml, hasSmf, hasSme, errors);
         }
@@ -103,11 +134,11 @@ public class MzTabProfileValidator {
         // Conditional metadata fields: required only when their related table is
         // present, tolerated (info mismatch) when present but their table is absent.
         checkConditionalFields(metadata, hasSml, hasSmf, hasSme,
-            identificationPerformed, effectiveLabel, errors);
+            identificationPerformed, effectiveLabel, failures, errors);
 
         // Cross-reference rules gated on the sections actually present.
         checkCrossReferences(hasSml, hasSmf, hasSme,
-            smallMoleculeSummaryMap, smallMoleculeFeatureMap, errors);
+            smallMoleculeSummaryMap, smallMoleculeFeatureMap, failures, errors);
 
         return errors;
     }
@@ -208,7 +239,7 @@ public class MzTabProfileValidator {
 
     private void checkConditionalFields(Metadata metadata, boolean hasSml,
         boolean hasSmf, boolean hasSme, boolean identificationPerformed,
-        String effectiveLabel, List<MZTabError> errors) {
+        String effectiveLabel, ReadFailures failures, List<MZTabError> errors) {
 
         // mzTab-M 2.0 makes quantification_method, id_confidence_measure[1-n]
         // and database[1-n] mandatory without a condition (#416); the 2.1
@@ -216,41 +247,42 @@ public class MzTabProfileValidator {
         // quantification_method: mandatory.
         conditionalField(metadata.getQuantificationMethod() != null,
             true, Metadata.JSON_PROPERTY_QUANTIFICATION_METHOD,
-            SML_LABEL + "/" + SMF_LABEL, effectiveLabel, errors);
+            SML_LABEL + "/" + SMF_LABEL, effectiveLabel, failures, errors);
 
         // small_molecule-quantification_unit: mandatory in mzTab-M 2.0, as is
         // the SML section (#422)
         conditionalField(metadata.getSmallMoleculeQuantificationUnit() != null,
             true, Metadata.JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT,
-            SML_LABEL, effectiveLabel, errors);
+            SML_LABEL, effectiveLabel, failures, errors);
 
         // small_molecule_feature-quantification_unit: required when SMF present.
         conditionalField(metadata.getSmallMoleculeFeatureQuantificationUnit() != null,
             hasSmf, Metadata.JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT,
-            SMF_LABEL, effectiveLabel, errors);
+            SMF_LABEL, effectiveLabel, failures, errors);
 
         // id_confidence_measure[1-n]: mandatory.
         conditionalField(metadata.getIdConfidenceMeasure() != null
             && !metadata.getIdConfidenceMeasure().isEmpty(),
             true, Metadata.JSON_PROPERTY_ID_CONFIDENCE_MEASURE,
-            SME_LABEL, effectiveLabel, errors);
+            SME_LABEL, effectiveLabel, failures, errors);
 
         // database[1-n]: mandatory; "no database" when no identification
         // was performed.
         conditionalField(metadata.getDatabase() != null
             && !metadata.getDatabase().isEmpty(),
             true, Metadata.JSON_PROPERTY_DATABASE,
-            IDENTIFICATION_LABEL, effectiveLabel, errors);
+            IDENTIFICATION_LABEL, effectiveLabel, failures, errors);
     }
 
     private void conditionalField(boolean present, boolean required,
         String fieldName, String sectionLabel, String effectiveLabel,
-        List<MZTabError> errors) {
+        ReadFailures failures, List<MZTabError> errors) {
         // id_confidence_measure[1-n] and database[1-n] are lists of elements
         ValidationLocation location = Metadata.JSON_PROPERTY_ID_CONFIDENCE_MEASURE.
             equals(fieldName) || Metadata.JSON_PROPERTY_DATABASE.equals(fieldName)
                 ? Locations.metadataGroup(fieldName) : Locations.metadataKey(fieldName);
-        if (required && !present) {
+        if (required && !present && !failures.metadataKey(fieldName)) {
+            // a value that could not be read was reported (#420)
             errors.add(new MZTabError(LogicalErrorType.NotDefineInMetadata, -1, fieldName).
                 location(location));
         } else if (!required && present) {
@@ -261,11 +293,15 @@ public class MzTabProfileValidator {
 
     private void checkCrossReferences(boolean hasSml, boolean hasSmf, boolean hasSme,
         Map<Integer, SmallMoleculeSummary> smlMap,
-        Map<Integer, SmallMoleculeFeature> smfMap, List<MZTabError> errors) {
+        Map<Integer, SmallMoleculeFeature> smfMap, ReadFailures failures,
+        List<MZTabError> errors) {
 
         if (hasSml) {
             for (Map.Entry<Integer, SmallMoleculeSummary> row : smlMap.entrySet()) {
                 SmallMoleculeSummary sml = row.getValue();
+                if (sml == null || failures.cell(row.getKey(), SMF_ID_REFS)) {
+                    continue;
+                }
                 boolean hasRefs = sml.getSmfIdRefs() != null && !sml.getSmfIdRefs().isEmpty();
                 if (!hasSmf && hasRefs) {
                     // M+S: no feature section, so SMF_ID_REFS MUST be null.
@@ -282,6 +318,9 @@ public class MzTabProfileValidator {
         if (hasSmf) {
             for (Map.Entry<Integer, SmallMoleculeFeature> row : smfMap.entrySet()) {
                 SmallMoleculeFeature smf = row.getValue();
+                if (smf == null || failures.cell(row.getKey(), SME_ID_REFS)) {
+                    continue;
+                }
                 boolean hasRefs = smf.getSmeIdRefs() != null && !smf.getSmeIdRefs().isEmpty();
                 if (!hasSme && hasRefs) {
                     // M+F: no evidence section, so SME_ID_REFS MUST be null.
@@ -293,7 +332,8 @@ public class MzTabProfileValidator {
                 // no per-feature "must reference evidence" check here.
 
                 // Ambiguity code MUST be null when SME_ID_REFS is null.
-                if (!hasRefs && smf.getSmeIdRefAmbiguityCode() != null) {
+                if (!hasRefs && smf.getSmeIdRefAmbiguityCode() != null
+                    && !failures.cell(row.getKey(), SME_ID_REF_AMBIGUITY_CODE)) {
                     errors.add(new MZTabError(LogicalErrorType.ProfileAmbiguityCodeMustBeNull,
                         row.getKey(), String.valueOf(smf.getSmfId())).
                         column(SME_ID_REF_AMBIGUITY_CODE));

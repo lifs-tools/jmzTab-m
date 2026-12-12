@@ -267,7 +267,9 @@ public class MzTabWriterTest {
         //As profile M (metadata only), quantification_method and database are no longer required;
         //the remaining errors are the profile-independent study_variable and ms_run scan_polarity checks.
         assertFalse(errors.isEmpty());
-        assertEquals(4, errors.size(), errors.toString());
+        //The profile is checked also when the file has errors (#420): quantification_method
+        //and database[1-n], mandatory in mzTab-M 2.0 (#416), and one Info-2057.
+        assertEquals(7, errors.size(), errors.toString());
 //        MzTab mzTabReRead = parser.getMZTabFile();
 //        Assert.assertEquals(mzTabFile, mzTabReRead);
     }
