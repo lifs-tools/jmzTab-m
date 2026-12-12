@@ -37,7 +37,8 @@ class FixTextCoverageTest {
         // + 1 logical NullReliability (2092, #400)
         // + 1 format JoinedReferenceList (1051, #406)
         // + 1 format MTDDefineLabelCase (1058, #417)
-        assertEquals(169, allTypes().count());
+        // + 1 logical UndeclaredDatabasePrefix (2099, #418)
+        assertEquals(170, allTypes().count());
     }
 
     @ParameterizedTest

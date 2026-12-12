@@ -216,7 +216,9 @@ public final class LogicalErrorType extends MZTabErrorType {
     public static final MZTabErrorType ExternalStudyFormatNotDefined = createError(Category.Logical, "ExternalStudyFormatNotDefined");
 
     /**
-     * Constant <code>NoDatabaseMustHaveNullPrefix</code>
+     * Constant <code>NoDatabaseMustHaveNullPrefix</code>: the prefix or,
+     * since #418, the uri of the "no database" entry is not "null". The
+     * message names the key as its third argument.
      */
     public static final MZTabErrorType NoDatabaseMustHaveNullPrefix = createError(Category.Logical, "NoDatabaseMustHaveNullPrefix");
 
@@ -434,6 +436,17 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType NullReliability = createWarn(Category.Logical, "NullReliability");
 
+    /**
+     * Constant <code>UndeclaredDatabasePrefix</code>: the
+     * <code>database_identifier</code> of an SME row has a prefix that no
+     * <code>database[1-n]-prefix</code> declares. The SME field reference
+     * requires the prefix of database[1-n]-prefix and says that an
+     * identification MUST be reported as the database prefix followed by
+     * null, so this is an error (#418). In the SML section it is
+     * Warn-2069 DatabaseIdentifierPrefix.
+     */
+    public static final MZTabErrorType UndeclaredDatabasePrefix = createError(Category.Logical, "UndeclaredDatabasePrefix");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -454,7 +467,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         AssayNameMissing,
         ParserFailure,
         NoDatabaseVersion,
-        NullReliability
+        NullReliability,
+        UndeclaredDatabasePrefix
     };
     
     public static MZTabErrorType[] getValues() {
