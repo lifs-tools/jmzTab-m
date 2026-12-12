@@ -189,9 +189,13 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType NoSmallMoleculeFeatureSection = createInfo(Category.Logical, "NoSmallMoleculeFeatureSection");
     /**
-     * Constant <code>NoSmallMoleculeSummarySection</code>
+     * Constant <code>NoSmallMoleculeSummarySection</code>: a file that
+     * declares mzTab-M 2.0 has no small molecule summary (SML) section, which
+     * mzTab-M 2.0 requires. jmzTab-m 1.0.x reports it (#422); jmzTab-m 2.1
+     * validates by the rules of mzTab-M 2.1, where the SML section depends on
+     * the profile, and does not use it. An error, as on 1.0.x.
      */
-    public static final MZTabErrorType NoSmallMoleculeSummarySection = createInfo(Category.Logical, "NoSmallMoleculeSummarySection");
+    public static final MZTabErrorType NoSmallMoleculeSummarySection = createError(Category.Logical, "NoSmallMoleculeSummarySection");
 
     /**
      * Constant <code>NoSmallMoleculeQuantificationUnit</code>
