@@ -41,9 +41,11 @@ class FileLevelLocationsTest {
     Path tempDir;
 
     @Test
-    void profileInferredHasMetadataSection() throws IOException {
-        // the example declares no mzTab-profile
-        MZTabError e = single(parse(base()), LogicalErrorType.ProfileInferred);
+    void discouragedCombinationHasMetadataSection() throws IOException {
+        // summary and feature sections without evidence; the inferred profile
+        // is not reported for mzTab-M 2.0 files (#422)
+        MZTabError e = single(parse(removeLine(removeLine(base(), "SEH\t"), "SME\t")),
+            LogicalErrorType.ProfileMSFDiscouraged);
         ValidationLocation location = e.getLocation();
         assertNotNull(location);
         assertEquals(SectionEnum.MTD, location.getSection());

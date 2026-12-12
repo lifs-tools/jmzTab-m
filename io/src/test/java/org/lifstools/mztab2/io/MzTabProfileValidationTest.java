@@ -83,16 +83,20 @@ public class MzTabProfileValidationTest {
     /*
      * jmzTab-m 1.0.x validates mzTab-M 2.0 strictly (#297). These fixtures
      * declare 2.0.0-M but use mzTab-M 2.1 profiles: an mzTab-profile line, a
-     * profile without the small molecule summary section, or both. Each is an
-     * Error-2090, and the file is not read into a model.
+     * profile without the small molecule summary section, or both. The
+     * mzTab-profile line is an Error-2090; the missing small molecule summary
+     * section, which mzTab-M 2.0 requires, is an Error-2036 (#422). The file is
+     * not read into a model.
      */
 
     @Test
     public void testProfileMOnlyIsRejected() throws Exception {
         // mzTab-profile and no SML section
         MzTabFileParser parser = parse(PROFILE_M, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(2, count21Content(parser.getErrorList()),
+        Assertions.assertEquals(1, count21Content(parser.getErrorList()),
                 parser.getErrorList().toString());
+        Assertions.assertTrue(containsType(parser.getErrorList(),
+                LogicalErrorType.NoSmallMoleculeSummarySection), parser.getErrorList().toString());
         Assertions.assertNull(parser.getMZTabFile());
     }
 
@@ -108,25 +112,32 @@ public class MzTabProfileValidationTest {
     @Test
     public void testProfileMFIsRejected() throws Exception {
         MzTabFileParser parser = parse(PROFILE_MF, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(2, count21Content(parser.getErrorList()),
+        Assertions.assertEquals(1, count21Content(parser.getErrorList()),
                 parser.getErrorList().toString());
+        Assertions.assertTrue(containsType(parser.getErrorList(),
+                LogicalErrorType.NoSmallMoleculeSummarySection), parser.getErrorList().toString());
         Assertions.assertNull(parser.getMZTabFile());
     }
 
     @Test
     public void testProfileMFEIsRejected() throws Exception {
         MzTabFileParser parser = parse(PROFILE_MFE, MZTabErrorType.Level.Warn);
-        Assertions.assertEquals(2, count21Content(parser.getErrorList()),
+        Assertions.assertEquals(1, count21Content(parser.getErrorList()),
                 parser.getErrorList().toString());
+        Assertions.assertTrue(containsType(parser.getErrorList(),
+                LogicalErrorType.NoSmallMoleculeSummarySection), parser.getErrorList().toString());
         Assertions.assertNull(parser.getMZTabFile());
     }
 
     @Test
     public void testLegacyFileWithoutSmlIsRejected() throws Exception {
-        // no mzTab-profile line, but no SML section either
+        // no mzTab-profile line, but no SML section either: Error-2036 with
+        // the wording of mzTab-M 2.0, no Error-2090 (#422)
         MzTabFileParser parser = parse(PROFILE_LEGACY_MFE, MZTabErrorType.Level.Info);
         MZTabErrorList errorList = parser.getErrorList();
-        Assertions.assertEquals(1, count21Content(errorList), errorList.toString());
+        Assertions.assertEquals(0, count21Content(errorList), errorList.toString());
+        Assertions.assertTrue(containsType(errorList,
+                LogicalErrorType.NoSmallMoleculeSummarySection), errorList.toString());
         Assertions.assertFalse(containsType(errorList, LogicalErrorType.ProfileInferred),
                 errorList.toString());
         Assertions.assertNull(parser.getMZTabFile());

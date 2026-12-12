@@ -46,11 +46,24 @@ public class MzTabValidatingWriterTest {
     private void assertValidationMessages(Optional<List<ValidationMessage>> messages) {
         System.out.println("Validation messages: " + messages.get().
             toString());
-        // create2_0TestFile is a metadata-only file (no SML/SMF/SME sections),
-        // i.e. profile M. The conditional metadata fields quantification_method
-        // and database are therefore NOT required and no longer reported. Only
-        // the profile-independent metadata errors remain.
-        Assertions.assertEquals(4, messages.get().size(), messages.get().toString());
+        // create2_0TestFile is a metadata-only file (no SML/SMF/SME sections).
+        // its ms_run[2] has a format without id_format: one Warn-2100 (#421), left out below.
+        Assertions.assertEquals(1, messages.get().stream().
+            filter(m -> m.getCode().contains("2100")).count(), messages.get().toString());
+        messages = Optional.of(messages.get().stream().
+            filter(m -> !m.getCode().contains("2100")).
+            collect(java.util.stream.Collectors.toList()));
+        // The profile is checked also when the file has errors (#420):
+        // quantification_method and database[1-n], which mzTab-M 2.0 makes
+        // mandatory (#416), are reported missing, and
+        // small_molecule_feature-quantification_unit without an SMF section
+        // is Info-2057.
+        Assertions.assertEquals(7, messages.get().size(), messages.get().toString());
+        Assertions.assertEquals(1, messages.get().stream().
+            filter(m -> m.getCode().contains("Info-2057")).count(), messages.get().toString());
+        Assertions.assertEquals(2, messages.get().stream().
+            filter(m -> m.getMessage().contains("\"quantification_method\" MUST")
+            || m.getMessage().contains("\"database\" MUST")).count(), messages.get().toString());
         Assertions.assertEquals(ValidationMessage.MessageTypeEnum.ERROR,
             messages.get().get(0).getMessageType());
         Assertions.assertTrue(messages.get().get(0).getMessage().contains("study_variable[1]"));

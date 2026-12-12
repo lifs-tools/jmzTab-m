@@ -28,6 +28,7 @@ import org.lifstools.mztab2.model.ValidationLocation;
 import org.lifstools.mztab2.model.ValidationLocation.SectionEnum;
 import org.lifstools.mztab2.io.validators.MzTab21ContentValidator;
 import org.lifstools.mztab2.io.validators.MzTabProfileValidator;
+import org.lifstools.mztab2.io.validators.ReadFailures;
 import java.io.*;
 import java.net.URI;
 import java.net.URL;
@@ -43,14 +44,16 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.AbundanceColumn;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NEW_LINE;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.REGEX_DEFAULT_RELIABILITY;
@@ -89,13 +92,6 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.SMLLineParser;
  *
  */
 public class MzTabFileParser {
-
-    /**
-     * What Error-2090 names for a file that declares mzTab-M 2.0 and has no
-     * small molecule summary section (#297).
-     */
-    private static final String NO_SUMMARY_SECTION
-        = "a profile without the small molecule summary (SML) section";
 
     private MzTab mzTabFile;
     private URI tabFile;
@@ -583,6 +579,28 @@ public class MzTabFileParser {
                 .mapToInt(Map.Entry::getValue).min();
         }
 
+        /** The metadata key of a line, or null if it is no metadata line. */
+        String metadataKeyAt(int lineNumber) {
+            return metadataKeys.get(lineNumber);
+        }
+
+        /** The line of the header of the table of a row, if the line is a row. */
+        OptionalInt headerLineOf(int lineNumber) {
+            if (lineNumber >= sections.length || sections[lineNumber] == 0) {
+                return OptionalInt.empty();
+            }
+            switch (SECTIONS[sections[lineNumber] - 1]) {
+                case SML:
+                    return lineOfSection(SectionEnum.SMH);
+                case SMF:
+                    return lineOfSection(SectionEnum.SFH);
+                case SME:
+                    return lineOfSection(SectionEnum.SEH);
+                default:
+                    return OptionalInt.empty();
+            }
+        }
+
         int rowCount(SectionEnum section) {
             return rowCounts[section.ordinal()];
         }
@@ -727,6 +745,10 @@ public class MzTabFileParser {
         SortedMap<Integer, SmallMoleculeSummary> smallMoleculeSummaryMap = new TreeMap<>();
         SortedMap<Integer, SmallMoleculeFeature> smallMoleculeFeatureMap = new TreeMap<>();
         SortedMap<Integer, SmallMoleculeEvidence> smallMoleculeEvidenceMap = new TreeMap<>();
+        // the line of the first row with each SML_ID, SMF_ID and SME_ID (#413)
+        Map<Integer, Integer> smlIdLines = new HashMap<>();
+        Map<Integer, Integer> smfIdLines = new HashMap<>();
+        Map<Integer, Integer> smeIdLines = new HashMap<>();
 
         PositionMapping smlPositionMapping = null;
         PositionMapping smfPositionMapping = null;
@@ -827,6 +849,8 @@ public class MzTabFileParser {
                             smlParser.parse(lineNumber, line, errorList);
                             smallMoleculeSummaryMap.put(lineNumber, smlParser.
                                 getRecord());
+                            checkUniqueRowId(smlIdLines, smlParser.getRecord().
+                                getSmlId(), lineNumber, "SML_ID");
 
                             break;
                         case 10:
@@ -866,6 +890,8 @@ public class MzTabFileParser {
                             smfParser.parse(lineNumber, line, errorList);
                             smallMoleculeFeatureMap.put(lineNumber, smfParser.
                                 getRecord());
+                            checkUniqueRowId(smfIdLines, smfParser.getRecord().
+                                getSmfId(), lineNumber, "SMF_ID");
 
                             break;
                         case 12:
@@ -905,6 +931,8 @@ public class MzTabFileParser {
                             smeParser.parse(lineNumber, line, errorList);
                             smallMoleculeEvidenceMap.put(lineNumber, smeParser.
                                 getRecord());
+                            checkUniqueRowId(smeIdLines, smeParser.getRecord().
+                                getSmeId(), lineNumber, "SME_ID");
 
                             break;
                         default:
@@ -932,168 +960,278 @@ public class MzTabFileParser {
         logSectionEnd(lastSection, lastSectionStart, lastSectionLine);
         stage(STAGE_AFTER_LINES);
         timed("refineNormalMetadata", () -> mtdParser.refineNormalMetadata());
-        // mzTab-M 2.0 requires the small molecule summary section; profiles
-        // without it came with mzTab-M 2.1 (#297)
+        // mzTab-M 2.0 requires the small molecule summary section (2.0
+        // l.4-6); profiles without it came with mzTab-M 2.1 (#297, #422)
         if (smhParser == null && MzTab21ContentValidator.declares20(
             mtdParser.getMetadata())) {
-            errorList.add(new MZTabError(LogicalErrorType.MzTab21Content, -1,
-                mtdParser.getMetadata().getMzTabVersion(),
-                NO_SUMMARY_SECTION));
+            errorList.add(new MZTabError(
+                LogicalErrorType.NoSmallMoleculeSummarySection, -1,
+                mtdParser.getMetadata().getMzTabVersion()));
         }
 
         // Warnings and infos do not prevent the model; with isEmpty() a file
-        // got a model at level Error but none at level Info.
-        if (!errorList.hasErrors()) {
+        // got a model at level Error but none at level Info. Errors of the
+        // checks below do not prevent it either.
+        boolean readable = !errorList.hasErrors();
+        Metadata metadata = mtdParser.getMetadata();
+        // The checks below run on whatever rows were read, also after errors
+        // (#420). A value that could not be read is skipped, so that an error
+        // does not cause follow-up messages.
+        ReadFailures failures = readFailures();
+        if (smlParser != null) {
+            checkReliability(metadata, smallMoleculeSummaryMap, failures);
+            checkColunitMapping(smhParser.getFactory(), Optional.ofNullable(
+                metadata.getColunitSmallMolecule()),
+                Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE,
+                MzTabAccess.Properties.smallMoleculeSummary);
+        }
+        if (smfParser != null) {
+            checkColunitMapping(sfhParser.getFactory(), Optional.ofNullable(
+                metadata.getColunitSmallMoleculeFeature()),
+                Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_FEATURE,
+                MzTabAccess.Properties.smallMoleculeFeature);
+        }
+        if (smeParser != null) {
+            checkColunitMapping(sehParser.getFactory(), Optional.ofNullable(
+                metadata.getColunitSmallMoleculeEvidence()),
+                Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_EVIDENCE,
+                MzTabAccess.Properties.smallMoleculeEvidence);
+        }
+        //check ID refs, starting at SML level
+        if (smlParser != null && smfParser != null) {
+            checkIdRefs(smallMoleculeSummaryMap, SmallMoleculeSummary::getSmfIdRefs,
+                SmallMoleculeSummary::getSmlId, SMF_ID_REFS,
+                SmallMoleculeSummary.JSON_PROPERTY_SMF_ID_REFS,
+                MzTabAccess.Properties.smallMoleculeSummary,
+                smallMoleculeFeatureMap, SmallMoleculeFeature::getSmfId, SMF_ID,
+                MzTabAccess.Properties.smallMoleculeFeature, failures);
+        }
+        // also without an SML section, which is Error-2036 in mzTab-M 2.0 (#382)
+        if (smfParser != null && smeParser != null) {
+            checkIdRefs(smallMoleculeFeatureMap, SmallMoleculeFeature::getSmeIdRefs,
+                SmallMoleculeFeature::getSmfId, SME_ID_REFS,
+                SmallMoleculeFeature.JSON_PROPERTY_SME_ID_REFS,
+                MzTabAccess.Properties.smallMoleculeFeature,
+                smallMoleculeEvidenceMap, SmallMoleculeEvidence::getSmeId, SME_ID,
+                MzTabAccess.Properties.smallMoleculeEvidence, failures);
+        }
+        // Determine/verify the mzTab-profile and enforce the profile-driven
+        // table presence, cross-reference and conditional-field rules.
+        long profileStart = System.nanoTime();
+        List<MZTabError> profileErrors = new MzTabProfileValidator().
+            validateProfile(metadata,
+                smallMoleculeSummaryMap, smallMoleculeFeatureMap,
+                smallMoleculeEvidenceMap, failures);
+        for (MZTabError profileError : profileErrors) {
+            errorList.add(profileError);
+        }
+        LOGGER.debug("profile validation: {} messages, {} ms",
+            profileErrors.size(), millisSince(profileStart));
+
+        if (readable) {
             mzTabFile = new MzTab();
-            mzTabFile.metadata(mtdParser.getMetadata());
+            mzTabFile.metadata(metadata);
             for (Integer id : commentMap.keySet()) {
                 mzTabFile.addCommentItem(commentMap.get(id));
             }
-
             if (smlParser != null) {
-
                 for (Integer id : smallMoleculeSummaryMap.keySet()) {
                     mzTabFile.addSmallMoleculeSummaryItem(
-                        smallMoleculeSummaryMap.get(
-                            id));
+                        smallMoleculeSummaryMap.get(id));
                 }
-                //check that reliability values are correct
-                if (mzTabFile.getMetadata().
-                    getSmallMoleculeIdentificationReliability() == null) {
-                    Pattern p = Pattern.compile(REGEX_DEFAULT_RELIABILITY);
-                    // the keys are the lines of the rows
-                    for (Map.Entry<Integer, SmallMoleculeSummary> row : smallMoleculeSummaryMap.
-                        entrySet()) {
-                        SmallMoleculeSummary smi = row.getValue();
-                        String reliability = smi.getReliability();
-                        if (reliability == null) {
-                            // "null" was reported as Warn-2092 (#400).
-                            continue;
-                        }
-                        Matcher matcher = p.matcher(reliability);
-                        if (!matcher.matches()) {
-                            errorList.add(new MZTabError(
-                                FormatErrorType.RegexMismatch, row.getKey(),
-                                SmallMoleculeSummary.JSON_PROPERTY_RELIABILITY, reliability,
-                                MzTabAccess.Properties.smallMoleculeSummary.
-                                    getPropertyName(), "" + smi.getSmlId(),
-                                REGEX_DEFAULT_RELIABILITY).column(
-                                    SmallMoleculeSummary.JSON_PROPERTY_RELIABILITY));
-                        }
-                    }
-                }
-                checkColunitMapping(smhParser.getFactory(), Optional.ofNullable(
-                    mzTabFile.
-                        getMetadata().
-                        getColunitSmallMolecule()),
-                    Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE,
-                    MzTabAccess.Properties.smallMoleculeSummary);
             }
-
             if (smfParser != null) {
                 for (Integer id : smallMoleculeFeatureMap.keySet()) {
-                    SmallMoleculeFeature smf
-                        = smallMoleculeFeatureMap.get(
-                            id);
-                    mzTabFile.addSmallMoleculeFeatureItem(smf);
+                    mzTabFile.addSmallMoleculeFeatureItem(
+                        smallMoleculeFeatureMap.get(id));
                 }
-                checkColunitMapping(sfhParser.getFactory(), Optional.ofNullable(
-                    mzTabFile.
-                        getMetadata().
-                        getColunitSmallMoleculeFeature()),
-                    Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_FEATURE,
-                    MzTabAccess.Properties.smallMoleculeFeature);
             }
             if (smeParser != null) {
                 for (Integer id : smallMoleculeEvidenceMap.keySet()) {
                     mzTabFile.addSmallMoleculeEvidenceItem(
-                        smallMoleculeEvidenceMap.get(
-                            id));
-                }
-                checkColunitMapping(sehParser.getFactory(), Optional.ofNullable(
-                    mzTabFile.
-                        getMetadata().
-                        getColunitSmallMoleculeEvidence()),
-                    Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_EVIDENCE,
-                    MzTabAccess.Properties.smallMoleculeEvidence
-                );
-            }
-            //check ID refs, starting at SML level
-            if (smlParser != null && smfParser != null) {
-                for (Integer id : smallMoleculeSummaryMap.keySet()) {
-                    SmallMoleculeSummary sms = smallMoleculeSummaryMap.get(id);
-                    Set<Integer> smfIdRefs = new HashSet<>(sms.getSmfIdRefs());
-                    Set<Integer> definedIds = smallMoleculeFeatureMap.values().
-                        stream().
-                        map((t) ->
-                        {
-                            return t.getSmfId();
-                        }).
-                        collect(Collectors.toSet());
-                    smfIdRefs.removeAll(definedIds);
-                    if (!smfIdRefs.isEmpty()) {
-                        for (Integer smfRefId : smfIdRefs) {
-                            //raise a warning about unmatched SMF id
-                            //Reference id "{0}" for column "{1}" from element "{2}" in section "{3}" to section "{4}" must have a matching element defined.
-                            errorList.add(new MZTabError(
-                                LogicalErrorType.UnknownRefId, id, "" + smfRefId,
-                                SmallMoleculeSummary.JSON_PROPERTY_SMF_ID_REFS, "" + sms.getSmlId(),
-                                MzTabAccess.Properties.smallMoleculeSummary.
-                                    getPropertyName(),
-                                MzTabAccess.Properties.smallMoleculeFeature.
-                                    getPropertyName()).column("SMF_ID_REFS"));
-                        }
-                    }
-                }
-                if (smeParser != null) {
-                    for (Integer id : smallMoleculeFeatureMap.keySet()) {
-                        SmallMoleculeFeature smf = smallMoleculeFeatureMap.get(
-                            id);
-                        Set<Integer> smeIdRefs = new HashSet<>(smf.
-                            getSmeIdRefs());
-                        Set<Integer> definedIds = smallMoleculeEvidenceMap.
-                            values().
-                            stream().
-                            map((t) ->
-                            {
-                                return t.getSmeId();
-                            }).
-                            collect(Collectors.toSet());
-                        smeIdRefs.removeAll(definedIds);
-                        if (!smeIdRefs.isEmpty()) {
-                            for (Integer smeRefId : smeIdRefs) {
-                                //raise a warning about unmatched SMF id
-                                //Reference id "{0}" for column "{1}" from element "{2}" in section "{3}" to section "{4}" must have a matching element defined.
-                                errorList.add(new MZTabError(
-                                    LogicalErrorType.UnknownRefId, id,
-                                    "" + smeRefId,
-                                    SmallMoleculeFeature.JSON_PROPERTY_SME_ID_REFS, "" + smf.getSmfId(),
-                                    MzTabAccess.Properties.smallMoleculeFeature.
-                                        getPropertyName(),
-                                    MzTabAccess.Properties.smallMoleculeEvidence.
-                                        getPropertyName()).column("SME_ID_REFS"));
-                            }
-                        }
-                    }
+                        smallMoleculeEvidenceMap.get(id));
                 }
             }
-            // Determine/verify the mzTab-profile and enforce the profile-driven
-            // table presence, cross-reference and conditional-field rules.
-            long profileStart = System.nanoTime();
-            List<MZTabError> profileErrors = new MzTabProfileValidator().
-                validateProfile(mzTabFile.getMetadata(),
-                    smallMoleculeSummaryMap, smallMoleculeFeatureMap,
-                    smallMoleculeEvidenceMap);
-            for (MZTabError profileError : profileErrors) {
-                errorList.add(profileError);
-            }
-            LOGGER.debug("profile validation: {} messages, {} ms",
-                profileErrors.size(), millisSince(profileStart));
         }
         // after the model: a missing reference between metadata elements is
         // an error, but does not prevent reading the file
         timed("refineReferences", () -> mtdParser.refineReferences());
 
+    }
+
+    private static final String SMF_ID_REFS = "SMF_ID_REFS";
+    private static final String SME_ID_REFS = "SME_ID_REFS";
+    private static final String SMF_ID = "SMF_ID";
+    private static final String SME_ID = "SME_ID";
+    private static final String WHOLE_LINE = "";
+
+    /**
+     * Checks the reliability of the SML rows against the default 1-4 scheme
+     * when the file declares no small_molecule-identification_reliability.
+     */
+    private void checkReliability(Metadata metadata,
+        SortedMap<Integer, SmallMoleculeSummary> smallMoleculeSummaryMap,
+        ReadFailures failures) throws MZTabErrorOverflowException {
+        if (metadata.getSmallMoleculeIdentificationReliability() != null
+            || failures.metadataKey(
+                Metadata.JSON_PROPERTY_SMALL_MOLECULE_IDENTIFICATION_RELIABILITY)) {
+            return;
+        }
+        Pattern p = Pattern.compile(REGEX_DEFAULT_RELIABILITY);
+        // the keys are the lines of the rows
+        for (Map.Entry<Integer, SmallMoleculeSummary> row : smallMoleculeSummaryMap.
+            entrySet()) {
+            SmallMoleculeSummary smi = row.getValue();
+            String reliability = smi == null ? null : smi.getReliability();
+            if (reliability == null || failures.cell(row.getKey(),
+                SmallMoleculeSummary.JSON_PROPERTY_RELIABILITY)) {
+                // "null" was reported as Warn-2092 (#400).
+                continue;
+            }
+            Matcher matcher = p.matcher(reliability);
+            if (!matcher.matches()) {
+                errorList.add(new MZTabError(
+                    FormatErrorType.RegexMismatch, row.getKey(),
+                    SmallMoleculeSummary.JSON_PROPERTY_RELIABILITY, reliability,
+                    MzTabAccess.Properties.smallMoleculeSummary.
+                        getPropertyName(), "" + smi.getSmlId(),
+                    REGEX_DEFAULT_RELIABILITY).column(
+                        SmallMoleculeSummary.JSON_PROPERTY_RELIABILITY));
+            }
+        }
+    }
+
+    /**
+     * Reports each reference of a row to a row of the next table that is not
+     * defined. A reference in a cell that could not be read is not checked;
+     * if the ID of a row of the next table could not be read, no reference to
+     * that table is checked, as it may be the referenced row (#420).
+     */
+    private <R, T> void checkIdRefs(SortedMap<Integer, R> rows,
+        Function<R, List<Integer>> refsOf, Function<R, Integer> idOf,
+        String refsColumn, String refsProperty,
+        MzTabAccess.Properties section, SortedMap<Integer, T> targets,
+        Function<T, Integer> targetIdOf, String targetIdColumn,
+        MzTabAccess.Properties targetSection, ReadFailures failures)
+        throws MZTabErrorOverflowException {
+        Set<Integer> definedIds = new HashSet<>();
+        for (Map.Entry<Integer, T> target : targets.entrySet()) {
+            Integer id = target.getValue() == null ? null : targetIdOf.apply(
+                target.getValue());
+            if (id == null || failures.cell(target.getKey(), targetIdColumn)) {
+                return;
+            }
+            definedIds.add(id);
+        }
+        for (Map.Entry<Integer, R> row : rows.entrySet()) {
+            R record = row.getValue();
+            if (record == null || refsOf.apply(record) == null
+                || failures.cell(row.getKey(), refsColumn)) {
+                continue;
+            }
+            Set<Integer> unknownIds = new TreeSet<>();
+            for (Integer ref : refsOf.apply(record)) {
+                if (ref != null && !definedIds.contains(ref)) {
+                    unknownIds.add(ref);
+                }
+            }
+            for (Integer unknownId : unknownIds) {
+                //Reference id "{0}" for column "{1}" from element "{2}" in section "{3}" to section "{4}" must have a matching element defined.
+                errorList.add(new MZTabError(
+                    LogicalErrorType.UnknownRefId, row.getKey(), "" + unknownId,
+                    refsProperty, "" + idOf.apply(record),
+                    section.getPropertyName(),
+                    targetSection.getPropertyName()).column(refsColumn));
+            }
+        }
+    }
+
+    /**
+     * The cells and metadata keys of the file that have an error so far, or
+     * that were reported missing.
+     */
+    private ReadFailures readFailures() {
+        Map<Integer, Set<String>> cells = new HashMap<>();
+        Set<String> keys = new HashSet<>();
+        for (MZTabError error : errorList.getErrorList()) {
+            if (error.getType().getLevel() != MZTabErrorType.Level.Error) {
+                continue;
+            }
+            // reported at the table header, but about a metadata key
+            if (error.getType() == LogicalErrorType.NoSmallMoleculeQuantificationUnit) {
+                keys.add(Metadata.JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT);
+            } else if (error.getType()
+                == LogicalErrorType.NoSmallMoleculeFeatureQuantificationUnit) {
+                keys.add(
+                    Metadata.JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT);
+            }
+            int line = error.getLineNumber();
+            if (line > 0) {
+                cells.computeIfAbsent(line, l -> new HashSet<>()).add(
+                    error.getColumn() == null ? WHOLE_LINE : error.getColumn());
+                String key = lineIndex.metadataKeyAt(line);
+                if (key != null) {
+                    keys.add(key);
+                }
+            } else if (error.getLocation() != null
+                && error.getLocation().getMetadataKey() != null) {
+                keys.add(error.getLocation().getMetadataKey());
+            }
+        }
+        if (cells.isEmpty() && keys.isEmpty()) {
+            return ReadFailures.NONE;
+        }
+        return new ReadFailures() {
+            @Override
+            public boolean cell(int line, String column) {
+                Set<String> row = cells.get(line);
+                if (row != null && (row.contains(WHOLE_LINE) || row.contains(column))) {
+                    return true;
+                }
+                // a column of the header that could not be read
+                OptionalInt header = lineIndex.headerLineOf(line);
+                if (header.isEmpty()) {
+                    return false;
+                }
+                Set<String> headerColumns = cells.get(header.getAsInt());
+                return headerColumns != null && headerColumns.contains(column);
+            }
+
+            @Override
+            public boolean metadataKey(String key) {
+                for (String failed : keys) {
+                    if (failed.equals(key) || failed.startsWith(key + "[")
+                        || failed.startsWith(key + "-")) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        };
+    }
+
+    /**
+     * SML_ID, SMF_ID and SME_ID are each "a within file unique identifier"
+     * of the row (mzTab-M 2.0, mzTab_m_2_0_schema.adoc l. 1002, 1354, 1559;
+     * the same in the 2.1 draft). A repeated
+     * identifier is reported at the later row, with the line of the first
+     * one (#413).
+     *
+     * @param idLines the line of the first row with each identifier of the table
+     * @param id the identifier of the row, null if it could not be read
+     * @param lineNumber the line of the row
+     * @param column the identifier column
+     */
+    private void checkUniqueRowId(Map<Integer, Integer> idLines, Integer id,
+        int lineNumber, String column) {
+        if (id == null) {
+            return;
+        }
+        Integer firstLine = idLines.putIfAbsent(id, lineNumber);
+        if (firstLine != null) {
+            errorList.add(new MZTabError(LogicalErrorType.DuplicateRowId,
+                lineNumber, column, "" + id, "" + firstLine).column(column));
+        }
     }
 
     protected void checkColunitMapping(MZTabColumnFactory columnFactory,
@@ -1112,6 +1250,18 @@ public class MzTabFileParser {
                         mzTabSection.
                             getPropertyName()).location(Locations.metadataKey(
                                 colUnitProperty)));
+                } else if (column instanceof AbundanceColumn) {
+                    // colunit-small_molecule and colunit-small_molecule_feature
+                    // "MUST NOT be used to define a unit for quantification
+                    // columns" (mzTab-M 2.0 field reference, l.941 and l.960)
+                    // (#421)
+                    errorList.add(new MZTabError(
+                        LogicalErrorType.ColunitQuantificationColumn, -1,
+                        colUnitProperty, columnName,
+                        Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE.equals(colUnitProperty)
+                            ? Metadata.JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT
+                            : Metadata.JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT).
+                        location(Locations.metadataKey(colUnitProperty)));
                 }
             });
     }

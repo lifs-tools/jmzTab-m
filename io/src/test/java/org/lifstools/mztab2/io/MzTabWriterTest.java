@@ -265,9 +265,13 @@ public class MzTabWriterTest {
             MZTabErrorType.Level.Info, 500);
         //we expect errors here, since our test file has neither summary, feature nor evidence sections.
         //As profile M (metadata only), quantification_method and database are no longer required;
-        //the remaining errors are the profile-independent study_variable and ms_run scan_polarity checks.
+        //the remaining errors are the profile-independent study_variable and ms_run scan_polarity checks,
+        //and Warn-2100 for the format of ms_run[2] without id_format (#421).
         assertFalse(errors.isEmpty());
-        assertEquals(4, errors.size(), errors.toString());
+        //The profile is checked also when the file has errors (#420): quantification_method
+        //and database[1-n], mandatory in mzTab-M 2.0 (#416), and one Info-2057;
+        //and Warn-2100 for the format of ms_run[2] without id_format (#421).
+        assertEquals(8, errors.size(), errors.toString());
 //        MzTab mzTabReRead = parser.getMZTabFile();
 //        Assert.assertEquals(mzTabFile, mzTabReRead);
     }
@@ -285,9 +289,10 @@ public class MzTabWriterTest {
     public void testReadWriteRoundtripWithJacksonLipidomicsExample() throws IOException, URISyntaxException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "lipidomics-example.mzTab", MZTabErrorType.Level.Warn,
-            // Warn-1054 and Warn-1055 for its column order (#414), which the
-            // writer does not write
-            2);
+            // Warn-1054 and Warn-1055 for its column order (#414), 2 Warn-1057
+            // for the scientific notation of the SML and SMF tables (#384); the
+            // writer writes none of them
+            4);
         File tempFile = File.createTempFile("testReadWriteRoundtripWithJackson",
             ".mztab");
         MzTabNonValidatingWriter writer = new MzTabNonValidatingWriter();
@@ -321,7 +326,9 @@ public class MzTabWriterTest {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "StandardMix_positive_exportPositionLevel.mzTab",
             MZTabErrorType.Level.Warn,
-            0);
+            2);
+        // 2: Warn-1057 for the scientific notation of the SML and SMF
+        // tables; the writer writes plain decimals, so the output has none (#384)
         File tempFile = File.createTempFile(
             "testReadWriteRoundtripWithJacksonLipidomicsStdMix",
             ".mztab");
@@ -339,7 +346,9 @@ public class MzTabWriterTest {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "MouseLiver_negative.mzTab",
             MZTabErrorType.Level.Warn,
-            0);
+            2);
+        // 2: Warn-1057 for the scientific notation of the SML and SMF
+        // tables; the writer writes plain decimals, so the output has none (#384)
         File tempFile = File.createTempFile(
             "testReadWriteRoundtripWithJacksonLipidomicsMouseLiver",
             ".mztab");
