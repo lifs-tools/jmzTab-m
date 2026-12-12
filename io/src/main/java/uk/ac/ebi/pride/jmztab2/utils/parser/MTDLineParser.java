@@ -334,6 +334,7 @@ public class MTDLineParser extends MZTabLineParser {
                     lineNumber, Error_Header + defineLabel, valueLabel, pub));
             }
         }
+        checkPublicationTypeCase(defineLabel, valueLabel);
         Publication publications = null;
         try {
             publications = parsePublicationItems(context.
@@ -352,6 +353,30 @@ public class MTDLineParser extends MZTabLineParser {
 
         return publications;
 
+    }
+
+    /**
+     * Warns about a publication type that is not in lower case, e.g.
+     * "PUBMED:", once per value. "PubMed ids must be prefixed by "pubmed:",
+     * DOIs by "doi:"" (mzTab-M 2.0, publication[1-n]) has no MUST, so the
+     * type is read in any case with a warning (#383).
+     */
+    private void checkPublicationTypeCase(String defineLabel, String valueLabel) {
+        for (String item : valueLabel.split("\\|")) {
+            String pub = item.trim();
+            int colon = pub.indexOf(MZTabConstants.COLON);
+            if (colon < 0) {
+                continue;
+            }
+            String type = pub.substring(0, colon);
+            String lowerCase = type.toLowerCase(Locale.ROOT);
+            if (!type.equals(lowerCase) && (lowerCase.equals("pubmed")
+                || lowerCase.equals("doi"))) {
+                errorList.add(new MZTabError(LogicalErrorType.PublicationTypeCase,
+                    lineNumber, Error_Header + defineLabel, valueLabel, type, lowerCase));
+                return;
+            }
+        }
     }
 
     /**

@@ -433,6 +433,14 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType SmeNotReferenced = createError(Category.Logical, "SmeNotReferenced");
 
+    /**
+     * Constant <code>PublicationTypeCase</code>: the type of a publication
+     * identifier is not in lower case, e.g. <code>PUBMED:</code>. mzTab-M 2.0
+     * asks for the prefixes "pubmed:" and "doi:" without a MUST, so this is a
+     * warning (#383); jmzTab-m 2.1 reports it as Error-1014.
+     */
+    public static final MZTabErrorType PublicationTypeCase = createWarn(Category.Logical, "PublicationTypeCase");
+
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
         MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
@@ -453,7 +461,8 @@ public final class LogicalErrorType extends MZTabErrorType {
         DuplicateRowId,
         NegativeCharge,
         UndeclaredDatabasePrefix, MsRunFormatPairing, ColunitQuantificationColumn,
-        AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced
+        AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced,
+        PublicationTypeCase
     };
     
     public static MZTabErrorType[] getValues() {

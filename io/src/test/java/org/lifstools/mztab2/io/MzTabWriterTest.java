@@ -289,9 +289,10 @@ public class MzTabWriterTest {
     public void testReadWriteRoundtripWithJacksonLipidomicsExample() throws IOException, URISyntaxException, MZTabException {
         MzTab mzTabFile = TestResources.parseResource(EXTRACT_FILES.getBaseDir(),
             "lipidomics-example.mzTab", MZTabErrorType.Level.Warn,
-            2);
-        // 2: Warn-1057 for the scientific notation of the SML and SMF
-        // tables; the writer writes plain decimals, so the output has none (#384)
+            // Warn-1054 and Warn-1055 for its column order (#414), 2 Warn-1057
+            // for the scientific notation of the SML and SMF tables (#384); the
+            // writer writes none of them
+            4);
         File tempFile = File.createTempFile("testReadWriteRoundtripWithJackson",
             ".mztab");
         MzTabNonValidatingWriter writer = new MzTabNonValidatingWriter();

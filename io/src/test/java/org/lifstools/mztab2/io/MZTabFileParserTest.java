@@ -87,7 +87,9 @@ public class MZTabFileParserTest {
             Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 2, false),
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 2, false),
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 2, false),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 2, false),
+            // Warn-1054: chemical_name before database_identifier, Warn-1055:
+            // opt_global_mass_error before spectra_ref (#414); 2 Warn-1057 (#384)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 4, false),
             Arguments.of(LIPIDOMICS_EXAMPLE_WRONG_MSSCAN_REF, MZTabErrorType.Level.Error, 1, true),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
             // MTD-only file: mzTab-M 2.0 requires the small molecule summary

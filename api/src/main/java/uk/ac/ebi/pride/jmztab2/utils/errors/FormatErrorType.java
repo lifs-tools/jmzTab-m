@@ -316,6 +316,21 @@ public final class FormatErrorType extends MZTabErrorType {
     public static final MZTabErrorType ColunitQuantificationColumnWarn = createWarn(Format, "ColunitQuantificationColumnWarn");
 
 
+    /**
+     * Constant <code>ColumnOrder</code>: a column of a table comes after a
+     * column that the specification puts after it. The order of columns
+     * MUST follow the specification, but jmzTab-m reads the columns by their
+     * header, so this is a warning, once per header line (#414).
+     */
+    public static final MZTabErrorType ColumnOrder = createWarn(Format, "ColumnOrder");
+
+    /**
+     * Constant <code>OptionalColumnNotAtEnd</code>: an opt_ column comes
+     * before a column that the specification defines; optional columns are
+     * added to the end of a table. A warning, once per header line (#414).
+     */
+    public static final MZTabErrorType OptionalColumnNotAtEnd = createWarn(Format, "OptionalColumnNotAtEnd");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
@@ -323,7 +338,8 @@ public final class FormatErrorType extends MZTabErrorType {
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, ChemicalStructureSyntax, DatabasePrefix,
         TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList,
         IntegerBelowMinimum, OptColumnNameDot, InfinityValue, ScientificNotation,
-        MTDDefineLabelCase, ColunitQuantificationColumnWarn
+        MTDDefineLabelCase, ColunitQuantificationColumnWarn,
+        ColumnOrder, OptionalColumnNotAtEnd
     };
 
     public static MZTabErrorType[] getValues() {

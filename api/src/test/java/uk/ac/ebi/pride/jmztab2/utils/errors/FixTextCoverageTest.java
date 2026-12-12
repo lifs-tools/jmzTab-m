@@ -39,17 +39,20 @@ class FixTextCoverageTest {
         // + 1 format IntegerBelowMinimum (1052, #415)
         // + 1 logical NegativeCharge (2094, #415)
         // + 1 format OptColumnNameDot (1053, #419)
-        assertEquals(155, allTypes().count());
+        assertEquals(158, allTypes().count());
         // + 2 format InfinityValue (1056) and ScientificNotation (1057, #384)
-        assertEquals(155, allTypes().count());
+        assertEquals(158, allTypes().count());
         // + 1 format MTDDefineLabelCase (1058, #417)
         // + 1 logical UndeclaredDatabasePrefix (2099, #418)
         // + 1 format ColunitQuantificationColumnWarn (1059), 2 logical MsRunFormatPairing (2100) and ColunitQuantificationColumn (2101) (#421)
-        assertEquals(155, allTypes().count());
-        assertEquals(155, allTypes().count());
+        assertEquals(158, allTypes().count());
+        assertEquals(158, allTypes().count());
         // + 1 format JoinedReferenceList (1051, #406)
         // + 3 logical AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced (2095-2097, #382)
-        assertEquals(155, allTypes().count());
+        assertEquals(158, allTypes().count());
+        // + 1 logical PublicationTypeCase (2098, #383)
+        // + 2 format ColumnOrder, OptionalColumnNotAtEnd (1054, 1055, #414)
+        assertEquals(158, allTypes().count());
     }
 
     @ParameterizedTest

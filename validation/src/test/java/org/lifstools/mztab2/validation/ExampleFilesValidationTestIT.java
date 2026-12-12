@@ -88,7 +88,8 @@ public class ExampleFilesValidationTestIT {
             // not reported (#422).
             // + 2 Warn-1057 (#384) for the files whose SML and SMF numbers are in
             // scientific notation, e.g. 4.448784E-05
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 2, 6),
+            // + Warn-1054 and Warn-1055 for its column order (#414)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 4, 6),
             Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 0, 11),
             // + Info-2094 for the negative charges of the SMF and of the SME table (#415),
             // + 2 Warn-1057 for numbers in scientific notation (#384)
@@ -98,7 +99,8 @@ public class ExampleFilesValidationTestIT {
             Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 2, 5),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 0, 4),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 2, 0),
+            // Warn-1054 and Warn-1055 (#414), 2 Warn-1057 (#384)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 4, 0),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0)
         );
     }
