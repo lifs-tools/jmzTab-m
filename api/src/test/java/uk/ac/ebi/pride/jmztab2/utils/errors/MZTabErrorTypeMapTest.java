@@ -66,9 +66,9 @@ public class MZTabErrorTypeMapTest {
         // + 1 logical NoDatabaseVersion (2091, #403)
         // + 1 format BareIndexReference (1050, #404)
         // + 1 logical NullReliability (2092, #400)
-        assertEquals(165, result.size());
         // + 1 format JoinedReferenceList (1051, #406)
-        assertEquals(165, result.size());
+        // + 1 logical DuplicateRowId (2093, #413)
+        assertEquals(166, result.size());
     }
     
 }
