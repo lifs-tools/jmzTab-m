@@ -89,11 +89,12 @@ public class MZTabFileParserTest {
             Arguments.of(LIPIDOMICS_EXAMPLE_WRONG_MSSCAN_REF, MZTabErrorType.Level.Error, 1, true),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Error, 0, false),
-            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
+            // ms_run[2]-format without ms_run[2]-id_format: Warn-2100 (#421)
+            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Warn, 1, false),
             // MTD-only file: inferred profile M (1 info) plus 5 profile/content
             // mismatch infos for the conditional metadata fields present without
-            // their related tables.
-            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 6, false),
+            // their related tables, and Warn-2100 (#421).
+            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 7, false),
             // xcms-test-export is an M+S+F file (summary + feature, no evidence):
             // 1 discouraged-combination warning, 1 database mismatch info and
             // 1 error for the placeholder SML row without SMF_ID_REFS (the

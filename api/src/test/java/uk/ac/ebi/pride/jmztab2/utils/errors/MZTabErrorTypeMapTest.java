@@ -69,7 +69,8 @@ public class MZTabErrorTypeMapTest {
         // + 1 format JoinedReferenceList (1051, #406)
         // + 1 format MTDDefineLabelCase (1058, #417)
         // + 1 logical UndeclaredDatabasePrefix (2099, #418)
-        assertEquals(167, result.size());
+        // + 1 format ColunitQuantificationColumnWarn (1059), 2 logical MsRunFormatPairing (2100) and ColunitQuantificationColumn (2101) (#421)
+        assertEquals(170, result.size());
     }
     
 }

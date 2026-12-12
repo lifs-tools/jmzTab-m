@@ -50,6 +50,7 @@ import org.slf4j.LoggerFactory;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.AbundanceColumn;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NEW_LINE;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.REGEX_DEFAULT_RELIABILITY;
@@ -1149,8 +1150,30 @@ public class MzTabFileParser {
                         mzTabSection.
                             getPropertyName()).location(Locations.metadataKey(
                                 colUnitProperty)));
+                } else if (column instanceof AbundanceColumn) {
+                    errorList.add(colunitForQuantificationColumn(colUnitProperty,
+                        columnName).location(Locations.metadataKey(
+                            colUnitProperty)));
                 }
             });
+    }
+
+    /**
+     * A colunit line for a quantification (abundance) column (#421). For
+     * colunit-small_molecule_feature it "MUST NOT be used to define a unit
+     * for quantification columns" (mzTab-M 2.1 field reference, l.1291):
+     * Error-2101. For colunit-small_molecule, mzTab-M 2.1 only notes "Not for
+     * quantification columns" (l.1275): Warn-1059.
+     */
+    private static MZTabError colunitForQuantificationColumn(
+        String colUnitProperty, String columnName) {
+        if (Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE.equals(colUnitProperty)) {
+            return new MZTabError(FormatErrorType.ColunitQuantificationColumnWarn,
+                -1, colUnitProperty, columnName);
+        }
+        return new MZTabError(LogicalErrorType.ColunitQuantificationColumn, -1,
+            colUnitProperty, columnName,
+            Metadata.JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT);
     }
 
     /**
