@@ -272,12 +272,22 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType JoinedReferenceList = createWarn(Format, "JoinedReferenceList");
 
+    /**
+     * Constant <code>MTDDefineLabelCase</code>: a metadata key whose case
+     * differs from the key of the specification, e.g. MS_RUN[1]-Location. The
+     * line is read. mzTab-M 2.0 has no rule on the case of keys, so jmzTab-m
+     * 1.0.x warns (#417); mzTab-M 2.1 makes field names case-sensitive, so
+     * jmzTab-m 2.1 reports such a key as Error-1009 MTDDefineLabel (#250).
+     */
+    public static final MZTabErrorType MTDDefineLabelCase = createWarn(Format, "MTDDefineLabelCase");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, MZTabVersionUnsupported, ChemicalStructureSyntax, DatabasePrefix,
-        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList
+        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList,
+        MTDDefineLabelCase
     };
 
     public static MZTabErrorType[] getValues() {
