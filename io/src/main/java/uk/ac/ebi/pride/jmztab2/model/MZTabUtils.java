@@ -17,6 +17,7 @@ package uk.ac.ebi.pride.jmztab2.model;
 
 import org.lifstools.mztab2.model.IndexedElement;
 import org.lifstools.mztab2.model.IndexedElementImpl;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
@@ -58,9 +59,92 @@ public class MZTabUtils {
         MZTabUtils.class);
 
     /**
-     * If ratios are included and the denominator is zero, the "INF" value MUST
-     * be used. If the result leads to calculation errors (for example 0/0),
-     * this MUST be reported as "not a number" ("NaN").
+     * The lexical form of
+     * <a href="https://www.w3.org/TR/xmlschema-2/#decimal">xs:decimal</a>,
+     * which mzTab-M numbers MUST follow (mzTab-M 2.1 l.315, 2.0 l.276): an
+     * optional sign, ASCII digits and an optional dot as decimal separator,
+     * e.g. -1.5, +2, 3. or .5. No exponent, no whitespace.
+     */
+    public static final Pattern XS_DECIMAL = Pattern.compile(
+        "[+-]?(\\d+(\\.\\d*)?|\\.\\d+)");
+
+    /**
+     * The lexical form of
+     * <a href="https://www.w3.org/TR/xmlschema-2/#integer">xs:integer</a>:
+     * an optional sign and ASCII digits.
+     */
+    public static final Pattern XS_INTEGER = Pattern.compile("[+-]?\\d+");
+
+    /**
+     * A decimal number in scientific notation, e.g. 6.5E2 or 1e-5, the
+     * finite lexical form of xs:double that xs:decimal does not have.
+     */
+    public static final Pattern SCIENTIFIC_NOTATION = Pattern.compile(
+        "[+-]?(\\d+(\\.\\d*)?|\\.\\d+)[eE][+-]?\\d+");
+
+    /**
+     * Constant <code>NEGATIVE_INFINITY="-INF"</code>, the xs:double form of
+     * negative infinity.
+     */
+    public static final String NEGATIVE_INFINITY = "-" + INFINITY;
+
+    /**
+     * The lexical form of a number of an mzTab-M decimal field (#384).
+     *
+     * mzTab-M 2.1 l.315-317 (2.0 l.276-278): numbers MUST follow xs:decimal;
+     * "NaN" is allowed for incalculable numbers and "null" for no data;
+     * "Scientific notation and infinity is explicitly not supported". Whether
+     * readers must reject infinity and scientific notation is still open
+     * (HUPO-PSI/mzTab-M#203 and #178), so both are read, with a warning.
+     * Forms that only Java reads, e.g. 1.5d, 0x1p3 or Infinity, are invalid.
+     */
+    public enum NumberForm {
+        /** xs:decimal, e.g. -1.5 */
+        DECIMAL,
+        /** "NaN", a number that could not be calculated */
+        NAN,
+        /** "INF" or "-INF", see HUPO-PSI/mzTab-M#203 */
+        INFINITY,
+        /** scientific notation, e.g. 6.5E2, see HUPO-PSI/mzTab-M#178 */
+        SCIENTIFIC,
+        /** anything else, e.g. 1.5d, 0x1p3, Infinity, 1,5 or " 1.5" */
+        INVALID;
+
+        /**
+         * The form of a value, which is not trimmed.
+         *
+         * @param value the value, not the null marker.
+         * @return the form, INVALID for null.
+         */
+        public static NumberForm of(String value) {
+            if (value == null) {
+                return INVALID;
+            }
+            if (XS_DECIMAL.matcher(value).matches()) {
+                return DECIMAL;
+            }
+            if (CALCULATE_ERROR.equals(value)) {
+                return NAN;
+            }
+            if (MZTabConstants.INFINITY.equals(value) || NEGATIVE_INFINITY.equals(value)) {
+                return INFINITY;
+            }
+            if (SCIENTIFIC_NOTATION.matcher(value).matches()) {
+                return SCIENTIFIC;
+            }
+            return INVALID;
+        }
+    }
+
+    /**
+     * Writes a number of a decimal field. The spec says that numbers follow
+     * xs:decimal and that "Scientific notation and infinity is explicitly not
+     * supported" (mzTab-M 2.1 l.315-317, 2.0 l.276-278), so a finite value is
+     * written as a plain decimal, the shortest that reads back as the same
+     * double, as Double.toString gives it but without exponent, e.g. 756.0,
+     * 0.000013346352 for 1.3346352E-5, 0.00001 for 1.0E-5 and 10000000000
+     * for 1.0E10. NaN is written as "NaN", and so is infinity: a value that
+     * could not be calculated, e.g. a ratio with a zero denominator (#384).
      *
      * @see #parseDouble(String)
      * @param value a {@link java.lang.Double} object.
@@ -69,10 +153,47 @@ public class MZTabUtils {
     public static String printDouble(Double value) {
         if (value == null) {
             return NULL;
-        } else if (value.equals(Double.NaN)) {
+        } else if (value.isNaN() || value.isInfinite()) {
             return CALCULATE_ERROR;
-        } else if (value.equals(Double.POSITIVE_INFINITY)) {
-            return INFINITY;
+        } else {
+            return plain(value.toString());
+        }
+    }
+
+    /**
+     * A number from Double.toString or Float.toString without exponent; a
+     * number without exponent is kept as it is.
+     */
+    private static String plain(String number) {
+        if (number.indexOf('E') < 0) {
+            return number;
+        }
+        // 1.0E-5 is 0.00001, not 0.000010
+        return new BigDecimal(number).stripTrailingZeros().toPlainString();
+    }
+
+    /**
+     * Writes a number in its mzTab form: Double and Float as by
+     * {@link #printDouble(Double)}, BigDecimal without exponent, other
+     * numbers as by toString.
+     *
+     * @param value the number, may be null.
+     * @return the number, "null" for null.
+     */
+    public static String printNumber(Number value) {
+        if (value == null) {
+            return NULL;
+        } else if (value instanceof Double) {
+            return printDouble((Double) value);
+        } else if (value instanceof Float) {
+            Float f = (Float) value;
+            if (f.isNaN() || f.isInfinite()) {
+                return CALCULATE_ERROR;
+            }
+            // Float.toString keeps the float's own shortest form, e.g. 0.1
+            return plain(f.toString());
+        } else if (value instanceof BigDecimal) {
+            return ((BigDecimal) value).toPlainString();
         } else {
             return value.toString();
         }
@@ -593,8 +714,13 @@ public class MZTabUtils {
      * @return a {@link java.lang.Integer} object.
      */
     public static Integer parseInteger(String target) {
-        target = parseString(target);
-        if (target == null) {
+        if (parseString(target) == null) {
+            return null;
+        }
+        
+        // xs:integer only, without whitespace: Integer.parseInt also reads
+        // non-ASCII digits (#384)
+        if (!XS_INTEGER.matcher(target).matches()) {
             return null;
         }
         
@@ -610,37 +736,32 @@ public class MZTabUtils {
     }
 
     /**
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Reads a number of a decimal field (#384): an xs:decimal, "NaN", and,
+     * while HUPO-PSI/mzTab-M#203 and #178 are open, "INF", "-INF" and
+     * scientific notation, see {@link NumberForm}. The line parser warns
+     * about the latter two. Other forms that Java reads, e.g. 1.5d, 0x1p3,
+     * Infinity or a value with whitespace, are not numbers of mzTab-M.
      *
      * @param target a {@link java.lang.String} object.
-     * @return a {@link java.lang.Double} object.
+     * @return the number, null for null, "null" or an invalid number.
      */
     public static Double parseDouble(String target) {
-        target = parseString(target);
-        if (target == null) {
+        if (parseString(target) == null) {
             return null;
         }
         
-        Double value;
-        try {
-            value = Double.parseDouble(target);
-        } catch (NumberFormatException e) {
-            switch (target) {
-                case CALCULATE_ERROR:
-                    value = Double.NaN;
-                    break;
-                case INFINITY:
-                    value = Double.POSITIVE_INFINITY;
-                    break;
-                default:
-                    value = null;
-                    break;
-            }
+        switch (NumberForm.of(target)) {
+            case DECIMAL:
+            case SCIENTIFIC:
+                return Double.valueOf(target);
+            case NAN:
+                return Double.NaN;
+            case INFINITY:
+                return NEGATIVE_INFINITY.equals(target)
+                    ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+            default:
+                return null;
         }
-        
-        return value;
     }
 
     /**
@@ -651,11 +772,13 @@ public class MZTabUtils {
      * @return a {@link java.lang.Long} object.
      */
     public static Long parseLong(String target) {
-        target = parseString(target);
-        if (target == null) {
+        if (parseString(target) == null) {
             return null;
         }
         
+        if (!XS_INTEGER.matcher(target).matches()) {
+            return null;
+        }
         try {
             return Long.parseLong(target);
         } catch (NumberFormatException e) {

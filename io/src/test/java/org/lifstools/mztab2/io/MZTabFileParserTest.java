@@ -77,15 +77,17 @@ public class MZTabFileParserTest {
     );
 
     static Stream<Arguments> data() {
+        // 2: one Warn-1057 each for the SML and the SMF table, whose numbers
+        // are written in scientific notation, e.g. 4.448784E-05 (#384)
         return Stream.of(
             Arguments.of(MTBLS263, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(MOUSELIVER_NEGATIVE, MZTabErrorType.Level.Warn, 0, false),
+            Arguments.of(MOUSELIVER_NEGATIVE, MZTabErrorType.Level.Warn, 2, false),
             Arguments.of(MOUSELIVER_NEGATIVE_MZTAB_NULL_COLUNIT, MZTabErrorType.Level.Error, 1, false),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 2, false),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 2, false),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 2, false),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 2, false),
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 2, false),
             Arguments.of(LIPIDOMICS_EXAMPLE_WRONG_MSSCAN_REF, MZTabErrorType.Level.Error, 1, true),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Error, 0, false),

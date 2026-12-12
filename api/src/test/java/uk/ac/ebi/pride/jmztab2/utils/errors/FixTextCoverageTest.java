@@ -40,7 +40,9 @@ class FixTextCoverageTest {
         // + 1 format IntegerBelowMinimum (1052, #415)
         // + 1 logical NegativeCharge (2094, #415)
         // + 1 format OptColumnNameDot (1053, #419)
-        assertEquals(172, allTypes().count());
+        assertEquals(174, allTypes().count());
+        // + 2 format InfinityValue (1056) and ScientificNotation (1057, #384)
+        assertEquals(174, allTypes().count());
     }
 
     @ParameterizedTest
