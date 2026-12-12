@@ -53,6 +53,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.zip.GZIPInputStream;
 import uk.ac.ebi.pride.jmztab2.model.IMZTabColumn;
+import uk.ac.ebi.pride.jmztab2.model.AbundanceColumn;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.NEW_LINE;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.REGEX_DEFAULT_RELIABILITY;
@@ -744,6 +745,10 @@ public class MzTabFileParser {
         SortedMap<Integer, SmallMoleculeSummary> smallMoleculeSummaryMap = new TreeMap<>();
         SortedMap<Integer, SmallMoleculeFeature> smallMoleculeFeatureMap = new TreeMap<>();
         SortedMap<Integer, SmallMoleculeEvidence> smallMoleculeEvidenceMap = new TreeMap<>();
+        // the line of the first row with each SML_ID, SMF_ID and SME_ID (#413)
+        Map<Integer, Integer> smlIdLines = new HashMap<>();
+        Map<Integer, Integer> smfIdLines = new HashMap<>();
+        Map<Integer, Integer> smeIdLines = new HashMap<>();
 
         PositionMapping smlPositionMapping = null;
         PositionMapping smfPositionMapping = null;
@@ -844,6 +849,8 @@ public class MzTabFileParser {
                             smlParser.parse(lineNumber, line, errorList);
                             smallMoleculeSummaryMap.put(lineNumber, smlParser.
                                 getRecord());
+                            checkUniqueRowId(smlIdLines, smlParser.getRecord().
+                                getSmlId(), lineNumber, "SML_ID");
 
                             break;
                         case 10:
@@ -883,6 +890,8 @@ public class MzTabFileParser {
                             smfParser.parse(lineNumber, line, errorList);
                             smallMoleculeFeatureMap.put(lineNumber, smfParser.
                                 getRecord());
+                            checkUniqueRowId(smfIdLines, smfParser.getRecord().
+                                getSmfId(), lineNumber, "SMF_ID");
 
                             break;
                         case 12:
@@ -922,6 +931,8 @@ public class MzTabFileParser {
                             smeParser.parse(lineNumber, line, errorList);
                             smallMoleculeEvidenceMap.put(lineNumber, smeParser.
                                 getRecord());
+                            checkUniqueRowId(smeIdLines, smeParser.getRecord().
+                                getSmeId(), lineNumber, "SME_ID");
 
                             break;
                         default:
@@ -1199,6 +1210,30 @@ public class MzTabFileParser {
         };
     }
 
+    /**
+     * SML_ID, SMF_ID and SME_ID are each "a within file unique identifier"
+     * of the row (mzTab-M 2.0, mzTab_m_2_0_schema.adoc l. 1002, 1354, 1559;
+     * the same in the 2.1 draft). A repeated
+     * identifier is reported at the later row, with the line of the first
+     * one (#413).
+     *
+     * @param idLines the line of the first row with each identifier of the table
+     * @param id the identifier of the row, null if it could not be read
+     * @param lineNumber the line of the row
+     * @param column the identifier column
+     */
+    private void checkUniqueRowId(Map<Integer, Integer> idLines, Integer id,
+        int lineNumber, String column) {
+        if (id == null) {
+            return;
+        }
+        Integer firstLine = idLines.putIfAbsent(id, lineNumber);
+        if (firstLine != null) {
+            errorList.add(new MZTabError(LogicalErrorType.DuplicateRowId,
+                lineNumber, column, "" + id, "" + firstLine).column(column));
+        }
+    }
+
     protected void checkColunitMapping(MZTabColumnFactory columnFactory,
         Optional<Collection<ColumnParameterMapping>> columnParameterMapping,
         String colUnitProperty, MzTabAccess.Properties mzTabSection) {
@@ -1215,6 +1250,18 @@ public class MzTabFileParser {
                         mzTabSection.
                             getPropertyName()).location(Locations.metadataKey(
                                 colUnitProperty)));
+                } else if (column instanceof AbundanceColumn) {
+                    // colunit-small_molecule and colunit-small_molecule_feature
+                    // "MUST NOT be used to define a unit for quantification
+                    // columns" (mzTab-M 2.0 field reference, l.941 and l.960)
+                    // (#421)
+                    errorList.add(new MZTabError(
+                        LogicalErrorType.ColunitQuantificationColumn, -1,
+                        colUnitProperty, columnName,
+                        Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE.equals(colUnitProperty)
+                            ? Metadata.JSON_PROPERTY_SMALL_MOLECULE_QUANTIFICATION_UNIT
+                            : Metadata.JSON_PROPERTY_SMALL_MOLECULE_FEATURE_QUANTIFICATION_UNIT).
+                        location(Locations.metadataKey(colUnitProperty)));
                 }
             });
     }

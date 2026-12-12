@@ -77,15 +77,17 @@ public class MZTabFileParserTest {
     );
 
     static Stream<Arguments> data() {
+        // 2: one Warn-1057 each for the SML and the SMF table, whose numbers
+        // are written in scientific notation, e.g. 4.448784E-05 (#384)
         return Stream.of(
             Arguments.of(MTBLS263, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(MOUSELIVER_NEGATIVE, MZTabErrorType.Level.Warn, 0, false),
+            Arguments.of(MOUSELIVER_NEGATIVE, MZTabErrorType.Level.Warn, 2, false),
             Arguments.of(MOUSELIVER_NEGATIVE_MZTAB_NULL_COLUNIT, MZTabErrorType.Level.Error, 1, false),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 0, false),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 2, false),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 2, false),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Warn, 2, false),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Warn, 2, false),
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 2, false),
             Arguments.of(LIPIDOMICS_EXAMPLE_WRONG_MSSCAN_REF, MZTabErrorType.Level.Error, 1, true),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, false),
             // MTD-only file: mzTab-M 2.0 requires the small molecule summary
@@ -93,8 +95,10 @@ public class MZTabFileParserTest {
             // the profile is checked too (#420): Info-2057 for the
             // small_molecule_feature-quantification_unit without SMF section.
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Error, 1, true),
-            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Warn, 1, true),
-            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 2, true),
+            // and ms_run[2]-format without ms_run[2]-id_format is Warn-2100 (#421)
+            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Warn, 2, true),
+            // + Info-2057
+            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 3, true),
             // xcms-test-export is an M+S+F file (summary + feature, no evidence):
             // 1 discouraged-combination warning plus 1 database mismatch info.
             Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, false),

@@ -47,6 +47,12 @@ public class MzTabValidatingWriterTest {
         System.out.println("Validation messages: " + messages.get().
             toString());
         // create2_0TestFile is a metadata-only file (no SML/SMF/SME sections).
+        // its ms_run[2] has a format without id_format: one Warn-2100 (#421), left out below.
+        Assertions.assertEquals(1, messages.get().stream().
+            filter(m -> m.getCode().contains("2100")).count(), messages.get().toString());
+        messages = Optional.of(messages.get().stream().
+            filter(m -> !m.getCode().contains("2100")).
+            collect(java.util.stream.Collectors.toList()));
         // The profile is checked also when the file has errors (#420):
         // quantification_method and database[1-n], which mzTab-M 2.0 makes
         // mandatory (#416), are reported missing, and
