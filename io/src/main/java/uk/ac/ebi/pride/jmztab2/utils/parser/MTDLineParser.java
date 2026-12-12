@@ -624,10 +624,14 @@ public class MTDLineParser extends MZTabLineParser {
                 FormatErrorType.MTDDefineLabel, lineNumber,
                 defineLabel));
         } else {
-            String[] colunitDef = valueLabel.split("=");
+            // only the first "=" separates the column name from the
+            // parameter, whose value may contain one
+            String[] colunitDef = valueLabel.split("=", 2);
             if (colunitDef.length != 2) {
                 errorList.add(new MZTabError(
                     FormatErrorType.InvalidColunitFormat, lineNumber, valueLabel));
+                // no parameter to read (#409)
+                return;
             }
             Parameter p = checkParameter(defineLabel, colunitDef[1]);
             String columnName = colunitDef[0];
