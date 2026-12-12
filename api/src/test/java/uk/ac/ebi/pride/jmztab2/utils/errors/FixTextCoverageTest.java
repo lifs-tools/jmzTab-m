@@ -35,9 +35,10 @@ class FixTextCoverageTest {
         // + 1 logical NoDatabaseVersion (2091, #403)
         // + 1 format BareIndexReference (1050, #404)
         // + 1 logical NullReliability (2092, #400)
-        assertEquals(168, allTypes().count());
+        assertEquals(171, allTypes().count());
         // + 1 format JoinedReferenceList (1051, #406)
-        assertEquals(168, allTypes().count());
+        // + 3 logical AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced (2095-2097, #382)
+        assertEquals(171, allTypes().count());
     }
 
     @ParameterizedTest

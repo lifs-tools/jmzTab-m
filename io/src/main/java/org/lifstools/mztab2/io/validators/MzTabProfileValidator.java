@@ -16,9 +16,11 @@
 package org.lifstools.mztab2.io.validators;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.MzTabProfile;
 import org.lifstools.mztab2.model.SmallMoleculeEvidence;
@@ -63,6 +65,7 @@ public class MzTabProfileValidator {
     private static final String SMF_ID_REFS = "SMF_ID_REFS";
     private static final String SME_ID_REFS = "SME_ID_REFS";
     private static final String SME_ID_REF_AMBIGUITY_CODE = "SME_ID_REF_ambiguity_code";
+    private static final String SME_ID = "SME_ID";
 
     /**
      * Validate the profile of the given metadata against the sections actually
@@ -141,6 +144,15 @@ public class MzTabProfileValidator {
         // Cross-reference rules gated on the sections actually present.
         checkCrossReferences(hasSml, hasSmf, hasSme,
             smallMoleculeSummaryMap, smallMoleculeFeatureMap, failures, errors);
+
+        // M+F+E: "Every SME row MUST be referenced by at least one SMF row via
+        // SME_ID_REFS." (mzTab-M 2.1 l.26; #382)
+        MzTabProfile effective = declared != null ? declared
+            : inferProfile(hasSml, hasSmf, hasSme);
+        if (effective == MzTabProfile.M_F_E && hasSmf && hasSme) {
+            checkEvidenceReferenced(smallMoleculeFeatureMap,
+                smallMoleculeEvidenceMap, failures, errors);
+        }
 
         return errors;
     }
@@ -360,14 +372,67 @@ public class MzTabProfileValidator {
                 // legitimate even when an evidence section is present, so there is
                 // no per-feature "must reference evidence" check here.
 
-                // Ambiguity code MUST be null when SME_ID_REFS is null.
-                if (!hasRefs && smf.getSmeIdRefAmbiguityCode() != null
-                    && !failures.cell(row.getKey(), SME_ID_REF_AMBIGUITY_CODE)) {
-                    errors.add(new MZTabError(LogicalErrorType.ProfileAmbiguityCodeMustBeNull,
-                        row.getKey(), String.valueOf(smf.getSmfId())).
-                        column(SME_ID_REF_AMBIGUITY_CODE));
+                if (!failures.cell(row.getKey(), SME_ID_REF_AMBIGUITY_CODE)) {
+                    checkAmbiguityCode(row.getKey(), smf, hasSme, errors);
                 }
             }
+        }
+    }
+
+    /**
+     * Reports each SME row that no SMF row references. Nothing is reported
+     * if an SME_ID_REFS cell could not be read, as it may hold the reference;
+     * an SME row whose SME_ID could not be read is skipped (#420).
+     */
+    private void checkEvidenceReferenced(Map<Integer, SmallMoleculeFeature> smfMap,
+        Map<Integer, SmallMoleculeEvidence> smeMap, ReadFailures failures,
+        List<MZTabError> errors) {
+        Set<Integer> referenced = new HashSet<>();
+        for (Map.Entry<Integer, SmallMoleculeFeature> row : smfMap.entrySet()) {
+            SmallMoleculeFeature smf = row.getValue();
+            if (smf == null || failures.cell(row.getKey(), SME_ID_REFS)) {
+                return;
+            }
+            if (smf.getSmeIdRefs() != null) {
+                referenced.addAll(smf.getSmeIdRefs());
+            }
+        }
+        for (Map.Entry<Integer, SmallMoleculeEvidence> row : smeMap.entrySet()) {
+            SmallMoleculeEvidence sme = row.getValue();
+            if (sme == null || sme.getSmeId() == null
+                || failures.cell(row.getKey(), SME_ID)) {
+                continue;
+            }
+            if (!referenced.contains(sme.getSmeId())) {
+                errors.add(new MZTabError(LogicalErrorType.SmeNotReferenced,
+                    row.getKey(), String.valueOf(sme.getSmeId())).column(SME_ID));
+            }
+        }
+    }
+
+    /**
+     * SME_ID_REF_ambiguity_code: "If multiple values are given under
+     * SME_ID_REFS, one of the following codes MUST be provided. 1=...; 2=...;
+     * 3=... If there are no or one value under SME_ID_REFs, this MUST be
+     * reported as null." (mzTab-M 2.0 l.1385, 2.1 l.1700; #382). The values
+     * of SME_ID_REFS of a file without SME section are themselves an error
+     * (Error-2060), so their number is not checked then.
+     */
+    private void checkAmbiguityCode(int line, SmallMoleculeFeature smf,
+        boolean hasSme, List<MZTabError> errors) {
+        Integer code = smf.getSmeIdRefAmbiguityCode();
+        int refs = smf.getSmeIdRefs() == null ? 0 : smf.getSmeIdRefs().size();
+        String smfId = String.valueOf(smf.getSmfId());
+        if (refs == 0 && code != null) {
+            errors.add(new MZTabError(LogicalErrorType.ProfileAmbiguityCodeMustBeNull,
+                line, smfId).column(SME_ID_REF_AMBIGUITY_CODE));
+        } else if (refs == 1 && code != null && hasSme) {
+            errors.add(new MZTabError(LogicalErrorType.AmbiguityCodeSingleRef,
+                line, smfId, String.valueOf(code)).column(SME_ID_REF_AMBIGUITY_CODE));
+        } else if (refs > 1 && hasSme && (code == null || code < 1 || code > 3)) {
+            errors.add(new MZTabError(LogicalErrorType.AmbiguityCodeRequired,
+                line, smfId, String.valueOf(refs), String.valueOf(code)).
+                column(SME_ID_REF_AMBIGUITY_CODE));
         }
     }
 }
