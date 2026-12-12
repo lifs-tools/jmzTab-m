@@ -70,6 +70,8 @@ public class MZTabParserContext {
     private SortedSet<Integer> msRunLocationsDeclared = new TreeSet<>();
     /** The ids of the software whose software[id] line was read, also if its value is no parameter. */
     private final SortedSet<Integer> softwareParametersDeclared = new TreeSet<>();
+    /** The ids of the databases whose database[id] line was read, also if its value is no parameter. */
+    private final SortedSet<Integer> databaseParametersDeclared = new TreeSet<>();
     /** Column and prefix pairs of undeclared database prefixes already reported (#250). */
     private final java.util.Set<String> undeclaredPrefixesReported = new java.util.HashSet<>();
     /** Sections with a line with trailing empty cells already reported (#250). */
@@ -967,6 +969,17 @@ public class MZTabParserContext {
      */
     public boolean isSoftwareParameterDeclared(Integer id) {
         return softwareParametersDeclared.contains(id);
+    }
+
+    /**
+     * Whether the file has a database[id] line. Its value may be no valid
+     * parameter, which is reported where it is read (#388, #408).
+     *
+     * @param id the id of the database.
+     * @return true if the database[id] line was read.
+     */
+    public boolean isDatabaseParameterDeclared(Integer id) {
+        return databaseParametersDeclared.contains(id);
     }
 
     /**
@@ -1966,6 +1979,9 @@ public class MZTabParserContext {
     public Database addDatabase(Metadata metadata, Database database) {
         if (database == null) {
             throw new IllegalArgumentException("Database should not be null");
+        }
+        if (database.getId() != null) {
+            databaseParametersDeclared.add(database.getId());
         }
         Database existing = databaseMap.get(database.getId());
         if (existing != null) {
