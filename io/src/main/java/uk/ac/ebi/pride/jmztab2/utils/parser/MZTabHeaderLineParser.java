@@ -224,6 +224,15 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
         MZTabError error;
         // the whole name, not only a prefix of it (#250)
         if (matcher.matches()) {
+            // the pattern accepts ".", which is not among the characters that
+            // column names MUST only contain (mzTab-M 2.0:
+            // mzTab_m_2_0_schema.adoc l. 1317, 1524, 1861; the same in the
+            // 2.1 draft). Exporters use it, so it is a
+            // warning for now (#419, HUPO-PSI/mzTab-M#216).
+            if (nameLabel.indexOf('.') >= 0) {
+                errorList.add(new MZTabError(FormatErrorType.OptColumnNameDot,
+                    lineNumber, nameLabel).column(nameLabel));
+            }
             object_id = matcher.group(1);
             value = matcher.group(4);
 
