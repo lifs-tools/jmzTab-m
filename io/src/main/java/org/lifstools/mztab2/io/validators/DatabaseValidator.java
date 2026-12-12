@@ -90,7 +90,13 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
                                 database + "-" + Database.JSON_PROPERTY_URI).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_DATABASE)));
                     }
                 } else {
-                    if (db.getUri() == null) {
+                    // database[n]-uri: Mandatory True (mzTab-M 2.1 field
+                    // reference, l.1178). The uri of the model is null both
+                    // without the line and for its value "null", which the
+                    // 2.1 example gives for "de novo" (l.1131-1135): only a
+                    // missing line is not defined (#483).
+                    if (db.getUri() == null
+                            && !parserContext.isDatabaseUriDeclared(db.getId())) {
                         errorList.add(new MZTabError(
                                 LogicalErrorType.NotDefineInMetadata, -1,
                                 Metadata.JSON_PROPERTY_DATABASE + "[" + db.getId() + "]-" + Database.JSON_PROPERTY_URI).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_DATABASE)));
