@@ -23,7 +23,6 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -74,46 +73,6 @@ class MzTabUpgraderTest {
         return target;
     }
 
-    /**
-     * The lipidomics example without the warnings that mzTab-M 2.1 gives it,
-     * which would make the upgrade refuse it: the whitespace around the "|"
-     * of its publication (#383), chemical_name before database_identifier in
-     * the SMH header and opt_global_mass_error in the middle of the SEH
-     * header (#414).
-     */
-    private Path lipidomicsExample() throws IOException {
-        Path file = replace(copy(LIPIDOMICS_EXAMPLE), "pubmed:29039908 | doi:", "pubmed:29039908|doi:");
-        String content = Files.readString(file, StandardCharsets.UTF_8);
-        content = moveColumn(content, "SMH", "SML", "chemical_name", "uri");
-        content = moveColumn(content, "SEH", "SME", "opt_global_mass_error", null);
-        Files.writeString(file, content, StandardCharsets.UTF_8);
-        return file;
-    }
-
-    /**
-     * Moves a column of a table, its header and its cell in every row, before
-     * another column, or to the end for {@code null}.
-     */
-    static String moveColumn(String content, String header, String row, String column, String before) {
-        String[] lines = content.split("\n", -1);
-        int from = -1;
-        int to = -1;
-        for (int i = 0; i < lines.length; i++) {
-            List<String> cells = new ArrayList<>(List.of(lines[i].split("\t", -1)));
-            if (cells.get(0).equals(header)) {
-                from = cells.indexOf(column);
-                to = before == null ? cells.size() : cells.indexOf(before);
-                assertTrue(from > 0 && to > 0, column + " and " + before + " in " + header);
-            } else if (!cells.get(0).equals(row)) {
-                continue;
-            }
-            String cell = cells.remove(from);
-            cells.add(from < to ? to - 1 : to, cell);
-            lines[i] = String.join("\t", cells);
-        }
-        return String.join("\n", lines);
-    }
-
     private static Path replace(Path file, String from, String to) throws IOException {
         String content = Files.readString(file, StandardCharsets.UTF_8);
         assertTrue(content.contains(from), "the fixture must contain " + from);
@@ -134,6 +93,12 @@ class MzTabUpgraderTest {
     private static List<ValidationMessage> errorsAndWarnings(Path file) throws IOException {
         return messages(file).stream()
             .filter(m -> m.getMessageType() != MessageTypeEnum.INFO).toList();
+    }
+
+    /** The messages other than the {@link MzTabUpgrader#LAYOUT_WARNINGS}, which the upgrade keeps. */
+    static List<ValidationMessage> withoutLayoutWarnings(List<ValidationMessage> messages) {
+        return messages.stream()
+            .filter(m -> !MzTabUpgrader.LAYOUT_WARNINGS.contains(MessageKey.of(m).code())).toList();
     }
 
     private static Set<MessageKey> warningKeys(List<ValidationMessage> messages) {
@@ -160,26 +125,54 @@ class MzTabUpgraderTest {
 
     @Test
     void upgradesLipidomicsExampleCleanly() throws IOException {
-        Path in = lipidomicsExample();
+        Path in = copy(LIPIDOMICS_EXAMPLE);
         Path out = dir.resolve("out.mzTab");
 
         UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
 
         assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
         assertEquals(Optional.of(out), result.output());
-        assertEquals(List.of(), errorsAndWarnings(out));
+        // only the layout warnings of the input, which the upgrade keeps (#383, #414)
+        assertEquals(List.of(), withoutLayoutWarnings(errorsAndWarnings(out)));
         MzTabFileParser parsed = parse(out);
         assertEquals("2.1.0-M", parsed.getMZTabFile().getMetadata().getMzTabVersion());
         assertEquals(MzTabProfile.M_S_F_E, parsed.getMZTabFile().getMetadata().getMzTabProfile());
-        assertEquals(List.of(), result.inputWarnings());
+        assertEquals(List.of(), withoutLayoutWarnings(result.inputWarnings()));
         assertEquals(List.of(), result.blockingMessages());
         assertEquals(List.of(), ofType(result, LogicalErrorType.UpgradeRefused));
         assertNoTempFiles(dir);
     }
 
+    /**
+     * Whitespace that the parser removes (Warn-1041) and columns out of the
+     * specification's order (Warn-1054, Warn-1055) are kept by the upgrade: they are
+     * listed as warnings of the input, but do not stop it (#383, #414).
+     */
+    @Test
+    void layoutWarningsOfTheInputDoNotStopTheUpgrade() throws IOException {
+        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path out = dir.resolve("out.mzTab");
+        // " | " in the publication, chemical_name before database_identifier,
+        // opt_global_mass_error before spectra_ref
+        Set<String> expected = Set.of("Warn-1041", "Warn-1054", "Warn-1055");
+        assertEquals(expected, errorsAndWarnings(in).stream()
+            .map(m -> MessageKey.of(m).code()).filter(c -> !c.equals("Warn-2072"))
+            .collect(Collectors.toSet()));
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        assertEquals(expected, result.inputWarnings().stream()
+            .map(m -> MessageKey.of(m).code()).collect(Collectors.toSet()));
+        assertEquals(3, result.inputWarnings().size());
+        assertEquals(3, ofType(result, LogicalErrorType.UpgradeInputWarning).size());
+        assertEquals(warningKeys(result.inputWarnings()), warningKeys(messages(out)));
+        assertEquals(List.of(), ofType(result, LogicalErrorType.UpgradeRefused));
+    }
+
     @Test
     void upgradesFileWithByteOrderMarkAndCrlf() throws IOException {
-        Path in = lipidomicsExample();
+        Path in = copy(LIPIDOMICS_EXAMPLE);
         String content = Files.readString(in, StandardCharsets.UTF_8);
         Files.writeString(in, "\uFEFF" + content.replace("\n", "\r\n"), StandardCharsets.UTF_8);
         Path out = dir.resolve("out.mzTab");
@@ -191,7 +184,7 @@ class MzTabUpgraderTest {
         assertArrayEquals(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF}, java.util.Arrays.copyOf(written, 3));
         String text = new String(written, StandardCharsets.UTF_8);
         assertFalse(text.replace("\r\n", "").contains("\n"), "every line keeps its CRLF ending");
-        assertEquals(List.of(), errorsAndWarnings(out));
+        assertEquals(List.of(), withoutLayoutWarnings(errorsAndWarnings(out)));
         assertEquals("2.1.0-M", parse(out).getMZTabFile().getMetadata().getMzTabVersion());
     }
 
@@ -228,7 +221,7 @@ class MzTabUpgraderTest {
 
     @Test
     void unsupportedVersionRefused() throws IOException {
-        Path in = replace(lipidomicsExample(), "MTD\tmzTab-version\t2.0.0-M", "MTD\tmzTab-version\t1.0.0-M");
+        Path in = replace(copy(LIPIDOMICS_EXAMPLE), "MTD\tmzTab-version\t2.0.0-M", "MTD\tmzTab-version\t1.0.0-M");
         Path out = dir.resolve("out.mzTab");
 
         UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
@@ -242,7 +235,7 @@ class MzTabUpgraderTest {
 
     @Test
     void outputEqualsInputRefused() throws IOException {
-        Path in = lipidomicsExample();
+        Path in = copy(LIPIDOMICS_EXAMPLE);
         byte[] before = Files.readAllBytes(in);
 
         for (Path out : List.of(in, dir.resolve(".").resolve(in.getFileName()))) {
@@ -258,7 +251,7 @@ class MzTabUpgraderTest {
 
     @Test
     void invalidUtf8Refused() throws IOException {
-        Path in = lipidomicsExample();
+        Path in = copy(LIPIDOMICS_EXAMPLE);
         Files.write(in, new byte[]{'C', 'O', 'M', '\t', (byte) 0xC3, '\n'}, java.nio.file.StandardOpenOption.APPEND);
         Path out = dir.resolve("out.mzTab");
 
@@ -273,7 +266,7 @@ class MzTabUpgraderTest {
     @Test
     void unreadableModelRefused() throws IOException {
         // a data line without its header line: no model
-        Path in = lipidomicsExample();
+        Path in = copy(LIPIDOMICS_EXAMPLE);
         Files.writeString(in, "SML\t1\n", java.nio.file.StandardOpenOption.APPEND);
         Path out = dir.resolve("out.mzTab");
 
@@ -349,7 +342,7 @@ class MzTabUpgraderTest {
 
     @Test
     void missingOutputFolderRefused() throws IOException {
-        Path in = lipidomicsExample();
+        Path in = copy(LIPIDOMICS_EXAMPLE);
         Path missing = dir.resolve("missing");
         Path out = missing.resolve("out.mzTab");
 
@@ -373,7 +366,7 @@ class MzTabUpgraderTest {
     @Test
     void newOutputHasTheUmaskPermissions() throws IOException {
         assumeTrue(posix(), "POSIX file permissions only");
-        Path in = lipidomicsExample();
+        Path in = copy(LIPIDOMICS_EXAMPLE);
         // a file created as --toJson creates its output, with the permissions the umask gives
         Path probe = dir.resolve("probe");
         Files.newOutputStream(probe).close();
@@ -395,7 +388,7 @@ class MzTabUpgraderTest {
     @ValueSource(strings = {"rw-------", "rw-r--r--", "rw-rw----"})
     void replacedOutputKeepsItsPermissions(String permissions) throws IOException {
         assumeTrue(posix(), "POSIX file permissions only");
-        Path in = lipidomicsExample();
+        Path in = copy(LIPIDOMICS_EXAMPLE);
         Path outDir = Files.createDirectory(dir.resolve("out"));
         Path out = Files.writeString(outDir.resolve("out.mzTab"), "old");
         Files.setPosixFilePermissions(out, PosixFilePermissions.fromString(permissions));
@@ -421,7 +414,7 @@ class MzTabUpgraderTest {
     @Test
     void replacedReadOnlyOutputStaysReadOnly() throws IOException {
         assumeTrue(posix(), "POSIX file permissions only");
-        Path in = lipidomicsExample();
+        Path in = copy(LIPIDOMICS_EXAMPLE);
         Path out = Files.writeString(dir.resolve("out.mzTab"), "old");
         Files.setPosixFilePermissions(out, PosixFilePermissions.fromString("r--r-----"));
 
@@ -435,7 +428,7 @@ class MzTabUpgraderTest {
     @Test
     void trailingCellsOfAMovedVersionLineCiteItsLine() throws IOException {
         // the version line is padded and not the first metadata line: R5 trims it, then R1 moves it
-        Path in = replace(lipidomicsExample(),
+        Path in = replace(copy(LIPIDOMICS_EXAMPLE),
             "MTD\tmzTab-version\t2.0.0-M\nMTD\tmzTab-ID\tISAS-2018-1234\n",
             "MTD\tmzTab-ID\tISAS-2018-1234\nMTD\tmzTab-version\t2.0.0-M\t\t\n");
         Path out = dir.resolve("out.mzTab");
@@ -457,7 +450,7 @@ class MzTabUpgraderTest {
     @Test
     void anUpgradedFileWithAMovedVersionLineHasItFirst() throws IOException {
         // mzTab-M 2.1 requires the version line first (#327); a 2.0 input is not held to it
-        Path in = replace(lipidomicsExample(),
+        Path in = replace(copy(LIPIDOMICS_EXAMPLE),
             "MTD\tmzTab-version\t2.0.0-M\nMTD\tmzTab-ID\tISAS-2018-1234\n",
             "MTD\tmzTab-ID\tISAS-2018-1234\nMTD\tmzTab-version\t2.0.0-M\n");
         List<MZTabError> input = parse(in).getErrorList().getErrorList();
@@ -477,7 +470,7 @@ class MzTabUpgraderTest {
 
     @Test
     void messagesCiteOutputLines() throws IOException {
-        Path in = replace(lipidomicsExample(), "MTD\tstudy_variable[1]-assay_refs\tassay[1]\n",
+        Path in = replace(copy(LIPIDOMICS_EXAMPLE), "MTD\tstudy_variable[1]-assay_refs\tassay[1]\n",
             "MTD\tstudy_variable[1]-assay_refs\tassay[1]\nMTD\tstudy_variable[1]-factors\t[, , treatment, none]\n");
         Path out = dir.resolve("out.mzTab");
 

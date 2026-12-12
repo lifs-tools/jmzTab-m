@@ -81,11 +81,7 @@ class UpgradeCorpusTest {
 
     static Stream<Arguments> cases() {
         return Stream.of(
-            // Warn-1041: whitespace around the "|" of its publication (#383);
-            // Warn-1054 and Warn-1055: chemical_name before database_identifier,
-            // opt_global_mass_error before spectra_ref (#414)
-            refused("lipidomics-example.mzTab"),
-            new Case("lipidomics-example.mzTab", true, UpgradeStatus.UPGRADED, -1, -1),
+            upgraded("lipidomics-example.mzTab"),
             upgraded("MouseLiver_negative.mzTab"),
             upgraded("StandardMix_negative_exportPositionLevel.mzTab"),
             upgraded("StandardMix_negative_exportSpeciesLevel.mzTab"),
@@ -97,13 +93,9 @@ class UpgradeCorpusTest {
             upgraded("xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"),
             // the factors equal the study variable names: one genotype group
             new Case("upgrade/riken-mouse-brain-2.0.mztab", false, UpgradeStatus.UPGRADED, 0, 1),
-            // Warn-1041: whitespace around the "|" of its spectra_ref (#383)
-            refused("upgrade/msdial-4-gcms-2.0.mztab"),
-            new Case("upgrade/msdial-4-gcms-2.0.mztab", true, UpgradeStatus.UPGRADED, -1, -1),
-            // study_variable[3] is "Malayan" with the factor value "Malay": the factors do not map;
-            // Warn-1054: chemical_name before database_identifier in the SMH header (#414)
-            refused("upgrade/lipidcompass-trimmed-2.0.mztab"),
-            new Case("upgrade/lipidcompass-trimmed-2.0.mztab", true, UpgradeStatus.UPGRADED, 3, 0),
+            upgraded("upgrade/msdial-4-gcms-2.0.mztab"),
+            // study_variable[3] is "Malayan" with the factor value "Malay": the factors do not map
+            new Case("upgrade/lipidcompass-trimmed-2.0.mztab", false, UpgradeStatus.UPGRADED, 3, 0),
             // Warn-1039 and Warn-1043 in the input
             refused("upgrade/mtbls263-2.0.mztab"),
             new Case("upgrade/mtbls263-2.0.mztab", true, UpgradeStatus.UPGRADED, -1, -1),
@@ -148,7 +140,9 @@ class UpgradeCorpusTest {
                 outProblems.size(), outProblems.toString());
             assertEquals(outProblems.size(), result.inputWarnings().size());
         } else {
-            assertEquals(List.of(), outProblems);
+            // the layout warnings of the input are kept and do not stop the upgrade (#383, #414)
+            assertEquals(List.of(), MzTabUpgraderTest.withoutLayoutWarnings(outProblems));
+            assertEquals(outProblems.size(), result.inputWarnings().size(), outProblems.toString());
         }
         if (c.factorsRemoved() >= 0) {
             assertEquals(c.factorsRemoved(), count(result, LogicalErrorType.UpgradeFactorsRemoved), describe(result));

@@ -37,6 +37,7 @@ import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.ValidationMessage;
 import org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
@@ -46,7 +47,8 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
  * Upgrades an mzTab-M 2.0 file to mzTab-M 2.1 by editing only the lines that must
  * change. The upgraded file is written only if its validation has no Error and no
  * Warn that the input did not already have; warnings of the input that remain need
- * {@link UpgradeOptions#allowWarnings()}. The input file is never changed.
+ * {@link UpgradeOptions#allowWarnings()}, except the {@link #LAYOUT_WARNINGS}. The
+ * input file is never changed.
  */
 public final class MzTabUpgrader {
 
@@ -55,6 +57,23 @@ public final class MzTabUpgrader {
     private static final String CV_VERSION_UNAVAILABLE = "Error-3017";
     private static final RandomGenerator RANDOM = new SecureRandom();
     private static final Set<PosixFilePermission> OWNER_ONLY = PosixFilePermissions.fromString("rw-------");
+    /**
+     * Warn-1041 (whitespace that the parser removes, e.g. around the "|" of a
+     * publication or spectra_ref, after a ":", or around an e-mail address or ORCID
+     * iD), Warn-1054 (a column out of the specification's order) and Warn-1055 (an
+     * opt_ column before a column of the specification): the layout of the input,
+     * which the parser reads correctly in every case, since it reads the columns by
+     * their header (#383, #414). The upgrade keeps the lines as they are, so these
+     * are listed as warnings of the input but do not stop it. Before, Warn-1041 for
+     * whitespace after a ":" or around an e-mail address or ORCID iD made the
+     * upgrade refuse the file without {@link UpgradeOptions#allowWarnings()}.
+     * Kept apart from the number forms of #384 (Warn-1056, Warn-1057), which are
+     * exempted for the same reason.
+     */
+    static final Set<String> LAYOUT_WARNINGS = Set.of(
+        "Warn-" + FormatErrorType.ValueWhitespace.getCode(),
+        "Warn-" + FormatErrorType.ColumnOrder.getCode(),
+        "Warn-" + FormatErrorType.OptionalColumnNotAtEnd.getCode());
     static final String WARNINGS_REMAIN
         = "warnings already in the input remain; --upgradeAllowWarnings writes the file anyway";
 
@@ -134,7 +153,9 @@ public final class MzTabUpgrader {
             // 6. compare it with the input
             Classification c = classify(in.messages(), out.messages());
             List<String> reasons = new ArrayList<>(c.reasons());
-            if (reasons.isEmpty() && !c.inputWarnings().isEmpty() && !options.allowWarnings()) {
+            boolean warningsRemain = c.inputWarnings().stream()
+                .anyMatch(w -> !LAYOUT_WARNINGS.contains(MessageKey.of(w).code()));
+            if (reasons.isEmpty() && warningsRemain && !options.allowWarnings()) {
                 reasons.add(WARNINGS_REMAIN);
             }
             for (ValidationMessage warning : c.inputWarnings()) {
