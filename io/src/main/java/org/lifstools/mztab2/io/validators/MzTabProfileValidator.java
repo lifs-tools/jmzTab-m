@@ -15,6 +15,7 @@
  */
 package org.lifstools.mztab2.io.validators;
 
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -87,7 +88,8 @@ public class MzTabProfileValidator {
         boolean hasSmf = smallMoleculeFeatureMap != null && !smallMoleculeFeatureMap.isEmpty();
         boolean hasSme = smallMoleculeEvidenceMap != null && !smallMoleculeEvidenceMap.isEmpty();
 
-        boolean identificationPerformed = hasSme || carriesIdentifiers(smallMoleculeSummaryMap);
+        boolean identificationPerformed = hasSme || carriesIdentifiers(
+            smallMoleculeSummaryMap == null ? null : smallMoleculeSummaryMap.values());
 
         MzTabProfile declared = metadata.getMzTabProfile();
         String effectiveLabel;
@@ -111,11 +113,21 @@ public class MzTabProfileValidator {
         return errors;
     }
 
-    private boolean carriesIdentifiers(Map<Integer, SmallMoleculeSummary> smlMap) {
-        if (smlMap == null) {
+    /**
+     * Returns true if any summary row carries an identifier, i.e. a non-null
+     * {@code database_identifier}. Together with an SME section, this is what
+     * the specification calls "identification has been performed", which makes
+     * {@code database[1-n]} mandatory.
+     *
+     * @param smallMoleculeSummaries the SML rows, may be null or empty
+     * @return true if at least one row has a database identifier
+     */
+    public static boolean carriesIdentifiers(
+        Collection<SmallMoleculeSummary> smallMoleculeSummaries) {
+        if (smallMoleculeSummaries == null) {
             return false;
         }
-        for (SmallMoleculeSummary sml : smlMap.values()) {
+        for (SmallMoleculeSummary sml : smallMoleculeSummaries) {
             List<String> ids = sml.getDatabaseIdentifier();
             if (ids != null) {
                 for (String id : ids) {
