@@ -91,8 +91,9 @@ public class MZTabFileParserTest {
             // MTD-only file: mzTab-M 2.0 requires the small molecule summary
             // section, so the file is rejected with Error-2090 (#297).
             Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Error, 1, true),
-            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Warn, 1, true),
-            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 1, true),
+            // and ms_run[2]-format without ms_run[2]-id_format is Warn-2100 (#421)
+            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Warn, 2, true),
+            Arguments.of(MINIMAL_EXAMPLE, MZTabErrorType.Level.Info, 2, true),
             // xcms-test-export is an M+S+F file (summary + feature, no evidence):
             // 1 discouraged-combination warning plus 1 database mismatch info.
             Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, false),

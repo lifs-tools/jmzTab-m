@@ -275,6 +275,16 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType MTDDefineLabelCase = createWarn(Format, "MTDDefineLabelCase");
 
+    /**
+     * Constant <code>ColunitQuantificationColumnWarn</code>: a
+     * colunit-small_molecule line names a quantification (abundance) column.
+     * The mzTab-M 2.1 field reference of colunit-small_molecule only notes
+     * "Not for quantification columns", without MUST NOT, so jmzTab-m 2.1
+     * warns (#421); where the specification says MUST NOT, it is
+     * Error-2101 ColunitQuantificationColumn.
+     */
+    public static final MZTabErrorType ColunitQuantificationColumnWarn = createWarn(Format, "ColunitQuantificationColumnWarn");
+
 
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
@@ -282,7 +292,7 @@ public final class FormatErrorType extends MZTabErrorType {
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, ChemicalStructureSyntax, DatabasePrefix,
         TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList,
-        MTDDefineLabelCase
+        MTDDefineLabelCase, ColunitQuantificationColumnWarn
     };
 
     public static MZTabErrorType[] getValues() {

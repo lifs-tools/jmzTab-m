@@ -372,6 +372,22 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType UndeclaredDatabasePrefix = createError(Category.Logical, "UndeclaredDatabasePrefix");
 
+    /**
+     * Constant <code>MsRunFormatPairing</code>: an ms_run has
+     * <code>ms_run[1-n]-format</code> without
+     * <code>ms_run[1-n]-id_format</code>, or the reverse. The other SHOULD
+     * also be present, so this is a warning (#421).
+     */
+    public static final MZTabErrorType MsRunFormatPairing = createWarn(Category.Logical, "MsRunFormatPairing");
+
+    /**
+     * Constant <code>ColunitQuantificationColumn</code>: a colunit line names
+     * a quantification (abundance) column, for which the specification says
+     * that colunit MUST NOT be used (#421). Where the specification has no
+     * MUST NOT, it is Warn-1059 ColunitQuantificationColumnWarn.
+     */
+    public static final MZTabErrorType ColunitQuantificationColumn = createError(Category.Logical, "ColunitQuantificationColumn");
+
 
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
@@ -390,7 +406,7 @@ public final class LogicalErrorType extends MZTabErrorType {
         ParserFailure,
         NoDatabaseVersion,
         NullReliability,
-        UndeclaredDatabasePrefix
+        UndeclaredDatabasePrefix, MsRunFormatPairing, ColunitQuantificationColumn
     };
     
     public static MZTabErrorType[] getValues() {
