@@ -231,12 +231,16 @@ public class ProtocolTest {
     @Test
     void keysThatTheSchemaDoesNotDefineAreNotRead() throws IOException {
         // used by some 2.1 examples (HUPO-PSI/mzTab-M#155), but not by the schema
-        for (String line : List.of("MTD\tprotocol[1]\textraction",
+        MZTabErrorList errors = parse(insertBefore(allFeatures(), "MTD\tcustom[1]\t",
+            "MTD\tprotocol[1]\textraction"));
+        assertEquals(1, ofType(errors, FormatErrorType.MTDDefineLabel).size(), errors.toString());
+        // an unknown property is a warning, and the line is ignored (#92)
+        for (String line : List.of(
             "MTD\tprotocol[1]-parameter[1]\t[, , extraction temperature, -20 C]",
             "MTD\tassay[1]-protocol_ref\tprotocol[1]")) {
-            MZTabErrorList errors = parse(insertBefore(allFeatures(), "MTD\tcustom[1]\t", line));
-            assertEquals(1, ofType(errors, FormatErrorType.MTDDefineLabel).size(),
-                line + ": " + errors);
+            errors = parse(insertBefore(allFeatures(), "MTD\tcustom[1]\t", line));
+            assertEquals(1, ofType(errors, FormatErrorType.MTDUnknownKey).size(), line + ": " + errors);
+            assertFalse(errors.hasErrors(), line + ": " + errors);
         }
     }
 

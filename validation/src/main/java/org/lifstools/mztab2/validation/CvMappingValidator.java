@@ -26,6 +26,7 @@ import org.lifstools.mztab2.cvmapping.local.ResolvedVocabulary;
 import org.lifstools.mztab2.cvmapping.local.VocabularyResolver;
 import org.lifstools.mztab2.cvmapping.local.VocabularyUnavailableException;
 import org.lifstools.mztab2.io.serialization.ParameterConverter;
+import org.lifstools.mztab2.io.validators.MzTabProfileValidator;
 import org.lifstools.mztab2.model.CV;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.Parameter;
@@ -51,6 +52,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBException;
 import jakarta.xml.bind.Unmarshaller;
@@ -300,8 +302,12 @@ public class CvMappingValidator implements Validator<MzTab> {
         final Set<String> unavailable = new HashSet<>();
         for (CvMappingRule rule : mapping.getCvMappingRuleList().
             getCvMappingRule()) {
-            messages.addAll(handleRule(context, rule, errorIfTermNotInRule,
-                unavailable));
+            long ruleStart = System.nanoTime();
+            List<ValidationMessage> ruleMessages = handleRule(context, rule,
+                errorIfTermNotInRule, unavailable);
+            messages.addAll(ruleMessages);
+            log.debug("Rule {}: {} messages, {} ms", rule.getId(), ruleMessages.
+                size(), (System.nanoTime() - ruleStart) / 1_000_000);
             if (!unavailable.isEmpty()) {
                 log.debug("Skipping the remaining rules after rule {}: a vocabulary cannot be had",
                     rule.getId());
@@ -372,39 +378,65 @@ public class CvMappingValidator implements Validator<MzTab> {
     }
 
     /**
-     * Metadata fields that the profile requires only together with a table,
-     * as in MzTabProfileValidator.
+     * Elements that the specification requires only under a condition, as
+     * MzTabProfileValidator checks them: the quantification method with a
+     * summary or feature table, each quantification unit with its table,
+     * id_confidence_measure with an evidence table, and database[1-n] and the
+     * summary's best_id_confidence_measure only when identification has been
+     * performed (an evidence table is present, or a summary row carries a
+     * database identifier).
      */
-    private static final Map<String, String> TABLE_OF_FIELD = Map.of(
-        "/metadata/@idConfidenceMeasure", "smallMoleculeEvidence",
-        "/metadata/@smallMoleculeQuantificationUnit", "smallMoleculeSummary",
-        "/metadata/@smallMoleculeFeatureQuantificationUnit", "smallMoleculeFeature");
+    private static final Map<String, Predicate<MzTab>> REQUIRED_WHEN = Map.of(
+        "/metadata/@quantificationMethod",
+        m -> hasRows(m.getSmallMoleculeSummary()) || hasRows(m.getSmallMoleculeFeature()),
+        "/metadata/@smallMoleculeQuantificationUnit",
+        m -> hasRows(m.getSmallMoleculeSummary()),
+        "/metadata/@smallMoleculeFeatureQuantificationUnit",
+        m -> hasRows(m.getSmallMoleculeFeature()),
+        "/metadata/@idConfidenceMeasure",
+        m -> hasRows(m.getSmallMoleculeEvidence()),
+        "/metadata/database/@param",
+        CvMappingValidator::identificationPerformed,
+        "/smallMoleculeSummary/@bestIdConfidenceMeasure",
+        m -> hasRows(m.getSmallMoleculeSummary()) && identificationPerformed(m));
+
+    private static boolean hasRows(List<?> rows) {
+        return rows != null && !rows.isEmpty();
+    }
+
+    private static boolean identificationPerformed(MzTab mzTab) {
+        return hasRows(mzTab.getSmallMoleculeEvidence())
+            || MzTabProfileValidator.carriesIdentifiers(mzTab.getSmallMoleculeSummary());
+    }
 
     /**
-     * Returns true if the element path addresses a table (small molecule
-     * summary, feature or evidence), or a metadata field required only with
-     * that table, and the table has no rows. Such a rule doesn't apply to a
-     * file without that table, e.g. a summary-only file has no evidence table
-     * and needs no id_confidence_measure.
+     * Returns false if the file need not have the element at the given path:
+     * the element is required only under a condition this file does not meet
+     * (see {@link #REQUIRED_WHEN}), or it belongs to a table (small molecule
+     * summary, feature or evidence) that has no rows. A rule on such an
+     * element reports no missing value, e.g. a file without an evidence table
+     * needs no id_confidence_measure, and a file without identifications needs
+     * no database. Values that are present are still checked.
+     *
+     * @param mzTab the file
+     * @param elementPath the rule's cvElementPath
+     * @return true if the file must have the element
      */
-    static boolean isTableAbsent(MzTab mzTab, String elementPath) {
-        String table = TABLE_OF_FIELD.getOrDefault(elementPath,
-            elementPath.replaceFirst("^/([^/\\[@]+).*$", "$1"));
-        List<?> rows;
-        switch (table) {
-            case "smallMoleculeSummary":
-                rows = mzTab.getSmallMoleculeSummary();
-                break;
-            case "smallMoleculeFeature":
-                rows = mzTab.getSmallMoleculeFeature();
-                break;
-            case "smallMoleculeEvidence":
-                rows = mzTab.getSmallMoleculeEvidence();
-                break;
-            default:
-                return false;
+    static boolean isRequired(MzTab mzTab, String elementPath) {
+        Predicate<MzTab> condition = REQUIRED_WHEN.get(elementPath);
+        if (condition != null) {
+            return condition.test(mzTab);
         }
-        return rows == null || rows.isEmpty();
+        switch (elementPath.replaceFirst("^/([^/\\[@]+).*$", "$1")) {
+            case "smallMoleculeSummary":
+                return hasRows(mzTab.getSmallMoleculeSummary());
+            case "smallMoleculeFeature":
+                return hasRows(mzTab.getSmallMoleculeFeature());
+            case "smallMoleculeEvidence":
+                return hasRows(mzTab.getSmallMoleculeEvidence());
+            default:
+                return true;
+        }
     }
 
     private void applyRule(JXPathContext context, CvMappingRule rule,
@@ -412,10 +444,17 @@ public class CvMappingValidator implements Validator<MzTab> {
         String path = rule.getCvElementPath();
         List<Pair<Pointer, Parameter>> selection = JxPathElement.
             toList(context, path, Parameter.class);
+        log.debug("Rule {}: {} objects at {}", rule.getId(), selection.size(), path);
+        if (log.isTraceEnabled()) {
+            for (Pair<Pointer, Parameter> pair : selection) {
+                log.trace("Rule {}: checking {} at {}", rule.getId(), pair.getValue().
+                    getCvAccession(), pair.getKey().asPath());
+            }
+        }
 
-        if (selection.isEmpty() && isTableAbsent((MzTab) context.
+        if (selection.isEmpty() && !isRequired((MzTab) context.
             getContextBean(), path)) {
-            log.debug("Skipping rule {}: the file has no table for {}", rule.
+            log.debug("Skipping rule {}: this file need not have {}", rule.
                 getId(), path);
             return;
         }

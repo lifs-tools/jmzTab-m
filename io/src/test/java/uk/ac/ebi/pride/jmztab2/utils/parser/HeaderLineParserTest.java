@@ -18,9 +18,11 @@ package uk.ac.ebi.pride.jmztab2.utils.parser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,7 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
 
 public class HeaderLineParserTest {
@@ -95,9 +98,15 @@ public class HeaderLineParserTest {
         MZTabParserContext context = new MZTabParserContext();
         Metadata metadata = new Metadata();
         context.addAssay(metadata, new Assay().id(1).name("assay 1"));
-        MZTabException e = parseSmh(context, metadata,
-            header("SMH", SMH_STABLE, "abundance_assay[1]", "abundance_assay[5]"));
-        assertEquals(LogicalErrorType.AssayNotDefined, e.getError().getType());
+        SMHLineParser parser = new SMHLineParser(context, metadata);
+        MZTabErrorList errors = new MZTabErrorList();
+        // reported, and the column is skipped (#286)
+        assertDoesNotThrow(() -> parser.parse(1,
+            header("SMH", SMH_STABLE, "abundance_assay[1]", "abundance_assay[5]"), errors));
+        MZTabError error = only(errors, LogicalErrorType.AssayNotDefined);
+        assertEquals("abundance_assay[5]", error.getColumn());
+        assertNull(parser.getFactory().findColumnByHeader("abundance_assay[5]"));
+        assertEquals(SMH_STABLE.size() + 2, parser.getFactory().getHeaderColumnCount());
     }
 
     @Test
@@ -105,11 +114,21 @@ public class HeaderLineParserTest {
         Metadata metadata = new Metadata();
         metadata.addIdConfidenceMeasureItem(new Parameter().name("only measure"));
         SEHLineParser parser = new SEHLineParser(new MZTabParserContext(), metadata);
-        MZTabException e = assertThrows(MZTabException.class, () -> parser.parse(1,
+        MZTabErrorList errors = new MZTabErrorList();
+        // reported, and the column is skipped (#286)
+        assertDoesNotThrow(() -> parser.parse(1,
             header("SEH", SEH_STABLE, "id_confidence_measure[1]", "id_confidence_measure[2]", "rank"),
-            new MZTabErrorList()));
-        assertEquals(LogicalErrorType.NotDefineInMetadata, e.getError().getType());
-        assertTrue(e.getError().getMessage().contains("id_confidence_measure[2]"), e.getError().getMessage());
+            errors));
+        MZTabError error = only(errors, LogicalErrorType.NotDefineInMetadata);
+        assertTrue(error.getMessage().contains("id_confidence_measure[2]"), error.getMessage());
+        assertNull(parser.getFactory().findColumnByHeader("id_confidence_measure[2]"));
+    }
+
+    private static MZTabError only(MZTabErrorList errors, MZTabErrorType type) {
+        List<MZTabError> found = errors.getErrorList().stream()
+            .filter(e -> e.getType() == type).toList();
+        assertEquals(1, found.size(), errors::toString);
+        return found.get(0);
     }
 
     @Test

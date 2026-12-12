@@ -143,9 +143,11 @@ public class SmallMoleculeEvidenceSerializer extends StdSerializer<SmallMolecule
                                 + ": spectra_ref \"" + spectraRef.getReference()
                                 + "\" has no ms_run with an id");
                         }
-                        return Metadata.JSON_PROPERTY_MS_RUN + "[" + spectraRef.
-                            getMsRun().
-                            getId() + "]:" + spectraRef.getReference();
+                        String msRun = Metadata.JSON_PROPERTY_MS_RUN + "["
+                            + spectraRef.getMsRun().getId() + "]";
+                        // ms_run[n] alone when no spectrum was used
+                        return spectraRef.getReference() == null ? msRun
+                            : msRun + ":" + spectraRef.getReference();
                     }).
                     collect(Collectors.toList()));
             writeObject(columnFor(

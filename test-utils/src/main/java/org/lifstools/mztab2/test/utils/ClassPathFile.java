@@ -68,7 +68,53 @@ public enum ClassPathFile {
      * field: protocols, extended parameters, study_variable ms_run_refs
      * (lifs-tools/jmzTab-m#301, #253).
      */
-    ALL_FEATURES_2_1("/metabolomics/", "all-features-2.1.mztab");
+    ALL_FEATURES_2_1("/metabolomics/", "all-features-2.1.mztab"),
+    /**
+     * Adapted from HUPO-PSI/mzTab-M
+     * examples/2.1/pending-validator/manual_null_null_MSF-feature-alignment_v2.1.mztab
+     * (HUPO-PSI/mzTab-M#199), which declares the profile M+S+F, with two changes:
+     * the SML reliability {@code null} is 4, and the study variable names
+     * "day 0" and "day 1" are "0" and "1".
+     */
+    MSF_FEATURE_ALIGNMENT("/metabolomics/", "msf-feature-alignment-2.1.mztab"),
+    /**
+     * Copy of HUPO-PSI/mzTab-M
+     * examples/2.0/rikenlipidomics2mztabm_1.0_2_Mouse_Brain_1.mztab, an
+     * mzTab-M 2.0 file whose study variables have a genotype factor.
+     */
+    RIKEN_MOUSE_BRAIN_2_0("/metabolomics/upgrade/", "riken-mouse-brain-2.0.mztab"),
+    /**
+     * Copy of HUPO-PSI/mzTab-M examples/2.0/manual_null_MTBLS263.mztab, an
+     * mzTab-M 2.0 file with warnings of its own (Warn-1039, Warn-1043) that
+     * the upgrade does not change.
+     */
+    MTBLS263_2_0("/metabolomics/upgrade/", "mtbls263-2.0.mztab"),
+    /**
+     * Copy of HUPO-PSI/mzTab-M examples/2.0/msdial_4_gcms_tms_height_mzTab.mztab.
+     */
+    MSDIAL_4_GCMS_2_0("/metabolomics/upgrade/", "msdial-4-gcms-2.0.mztab"),
+    /**
+     * The metadata section and the first 20 SML rows of HUPO-PSI/mzTab-M
+     * examples/2.0/lipidcompass-script_226ea96_MTD_SML_LCS-00001-01.mztab. Its
+     * study variable factors do not map to study variable groups.
+     */
+    LIPIDCOMPASS_TRIMMED_2_0("/metabolomics/upgrade/", "lipidcompass-trimmed-2.0.mztab"),
+    /**
+     * The metadata section, the first 20 SML rows and the SMF rows they
+     * reference of HUPO-PSI/mzTab-M
+     * examples/2.1/masster_0.16.11_MTBLS39_v2.1.mztab: an M+S+F file without
+     * identifications, so without database[1-n] and id_confidence_measure.
+     */
+    MASSTER_MTBLS39_TRIMMED_2_1("/metabolomics/", "masster-mtbls39-trimmed-2.1.mztab"),
+    /**
+     * The metadata section, the SFH header and the first 25 SMF rows of
+     * HUPO-PSI/mzTab-M
+     * examples/2.1/xcms+MsIO_0.0.11_MTBLS1820_onlySMF_v2.1.mztab
+     * (HUPO-PSI/mzTab-M@3da3bcf): the current xcms export, an M+F file
+     * (mzTab-M 2.1.0-M) with features only. The older 2.0 export of xcms is
+     * {@link #XCMS_EXAMPLE}.
+     */
+    XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1("/metabolomics/", "xcms-msio-0.0.11-MTBLS1820-onlySMF-trimmed-2.1.mztab");
 
     private final String resourcePathPrefix;
     private final String fileName;

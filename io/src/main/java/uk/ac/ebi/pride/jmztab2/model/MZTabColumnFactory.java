@@ -70,6 +70,7 @@ public class MZTabColumnFactory {
     private final SortedMap<ColumnPosition, IMZTabColumn> abundanceColumnMapping = new TreeMap<>();
     private final SortedMap<ColumnPosition, IMZTabColumn> columnMapping = new TreeMap<>();
     private final Map<String, IMZTabColumn> headerIndex = new HashMap<>();
+    private int skippedColumnCount;
 
     private Section section;
 
@@ -374,6 +375,25 @@ public class MZTabColumnFactory {
             throw new NullPointerException("Parameter should not be null!");
         }
         return register(new MZTabColumn("id_confidence_measure", columnType, true, order, index));
+    }
+
+    /**
+     * Counts a header column that was reported and not registered, e.g. an
+     * unknown column, so that the rows are still counted against the whole
+     * header line (#286).
+     */
+    public void skipColumn() {
+        skippedColumnCount++;
+    }
+
+    /**
+     * The number of columns of the header line: the registered columns and
+     * the skipped ones.
+     *
+     * @return the number of header columns, without the line prefix.
+     */
+    public int getHeaderColumnCount() {
+        return columnMapping.size() + skippedColumnCount;
     }
 
     /**

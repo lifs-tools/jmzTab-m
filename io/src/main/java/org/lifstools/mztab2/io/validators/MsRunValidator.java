@@ -38,11 +38,25 @@ public class MsRunValidator implements RefiningValidator<Metadata> {
         SortedMap<Integer, MsRun> runMap = parserContext.getMsRunMap();
         List<MZTabError> errorList = new LinkedList<>();
         for (Integer id : runMap.keySet()) {
-            if (runMap.get(id).
-                    getLocation() == null) {
+            // a location line with "null" is valid: the location is unknown
+            if (runMap.get(id).getLocation() == null
+                && !parserContext.isMsRunLocationDeclared(id)) {
                 errorList.add(new MZTabError(
                         LogicalErrorType.NotDefineInMetadata, -1,
                         Metadata.JSON_PROPERTY_MS_RUN + "[" + id + "]-" + MsRun.JSON_PROPERTY_LOCATION).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_MS_RUN)));
+            }
+            // "If ms_run[n]-format is present, ms_run[n]-id_format SHOULD also
+            // be present", and the reverse (mzTab-M 2.1 field reference,
+            // l.503-504): a warning (#421)
+            String run = Metadata.JSON_PROPERTY_MS_RUN + "[" + id + "]-";
+            boolean format = runMap.get(id).getFormat() != null;
+            boolean idFormat = runMap.get(id).getIdFormat() != null;
+            if (format != idFormat) {
+                String present = run + (format ? MsRun.JSON_PROPERTY_FORMAT : MsRun.JSON_PROPERTY_ID_FORMAT);
+                String missing = run + (format ? MsRun.JSON_PROPERTY_ID_FORMAT : MsRun.JSON_PROPERTY_FORMAT);
+                errorList.add(new MZTabError(
+                        LogicalErrorType.MsRunFormatPairing, -1, present, missing).
+                        location(Locations.metadataKey(present)));
             }
             List<Parameter> scanPolarity = runMap.get(id).
                     getScanPolarity();

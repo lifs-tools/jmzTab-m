@@ -20,6 +20,7 @@
  * panel, so the shell's detail-link handler extends the breadcrumb trail.
  */
 import type { Num, OptColumn, Param, ViewModel } from "../data/model";
+import { assayAbundanceLayout } from "../plots/assay-layout";
 import { assayAbundanceTraces } from "../plots/traces";
 import { formatHash, type Route } from "../router";
 import { cvParam } from "./cv";
@@ -44,7 +45,8 @@ export function value(v: unknown): Value {
   if (typeof v === "string") return v === "" ? null : v;
   if (typeof v === "boolean") return String(v);
   if (Array.isArray(v)) {
-    const parts = v.map(value).filter((p): p is Node | string => p !== null);
+    // a null item is a missing value at its position (#381): shown as "null", so positions stay aligned
+    const parts = v.length > 1 ? v.map((x) => value(x) ?? "null") : v.map(value).filter((p): p is Node | string => p !== null);
     if (parts.length === 0) return null;
     if (parts.every((p) => typeof p === "string")) return parts.join(" | ");
     const span = el("span");
@@ -57,10 +59,13 @@ export function value(v: unknown): Value {
 
 /** URIs as links (http/https only; anything else stays text). */
 export function uris(v: unknown): Value {
-  const list = (Array.isArray(v) ? v : [v]).filter((u): u is string => typeof u === "string" && u !== "");
+  const all = Array.isArray(v) ? v : [v];
+  const list = all.filter((u): u is string => typeof u === "string" && u !== "");
   if (list.length === 0) return null;
   const span = el("span");
-  list.forEach((u, i) => span.append(...(i > 0 ? [" | ", extLink(u)] : [extLink(u)])));
+  // a null item keeps its position as "null" (#381)
+  const items = all.length > 1 ? all.map((u) => (typeof u === "string" && u !== "" ? u : null)) : list;
+  items.forEach((u, i) => span.append(...(i > 0 ? [" | "] : []), u === null ? "null" : extLink(u)));
   return span;
 }
 
@@ -111,20 +116,15 @@ export function rowLinks(m: ViewModel, view: Section, ids: number[], cls: string
   return el("ul", { class: `row-links ${cls}` }, ...items);
 }
 
-const ASSAY_LAYOUT: Partial<Plotly.Layout> = {
-  height: 260,
-  margin: { t: 10, r: 10, b: 60, l: 60 },
-  xaxis: { type: "category", automargin: true },
-  yaxis: { title: { text: "abundance" } },
-  legend: { orientation: "h", y: -0.3 },
-};
-
 /** The assay abundance bar chart of an SML or SMF row, coloured by study variable. */
 export function assayAbundancePart(m: ViewModel, values: Num[]): HTMLElement {
   const title = "Abundance per assay";
   if (m.assays.length === 0) return part(title, "abundance-assays", hint("No assays in the metadata."));
   const gd = el("div", { class: "plot assay-abundance" });
-  plot(gd, assayAbundanceTraces(m, values), { ...ASSAY_LAYOUT, showlegend: m.studyVariables.length > 1 });
+  const traces = assayAbundanceTraces(m, values);
+  // the x values in axis order: a category axis lists them as the traces first name them
+  const categories = [...new Set(traces.flatMap((t) => ((t as Partial<Plotly.PlotData>).x ?? []) as string[]))];
+  plot(gd, traces, assayAbundanceLayout(categories, m.studyVariables.length > 1));
   return part(title, "abundance-assays", gd);
 }
 

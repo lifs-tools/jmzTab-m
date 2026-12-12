@@ -4,6 +4,7 @@ import org.lifstools.mztab2.model.ValidationLocation;
 import org.lifstools.mztab2.model.ValidationMessage;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -66,31 +67,32 @@ public class MZTabError implements Serializable {
         }
 
         this.values = valueList;
-        this.message = fill(0, valueList, type.getOriginal());
+        this.message = fill(valueList, type.getOriginal());
     }
 
-    /**
-     * fill "{id}" parameter list one by one.
-     */
-    private String fill(int count, List<String> values, String message) {
-        String regexp = "\\{\\w\\}";
-        Pattern pattern = Pattern.compile(regexp);
-        Matcher matcher = pattern.matcher(message);
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\w\\}");
 
-        String value;
-        if (matcher.find()) {
+    /**
+     * Fill the "{id}" placeholders of the template one by one, in one pass over
+     * the template: the k-th placeholder gets <code>values.get(k)</code>. Text in
+     * a value that looks like a placeholder is kept as it is and not replaced again.
+     */
+    private String fill(List<String> values, String template) {
+        Matcher matcher = PLACEHOLDER.matcher(template);
+        StringBuilder sb = new StringBuilder();
+        int count = 0;
+        while (matcher.find()) {
             if (count >= values.size()) {
                 throw new ArrayIndexOutOfBoundsException(
                     "Tried to replace placeholder " + (count + 1) + " but only " + values.
                         size() + " values are available for " + getClass().
                         getSimpleName() + " " + type.toString());
             }
-            value = values.get(count);
-            message = matcher.replaceFirst(Matcher.quoteReplacement(value));
-            return fill(count + 1, values, message);
-        } else {
-            return message;
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(values.get(count)));
+            count++;
         }
+        matcher.appendTail(sb);
+        return sb.toString();
     }
 
     private static final Pattern FIX_PLACEHOLDER = Pattern.compile("\\{(\\d|element|allowed)\\}");
@@ -201,6 +203,42 @@ public class MZTabError implements Serializable {
     }
 
     /**
+     * Sets the line, e.g. when the parser finds the line of a message that
+     * was made without one from its location.
+     *
+     * @param lineNumber the line, counted from 1
+     * @return this error
+     */
+    public MZTabError lineNumber(int lineNumber) {
+        this.lineNumber = lineNumber;
+        return this;
+    }
+
+    /**
+     * The values filled into the message template, in order.
+     *
+     * @return the values, read-only
+     */
+    public List<String> getValues() {
+        return Collections.unmodifiableList(values);
+    }
+
+    /**
+     * The error as printed for users: like {@link #toString()}, but an error
+     * without a line names its location ({@link Locations#describe}) instead
+     * of "line -1".
+     *
+     * @return the printed form, ending with a line separator
+     */
+    public String describe() {
+        if (lineNumber > 0) {
+            return toString();
+        }
+        return "[" + type.getLevel() + "-" + type.getCode() + "] "
+            + Locations.describe(location) + ": " + message + NEW_LINE;
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Code: Unique number for error/warn Category: Currently, there are three
@@ -254,6 +292,7 @@ public class MZTabError implements Serializable {
             messageType(level).
             message(getMessage()).
             code(toString()).
+            cause(getType().getCause()).
             suggestion(getSuggestion()).
             ruleId(getRuleId()).
             location(getLocation());

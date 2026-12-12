@@ -1,0 +1,2 @@
+// The README of the repository as the overview page of the Maven site (#27).
+include::../../../README.adoc[]

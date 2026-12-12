@@ -17,13 +17,13 @@ package uk.ac.ebi.pride.jmztab2.model;
 
 import org.lifstools.mztab2.model.IndexedElement;
 import org.lifstools.mztab2.model.IndexedElementImpl;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -58,9 +58,92 @@ public class MZTabUtils {
         MZTabUtils.class);
 
     /**
-     * If ratios are included and the denominator is zero, the "INF" value MUST
-     * be used. If the result leads to calculation errors (for example 0/0),
-     * this MUST be reported as "not a number" ("NaN").
+     * The lexical form of
+     * <a href="https://www.w3.org/TR/xmlschema-2/#decimal">xs:decimal</a>,
+     * which mzTab-M numbers MUST follow (mzTab-M 2.1 l.315, 2.0 l.276): an
+     * optional sign, ASCII digits and an optional dot as decimal separator,
+     * e.g. -1.5, +2, 3. or .5. No exponent, no whitespace.
+     */
+    public static final Pattern XS_DECIMAL = Pattern.compile(
+        "[+-]?(\\d+(\\.\\d*)?|\\.\\d+)");
+
+    /**
+     * The lexical form of
+     * <a href="https://www.w3.org/TR/xmlschema-2/#integer">xs:integer</a>:
+     * an optional sign and ASCII digits.
+     */
+    public static final Pattern XS_INTEGER = Pattern.compile("[+-]?\\d+");
+
+    /**
+     * A decimal number in scientific notation, e.g. 6.5E2 or 1e-5, the
+     * finite lexical form of xs:double that xs:decimal does not have.
+     */
+    public static final Pattern SCIENTIFIC_NOTATION = Pattern.compile(
+        "[+-]?(\\d+(\\.\\d*)?|\\.\\d+)[eE][+-]?\\d+");
+
+    /**
+     * Constant <code>NEGATIVE_INFINITY="-INF"</code>, the xs:double form of
+     * negative infinity.
+     */
+    public static final String NEGATIVE_INFINITY = "-" + INFINITY;
+
+    /**
+     * The lexical form of a number of an mzTab-M decimal field (#384).
+     *
+     * mzTab-M 2.1 l.315-317 (2.0 l.276-278): numbers MUST follow xs:decimal;
+     * "NaN" is allowed for incalculable numbers and "null" for no data;
+     * "Scientific notation and infinity is explicitly not supported". Whether
+     * readers must reject infinity and scientific notation is still open
+     * (HUPO-PSI/mzTab-M#203 and #178), so both are read, with a warning.
+     * Forms that only Java reads, e.g. 1.5d, 0x1p3 or Infinity, are invalid.
+     */
+    public enum NumberForm {
+        /** xs:decimal, e.g. -1.5 */
+        DECIMAL,
+        /** "NaN", a number that could not be calculated */
+        NAN,
+        /** "INF" or "-INF", see HUPO-PSI/mzTab-M#203 */
+        INFINITY,
+        /** scientific notation, e.g. 6.5E2, see HUPO-PSI/mzTab-M#178 */
+        SCIENTIFIC,
+        /** anything else, e.g. 1.5d, 0x1p3, Infinity, 1,5 or " 1.5" */
+        INVALID;
+
+        /**
+         * The form of a value, which is not trimmed.
+         *
+         * @param value the value, not the null marker.
+         * @return the form, INVALID for null.
+         */
+        public static NumberForm of(String value) {
+            if (value == null) {
+                return INVALID;
+            }
+            if (XS_DECIMAL.matcher(value).matches()) {
+                return DECIMAL;
+            }
+            if (CALCULATE_ERROR.equals(value)) {
+                return NAN;
+            }
+            if (MZTabConstants.INFINITY.equals(value) || NEGATIVE_INFINITY.equals(value)) {
+                return INFINITY;
+            }
+            if (SCIENTIFIC_NOTATION.matcher(value).matches()) {
+                return SCIENTIFIC;
+            }
+            return INVALID;
+        }
+    }
+
+    /**
+     * Writes a number of a decimal field. The spec says that numbers follow
+     * xs:decimal and that "Scientific notation and infinity is explicitly not
+     * supported" (mzTab-M 2.1 l.315-317, 2.0 l.276-278), so a finite value is
+     * written as a plain decimal, the shortest that reads back as the same
+     * double, as Double.toString gives it but without exponent, e.g. 756.0,
+     * 0.000013346352 for 1.3346352E-5, 0.00001 for 1.0E-5 and 10000000000
+     * for 1.0E10. NaN is written as "NaN", and so is infinity: a value that
+     * could not be calculated, e.g. a ratio with a zero denominator (#384).
      *
      * @see #parseDouble(String)
      * @param value a {@link java.lang.Double} object.
@@ -69,10 +152,47 @@ public class MZTabUtils {
     public static String printDouble(Double value) {
         if (value == null) {
             return NULL;
-        } else if (value.equals(Double.NaN)) {
+        } else if (value.isNaN() || value.isInfinite()) {
             return CALCULATE_ERROR;
-        } else if (value.equals(Double.POSITIVE_INFINITY)) {
-            return INFINITY;
+        } else {
+            return plain(value.toString());
+        }
+    }
+
+    /**
+     * A number from Double.toString or Float.toString without exponent; a
+     * number without exponent is kept as it is.
+     */
+    private static String plain(String number) {
+        if (number.indexOf('E') < 0) {
+            return number;
+        }
+        // 1.0E-5 is 0.00001, not 0.000010
+        return new BigDecimal(number).stripTrailingZeros().toPlainString();
+    }
+
+    /**
+     * Writes a number in its mzTab form: Double and Float as by
+     * {@link #printDouble(Double)}, BigDecimal without exponent, other
+     * numbers as by toString.
+     *
+     * @param value the number, may be null.
+     * @return the number, "null" for null.
+     */
+    public static String printNumber(Number value) {
+        if (value == null) {
+            return NULL;
+        } else if (value instanceof Double) {
+            return printDouble((Double) value);
+        } else if (value instanceof Float) {
+            Float f = (Float) value;
+            if (f.isNaN() || f.isInfinite()) {
+                return CALCULATE_ERROR;
+            }
+            // Float.toString keeps the float's own shortest form, e.g. 0.1
+            return plain(f.toString());
+        } else if (value instanceof BigDecimal) {
+            return ((BigDecimal) value).toPlainString();
         } else {
             return value.toString();
         }
@@ -95,9 +215,56 @@ public class MZTabUtils {
         Pattern pattern = Pattern.compile(regexp);
         Matcher matcher = pattern.matcher(target);
         
-        return matcher.find() ? target : null;
+        return matcher.matches() ? target : null;
     }
     
+    /**
+     * Checks the syntax of a SMILES (#250): only the characters of SMILES,
+     * brackets that are not nested and balanced parentheses outside of
+     * brackets. It does not check the chemistry.
+     *
+     * @param smiles the SMILES.
+     * @return true if the SMILES is well-formed.
+     */
+    public static boolean isWellFormedSmiles(String smiles) {
+        if (smiles == null || smiles.isEmpty()
+            || !smiles.matches(REGEX_SMILES_CHARACTERS)) {
+            return false;
+        }
+        int parentheses = 0;
+        boolean inBracket = false;
+        for (char c : smiles.toCharArray()) {
+            switch (c) {
+                case '[':
+                    if (inBracket) {
+                        return false;
+                    }
+                    inBracket = true;
+                    break;
+                case ']':
+                    if (!inBracket) {
+                        return false;
+                    }
+                    inBracket = false;
+                    break;
+                case '(':
+                    if (inBracket) {
+                        return false;
+                    }
+                    parentheses++;
+                    break;
+                case ')':
+                    if (inBracket || --parentheses < 0) {
+                        return false;
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        return parentheses == 0 && !inBracket;
+    }
+
     /**
      * Parse the target string, and check is obey the orcid format or not. If
      * not, return null.
@@ -115,7 +282,7 @@ public class MZTabUtils {
         Pattern pattern = Pattern.compile(regexp);
         Matcher matcher = pattern.matcher(target);
 
-        return matcher.find() ? target : null;
+        return matcher.matches() ? target : null;
     }
 
     /**
@@ -546,8 +713,13 @@ public class MZTabUtils {
      * @return a {@link java.lang.Integer} object.
      */
     public static Integer parseInteger(String target) {
-        target = parseString(target);
-        if (target == null) {
+        if (parseString(target) == null) {
+            return null;
+        }
+        
+        // xs:integer only, without whitespace: Integer.parseInt also reads
+        // non-ASCII digits (#384)
+        if (!XS_INTEGER.matcher(target).matches()) {
             return null;
         }
         
@@ -563,37 +735,32 @@ public class MZTabUtils {
     }
 
     /**
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Reads a number of a decimal field (#384): an xs:decimal, "NaN", and,
+     * while HUPO-PSI/mzTab-M#203 and #178 are open, "INF", "-INF" and
+     * scientific notation, see {@link NumberForm}. The line parser warns
+     * about the latter two. Other forms that Java reads, e.g. 1.5d, 0x1p3,
+     * Infinity or a value with whitespace, are not numbers of mzTab-M.
      *
      * @param target a {@link java.lang.String} object.
-     * @return a {@link java.lang.Double} object.
+     * @return the number, null for null, "null" or an invalid number.
      */
     public static Double parseDouble(String target) {
-        target = parseString(target);
-        if (target == null) {
+        if (parseString(target) == null) {
             return null;
         }
         
-        Double value;
-        try {
-            value = Double.parseDouble(target);
-        } catch (NumberFormatException e) {
-            switch (target) {
-                case CALCULATE_ERROR:
-                    value = Double.NaN;
-                    break;
-                case INFINITY:
-                    value = Double.POSITIVE_INFINITY;
-                    break;
-                default:
-                    value = null;
-                    break;
-            }
+        switch (NumberForm.of(target)) {
+            case DECIMAL:
+            case SCIENTIFIC:
+                return Double.valueOf(target);
+            case NAN:
+                return Double.NaN;
+            case INFINITY:
+                return NEGATIVE_INFINITY.equals(target)
+                    ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+            default:
+                return null;
         }
-        
-        return value;
     }
 
     /**
@@ -604,11 +771,13 @@ public class MZTabUtils {
      * @return a {@link java.lang.Long} object.
      */
     public static Long parseLong(String target) {
-        target = parseString(target);
-        if (target == null) {
+        if (parseString(target) == null) {
             return null;
         }
         
+        if (!XS_INTEGER.matcher(target).matches()) {
+            return null;
+        }
         try {
             return Long.parseLong(target);
         } catch (NumberFormatException e) {
@@ -629,6 +798,11 @@ public class MZTabUtils {
         Double value;
         List<Double> valueList = new ArrayList<>(BAR);
         for (String item : list) {
+            if (isNullItem(item)) {
+                // a missing value at this position (#381)
+                valueList.add(null);
+                continue;
+            }
             value = parseDouble(item);
             if (value == null) {
                 valueList.clear();
@@ -639,6 +813,18 @@ public class MZTabUtils {
         }
         
         return valueList;
+    }
+
+    /**
+     * Whether an item of a bar-separated list is the null marker "null", a
+     * missing value at its position: mzTab-M allows "null" values between
+     * bars (#381).
+     *
+     * @param item an item of a list, as {@link #parseStringList} gives it.
+     * @return true if the item is "null".
+     */
+    public static boolean isNullItem(String item) {
+        return item != null && NULL.equalsIgnoreCase(item.trim());
     }
 
     /**
@@ -691,8 +877,11 @@ public class MZTabUtils {
     }
 
     /**
-     * A publication on this unit. PubMed ids must be prefixed by "pubmed:",
-     * DOIs by "doi:". Multiple identifiers MUST be separated by "|".
+     * A publication on this unit. Each identifier has the form
+     * {@code <type>:<accession>}; the type MUST be one of "pubmed", "doi" or
+     * "uri", in lower case, and a "uri" accession MUST be an absolute URI
+     * (mzTab-M 2.1 field reference, publication[n], l.262-268). Multiple
+     * identifiers MUST be separated by "|".
      *
      * @param publication a {@link de.isas.mztab2.model.Publication} object.
      * @param lineNumber the line number while parsing.
@@ -717,33 +906,27 @@ public class MZTabUtils {
                 return publication;
             }
             // split at the first ':' only, a DOI may contain ':' itself;
-            // only the type is case-insensitive, the accession is kept as
-            // written (#249)
+            // the accession is kept as written (#249)
             int colon = pub.indexOf(COLON);
             String[] items = colon < 0 ? new String[]{pub} : new String[]{
                 pub.substring(0, colon), pub.substring(colon + 1)};
             if (items.length == 2 && !items[1].trim().isEmpty()) {
                 try {
-                    type = PublicationItem.TypeEnum.fromValue(items[0].
-                        toLowerCase(Locale.ROOT));
+                    // "<type> MUST be one of pubmed, doi or uri, in lower
+                    // case" (mzTab-M 2.1 field reference, l.262): PUBMED:
+                    // or DOI: is an invalid publication (#383)
+                    type = PublicationItem.TypeEnum.fromValue(items[0]);
                     if (type == null) {
                         throw new MZTabException(new MZTabError(
                             FormatErrorType.Publication, lineNumber, target, pub));
                     }
                 
                     accession = items[1].trim();
-                    if (type == PublicationItem.TypeEnum.PUBMED
-                        && accession.indexOf(COLON) >= 0) {
-                        // a PubMed id has no ':', e.g. "/" instead of "|"
-                        // before the next item
-                        throw new MZTabException(new MZTabError(
-                            FormatErrorType.Publication, lineNumber, target, pub));
-                    }
-                    if (type == PublicationItem.TypeEnum.DOI
-                        && accession.indexOf(COLON) >= 0
-                        && !accession.startsWith("10.")) {
-                        // only a DOI itself (10.…) may contain ':'; a DOI
-                        // URL or a doubled "doi:" stays invalid, as in 1.0.6
+                    // the accession is a PubMed id, a DOI or an absolute
+                    // URI, nothing else (#250, #383): this also rejects "/"
+                    // instead of "|" before the next item, a DOI URL and a
+                    // doubled "doi:"
+                    if (!isPublicationAccession(type, accession)) {
                         throw new MZTabException(new MZTabError(
                             FormatErrorType.Publication, lineNumber, target, pub));
                     }
@@ -764,8 +947,49 @@ public class MZTabUtils {
         return publication;
     }
 
+    private static final Pattern WHITESPACE_AROUND_BAR = Pattern.compile(
+        "\\s\\||\\|\\s");
+
     /**
-     * Parse a {@link de.isas.mztab2.model.SpectraRef} list.
+     * Whether the value has whitespace before or after a "|" separator, e.g.
+     * "pubmed:1 | doi:10.1/x". mzTab-M 2.1 forbids it in publications and
+     * spectra_ref (field reference, l.268 and l.2112); the list parsers
+     * remove it.
+     *
+     * @param value the value as written in the file.
+     * @return true if a "|" has whitespace next to it.
+     */
+    public static boolean hasWhitespaceAroundBar(String value) {
+        return value != null && WHITESPACE_AROUND_BAR.matcher(value).find();
+    }
+
+    /**
+     * Whether the accession fits the publication type: a PubMed id (digits
+     * only), a DOI name (10.…) or an absolute URI (mzTab-M 2.1 field
+     * reference, publication[n], l.264-266).
+     */
+    private static boolean isPublicationAccession(PublicationItem.TypeEnum type,
+        String accession) {
+        switch (type) {
+            case PUBMED:
+                return accession.matches(REGEX_PUBMED_ID);
+            case DOI:
+                return accession.matches(REGEX_DOI);
+            case URI:
+                try {
+                    return new URI(accession).isAbsolute();
+                } catch (URISyntaxException e) {
+                    return false;
+                }
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Parse a {@link de.isas.mztab2.model.SpectraRef} list. A reference that
+     * names only the ms_run ({@code ms_run[1]}) has the reference
+     * {@code null}.
      *
      * @param context a
      * {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
@@ -778,16 +1002,27 @@ public class MZTabUtils {
         List<String> list = parseStringList(BAR, target);
         List<SpectraRef> refList = new ArrayList<>();
         
-        Pattern pattern = Pattern.compile("ms_run\\[(\\d+)\\]:(.*)");
+        // ms_run[n]:{SPECTRA_REF}, or ms_run[n] alone when no spectrum was
+        // used; any other item makes the whole value invalid (#250)
+        Pattern pattern = Pattern.compile("ms_run\\[(\\d+)\\](?::(.+))?");
         Matcher matcher;
         Integer ms_file_id;
         String reference;
         SpectraRef ref;
         for (String item : list) {
             matcher = pattern.matcher(item.trim());
-            if (matcher.find()) {
+            if (!matcher.matches()) {
+                refList.clear();
+                break;
+            } else {
                 ms_file_id = Integer.parseInt(matcher.group(1));
-                reference = matcher.group(2);
+                // whitespace around the reference is reported by the parser
+                // and removed here (#250)
+                reference = matcher.group(2) == null ? null : matcher.group(2).trim();
+                if (reference != null && reference.isEmpty()) {
+                    refList.clear();
+                    break;
+                }
                 
                 MsRun msRun = context.getMsRunMap().
                     get(ms_file_id);

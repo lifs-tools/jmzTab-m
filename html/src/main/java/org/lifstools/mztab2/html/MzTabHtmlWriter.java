@@ -15,6 +15,7 @@
  */
 package org.lifstools.mztab2.html;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.BufferedWriter;
@@ -49,9 +50,16 @@ public final class MzTabHtmlWriter {
     private static final String DEFAULT_TITLE = "mzTab-M report";
     // blob: images are page-created (no network); Plotly's "Download plot as PNG" rasterises through one
     private static final String CSP_BASE = "default-src 'none'; script-src 'unsafe-inline'%s; "
-            + "style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+            + "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    // the report does not show a message's cause: it is the same text for every message of a code, so it
+    // is left out of the embedded data instead of being repeated in every message (#245)
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .addMixIn(ValidationMessage.class, WithoutCause.class);
+
+    @JsonIgnoreProperties(ValidationMessage.JSON_PROPERTY_CAUSE)
+    private abstract static class WithoutCause {
+    }
 
     /** The version of the bundled Plotly.js, as written by the build from the installed npm package. */
     static String plotlyVersion() {
@@ -179,6 +187,10 @@ public final class MzTabHtmlWriter {
         // Resolve (and validate) all resources before writing anything.
         String viewerCss = Resources.viewerCss();
         String viewerJs = Resources.viewerJs();
+        String extraCss = options.extraCss();
+        if (extraCss != null) {
+            requireNoBreakout(extraCss, "</style", "extra CSS");
+        }
         String plotlyJs = mode == PlotlyMode.INLINE ? Resources.plotlyJs() : null;
         String plotlySri = mode == PlotlyMode.CDN ? Resources.plotlySri() : null;
         String plotlyVersion = mode == PlotlyMode.NONE ? null : Resources.plotlyVersion();
@@ -193,6 +205,11 @@ public final class MzTabHtmlWriter {
         w.write("<style>");
         w.write(viewerCss);
         w.write("</style>");
+        if (extraCss != null) {
+            w.write("<style>");
+            w.write(extraCss);
+            w.write("</style>");
+        }
         t.writeBefore(w, Slot.NOTICES);
         w.write(notices(mode, plotlyVersion, smilesDrawerVersion));
         t.writeBefore(w, Slot.PLOTLY);

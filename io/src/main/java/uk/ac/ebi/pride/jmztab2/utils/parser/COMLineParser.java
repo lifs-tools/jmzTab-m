@@ -15,6 +15,7 @@
  */
 package uk.ac.ebi.pride.jmztab2.utils.parser;
 
+import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.TAB;
 import org.lifstools.mztab2.model.Comment;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
@@ -47,12 +48,16 @@ public class COMLineParser extends MZTabLineParser {
     }
 
     /**
-     * <p>getComment.</p>
+     * The comment of the line: all of the text after the first tab, with its
+     * tabs, e.g. {@code mzTab-M 2.0 study_variable[1]-factors<TAB>[...]} from
+     * {@code --upgrade}; without the whitespace around it, such as the empty
+     * cells that pad a line to the width of a table (#238).
      *
      * @return a {@link org.lifstools.mztab2.model.Comment} object.
      */
     public Comment getComment() {
-        String msg = items.length == 1 ? "" : items[1];
+        int tab = line.indexOf(TAB);
+        String msg = tab < 0 ? "" : line.substring(tab + 1).strip();
         return new Comment().msg(msg).lineNumber(lineNumber);
     }
 }

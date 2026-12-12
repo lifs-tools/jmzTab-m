@@ -15,6 +15,7 @@
  */
 package org.lifstools.mztab2.io.validators;
 
+import org.lifstools.mztab2.io.serialization.ParameterConverter;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.Parameter;
 import org.lifstools.mztab2.model.StudyVariable;
@@ -25,6 +26,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
+import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
 import uk.ac.ebi.pride.jmztab2.model.MZTabUtils;
 import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
@@ -33,7 +35,8 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
 
 /**
  * Validates that each study_variable_group entry has the required fields, that
- * optional fields conform to spec constraints, and that its study_variable_refs
+ * optional fields conform to spec constraints (a type that is not a STATO term
+ * is a warning), and that its study_variable_refs
  * reference defined study variables. Once study variable groups are defined,
  * every study variable MUST belong to exactly one group.
  *
@@ -85,32 +88,35 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
                     + "\t<" + StudyVariableGroup.JSON_PROPERTY_NAME + ">").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
             }
 
-            if (svg.getDescription() == null || svg.getDescription().isEmpty()) {
-                errorList.add(new MZTabError(
-                    LogicalErrorType.NotDefineInMetadata, -1,
-                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
-                    + StudyVariableGroup.JSON_PROPERTY_DESCRIPTION).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
-            }
+            // the description is optional: Mandatory False in the mzTab-M 2.1
+            // field reference (study_variable_group[n]-description), not
+            // required in the 2.1 JSON schema (#386)
 
-            // type MUST be from STATO if provided
+            // the type is optional (Mandatory False); the CV mapping lists
+            // STATO terms for it with MAY (study_variable_group_type_may), so
+            // another parameter is a warning (#386). The semantic validation
+            // reports nothing for such a type, as the rule's terms do not
+            // allow children, so this is the only message about it.
             if (svg.getType() != null
-                && (svg.getType().getCvLabel() == null
-                    || !STATO_CV_LABEL.equals(svg.getType().getCvLabel()))) {
+                && !STATO_CV_LABEL.equals(svg.getType().getCvLabel())) {
+                String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
+                    + StudyVariableGroup.JSON_PROPERTY_TYPE;
                 errorList.add(new MZTabError(
-                    LogicalErrorType.NotDefineInMetadata, -1,
-                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
-                    + StudyVariableGroup.JSON_PROPERTY_TYPE
-                    + " (MUST be a STATO ontology term, e.g. [STATO, STATO:0000252, categorical variable, ])").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
+                    LogicalErrorType.StudyVariableGroupTypeNotStato, -1, key,
+                    new ParameterConverter().convert(svg.getType())).
+                    location(Locations.metadataKey(key)));
             }
 
             // datatype MUST be one of the xsd: values if provided
-            if (svg.getDatatype() != null && !svg.getDatatype().isEmpty()
-                && !VALID_XSD_DATATYPES.contains(svg.getDatatype())) {
+            boolean knownDatatype = svg.getDatatype() == null || svg.getDatatype().isEmpty()
+                || VALID_XSD_DATATYPES.contains(svg.getDatatype());
+            if (!knownDatatype) {
+                String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
+                    + StudyVariableGroup.JSON_PROPERTY_DATATYPE;
                 errorList.add(new MZTabError(
-                    LogicalErrorType.NotDefineInMetadata, -1,
-                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
-                    + StudyVariableGroup.JSON_PROPERTY_DATATYPE
-                    + " (MUST be one of: " + String.join(", ", VALID_XSD_DATATYPES) + ")").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
+                    LogicalErrorType.StudyVariableGroupDatatype, -1, key,
+                    svg.getDatatype(), String.join(", ", VALID_XSD_DATATYPES)).
+                    location(Locations.metadataKey(key)));
             }
 
             // every group MUST reference at least one study variable
@@ -139,6 +145,8 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
                     referenceCount.merge(refId, 1, Integer::sum);
                     if (PARAMETER_DATATYPE.equals(svg.getDatatype())) {
                         checkParameterName(id, referenced, errorList);
+                    } else if (knownDatatype && svg.getDatatype() != null) {
+                        checkNameDatatype(id, svg.getDatatype(), referenced, errorList);
                     }
                 }
             }
@@ -165,14 +173,102 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
     }
 
     /**
+     * The name of a study variable is a value of its group's datatype
+     * (mzTab-M 2.1, #250). The null marker is not checked: it is a value
+     * that is unknown, e.g. the age of a pooled QC sample (#341).
+     */
+    private static void checkNameDatatype(Integer groupId, String datatype,
+        StudyVariable sv, List<MZTabError> errorList) {
+        String name = sv.getName();
+        if (isMissing(name) || isOfDatatype(name, datatype)) {
+            return;
+        }
+        String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + sv.getId() + "]";
+        errorList.add(new MZTabError(
+            LogicalErrorType.StudyVariableValueDatatype, -1, key, name, datatype,
+            Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + groupId + "]").
+            location(Locations.metadataKey(key)));
+    }
+
+    /**
+     * Whether a study variable name is absent or the null marker.
+     *
+     * @param name the name.
+     * @return true if there is no value to check.
+     */
+    private static boolean isMissing(String name) {
+        return name == null || MZTabConstants.NULL.equalsIgnoreCase(name.strip());
+    }
+
+    /**
+     * Whether a value is a lexical value of an XML Schema datatype the
+     * specification lists for study variable groups.
+     *
+     * @param value the value.
+     * @param datatype the datatype, e.g. xsd:date.
+     * @return true if the value is of the datatype.
+     */
+    static boolean isOfDatatype(String value, String datatype) {
+        try {
+            switch (datatype) {
+                case "xsd:integer":
+                    return MZTabUtils.XS_INTEGER.matcher(value).matches();
+                case "xsd:decimal":
+                    // the same form as numbers of the tables, but strictly:
+                    // a declared xsd:decimal has no exponent and no INF (#384)
+                    return MZTabUtils.XS_DECIMAL.matcher(value).matches();
+                case "xsd:boolean":
+                    return value.matches("true|false|1|0");
+                case "xsd:date":
+                    // YYYY-MM-DD with an optional time zone
+                    java.util.regex.Matcher date = java.util.regex.Pattern.compile(
+                        "(\\d{4}-\\d{2}-\\d{2})(Z|[+-]\\d{2}:\\d{2})?").matcher(value);
+                    if (!date.matches()) {
+                        return false;
+                    }
+                    java.time.LocalDate.parse(date.group(1));
+                    return true;
+                case "xsd:time":
+                    return isTime(value);
+                case "xsd:dateTime":
+                    int t = value.indexOf('T');
+                    return t > 0 && isOfDatatype(value.substring(0, t), "xsd:date")
+                        && isTime(value.substring(t + 1));
+                case "xsd:anyURI":
+                    new java.net.URI(value);
+                    return true;
+                default:
+                    return true;
+            }
+        } catch (java.time.DateTimeException | java.net.URISyntaxException e) {
+            return false;
+        }
+    }
+
+    private static boolean isTime(String value) {
+        java.util.regex.Matcher time = java.util.regex.Pattern.compile(
+            "(\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?)(Z|[+-]\\d{2}:\\d{2})?").matcher(value);
+        if (!time.matches()) {
+            return false;
+        }
+        try {
+            java.time.LocalTime.parse(time.group(1));
+            return true;
+        } catch (java.time.DateTimeException e) {
+            return false;
+        }
+    }
+
+    /**
      * The name of a study variable of a group with the datatype Parameter is a
      * parameter (mzTab-M 2.1), which is kept as the name parameter of the
      * study variable.
      */
     private static void checkParameterName(Integer groupId, StudyVariable sv,
         List<MZTabError> errorList) {
-        if (sv.getName() == null) {
-            // reported by StudyVariableValidator
+        if (isMissing(sv.getName())) {
+            // a missing name is reported by StudyVariableValidator; the null
+            // marker is an unknown value (#341)
             return;
         }
         if (sv.getNameParameter() != null) {

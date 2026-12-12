@@ -54,4 +54,40 @@ public class LocationsTest {
         assertNull(Locations.sectionOf("XYZ"));
         assertNull(Locations.sectionOf(null));
     }
+
+    @Test
+    public void describeNullIsFile() {
+        assertEquals("file", Locations.describe(null));
+    }
+
+    @Test
+    public void describeKey() {
+        assertEquals("instrument[2]-name",
+            Locations.describe(Locations.metadataKey("instrument[2]-name")));
+    }
+
+    @Test
+    public void describeTableCell() {
+        assertEquals("best_id_confidence_measure in small molecule summary row 2",
+            Locations.describe(Locations.tableCell(SectionEnum.SML, 1,
+                "best_id_confidence_measure")));
+    }
+
+    @Test
+    public void describeMetadataSection() {
+        assertEquals("metadata section",
+            Locations.describe(Locations.section(SectionEnum.MTD)));
+    }
+
+    @Test
+    public void describeHeaderSection() {
+        assertEquals("section SMH",
+            Locations.describe(Locations.section(SectionEnum.SMH)));
+    }
+
+    @Test
+    public void describeGroup() {
+        assertEquals("metadata assay",
+            Locations.describe(Locations.metadataGroup("assay")));
+    }
 }

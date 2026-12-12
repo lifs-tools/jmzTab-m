@@ -107,34 +107,51 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                                 checkDouble(column, target));
                             break;
                         case CHEMICAL_FORMULA:
-                            smallMoleculeSummary.chemicalFormula(
-                                checkStringList(column, target,
-                                    MZTabConstants.BAR));
+                            List<String> formulas = checkStringList(column, target,
+                                MZTabConstants.BAR);
+                            checkChemicalFormulas(column, formulas);
+                            smallMoleculeSummary.chemicalFormula(formulas);
                             break;
                         case CHEMICAL_NAME:
                             smallMoleculeSummary.chemicalName(checkStringList(
                                 column, target, MZTabConstants.BAR));
                             break;
                         case DATABASE_IDENTIFIER:
-                            smallMoleculeSummary.databaseIdentifier(
-                                checkStringList(column, target,
-                                    MZTabConstants.BAR));
+                            List<String> identifiers = checkStringList(column, target,
+                                MZTabConstants.BAR);
+                            // the identifier "must be preceded by the resource
+                            // description (prefix)", in lower case (mzTab-M 2.1
+                            // field reference of the SML database_identifier,
+                            // l.1367): a warning (#418)
+                            checkDatabaseIdentifierPrefixes(column, identifiers);
+                            smallMoleculeSummary.databaseIdentifier(identifiers);
                             break;
                         case INCHI:
-                            smallMoleculeSummary.inchi(checkStringList(column,
-                                target, MZTabConstants.BAR));
+                            List<String> inchis = checkStringList(column,
+                                target, MZTabConstants.BAR);
+                            checkInchis(column, inchis);
+                            smallMoleculeSummary.inchi(inchis);
                             break;
                         case RELIABILITY:
-                            smallMoleculeSummary.reliability(checkString(column,
-                                target, false));
+                            // Nullable in mzTab-M, but a value is expected (#400).
+                            String reliability = checkString(column, target, true);
+                            if (reliability == null && target != null
+                                && MZTabConstants.NULL.equals(target.trim())) {
+                                errorList.add(new MZTabError(
+                                    LogicalErrorType.NullReliability, lineNumber,
+                                    String.valueOf(smallMoleculeSummary.getSmlId())).
+                                    column(column.getHeader()));
+                            }
+                            smallMoleculeSummary.reliability(reliability);
                             break;
                         case SMF_ID_REFS:
                             smallMoleculeSummary.smfIdRefs(checkIntegerList(
                                 column, target, MZTabConstants.BAR));
                             break;
                         case SMILES:
-                            smallMoleculeSummary.smiles(checkSmiles(column,
-                                target));
+                            List<String> smiles = checkSmiles(column, target);
+                            checkSmilesSyntax(column, smiles);
+                            smallMoleculeSummary.smiles(smiles);
                             break;
                         case SML_ID:
                             smallMoleculeSummary.smlId(checkInteger(column,
@@ -173,16 +190,8 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                         OptColumnMapping optColMapping = new OptColumnMapping();
                         optColMapping.identifier(columnName.substring(
                             MZTabConstants.OPT_PREFIX.length()));
-                        if (dataType.equals(String.class)) {
-                            optColMapping.value(checkString(column, target));
-                        } else if (dataType.equals(Double.class)) {
-                            optColMapping.value(Double.toString(checkDouble(
-                                column, target)));
-                        } else if (dataType.equals(MZBoolean.class)) {
-                            optColMapping.value(Boolean.toString(checkMZBoolean(
-                                column, target).
-                                toBoolean()));
-                        }
+                        // a null or invalid cell is stored as null (#407)
+                        optColMapping.value(checkOptColumnValue(column, target));
                         smallMoleculeSummary.addOptItem(optColMapping);
                     }
                 }
@@ -222,36 +231,26 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
         return physicalPosition;
     }
 
-    protected void checkRegexMatches(MZTabErrorList errorList, int lineNumber,
-        String elementPropertyName,
-        String regularExpression, List<String> elements) {
-        if (!elements.isEmpty()) {
-            Pattern p = Pattern.compile(regularExpression);
-            for (int i = 0; i < elements.size(); i++) {
-                String element = elements.get(i);
-                if (element != null && !"null".equals(element)) {
-                    Matcher m = p.matcher(element);
-                    if (!m.matches()) {
-                        errorList.add(new MZTabError(FormatErrorType.RegexMismatch,
-                            lineNumber, elementPropertyName, element,
-                            "" + (i + 1), regularExpression).column(elementPropertyName));
-                    }
-                }
-            }
-        }
-
-    }
-
     protected void checkItemNumbers(MZTabErrorList errorList, int lineNumber,
         List<?> reference, String referencePropertyName,
         List<?> toCheck, String toCheckPropertyName) throws MZTabErrorOverflowException {
         //check that array types have same element number
-        if (!toCheck.isEmpty() && reference.size() != toCheck.size()) {
+        if (!toCheck.isEmpty() && reference.size() != toCheck.size()
+            && !isSingleNullItem(reference, toCheck)) {
             errorList.add(new MZTabError(LogicalErrorType.ItemNumberMismatch,
                 lineNumber, toCheckPropertyName, "" + toCheck.
                 size(), referencePropertyName, "" + reference.
                 size()).column(toCheckPropertyName));
         }
+    }
+
+    /**
+     * A list cell that is only {@code null} is read as an empty list. Against
+     * a list with exactly one item it stands for that one item, whose value is
+     * unknown, e.g. an identification without a database identifier (#287).
+     */
+    private static boolean isSingleNullItem(List<?> reference, List<?> toCheck) {
+        return reference.isEmpty() && toCheck.size() == 1;
     }
 
     /**

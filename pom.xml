@@ -27,15 +27,25 @@
             <timezone>Europe/Berlin</timezone>
         </developer>
     </developers>
+    <!-- the copyright holder in the footer of the site and the javadoc -->
     <organization>
-        <name>Center For Biotechnology, Bielefeld University, Bielefeld, Germany</name>
-        <url>https://cebitec.uni-bielefeld.de</url>
+        <name>LIFS Consortium members</name>
+        <url>https://lifs-tools.org</url>
     </organization>
     <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false" child.scm.url.inherit.append.path="false">
         <connection>scm:git:https://github.com/lifs-tools/jmzTab-m.git</connection>
         <developerConnection>scm:git:ssh://git@github.com/lifs-tools/jmzTab-m.git</developerConnection>
         <url>https://github.com/lifs-tools/jmzTab-m</url>
     </scm>
+    <distributionManagement>
+        <!-- the documentation of each release is published to gh-pages by
+        .github/workflows/site.yml; site:stage needs the url for the layout
+        of the modules (<version>/<artifactId>/) -->
+        <site>
+            <id>gh-pages</id>
+            <url>https://lifs-tools.github.io/jmzTab-m/${project.version}/</url>
+        </site>
+    </distributionManagement>
     <build>
         <plugins>
             <plugin>
@@ -71,6 +81,14 @@
                         </goals>
                     </execution>
                 </executions>
+                <dependencies>
+                    <!-- renders src/site/asciidoc, e.g. the README as the site's overview (#27) -->
+                    <dependency>
+                        <groupId>org.asciidoctor</groupId>
+                        <artifactId>asciidoctor-parser-doxia-module</artifactId>
+                        <version>3.2.0</version>
+                    </dependency>
+                </dependencies>
             </plugin>
         </plugins>
         <pluginManagement>
@@ -528,6 +546,10 @@
     </dependencies>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- keep the absolute links of site.xml: maven-site-plugin would make
+        those on the host of the project url (github.com) relative, which
+        breaks them on https://lifs-tools.github.io/jmzTab-m/ -->
+        <relativizeSiteLinks>false</relativizeSiteLinks>
         <!--<maven.compiler.source>1.8</maven.compiler.source>-->
         <!--<maven.compiler.target>1.8</maven.compiler.target>-->
         <java.version>25</java.version>
@@ -548,7 +570,7 @@
         <mockito.version>5.25.0</mockito.version>
         <olsclient.version>2.13</olsclient.version>
         <jxpath.version>1.4.0</jxpath.version>
-        <json-schema-validator.version>3.0.9</json-schema-validator.version>
+        <json-schema-validator.version>2.0.8</json-schema-validator.version>
         <spring.version>7.1.0</spring.version>
         <logback.version>1.6.8</logback.version>
         <diffutils.version>2.2</diffutils.version>
@@ -656,6 +678,9 @@
                     <source>24</source>
                     <linksource>true</linksource>
                     <docfilessubdirs>true</docfilessubdirs>
+                    <!-- as for the javadoc jar of a release: broken references
+                    and html checks do not stop the site -->
+                    <doclint>none</doclint>
                 </configuration>
                 <reportSets>
                     <reportSet>

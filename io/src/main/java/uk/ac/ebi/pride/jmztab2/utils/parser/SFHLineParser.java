@@ -17,7 +17,7 @@ package uk.ac.ebi.pride.jmztab2.utils.parser;
 
 import org.lifstools.mztab2.model.Assay;
 import org.lifstools.mztab2.model.Metadata;
-import org.lifstools.mztab2.model.Parameter;
+import org.lifstools.mztab2.model.SmallMoleculeSummary;
 import java.util.*;
 import uk.ac.ebi.pride.jmztab2.model.ISmallMoleculeFeatureColumn;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
@@ -61,23 +61,60 @@ public class SFHLineParser extends MZTabHeaderLineParser {
         for (physicalPosition = 1; physicalPosition < items.length; physicalPosition++) {
             column = null;
             header = items[physicalPosition];
-            if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
-                checkAbundanceColumns(physicalPosition, physicalPosition);
-            } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {
-                checkOptColumnName(header, physicalPosition);
-            } else {
-                try {
-                    column = SmallMoleculeFeatureColumn.Stable.columnFor(header);
-                } catch(IllegalArgumentException ex) {
-                    throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));
+            // a column that cannot be read is reported and skipped, the
+            // rows are still validated (#286)
+            try {
+                if (isStudyVariableAbundance(header)) {
+                    // the SMF table has abundance_assay[1-n] only; study
+                    // variable abundances are SML columns (#411)
+                    throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,
+                        lineNumber, header, section.getName()).column(header));
+                } else if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
+                    checkAbundanceColumns(physicalPosition, physicalPosition);
+                } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {
+                    checkOptColumnName(header, physicalPosition);
+                } else {
+                    try {
+                        column = SmallMoleculeFeatureColumn.Stable.columnFor(header);
+                    } catch(IllegalArgumentException ex) {
+                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));
+                    }
                 }
-            }
 
-            if (column != null) {
-                factory.addStableColumn(column, physicalPosition);
+                if (column != null) {
+                    factory.addStableColumn(column, physicalPosition);
+                }
+            } catch (MZTabException e) {
+                skipColumn(e);
             }
         }
         return physicalPosition;
+    }
+
+    /**
+     * Whether the header is an abundance_study_variable[n] or an
+     * abundance_variation_study_variable[n] column, which the SMF table does
+     * not have.
+     */
+    private static boolean isStudyVariableAbundance(String header) {
+        String name = header.trim().toLowerCase();
+        return name.startsWith(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_STUDY_VARIABLE)
+            || name.startsWith(SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_VARIATION_STUDY_VARIABLE);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected int columnPlace(String header) {
+        if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
+            // abundance_study_variable[n] is no SMF column (Error-2034)
+            return isStudyVariableAbundance(header) ? -1
+                : SmallMoleculeFeatureColumn.Stable.values().length;
+        }
+        try {
+            return SmallMoleculeFeatureColumn.Stable.forName(header).ordinal();
+        } catch (IllegalArgumentException e) {
+            return -1;
+        }
     }
 
     /**
@@ -99,8 +136,10 @@ public class SFHLineParser extends MZTabHeaderLineParser {
             mandatoryColumnHeaders.add(column.getName());
         }
 
-        Parameter smallMoleculeFeatureQuantificationUnit = Optional.ofNullable(metadata.getSmallMoleculeFeatureQuantificationUnit()).orElseThrow(() -> 
-            new MZTabException(new MZTabError(LogicalErrorType.NoSmallMoleculeFeatureQuantificationUnit, lineNumber)));
+        // reported, the rows are still validated (#286)
+        if (metadata.getSmallMoleculeFeatureQuantificationUnit() == null) {
+            errorList.add(new MZTabError(LogicalErrorType.NoSmallMoleculeFeatureQuantificationUnit, lineNumber));
+        }
 
         checkMandatoryColumns(mandatoryColumnHeaders);
 

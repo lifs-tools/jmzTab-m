@@ -45,6 +45,12 @@ public class MZTabLineParser {
      */
     protected String[] items;
 
+    /**
+     * The cells of the line as written, with the whitespace around their
+     * values; the same positions as {@link #items}.
+     */
+    protected String[] rawItems;
+
     protected final MZTabParserContext context;
     protected MZTabErrorList errorList;
     
@@ -74,9 +80,13 @@ public class MZTabLineParser {
         this.line = line;
         this.errorList = errorList == null ? new MZTabErrorList() : errorList;
 
-        this.items = line.split("\\s*" + TAB + "\\s*");
-        items[0] = items[0].trim();
-        items[items.length - 1] = items[items.length - 1].trim();
+        // one cell per tab, empty cells included: a run of tabs is not one
+        // separator (#250)
+        this.rawItems = line.split(String.valueOf(TAB), -1);
+        this.items = new String[rawItems.length];
+        for (int i = 0; i < rawItems.length; i++) {
+            items[i] = rawItems[i].trim();
+        }
 
         section = Section.findSection(items[0]);
 
@@ -84,5 +94,88 @@ public class MZTabLineParser {
             MZTabError error = new MZTabError(FormatErrorType.LinePrefix, lineNumber, items[0]);
             this.errorList.add(error);
         }
+    }
+
+    /**
+     * Removes the empty cells after the first {@code width} cells, e.g. from
+     * padding all lines of a file to the same width, and reports them once
+     * per section (#250). Cells after the width that are not empty are kept,
+     * so that the caller reports the line as too long.
+     *
+     * @param width the number of cells of the line, its prefix included.
+     */
+    protected void removeTrailingEmptyCells(int width) {
+        if (items.length <= width) {
+            return;
+        }
+        for (int i = width; i < items.length; i++) {
+            if (!items[i].isEmpty()) {
+                return;
+            }
+        }
+        int removed = items.length - width;
+        items = java.util.Arrays.copyOf(items, width);
+        rawItems = java.util.Arrays.copyOf(rawItems, width);
+        Section table = section == null || section.isMetadata() ? section
+            : Section.toDataSection(section);
+        if (table != null && context.firstTrailingEmptyCells(table)) {
+            this.errorList.add(new MZTabError(FormatErrorType.TrailingEmptyCells,
+                lineNumber, "" + removed, table.getName()));
+        }
+    }
+
+    /**
+     * Labels whose accessions have another prefix by convention: the
+     * specification's examples write databases as [MIRIAM, MIR:00100079, HMDB, ].
+     */
+    private static final java.util.Map<String, String> ACCESSION_PREFIXES_OF_LABELS =
+        java.util.Map.of("MIRIAM", "MIR");
+
+    /**
+     * Warns about the accession of a CV parameter (#250): without the prefix
+     * of its CV (Warn-1035), or with a prefix other than its cv label
+     * (Warn-1039). Some vocabularies import terms of others, so the latter
+     * stays a warning.
+     *
+     * @param field the column or metadata label of the parameter.
+     * @param param the parameter, may be null.
+     * @return the error, if any, for the caller to add.
+     */
+    protected static java.util.Optional<MZTabError> checkParameterAccession(
+        int lineNumber, String field, org.lifstools.mztab2.model.Parameter param) {
+        if (param == null || param.getCvAccession() == null
+            || param.getCvAccession().isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        String accession = param.getCvAccession();
+        int colon = accession.indexOf(':');
+        if (colon < 0) {
+            return java.util.Optional.of(new MZTabError(
+                FormatErrorType.ParamAccessionNotNamespaced, lineNumber, field,
+                accession, new org.lifstools.mztab2.io.serialization.ParameterConverter().
+                    convert(param)));
+        }
+        String prefix = accession.substring(0, colon);
+        String label = param.getCvLabel();
+        if (label != null && !label.isEmpty() && !label.equalsIgnoreCase(prefix)
+            && !prefix.equals(ACCESSION_PREFIXES_OF_LABELS.get(label))) {
+            return java.util.Optional.of(new MZTabError(
+                FormatErrorType.ParamCvLabelMismatch, lineNumber, field,
+                param.getName(), label, accession, prefix));
+        }
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * The number of cells up to the last one that is not empty.
+     *
+     * @return the number of cells without the empty cells at the end.
+     */
+    protected int widthWithoutTrailingEmptyCells() {
+        int width = items.length;
+        while (width > 1 && items[width - 1].isEmpty()) {
+            width--;
+        }
+        return width;
     }
 }

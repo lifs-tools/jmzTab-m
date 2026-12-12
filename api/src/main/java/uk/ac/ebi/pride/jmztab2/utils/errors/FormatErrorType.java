@@ -190,10 +190,161 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType InvalidColunitFormat = createError(Format, "InvalidColunitFormat");
 
+    /**
+     * Constant <code>ParamCvLabelMismatch</code>: the cv label of a parameter
+     * is not the prefix of its accession (#250).
+     */
+    public static final MZTabErrorType ParamCvLabelMismatch = createWarn(Format, "ParamCvLabelMismatch");
+
+    /**
+     * Constant <code>URINotAbsolute</code>: a URI without a scheme (#250).
+     */
+    public static final MZTabErrorType URINotAbsolute = createWarn(Format, "URINotAbsolute");
+
+    /**
+     * Constant <code>ValueWhitespace</code>: whitespace inside an identifier
+     * was removed while parsing (#250).
+     */
+    public static final MZTabErrorType ValueWhitespace = createWarn(Format, "ValueWhitespace");
+
+    /**
+     * Constant <code>MZTabVersionUnsupported</code>: the file declares a
+     * version of mzTab-M newer than the one this validator implements (#250).
+     */
+    public static final MZTabErrorType MZTabVersionUnsupported = createWarn(Format, "MZTabVersionUnsupported");
+
+    /**
+     * Constant <code>ChemicalStructureSyntax</code>: a chemical formula or
+     * InChI that is not well-formed (#250).
+     */
+    public static final MZTabErrorType ChemicalStructureSyntax = createWarn(Format, "ChemicalStructureSyntax");
+
+    /**
+     * Constant <code>DatabasePrefix</code>: a database prefix with ":" or
+     * whitespace (#250).
+     */
+    public static final MZTabErrorType DatabasePrefix = createWarn(Format, "DatabasePrefix");
+
+    /**
+     * Constant <code>TrailingEmptyCells</code>: tabs after the last column of
+     * a line (#250).
+     */
+    public static final MZTabErrorType TrailingEmptyCells = createWarn(Format, "TrailingEmptyCells");
+
+    /**
+     * Constant <code>LineNotParsed</code>: the parser stopped at a line with
+     * a message that has no error type of its own.
+     */
+    public static final MZTabErrorType LineNotParsed = createError(Format, "LineNotParsed");
+
+    /**
+     * Constant <code>JsonUnknownProperty</code>: a key of mzTab-M JSON input
+     * that is not part of the model and was ignored, with its value (#284).
+     */
+    public static final MZTabErrorType JsonUnknownProperty = createWarn(Format, "JsonUnknownProperty");
+
+    /**
+     * Constant <code>JsonTypeMismatch</code>: a value of mzTab-M JSON input
+     * whose type the model does not take, e.g. a string where a list of
+     * parameters is expected; it was read as null (#285).
+     */
+    public static final MZTabErrorType JsonTypeMismatch = createError(Format, "JsonTypeMismatch");
+
+    /**
+     * Constant <code>MTDUnknownKey</code>: a metadata key whose element, or
+     * whose property of a known element, mzTab-M does not define; the line
+     * was ignored and validation goes on (#92).
+     */
+    public static final MZTabErrorType MTDUnknownKey = createWarn(Format, "MTDUnknownKey");
+
+    /**
+     * Constant <code>BareIndexReference</code>: a reference to a metadata
+     * element written as a bare number n, which the field reference allows
+     * (Type Integer), was read as element[n], the form of the examples (#404).
+     */
+    public static final MZTabErrorType BareIndexReference = createWarn(Format, "BareIndexReference");
+
+    /**
+     * Constant <code>JoinedReferenceList</code>: several references joined
+     * with "|" in a metadata line that takes one reference per line, e.g.
+     * assay[1]-ms_run_ref ms_run[1]|ms_run[2], as jmzTab-m wrote them before
+     * 1.0.9; each reference was read (#406).
+     */
+    public static final MZTabErrorType JoinedReferenceList = createWarn(Format, "JoinedReferenceList");
+
+    /**
+     * Constant <code>IntegerBelowMinimum</code>: an integer below the smallest
+     * value its column allows, e.g. an SME <code>rank</code> below 1 (#415).
+     */
+    public static final MZTabErrorType IntegerBelowMinimum = createError(Format, "IntegerBelowMinimum");
+
+    /**
+     * Constant <code>OptColumnNameDot</code>: an <code>opt_</code> column name
+     * contains ".", which is not one of the characters that column names MUST
+     * be made of. A warning, since exporters use it; it may become an error
+     * in a later release (#419, HUPO-PSI/mzTab-M#216).
+     */
+    public static final MZTabErrorType OptColumnNameDot = createWarn(Format, "OptColumnNameDot");
+
+    /**
+     * Constant <code>InfinityValue</code>: a number written as "INF" or
+     * "-INF". The specification says that infinity is not supported, but
+     * whether a reader must reject it is still open (HUPO-PSI/mzTab-M#203),
+     * so it is read as infinity with a warning (#384).
+     */
+    public static final MZTabErrorType InfinityValue = createWarn(Format, "InfinityValue");
+
+    /**
+     * Constant <code>ScientificNotation</code>: a number written in
+     * scientific notation, e.g. 6.5E2. The specification says that it is not
+     * supported, but whether a reader must reject it is still open
+     * (HUPO-PSI/mzTab-M#178), so it is read with a warning (#384).
+     */
+    public static final MZTabErrorType ScientificNotation = createWarn(Format, "ScientificNotation");
+
+    /**
+     * Constant <code>MTDDefineLabelCase</code>: a metadata key whose case
+     * differs from the key of the specification, e.g. MS_RUN[1]-Location. The
+     * line is read. mzTab-M 2.0 has no rule on the case of keys, so jmzTab-m
+     * 1.0.x warns (#417); mzTab-M 2.1 makes field names case-sensitive, so
+     * jmzTab-m 2.1 reports such a key as Error-1009 MTDDefineLabel (#250).
+     */
+    public static final MZTabErrorType MTDDefineLabelCase = createWarn(Format, "MTDDefineLabelCase");
+
+    /**
+     * Constant <code>ColunitQuantificationColumnWarn</code>: a
+     * colunit-small_molecule line names a quantification (abundance) column.
+     * The mzTab-M 2.1 field reference of colunit-small_molecule only notes
+     * "Not for quantification columns", without MUST NOT, so jmzTab-m 2.1
+     * warns (#421); where the specification says MUST NOT, it is
+     * Error-2101 ColunitQuantificationColumn.
+     */
+    public static final MZTabErrorType ColunitQuantificationColumnWarn = createWarn(Format, "ColunitQuantificationColumnWarn");
+
+    /**
+     * Constant <code>ColumnOrder</code>: a column of a table comes after a
+     * column that the specification puts after it. The order of columns
+     * MUST follow the specification, but jmzTab-m reads the columns by their
+     * header, so this is a warning, once per header line (#414).
+     */
+    public static final MZTabErrorType ColumnOrder = createWarn(Format, "ColumnOrder");
+
+    /**
+     * Constant <code>OptionalColumnNotAtEnd</code>: an opt_ column comes
+     * before a column that the specification defines; optional columns are
+     * added to the end of a table. A warning, once per header line (#414).
+     */
+    public static final MZTabErrorType OptionalColumnNotAtEnd = createWarn(Format, "OptionalColumnNotAtEnd");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
-        MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat
+        MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
+        ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, MZTabVersionUnsupported, ChemicalStructureSyntax, DatabasePrefix,
+        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList,
+        IntegerBelowMinimum, OptColumnNameDot, InfinityValue, ScientificNotation,
+        MTDDefineLabelCase, ColunitQuantificationColumnWarn,
+        ColumnOrder, OptionalColumnNotAtEnd
     };
 
     public static MZTabErrorType[] getValues() {

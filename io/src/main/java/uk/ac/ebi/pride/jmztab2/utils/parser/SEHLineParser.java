@@ -64,20 +64,26 @@ public class SEHLineParser extends MZTabHeaderLineParser {
         for (physicalPosition = 1; physicalPosition < items.length; physicalPosition++) {
             column = null;
             header = items[physicalPosition];
-            if (header.startsWith(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE)) {
-                checkIdConfidenceMeasure(header, physicalPosition);
-            } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {
-                checkOptColumnName(header, physicalPosition);
-            } else {
-                try {
-                    column = SmallMoleculeEvidenceColumn.Stable.columnFor(header);
-                } catch(IllegalArgumentException ex) {
-                    throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));
+            // a column that cannot be read is reported and skipped, the
+            // rows are still validated (#286)
+            try {
+                if (header.startsWith(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE)) {
+                    checkIdConfidenceMeasure(header, physicalPosition);
+                } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {
+                    checkOptColumnName(header, physicalPosition);
+                } else {
+                    try {
+                        column = SmallMoleculeEvidenceColumn.Stable.columnFor(header);
+                    } catch(IllegalArgumentException ex) {
+                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));
+                    }
                 }
-            }
 
-            if (column != null) {
-                factory.addStableColumn(column, physicalPosition);
+                if (column != null) {
+                    factory.addStableColumn(column, physicalPosition);
+                }
+            } catch (MZTabException e) {
+                skipColumn(e);
             }
         }
         return physicalPosition;
@@ -99,6 +105,23 @@ public class SEHLineParser extends MZTabHeaderLineParser {
             throw new MZTabException(new MZTabError(LogicalErrorType.NotDefineInMetadata, lineNumber, header).column(header));
         }
         factory.addIdConfidenceMeasureColumn(measures.get(id - 1), id, Double.class, order);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * The id_confidence_measure[1-n] columns come between ms_level and rank.
+     */
+    @Override
+    protected int columnPlace(String header) {
+        if (header.startsWith(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE)) {
+            return 2 * SmallMoleculeEvidenceColumn.Stable.RANK.ordinal() - 1;
+        }
+        try {
+            return 2 * SmallMoleculeEvidenceColumn.Stable.forName(header).ordinal();
+        } catch (IllegalArgumentException e) {
+            return -1;
+        }
     }
 
     /**

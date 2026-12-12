@@ -115,9 +115,12 @@ public class StudyVariableGroupValidatorTest {
             result.get(0).toString());
     }
 
-    /** Group with null description → error for missing mandatory field. */
+    /**
+     * A group without description is valid: the description is optional in
+     * mzTab-M 2.1 (#386). It was Error-2008 before.
+     */
     @Test
-    public void testMissingDescriptionProducesError() {
+    public void testMissingDescriptionIsValid() {
         Metadata metadata = new Metadata();
         MZTabParserContext parserContext = new MZTabParserContext();
 
@@ -130,16 +133,15 @@ public class StudyVariableGroupValidatorTest {
 
         StudyVariableGroupValidator instance = new StudyVariableGroupValidator();
         List<MZTabError> result = instance.validateRefine(metadata, parserContext);
-        assertEquals(1, result.size(), result.toString());
-        assertEquals(new MZTabError(LogicalErrorType.NotDefineInMetadata, -1,
-            Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[1]-"
-            + StudyVariableGroup.JSON_PROPERTY_DESCRIPTION).toString(),
-            result.get(0).toString());
+        assertTrue(result.isEmpty(), result.toString());
     }
 
-    /** Group type with a non-STATO cv label → error. */
+    /**
+     * A group type that is not a STATO term is Warn-2103 (#386): the type is
+     * optional and the CV mapping rule is MAY. It was Error-2008 before.
+     */
     @Test
-    public void testTypeWithNonStatoCvLabelProducesError() {
+    public void testTypeWithNonStatoCvLabelProducesWarning() {
         Metadata metadata = new Metadata();
         MZTabParserContext parserContext = new MZTabParserContext();
 
@@ -157,11 +159,34 @@ public class StudyVariableGroupValidatorTest {
         StudyVariableGroupValidator instance = new StudyVariableGroupValidator();
         List<MZTabError> result = instance.validateRefine(metadata, parserContext);
         assertEquals(1, result.size(), result.toString());
-        assertEquals(new MZTabError(LogicalErrorType.NotDefineInMetadata, -1,
+        MZTabError warning = result.get(0);
+        assertEquals(LogicalErrorType.StudyVariableGroupTypeNotStato, warning.getType());
+        assertEquals(2103, warning.getType().getCode());
+        assertEquals(new MZTabError(LogicalErrorType.StudyVariableGroupTypeNotStato, -1,
             Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[1]-"
-            + StudyVariableGroup.JSON_PROPERTY_TYPE
-            + " (MUST be a STATO ontology term, e.g. [STATO, STATO:0000252, categorical variable, ])").toString(),
-            result.get(0).toString());
+            + StudyVariableGroup.JSON_PROPERTY_TYPE,
+            "[MS, MS:1000001, some ms term, ]").toString(),
+            warning.toString());
+    }
+
+    /** A user parameter as group type is not a STATO term either (#386). */
+    @Test
+    public void testUserParameterTypeProducesWarning() {
+        Metadata metadata = new Metadata();
+        MZTabParserContext parserContext = new MZTabParserContext();
+
+        StudyVariable sv1 = studyVariable(1);
+        parserContext.addStudyVariable(metadata, sv1);
+        StudyVariableGroup group = new StudyVariableGroup().id(1).
+            parameter(PATO_SEX).
+            type(new Parameter().name("categorical")).
+            addStudyVariableRefsItem(sv1);
+        parserContext.addStudyVariableGroup(metadata, group);
+
+        List<MZTabError> result = new StudyVariableGroupValidator().
+            validateRefine(metadata, parserContext);
+        assertEquals(1, result.size(), result.toString());
+        assertEquals(LogicalErrorType.StudyVariableGroupTypeNotStato, result.get(0).getType());
     }
 
     /** Group with an unsupported xsd datatype value → error. */
@@ -182,10 +207,11 @@ public class StudyVariableGroupValidatorTest {
         StudyVariableGroupValidator instance = new StudyVariableGroupValidator();
         List<MZTabError> result = instance.validateRefine(metadata, parserContext);
         assertEquals(1, result.size(), result.toString());
-        assertEquals(new MZTabError(LogicalErrorType.NotDefineInMetadata, -1,
+        // its own code since #250, the generic Error-2008 before
+        assertEquals(new MZTabError(LogicalErrorType.StudyVariableGroupDatatype, -1,
             Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[1]-"
-            + StudyVariableGroup.JSON_PROPERTY_DATATYPE
-            + " (MUST be one of: xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, Parameter)").toString(),
+            + StudyVariableGroup.JSON_PROPERTY_DATATYPE, "xsd:unsupported",
+            "xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, Parameter").toString(),
             result.get(0).toString());
     }
 
@@ -253,15 +279,18 @@ public class StudyVariableGroupValidatorTest {
     /** All valid xsd datatypes are accepted without error. */
     @Test
     public void testAllValidXsdDatatypesAreAccepted() {
-        String[] validTypes = {
-            "xsd:string", "xsd:integer", "xsd:decimal", "xsd:boolean",
-            "xsd:date", "xsd:time", "xsd:dateTime", "xsd:anyURI"
+        // each with a study variable name of the datatype (#250)
+        String[][] validTypes = {
+            {"xsd:string", "female"}, {"xsd:integer", "42"}, {"xsd:decimal", "4.2"},
+            {"xsd:boolean", "true"}, {"xsd:date", "2025-03-14"}, {"xsd:time", "10:15:00"},
+            {"xsd:dateTime", "2025-03-14T10:15:00"}, {"xsd:anyURI", "https://example.org/sv/1"}
         };
-        for (String datatype : validTypes) {
+        for (String[] typeAndName : validTypes) {
+            String datatype = typeAndName[0];
             Metadata metadata = new Metadata();
             MZTabParserContext parserContext = new MZTabParserContext();
 
-            StudyVariable sv1 = studyVariable(1);
+            StudyVariable sv1 = studyVariable(1).name(typeAndName[1]);
             parserContext.addStudyVariable(metadata, sv1);
             StudyVariableGroup group = new StudyVariableGroup().id(1).
                 parameter(PATO_SEX).
@@ -274,5 +303,53 @@ public class StudyVariableGroupValidatorTest {
             List<MZTabError> result = instance.validateRefine(metadata, parserContext);
             assertTrue(result.isEmpty(), "Expected no errors for datatype: " + datatype + " " + result);
         }
+    }
+
+    /** The null marker is an unknown value of any datatype (#341). */
+    @Test
+    public void testNullMarkerIsAcceptedForEveryDatatype() {
+        String[] datatypes = {"xsd:string", "xsd:integer", "xsd:decimal", "xsd:boolean",
+            "xsd:date", "xsd:time", "xsd:dateTime", "xsd:anyURI", StudyVariableGroupValidator.PARAMETER_DATATYPE};
+        for (String datatype : datatypes) {
+            Metadata metadata = new Metadata();
+            MZTabParserContext parserContext = new MZTabParserContext();
+
+            StudyVariable known = studyVariable(1).name(
+                StudyVariableGroupValidator.PARAMETER_DATATYPE.equals(datatype) ? "[NCBITaxon, NCBITaxon:9606, Homo sapiens, ]" : "53");
+            StudyVariable unknown = studyVariable(2).name("null");
+            parserContext.addStudyVariable(metadata, known);
+            parserContext.addStudyVariable(metadata, unknown);
+            StudyVariableGroup group = new StudyVariableGroup().id(1).
+                parameter(PATO_SEX).
+                description("Age of the individual").
+                datatype(datatype).
+                addStudyVariableRefsItem(known).
+                addStudyVariableRefsItem(unknown);
+            parserContext.addStudyVariableGroup(metadata, group);
+
+            List<MZTabError> result = new StudyVariableGroupValidator().validateRefine(metadata, parserContext);
+            List<MZTabError> aboutUnknown = result.stream().
+                filter(e -> e.getMessage().contains("study_variable[2]")).toList();
+            assertTrue(aboutUnknown.isEmpty(), "Expected no errors for null with datatype " + datatype + ": " + aboutUnknown);
+        }
+    }
+
+    /** A value that is not of the datatype is still an error. */
+    @Test
+    public void testNonIntegerNameOfAnIntegerGroupIsAnError() {
+        Metadata metadata = new Metadata();
+        MZTabParserContext parserContext = new MZTabParserContext();
+        StudyVariable sv1 = studyVariable(1).name("NA");
+        parserContext.addStudyVariable(metadata, sv1);
+        StudyVariableGroup group = new StudyVariableGroup().id(1).
+            parameter(PATO_SEX).
+            description("Age of the individual").
+            datatype("xsd:integer").
+            addStudyVariableRefsItem(sv1);
+        parserContext.addStudyVariableGroup(metadata, group);
+
+        List<MZTabError> result = new StudyVariableGroupValidator().validateRefine(metadata, parserContext);
+        assertEquals(1, result.size(), result.toString());
+        assertEquals(LogicalErrorType.StudyVariableValueDatatype.getCode(), result.get(0).getType().getCode());
     }
 }

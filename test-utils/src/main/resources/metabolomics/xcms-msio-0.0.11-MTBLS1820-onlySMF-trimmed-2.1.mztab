@@ -1,0 +1,588 @@
+MTD	mzTab-version	2.1.0-M
+MTD	mzTab-ID	MTBLS1820
+MTD	mzTab-profile	M+F
+MTD	software[1]	[MS, MS:1001582, XCMS, 3.1.1]
+MTD	quantification_method	[MS, MS:1001834, LC-MS label-free quantitation analysis, ]
+MTD	ms_run[1]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_12.mzML
+MTD	ms_run[1]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[2]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_13.mzML
+MTD	ms_run[2]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[3]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_14.mzML
+MTD	ms_run[3]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[4]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_15.mzML
+MTD	ms_run[4]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[5]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_16.mzML
+MTD	ms_run[5]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[6]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_17.mzML
+MTD	ms_run[6]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[7]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_18.mzML
+MTD	ms_run[7]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[8]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_19.mzML
+MTD	ms_run[8]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[9]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_20.mzML
+MTD	ms_run[9]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[10]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_21.mzML
+MTD	ms_run[10]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[11]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_22.mzML
+MTD	ms_run[11]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[12]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_23.mzML
+MTD	ms_run[12]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[13]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_24.mzML
+MTD	ms_run[13]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[14]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_25.mzML
+MTD	ms_run[14]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[15]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_26.mzML
+MTD	ms_run[15]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[16]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_27.mzML
+MTD	ms_run[16]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[17]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_28.mzML
+MTD	ms_run[17]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[18]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_29.mzML
+MTD	ms_run[18]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[19]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_30.mzML
+MTD	ms_run[19]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[20]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_31.mzML
+MTD	ms_run[20]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[21]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_32.mzML
+MTD	ms_run[21]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[22]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_33.mzML
+MTD	ms_run[22]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[23]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_34.mzML
+MTD	ms_run[23]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[24]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_35.mzML
+MTD	ms_run[24]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[25]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_36.mzML
+MTD	ms_run[25]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[26]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_37.mzML
+MTD	ms_run[26]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[27]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_38.mzML
+MTD	ms_run[27]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[28]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_39.mzML
+MTD	ms_run[28]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[29]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_40.mzML
+MTD	ms_run[29]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[30]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_41.mzML
+MTD	ms_run[30]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[31]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_42.mzML
+MTD	ms_run[31]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[32]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_43.mzML
+MTD	ms_run[32]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[33]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_44.mzML
+MTD	ms_run[33]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[34]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_45.mzML
+MTD	ms_run[34]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[35]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_46.mzML
+MTD	ms_run[35]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[36]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_47.mzML
+MTD	ms_run[36]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[37]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_48.mzML
+MTD	ms_run[37]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[38]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_49.mzML
+MTD	ms_run[38]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[39]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_50.mzML
+MTD	ms_run[39]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[40]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_51.mzML
+MTD	ms_run[40]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[41]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_52.mzML
+MTD	ms_run[41]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[42]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_53.mzML
+MTD	ms_run[42]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[43]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_54.mzML
+MTD	ms_run[43]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[44]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_55.mzML
+MTD	ms_run[44]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[45]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_56.mzML
+MTD	ms_run[45]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[46]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_57.mzML
+MTD	ms_run[46]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[47]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_58.mzML
+MTD	ms_run[47]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[48]-location	file:////home/jo/.cache/R/BiocFileCache/mtab_webber_cuba_lumos_062018_uplc_59.mzML
+MTD	ms_run[48]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	assay[1]	1 assay
+MTD	assay[1]-ms_run_ref	ms_run[1]
+MTD	assay[2]	2 assay
+MTD	assay[2]-ms_run_ref	ms_run[2]
+MTD	assay[3]	3 assay
+MTD	assay[3]-ms_run_ref	ms_run[3]
+MTD	assay[4]	4 assay
+MTD	assay[4]-ms_run_ref	ms_run[4]
+MTD	assay[5]	5 assay
+MTD	assay[5]-ms_run_ref	ms_run[5]
+MTD	assay[6]	6 assay
+MTD	assay[6]-ms_run_ref	ms_run[6]
+MTD	assay[7]	7 assay
+MTD	assay[7]-ms_run_ref	ms_run[7]
+MTD	assay[8]	8 assay
+MTD	assay[8]-ms_run_ref	ms_run[8]
+MTD	assay[9]	9 assay
+MTD	assay[9]-ms_run_ref	ms_run[9]
+MTD	assay[10]	10 assay
+MTD	assay[10]-ms_run_ref	ms_run[10]
+MTD	assay[11]	11 assay
+MTD	assay[11]-ms_run_ref	ms_run[11]
+MTD	assay[12]	12 assay
+MTD	assay[12]-ms_run_ref	ms_run[12]
+MTD	assay[13]	13 assay
+MTD	assay[13]-ms_run_ref	ms_run[13]
+MTD	assay[14]	14 assay
+MTD	assay[14]-ms_run_ref	ms_run[14]
+MTD	assay[15]	15 assay
+MTD	assay[15]-ms_run_ref	ms_run[15]
+MTD	assay[16]	16 assay
+MTD	assay[16]-ms_run_ref	ms_run[16]
+MTD	assay[17]	17 assay
+MTD	assay[17]-ms_run_ref	ms_run[17]
+MTD	assay[18]	18 assay
+MTD	assay[18]-ms_run_ref	ms_run[18]
+MTD	assay[19]	19 assay
+MTD	assay[19]-ms_run_ref	ms_run[19]
+MTD	assay[20]	20 assay
+MTD	assay[20]-ms_run_ref	ms_run[20]
+MTD	assay[21]	21 assay
+MTD	assay[21]-ms_run_ref	ms_run[21]
+MTD	assay[22]	22 assay
+MTD	assay[22]-ms_run_ref	ms_run[22]
+MTD	assay[23]	23 assay
+MTD	assay[23]-ms_run_ref	ms_run[23]
+MTD	assay[24]	24 assay
+MTD	assay[24]-ms_run_ref	ms_run[24]
+MTD	assay[25]	25 assay
+MTD	assay[25]-ms_run_ref	ms_run[25]
+MTD	assay[26]	26 assay
+MTD	assay[26]-ms_run_ref	ms_run[26]
+MTD	assay[27]	27 assay
+MTD	assay[27]-ms_run_ref	ms_run[27]
+MTD	assay[28]	28 assay
+MTD	assay[28]-ms_run_ref	ms_run[28]
+MTD	assay[29]	29 assay
+MTD	assay[29]-ms_run_ref	ms_run[29]
+MTD	assay[30]	30 assay
+MTD	assay[30]-ms_run_ref	ms_run[30]
+MTD	assay[31]	31 assay
+MTD	assay[31]-ms_run_ref	ms_run[31]
+MTD	assay[32]	32 assay
+MTD	assay[32]-ms_run_ref	ms_run[32]
+MTD	assay[33]	33 assay
+MTD	assay[33]-ms_run_ref	ms_run[33]
+MTD	assay[34]	34 assay
+MTD	assay[34]-ms_run_ref	ms_run[34]
+MTD	assay[35]	35 assay
+MTD	assay[35]-ms_run_ref	ms_run[35]
+MTD	assay[36]	36 assay
+MTD	assay[36]-ms_run_ref	ms_run[36]
+MTD	assay[37]	37 assay
+MTD	assay[37]-ms_run_ref	ms_run[37]
+MTD	assay[38]	38 assay
+MTD	assay[38]-ms_run_ref	ms_run[38]
+MTD	assay[39]	39 assay
+MTD	assay[39]-ms_run_ref	ms_run[39]
+MTD	assay[40]	40 assay
+MTD	assay[40]-ms_run_ref	ms_run[40]
+MTD	assay[41]	41 assay
+MTD	assay[41]-ms_run_ref	ms_run[41]
+MTD	assay[42]	42 assay
+MTD	assay[42]-ms_run_ref	ms_run[42]
+MTD	assay[43]	43 assay
+MTD	assay[43]-ms_run_ref	ms_run[43]
+MTD	assay[44]	44 assay
+MTD	assay[44]-ms_run_ref	ms_run[44]
+MTD	assay[45]	45 assay
+MTD	assay[45]-ms_run_ref	ms_run[45]
+MTD	assay[46]	46 assay
+MTD	assay[46]-ms_run_ref	ms_run[46]
+MTD	assay[47]	47 assay
+MTD	assay[47]-ms_run_ref	ms_run[47]
+MTD	assay[48]	48 assay
+MTD	assay[48]-ms_run_ref	ms_run[48]
+MTD	study_variable[1]	sample_name:pool 1
+MTD	study_variable[1]-description	Sample in column sample_name:pool 1
+MTD	study_variable[1]-assay_refs	assay[1]
+MTD	study_variable[2]	sample_name:OR1 1
+MTD	study_variable[2]-description	Sample in column sample_name:OR1 1
+MTD	study_variable[2]-assay_refs	assay[2]
+MTD	study_variable[3]	sample_name:JR6 B1
+MTD	study_variable[3]-description	Sample in column sample_name:JR6 B1
+MTD	study_variable[3]-assay_refs	assay[3]
+MTD	study_variable[4]	sample_name:JR10B S2
+MTD	study_variable[4]-description	Sample in column sample_name:JR10B S2
+MTD	study_variable[4]-assay_refs	assay[4]
+MTD	study_variable[5]	sample_name:JR5B B1
+MTD	study_variable[5]-description	Sample in column sample_name:JR5B B1
+MTD	study_variable[5]-assay_refs	assay[5]
+MTD	study_variable[6]	sample_name:JR4B B1
+MTD	study_variable[6]-description	Sample in column sample_name:JR4B B1
+MTD	study_variable[6]-assay_refs	assay[6]
+MTD	study_variable[7]	sample_name:JR14B S2
+MTD	study_variable[7]-description	Sample in column sample_name:JR14B S2
+MTD	study_variable[7]-assay_refs	assay[7]
+MTD	study_variable[8]	sample_name:pool 2
+MTD	study_variable[8]-description	Sample in column sample_name:pool 2
+MTD	study_variable[8]-assay_refs	assay[8]
+MTD	study_variable[9]	sample_name:OR2 S2
+MTD	study_variable[9]-description	Sample in column sample_name:OR2 S2
+MTD	study_variable[9]-assay_refs	assay[9]
+MTD	study_variable[10]	sample_name:JR12B S2
+MTD	study_variable[10]-description	Sample in column sample_name:JR12B S2
+MTD	study_variable[10]-assay_refs	assay[10]
+MTD	study_variable[11]	sample_name:JR2B S2
+MTD	study_variable[11]-description	Sample in column sample_name:JR2B S2
+MTD	study_variable[11]-assay_refs	assay[11]
+MTD	study_variable[12]	sample_name:JR13 B1
+MTD	study_variable[12]-description	Sample in column sample_name:JR13 B1
+MTD	study_variable[12]-assay_refs	assay[12]
+MTD	study_variable[13]	sample_name:JR5B S2
+MTD	study_variable[13]-description	Sample in column sample_name:JR5B S2
+MTD	study_variable[13]-assay_refs	assay[13]
+MTD	study_variable[14]	sample_name:JR6 S2
+MTD	study_variable[14]-description	Sample in column sample_name:JR6 S2
+MTD	study_variable[14]-assay_refs	assay[14]
+MTD	study_variable[15]	sample_name:pool 3
+MTD	study_variable[15]-description	Sample in column sample_name:pool 3
+MTD	study_variable[15]-assay_refs	assay[15]
+MTD	study_variable[16]	sample_name:JR13 S1
+MTD	study_variable[16]-description	Sample in column sample_name:JR13 S1
+MTD	study_variable[16]-assay_refs	assay[16]
+MTD	study_variable[17]	sample_name:JR11B B2
+MTD	study_variable[17]-description	Sample in column sample_name:JR11B B2
+MTD	study_variable[17]-assay_refs	assay[17]
+MTD	study_variable[18]	sample_name:JR5B B2
+MTD	study_variable[18]-description	Sample in column sample_name:JR5B B2
+MTD	study_variable[18]-assay_refs	assay[18]
+MTD	study_variable[19]	sample_name:JR11B S2
+MTD	study_variable[19]-description	Sample in column sample_name:JR11B S2
+MTD	study_variable[19]-assay_refs	assay[19]
+MTD	study_variable[20]	sample_name:JR14B B1
+MTD	study_variable[20]-description	Sample in column sample_name:JR14B B1
+MTD	study_variable[20]-assay_refs	assay[20]
+MTD	study_variable[21]	sample_name:JR12B B2
+MTD	study_variable[21]-description	Sample in column sample_name:JR12B B2
+MTD	study_variable[21]-assay_refs	assay[21]
+MTD	study_variable[22]	sample_name:pool 4
+MTD	study_variable[22]-description	Sample in column sample_name:pool 4
+MTD	study_variable[22]-assay_refs	assay[22]
+MTD	study_variable[23]	sample_name:JR2B B2
+MTD	study_variable[23]-description	Sample in column sample_name:JR2B B2
+MTD	study_variable[23]-assay_refs	assay[23]
+MTD	study_variable[24]	sample_name:JR13 B2
+MTD	study_variable[24]-description	Sample in column sample_name:JR13 B2
+MTD	study_variable[24]-assay_refs	assay[24]
+MTD	study_variable[25]	sample_name:JR12B S1
+MTD	study_variable[25]-description	Sample in column sample_name:JR12B S1
+MTD	study_variable[25]-assay_refs	assay[25]
+MTD	study_variable[26]	sample_name:JR10B S1
+MTD	study_variable[26]-description	Sample in column sample_name:JR10B S1
+MTD	study_variable[26]-assay_refs	assay[26]
+MTD	study_variable[27]	sample_name:JR10B B2
+MTD	study_variable[27]-description	Sample in column sample_name:JR10B B2
+MTD	study_variable[27]-assay_refs	assay[27]
+MTD	study_variable[28]	sample_name:JR4B B2
+MTD	study_variable[28]-description	Sample in column sample_name:JR4B B2
+MTD	study_variable[28]-assay_refs	assay[28]
+MTD	study_variable[29]	sample_name:pool 5
+MTD	study_variable[29]-description	Sample in column sample_name:pool 5
+MTD	study_variable[29]-assay_refs	assay[29]
+MTD	study_variable[30]	sample_name:OR1 2
+MTD	study_variable[30]-description	Sample in column sample_name:OR1 2
+MTD	study_variable[30]-assay_refs	assay[30]
+MTD	study_variable[31]	sample_name:JR6 S1
+MTD	study_variable[31]-description	Sample in column sample_name:JR6 S1
+MTD	study_variable[31]-assay_refs	assay[31]
+MTD	study_variable[32]	sample_name:JR4B S2
+MTD	study_variable[32]-description	Sample in column sample_name:JR4B S2
+MTD	study_variable[32]-assay_refs	assay[32]
+MTD	study_variable[33]	sample_name:JR13 S2
+MTD	study_variable[33]-description	Sample in column sample_name:JR13 S2
+MTD	study_variable[33]-assay_refs	assay[33]
+MTD	study_variable[34]	sample_name:JR2B B1
+MTD	study_variable[34]-description	Sample in column sample_name:JR2B B1
+MTD	study_variable[34]-assay_refs	assay[34]
+MTD	study_variable[35]	sample_name:JR10B B1
+MTD	study_variable[35]-description	Sample in column sample_name:JR10B B1
+MTD	study_variable[35]-assay_refs	assay[35]
+MTD	study_variable[36]	sample_name:pool 6
+MTD	study_variable[36]-description	Sample in column sample_name:pool 6
+MTD	study_variable[36]-assay_refs	assay[36]
+MTD	study_variable[37]	sample_name:JR14B B2
+MTD	study_variable[37]-description	Sample in column sample_name:JR14B B2
+MTD	study_variable[37]-assay_refs	assay[37]
+MTD	study_variable[38]	sample_name:JR11B S1
+MTD	study_variable[38]-description	Sample in column sample_name:JR11B S1
+MTD	study_variable[38]-assay_refs	assay[38]
+MTD	study_variable[39]	sample_name:JR4B S1
+MTD	study_variable[39]-description	Sample in column sample_name:JR4B S1
+MTD	study_variable[39]-assay_refs	assay[39]
+MTD	study_variable[40]	sample_name:JR12B B1
+MTD	study_variable[40]-description	Sample in column sample_name:JR12B B1
+MTD	study_variable[40]-assay_refs	assay[40]
+MTD	study_variable[41]	sample_name:JR14B S1
+MTD	study_variable[41]-description	Sample in column sample_name:JR14B S1
+MTD	study_variable[41]-assay_refs	assay[41]
+MTD	study_variable[42]	sample_name:JR11B B1
+MTD	study_variable[42]-description	Sample in column sample_name:JR11B B1
+MTD	study_variable[42]-assay_refs	assay[42]
+MTD	study_variable[43]	sample_name:pool 7
+MTD	study_variable[43]-description	Sample in column sample_name:pool 7
+MTD	study_variable[43]-assay_refs	assay[43]
+MTD	study_variable[44]	sample_name:JR5B S1
+MTD	study_variable[44]-description	Sample in column sample_name:JR5B S1
+MTD	study_variable[44]-assay_refs	assay[44]
+MTD	study_variable[45]	sample_name:OR2 S1
+MTD	study_variable[45]-description	Sample in column sample_name:OR2 S1
+MTD	study_variable[45]-assay_refs	assay[45]
+MTD	study_variable[46]	sample_name:JR6 B2
+MTD	study_variable[46]-description	Sample in column sample_name:JR6 B2
+MTD	study_variable[46]-assay_refs	assay[46]
+MTD	study_variable[47]	sample_name:JR2B S1
+MTD	study_variable[47]-description	Sample in column sample_name:JR2B S1
+MTD	study_variable[47]-assay_refs	assay[47]
+MTD	study_variable[48]	sample_name:pool 8
+MTD	study_variable[48]-description	Sample in column sample_name:pool 8
+MTD	study_variable[48]-assay_refs	assay[48]
+MTD	study_variable[49]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_12.mzML
+MTD	study_variable[49]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_12.mzML
+MTD	study_variable[49]-assay_refs	assay[1]
+MTD	study_variable[50]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_13.mzML
+MTD	study_variable[50]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_13.mzML
+MTD	study_variable[50]-assay_refs	assay[2]
+MTD	study_variable[51]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_14.mzML
+MTD	study_variable[51]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_14.mzML
+MTD	study_variable[51]-assay_refs	assay[3]
+MTD	study_variable[52]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_15.mzML
+MTD	study_variable[52]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_15.mzML
+MTD	study_variable[52]-assay_refs	assay[4]
+MTD	study_variable[53]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_16.mzML
+MTD	study_variable[53]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_16.mzML
+MTD	study_variable[53]-assay_refs	assay[5]
+MTD	study_variable[54]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_17.mzML
+MTD	study_variable[54]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_17.mzML
+MTD	study_variable[54]-assay_refs	assay[6]
+MTD	study_variable[55]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_18.mzML
+MTD	study_variable[55]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_18.mzML
+MTD	study_variable[55]-assay_refs	assay[7]
+MTD	study_variable[56]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_19.mzML
+MTD	study_variable[56]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_19.mzML
+MTD	study_variable[56]-assay_refs	assay[8]
+MTD	study_variable[57]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_20.mzML
+MTD	study_variable[57]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_20.mzML
+MTD	study_variable[57]-assay_refs	assay[9]
+MTD	study_variable[58]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_21.mzML
+MTD	study_variable[58]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_21.mzML
+MTD	study_variable[58]-assay_refs	assay[10]
+MTD	study_variable[59]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_22.mzML
+MTD	study_variable[59]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_22.mzML
+MTD	study_variable[59]-assay_refs	assay[11]
+MTD	study_variable[60]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_23.mzML
+MTD	study_variable[60]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_23.mzML
+MTD	study_variable[60]-assay_refs	assay[12]
+MTD	study_variable[61]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_24.mzML
+MTD	study_variable[61]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_24.mzML
+MTD	study_variable[61]-assay_refs	assay[13]
+MTD	study_variable[62]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_25.mzML
+MTD	study_variable[62]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_25.mzML
+MTD	study_variable[62]-assay_refs	assay[14]
+MTD	study_variable[63]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_26.mzML
+MTD	study_variable[63]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_26.mzML
+MTD	study_variable[63]-assay_refs	assay[15]
+MTD	study_variable[64]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_27.mzML
+MTD	study_variable[64]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_27.mzML
+MTD	study_variable[64]-assay_refs	assay[16]
+MTD	study_variable[65]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_28.mzML
+MTD	study_variable[65]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_28.mzML
+MTD	study_variable[65]-assay_refs	assay[17]
+MTD	study_variable[66]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_29.mzML
+MTD	study_variable[66]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_29.mzML
+MTD	study_variable[66]-assay_refs	assay[18]
+MTD	study_variable[67]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_30.mzML
+MTD	study_variable[67]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_30.mzML
+MTD	study_variable[67]-assay_refs	assay[19]
+MTD	study_variable[68]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_31.mzML
+MTD	study_variable[68]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_31.mzML
+MTD	study_variable[68]-assay_refs	assay[20]
+MTD	study_variable[69]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_32.mzML
+MTD	study_variable[69]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_32.mzML
+MTD	study_variable[69]-assay_refs	assay[21]
+MTD	study_variable[70]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_33.mzML
+MTD	study_variable[70]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_33.mzML
+MTD	study_variable[70]-assay_refs	assay[22]
+MTD	study_variable[71]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_34.mzML
+MTD	study_variable[71]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_34.mzML
+MTD	study_variable[71]-assay_refs	assay[23]
+MTD	study_variable[72]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_35.mzML
+MTD	study_variable[72]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_35.mzML
+MTD	study_variable[72]-assay_refs	assay[24]
+MTD	study_variable[73]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_36.mzML
+MTD	study_variable[73]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_36.mzML
+MTD	study_variable[73]-assay_refs	assay[25]
+MTD	study_variable[74]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_37.mzML
+MTD	study_variable[74]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_37.mzML
+MTD	study_variable[74]-assay_refs	assay[26]
+MTD	study_variable[75]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_38.mzML
+MTD	study_variable[75]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_38.mzML
+MTD	study_variable[75]-assay_refs	assay[27]
+MTD	study_variable[76]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_39.mzML
+MTD	study_variable[76]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_39.mzML
+MTD	study_variable[76]-assay_refs	assay[28]
+MTD	study_variable[77]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_40.mzML
+MTD	study_variable[77]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_40.mzML
+MTD	study_variable[77]-assay_refs	assay[29]
+MTD	study_variable[78]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_41.mzML
+MTD	study_variable[78]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_41.mzML
+MTD	study_variable[78]-assay_refs	assay[30]
+MTD	study_variable[79]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_42.mzML
+MTD	study_variable[79]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_42.mzML
+MTD	study_variable[79]-assay_refs	assay[31]
+MTD	study_variable[80]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_43.mzML
+MTD	study_variable[80]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_43.mzML
+MTD	study_variable[80]-assay_refs	assay[32]
+MTD	study_variable[81]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_44.mzML
+MTD	study_variable[81]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_44.mzML
+MTD	study_variable[81]-assay_refs	assay[33]
+MTD	study_variable[82]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_45.mzML
+MTD	study_variable[82]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_45.mzML
+MTD	study_variable[82]-assay_refs	assay[34]
+MTD	study_variable[83]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_46.mzML
+MTD	study_variable[83]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_46.mzML
+MTD	study_variable[83]-assay_refs	assay[35]
+MTD	study_variable[84]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_47.mzML
+MTD	study_variable[84]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_47.mzML
+MTD	study_variable[84]-assay_refs	assay[36]
+MTD	study_variable[85]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_48.mzML
+MTD	study_variable[85]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_48.mzML
+MTD	study_variable[85]-assay_refs	assay[37]
+MTD	study_variable[86]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_49.mzML
+MTD	study_variable[86]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_49.mzML
+MTD	study_variable[86]-assay_refs	assay[38]
+MTD	study_variable[87]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_50.mzML
+MTD	study_variable[87]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_50.mzML
+MTD	study_variable[87]-assay_refs	assay[39]
+MTD	study_variable[88]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_51.mzML
+MTD	study_variable[88]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_51.mzML
+MTD	study_variable[88]-assay_refs	assay[40]
+MTD	study_variable[89]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_52.mzML
+MTD	study_variable[89]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_52.mzML
+MTD	study_variable[89]-assay_refs	assay[41]
+MTD	study_variable[90]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_53.mzML
+MTD	study_variable[90]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_53.mzML
+MTD	study_variable[90]-assay_refs	assay[42]
+MTD	study_variable[91]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_54.mzML
+MTD	study_variable[91]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_54.mzML
+MTD	study_variable[91]-assay_refs	assay[43]
+MTD	study_variable[92]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_55.mzML
+MTD	study_variable[92]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_55.mzML
+MTD	study_variable[92]-assay_refs	assay[44]
+MTD	study_variable[93]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_56.mzML
+MTD	study_variable[93]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_56.mzML
+MTD	study_variable[93]-assay_refs	assay[45]
+MTD	study_variable[94]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_57.mzML
+MTD	study_variable[94]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_57.mzML
+MTD	study_variable[94]-assay_refs	assay[46]
+MTD	study_variable[95]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_58.mzML
+MTD	study_variable[95]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_58.mzML
+MTD	study_variable[95]-assay_refs	assay[47]
+MTD	study_variable[96]	derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_59.mzML
+MTD	study_variable[96]-description	Sample in column derived_spectral_data_file:FILES/mtab_webber_cuba_lumos_062018_uplc_59.mzML
+MTD	study_variable[96]-assay_refs	assay[48]
+MTD	study_variable[97]	metabolite_assignment_file:m_MTBLS1820_NEG_untarg_LC-MS_reverse-phase_metabolite_profiling_v2_maf.tsv
+MTD	study_variable[97]-description	Sample in column metabolite_assignment_file:m_MTBLS1820_NEG_untarg_LC-MS_reverse-phase_metabolite_profiling_v2_maf.tsv
+MTD	study_variable[97]-assay_refs	assay[1]| assay[2]| assay[3]| assay[4]| assay[5]| assay[6]| assay[7]| assay[8]| assay[9]| assay[10]| assay[11]| assay[12]| assay[13]| assay[14]| assay[15]| assay[16]| assay[17]| assay[18]| assay[19]| assay[20]| assay[21]| assay[22]| assay[23]| assay[24]| assay[25]| assay[26]| assay[27]| assay[28]| assay[29]| assay[30]| assay[31]| assay[32]| assay[33]| assay[34]| assay[35]| assay[36]| assay[37]| assay[38]| assay[39]| assay[40]| assay[41]| assay[42]| assay[43]| assay[44]| assay[45]| assay[46]| assay[47]| assay[48]
+MTD	study_variable[98]	organism:sea water
+MTD	study_variable[98]-description	Sample in column organism:sea water
+MTD	study_variable[98]-assay_refs	assay[1]| assay[2]| assay[3]| assay[4]| assay[5]| assay[6]| assay[7]| assay[8]| assay[9]| assay[10]| assay[11]| assay[12]| assay[13]| assay[14]| assay[15]| assay[16]| assay[17]| assay[18]| assay[19]| assay[20]| assay[21]| assay[22]| assay[23]| assay[24]| assay[25]| assay[26]| assay[27]| assay[28]| assay[29]| assay[30]| assay[31]| assay[32]| assay[33]| assay[34]| assay[35]| assay[36]| assay[37]| assay[38]| assay[39]| assay[40]| assay[41]| assay[42]| assay[43]| assay[44]| assay[45]| assay[46]| assay[47]| assay[48]
+MTD	study_variable[99]	organism_part:exometabolome
+MTD	study_variable[99]-description	Sample in column organism_part:exometabolome
+MTD	study_variable[99]-assay_refs	assay[1]| assay[2]| assay[3]| assay[4]| assay[5]| assay[6]| assay[7]| assay[8]| assay[9]| assay[10]| assay[11]| assay[12]| assay[13]| assay[14]| assay[15]| assay[16]| assay[17]| assay[18]| assay[19]| assay[20]| assay[21]| assay[22]| assay[23]| assay[24]| assay[25]| assay[26]| assay[27]| assay[28]| assay[29]| assay[30]| assay[31]| assay[32]| assay[33]| assay[34]| assay[35]| assay[36]| assay[37]| assay[38]| assay[39]| assay[40]| assay[41]| assay[42]| assay[43]| assay[44]| assay[45]| assay[46]| assay[47]| assay[48]
+MTD	study_variable[100]	sample_type:pooled quality control sample
+MTD	study_variable[100]-description	Sample in column sample_type:pooled quality control sample
+MTD	study_variable[100]-assay_refs	assay[1]| assay[8]| assay[15]| assay[22]| assay[29]| assay[36]| assay[43]| assay[48]
+MTD	study_variable[101]	sample_type:experimental sample
+MTD	study_variable[101]-description	Sample in column sample_type:experimental sample
+MTD	study_variable[101]-assay_refs	assay[2]| assay[3]| assay[4]| assay[5]| assay[6]| assay[7]| assay[9]| assay[10]| assay[11]| assay[12]| assay[13]| assay[14]| assay[16]| assay[17]| assay[18]| assay[19]| assay[20]| assay[21]| assay[23]| assay[24]| assay[25]| assay[26]| assay[27]| assay[28]| assay[30]| assay[31]| assay[32]| assay[33]| assay[34]| assay[35]| assay[37]| assay[38]| assay[39]| assay[40]| assay[41]| assay[42]| assay[44]| assay[45]| assay[46]| assay[47]
+MTD	study_variable[102]	sea_water_location:pooled QC
+MTD	study_variable[102]-description	Sample in column sea_water_location:pooled QC
+MTD	study_variable[102]-assay_refs	assay[1]| assay[8]| assay[15]| assay[22]| assay[29]| assay[36]| assay[43]| assay[48]
+MTD	study_variable[103]	sea_water_location:off reef
+MTD	study_variable[103]-description	Sample in column sea_water_location:off reef
+MTD	study_variable[103]-assay_refs	assay[2]| assay[9]| assay[30]| assay[45]
+MTD	study_variable[104]	sea_water_location:coral reef
+MTD	study_variable[104]-description	Sample in column sea_water_location:coral reef
+MTD	study_variable[104]-assay_refs	assay[3]| assay[4]| assay[5]| assay[6]| assay[7]| assay[10]| assay[11]| assay[12]| assay[13]| assay[14]| assay[16]| assay[17]| assay[18]| assay[19]| assay[20]| assay[21]| assay[23]| assay[24]| assay[25]| assay[26]| assay[27]| assay[28]| assay[31]| assay[32]| assay[33]| assay[34]| assay[35]| assay[37]| assay[38]| assay[39]| assay[40]| assay[41]| assay[42]| assay[44]| assay[46]| assay[47]
+MTD	study_variable[105]	depth:pooled QC
+MTD	study_variable[105]-description	Sample in column depth:pooled QC
+MTD	study_variable[105]-assay_refs	assay[1]| assay[8]| assay[15]| assay[22]| assay[29]| assay[36]| assay[43]| assay[48]
+MTD	study_variable[106]	depth:surface
+MTD	study_variable[106]-description	Sample in column depth:surface
+MTD	study_variable[106]-assay_refs	assay[2]| assay[4]| assay[7]| assay[9]| assay[10]| assay[11]| assay[13]| assay[14]| assay[16]| assay[19]| assay[25]| assay[26]| assay[30]| assay[31]| assay[32]| assay[33]| assay[38]| assay[39]| assay[41]| assay[44]| assay[45]| assay[47]
+MTD	study_variable[107]	depth:reef depth
+MTD	study_variable[107]-description	Sample in column depth:reef depth
+MTD	study_variable[107]-assay_refs	assay[3]| assay[5]| assay[6]| assay[12]| assay[17]| assay[18]| assay[20]| assay[21]| assay[23]| assay[24]| assay[27]| assay[28]| assay[34]| assay[35]| assay[37]| assay[40]| assay[42]| assay[46]
+MTD	study_variable[108]	replicate:1
+MTD	study_variable[108]-description	Sample in column replicate:1
+MTD	study_variable[108]-assay_refs	assay[1]| assay[2]| assay[3]| assay[5]| assay[6]| assay[12]| assay[16]| assay[20]| assay[25]| assay[26]| assay[31]| assay[34]| assay[35]| assay[38]| assay[39]| assay[40]| assay[41]| assay[42]| assay[44]| assay[45]| assay[47]
+MTD	study_variable[109]	replicate:2
+MTD	study_variable[109]-description	Sample in column replicate:2
+MTD	study_variable[109]-assay_refs	assay[4]| assay[7]| assay[8]| assay[9]| assay[10]| assay[11]| assay[13]| assay[14]| assay[17]| assay[18]| assay[19]| assay[21]| assay[23]| assay[24]| assay[27]| assay[28]| assay[30]| assay[32]| assay[33]| assay[37]| assay[46]
+MTD	study_variable[110]	replicate:3
+MTD	study_variable[110]-description	Sample in column replicate:3
+MTD	study_variable[110]-assay_refs	assay[15]
+MTD	study_variable[111]	replicate:4
+MTD	study_variable[111]-description	Sample in column replicate:4
+MTD	study_variable[111]-assay_refs	assay[22]
+MTD	study_variable[112]	replicate:5
+MTD	study_variable[112]-description	Sample in column replicate:5
+MTD	study_variable[112]-assay_refs	assay[29]
+MTD	study_variable[113]	replicate:6
+MTD	study_variable[113]-description	Sample in column replicate:6
+MTD	study_variable[113]-assay_refs	assay[36]
+MTD	study_variable[114]	replicate:7
+MTD	study_variable[114]-description	Sample in column replicate:7
+MTD	study_variable[114]-assay_refs	assay[43]
+MTD	study_variable[115]	replicate:8
+MTD	study_variable[115]-description	Sample in column replicate:8
+MTD	study_variable[115]-assay_refs	assay[48]
+MTD	study_variable[116]	profiling:untargeted
+MTD	study_variable[116]-description	Sample in column profiling:untargeted
+MTD	study_variable[116]-assay_refs	assay[1]| assay[2]| assay[3]| assay[4]| assay[5]| assay[6]| assay[7]| assay[8]| assay[9]| assay[10]| assay[11]| assay[12]| assay[13]| assay[14]| assay[15]| assay[16]| assay[17]| assay[18]| assay[19]| assay[20]| assay[21]| assay[22]| assay[23]| assay[24]| assay[25]| assay[26]| assay[27]| assay[28]| assay[29]| assay[30]| assay[31]| assay[32]| assay[33]| assay[34]| assay[35]| assay[36]| assay[37]| assay[38]| assay[39]| assay[40]| assay[41]| assay[42]| assay[43]| assay[44]| assay[45]| assay[46]| assay[47]| assay[48]
+MTD	cv[1]-label	MS
+MTD	cv[1]-full_name	PSI-MS controlled vocabulary
+MTD	cv[1]-version	4.1.138
+MTD	cv[1]-uri	https://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo
+MTD	cv[2]-label	PRIDE
+MTD	cv[2]-full_name	PRIDE PRoteomics IDEntifications (PRIDE) database controlled vocabulary
+MTD	cv[2]-version	16:10:2023 11:38
+MTD	cv[2]-uri	https://www.ebi.ac.uk/ols/ontologies/pride
+MTD	database[1]	[,, "no database", null ]
+MTD	database[1]-prefix	null
+MTD	database[1]-version	Unknown
+MTD	database[1]-uri	null
+MTD	small_molecule-quantification_unit	[PRIDE, PRIDE:0000330, Arbitrary quantification unit, ]
+MTD	small_molecule_feature-quantification_unit	[PRIDE, PRIDE:0000330, Arbitrary quantification unit, ]
+MTD	small_molecule-identification_reliability	[MS, MS:1002896, compound identification confidence level, ]
+
+
+SFH	SMF_ID	SME_ID_REFS	SME_ID_REF_ambiguity_code	adduct_ion	isotopomer	exp_mass_to_charge	charge	retention_time_in_seconds	retention_time_in_seconds_start	retention_time_in_seconds_end	abundance_assay[1]	abundance_assay[2]	abundance_assay[3]	abundance_assay[4]	abundance_assay[5]	abundance_assay[6]	abundance_assay[7]	abundance_assay[8]	abundance_assay[9]	abundance_assay[10]	abundance_assay[11]	abundance_assay[12]	abundance_assay[13]	abundance_assay[14]	abundance_assay[15]	abundance_assay[16]	abundance_assay[17]	abundance_assay[18]	abundance_assay[19]	abundance_assay[20]	abundance_assay[21]	abundance_assay[22]	abundance_assay[23]	abundance_assay[24]	abundance_assay[25]	abundance_assay[26]	abundance_assay[27]	abundance_assay[28]	abundance_assay[29]	abundance_assay[30]	abundance_assay[31]	abundance_assay[32]	abundance_assay[33]	abundance_assay[34]	abundance_assay[35]	abundance_assay[36]	abundance_assay[37]	abundance_assay[38]	abundance_assay[39]	abundance_assay[40]	abundance_assay[41]	abundance_assay[42]	abundance_assay[43]	abundance_assay[44]	abundance_assay[45]	abundance_assay[46]	abundance_assay[47]	abundance_assay[48]	opt_global_mzmin	opt_global_mzmax
+SMF	1	null	null	null	null	102.027280855164	null	74.0411324695818	73.619801336628	74.5184737772677	35911.5265681132	36043.9255636319	38501.6450356012	42330.8340304925	39868.1211862022	43660.9715912554	41497.923001475	38510.2250033789	39048.6178059917	39810.783886488	46417.9247285742	44953.9989348851	39490.7596510462	42723.1699004516	37256.413877656	41798.465500938	43283.5865515085	39039.5963663771	40305.0798825082	44881.226977343	42505.3043612283	40066.4849710986	42922.6193079725	46211.0482511661	42911.891801985	43048.8930845821	43021.1219560219	45028.357425864	43643.7373449637	45596.9017431418	43359.6527856127	41370.8679960048	47753.3106574006	42774.2117260071	40811.5300890584	40871.0772257579	44942.2566065838	44640.8931710496	46571.3673021742	48755.958290379	47240.7046434041	45301.6518860926	47463.4323401195	49639.1562093029	44798.0589425708	44524.3710701349	43526.1683626148	41392.8966807573	102.02723079847	102.027371372107
+SMF	2	null	null	null	null	102.988462270485	null	26.3054575351644	25.9377907791665	26.4685786995555	1246295.9833751	1327937.49713871	990390.497463134	1321428.94415793	1046538.01038102	1365453.06116259	810826.857116452	1206335.24394813	1064401.5642248	198990.185667039	1234397.21457888	1028354.49411805	1476790.86520973	1490998.97186306	1007998.88807252	1104010.00862644	994211.73322318	880859.561169457	1540513.9459324	1262133.91497567	218036.12628695	1087446.83978353	1014223.41063037	1529409.15847483	1146463.85104009	198003.677829319	1080733.48904403	1126588.83175737	1169433.90873472	1377942.32094059	1368382.3440915	1368465.51476489	1427301.24096637	1045973.34143103	1238847.93454742	1174987.9967638	1350166.41997269	558347.474147368	1252774.68276235	159019.014406878	1045318.64590356	642392.12744154	1151942.48313969	1418485.10770475	920048.640444606	1209262.5910492	1637805.51993896	1176040.67706566	102.988411348469	102.988549429295
+SMF	3	null	null	null	null	103.989237426618	null	26.3060681100686	25.9571059306581	26.4685786995555	142668.482595552	165560.210015091	120693.112631664	142976.181977667	136739.343068342	141666.046420168	91587.6629820949	154636.26976603	118155.737613281	21130.6771293401	144526.288103786	116741.903777725	226812.277720276	191587.840280717	133762.909975653	119510.304497739	111984.982026199	96268.7432368573	197531.019700831	136056.52389779	23086.6472551608	130415.544640858	130730.818359956	170310.879452306	130157.868930584	17204.916250872	128398.68561123	142741.274676567	130621.144876972	158367.749467865	163951.49819914	173594.552481564	157721.765234603	132348.371812074	165561.289102051	140711.242913705	171482.707375579	65937.3225191401	166356.614268889	12905.484142068	111483.590692027	72911.442051632	134081.362738325	171623.174273504	104232.665155227	139197.274122855	198821.241157109	138822.366704298	103.98917466498	103.989373234014
+SMF	4	null	null	null	null	104.020544051127	null	34.3289513665429	34.0980843104775	34.8927372364882	53846.4011530638	39239.1095979154	24397.0400004741	42878.3651895744	35311.906231081	30977.758119828	20598.2617087787	47218.3120313019	22770.7386707259	28144.484495188	41487.7005476853	32009.2548619559	39960.4498211594	35951.8668098865	51444.9295786163	36003.043858222	36816.7901447016	33874.5547852697	33039.6305112166	32301.8704321278	43644.0867288111	60047.4904741717	33147.6913343622	21322.3244314551	38891.2758554734	39523.3526457919	29647.291942182	36672.1611833076	50557.1652776795	34446.1420315182	43958.4791283675	21621.2345476737	22932.3262936943	25512.0892803552	22653.0730159764	63742.7538824665	43416.625530588	31377.8971393057	40718.5793076345	62987.8683092018	31091.4337492102	43439.5233731794	65713.2657565525	30547.1823068194	24793.4277107907	32541.1277874197	23556.4580398207	60851.1220455955	104.020460789654	104.02064245403
+SMF	5	null	null	null	null	104.985995794602	null	26.3054575351644	25.8155567057451	26.4685786995555	171768.599922036	217780.977783402	141087.106911756	183446.978981872	173906.211905965	178923.278103504	98081.9344783632	188509.305556548	160819.298583759	36070.3167774316	163221.828167637	149427.279920782	190009.802906918	191166.288804764	174564.988882843	155291.08260987	134613.571447265	141138.81491322	231549.297002249	189801.573563317	31347.367784327	155689.723735875	161018.24785715	234842.973834843	167810.868240542	27843.9123334637	185066.169169149	167862.996801745	201216.698531153	206811.511533459	206102.686681955	195378.516678694	190489.454626491	143526.35512147	197390.273774204	174055.425232972	202581.54912703	77588.3162357283	183993.394794345	23836.7819352333	163120.922184438	90890.4957106941	159692.510452011	218591.469636723	152317.200979793	189336.908897447	223235.263131223	160605.356253811	104.985879654054	104.986105878682
+SMF	6	null	null	null	null	105.016997524259	null	34.8828614772832	34.1948727258201	38.3988704286518	107773.262018348	150130.984177846	147264.847987096	148235.073875234	81264.5246351628	79566.2143442086	125111.831976039	64229.9909710072	55467.6518751599	151212.313889709	103052.161820863	162908.217707529	92849.3638077674	95341.4285834979	190558.188122998	82407.7084163549	157115.129066998	85575.014420486	147028.4237228	133230.186711479	209941.385158829	194462.673970419	176518.319353858	54446.7544111138	153026.462582112	169719.022540802	142099.256868381	183494.34517078	120748.26247486	97049.5951575826	190368.907682369	84436.0522478654	65934.4749040894	58954.5409125752	64582.6980402137	211881.741441788	109544.097628013	80953.259999131	223780.14864184	142482.44221666	156338.169849574	106420.190866971	211358.945788859	77114.472292446	57087.7540837922	70668.0343901997	47167.4446237645	216456.888794576	105.016850925252	105.019090520261
+SMF	7	null	null	null	null	106.99276917949	null	25.3637504759422	25.1067647371246	25.9571059306581	702946.677074518	621122.177174902	488582.351445618	612250.966382964	608474.391615577	593128.959448209	405042.931265871	687988.584558671	531089.181841822	471061.995503304	501931.069538168	586728.345772058	740250.001199775	580630.088191845	631122.532818353	517919.090845348	554607.718373473	604006.741210364	573760.145285406	514901.572138258	400276.349593801	590636.654495102	562697.747381806	576218.673962564	422283.664252754	542331.823118859	503246.208961373	727549.717213772	657029.154675937	540214.625141096	547389.102406579	446889.668476076	489758.125173627	517045.678062508	475256.581413524	581599.403637369	431036.950136724	460671.642498274	495866.021291644	302246.813344687	539636.91461896	596582.360595654	651362.938838253	606359.646203379	678652.122020697	568859.349142243	467241.832817805	635967.925441486	106.992698694746	106.992871922765
+SMF	8	null	null	null	null	108.988372022859	null	26.3064674345738	25.771580750633	26.4650179069558	121282.573567076	160586.201319089	168642.774754817	126104.834349003	160517.841252543	184375.372814592	130850.359664937	130823.696057741	156509.864754671	118222.587573178	153022.819321405	141623.939592818	151323.631971345	182874.993136085	96085.5791855428	128560.407981095	173507.527750415	159110.635297613	132566.307948131	95661.0288156861	152282.193374814	82616.8016177416	131674.457527414	176012.50229159	105668.365168126	110785.349000244	129070.285892304	237812.337185272	138592.738427028	148394.109233503	201036.32623599	142471.009581373	143728.081136118	116847.619841032	132923.75102816	94423.4633144006	158387.538708951	137473.903055164	193610.769204931	93515.1914762715	150422.165070839	115238.866000942	99511.6625566377	154050.007067339	165325.909965866	182779.796556805	131371.601476604	129407.443447896	108.988294469123	108.988456909212
+SMF	9	null	null	null	null	110.984978416708	null	34.2941764041665	34.0980843104775	34.9142822644225	24791.7840780217	24137.6671937719	31619.9110415609	21369.0256971594	22815.2130433277	30888.0071282781	21641.624489543	15658.3097533159	33160.6677264587	29216.026427056	32590.8420525329	29405.2659486457	27511.3391911246	27145.6914157359	22788.4730131179	32922.1950509176	29613.3941426291	20740.5132486429	19879.5438337935	10603.1271498194	28144.2812106214	29398.7272645594	33019.225466602	17313.6114401376	23673.2125211047	27401.5245567645	28047.6021997618	39759.0503946278	25431.5255605431	20011.1016016508	23411.2420257669	26852.6117548472	18356.0465545724	23031.9585626054	25259.5124964139	23144.1169560723	30318.5686663827	28059.5893420465	31761.6584562154	30681.7420101198	21637.3736140785	25004.9992821804	29544.1281669038	19606.4562434241	32961.5350967614	32109.5704504226	29083.1555285892	25552.1099387462	110.984884704599	110.985078721417
+SMF	10	null	null	null	null	114.988828900721	null	528.861547604408	522.673681672767	535.924436538666	2603515.43754991	872534.110014759	2121176.4321029	1487650.87225252	1327762.15178346	2815848.83385374	2902331.82598086	639704.440513152	1953901.61306927	2932044.99334888	623381.653051037	6003241.09027941	2425559.23411807	961159.267254205	1902243.22835076	1087440.55636374	2165455.03045604	698299.650033957	2127249.92124936	2018625.85814893	2048653.66581118	1056710.44840803	1607162.04170253	1111498.41633485	1984427.6358788	2684545.00254785	2011175.67955029	1286880.71035466	1925512.67787705	2135109.09001007	2095553.35872586	1941042.63452628	2097614.95898357	2077811.92945471	2079537.76386261	2028020.5585301	2175725.63433681	2349801.98796307	2185448.55634915	884485.068495415	906252.612835502	852781.456593627	2144169.69620316	1472037.0140522	932536.250698072	1154907.03921246	2381434.01883862	2247170.20980409	114.98870183234	114.988934872186
+SMF	11	null	null	null	null	115.003257186673	null	59.2438483004291	58.7568001982897	59.576557471024	189087.383007298	214393.696127756	179926.737112611	180013.092797945	163080.174077966	211816.64113712	199977.054525415	161656.674194684	239120.875221741	182797.434919746	182877.080991221	185429.874314435	244499.99925922	205778.84542594	180672.151836957	234115.954598305	167977.187710483	145545.919957802	191656.444657604	118244.779832904	126038.046064768	165946.000722139	233771.36706288	171609.225572163	223285.326685431	181625.727914651	154139.579347203	273833.381534319	163820.122097102	206366.719855186	178707.808557255	221219.789641028	179007.263902672	149228.769944887	157081.189332576	185390.821874686	235613.918245101	174277.088674032	175055.985562287	125974.54543362	205548.456709201	161237.802058989	188645.195115844	187648.894814576	263061.718352168	213305.432168655	185727.512070737	195993.025825745	115.003207256301	115.003349420231
+SMF	12	null	null	null	null	115.020414278101	null	35.3163888766341	34.7249511845476	35.9301434020423	14502.6421759636	26251.9516950812	25105.2153226805	20249.3001844421	20275.137358601	31460.0634638337	24207.9079693131	18892.077402691	46771.9477132577	24957.246925358	26817.0392324465	28257.5024729504	27514.8090453321	34482.9127857845	26881.1674102676	37961.7897670092	30719.8539616921	15931.9131963354	28605.4123985944	10736.2980326202	21615.2265357508	33970.8452716272	24678.6758238897	26190.5215946554	29816.0168249788	32247.6596371334	27914.3280161707	36950.2320432017	39878.1144550212	41542.731028485	32034.4482371603	31419.6823014056	24112.6797967862	21753.4352151098	26308.4414478224	39580.8062558686	36803.0256388736	27945.4113819646	35919.1027382069	32165.2245126491	39975.8862101599	29698.9755736979	35971.4002099137	28156.603600161	43289.4790294211	38448.7650394714	43753.7682159148	32031.8219555491	115.020318443492	115.020523244614
+SMF	13	null	null	null	null	115.989170198681	null	26.2830076679423	25.6911942308643	26.4685786995555	108330.972210365	120626.837967373	94875.5111129773	119335.528513687	94941.4427785492	119734.069008458	96758.6798607728	114606.37512693	84024.5967952798	31281.5717663762	101391.107377069	114020.003489587	127315.205192431	102791.81630203	86402.673917806	109855.949542047	69010.9331436898	79713.7815573858	146772.653564679	124798.810934878	21935.8483336085	88645.8934816296	83898.3410625136	126202.538192601	114984.692478173	20328.462033942	93231.9907534532	124231.753985158	114592.078821527	136902.425705853	126396.427155274	138387.720793683	119706.730064783	90725.6531353039	134345.531963876	103248.134361979	132621.321549185	62317.0962710303	107849.07337742	16738.2108977168	79147.4461465284	72255.3360365474	103064.190715696	147216.466313317	66989.7296142415	111181.617567426	156756.626876655	106861.265906425	115.989079776661	115.989307609988
+SMF	14	null	null	null	null	116.006520098493	null	59.0385302573819	58.7479434673208	59.4211627093828	6949.3682234276	4842.4015399814	7844.65730371825	8251.63233500469	8313.04935043022	9571.8922355793	8944.49084667743	8226.87453071619	10388.4127139842	8289.78054123935	8415.48894427491	8921.48712929079	10906.390252542	6530.32971511603	5154.41024123335	9592.99745543678	5916.96736458706	4155.86242896514	6823.38814594661	6369.76353724178	8287.75075461579	6783.34893288899	9852.71422768715	9256.13709668682	9225.62535300659	8875.81793766921	7289.0557126561	9793.09706037988	6530.15452733496	9143.98585338156	7693.08388011516	10134.3799953599	6964.19909744905	5569.11251187133	7527.29137037964	6407.12404820369	7491.12751749032	8925.48382846128	8606.0732557608	6457.88023404172	9289.9228246788	8838.78229120192	7686.09076344368	6532.6669298319	10875.1422498127	7400.62661040423	9171.2411268896	7810.08134984119	116.006480245791	116.006623574311
+SMF	15	null	null	null	null	116.985982589383	null	26.2830076679423	25.6547185823363	26.4507329502306	107133.139334179	123151.364444129	111596.15183807	125611.171761459	120120.617443985	119101.038317048	88589.6547924791	113147.633709985	120566.403385265	24234.5549032143	119091.782871305	109645.154910882	134715.002511793	115149.326421001	101777.876927411	99946.0406217011	98708.7058358018	87687.9763093673	151973.467744159	129352.908268928	32590.5592257357	99315.1288310569	105768.200855078	138272.792787622	108940.396375397	19310.9647671698	111028.719779021	101461.451762477	111449.806485486	155063.50186385	132899.961499181	153564.991642043	138189.212412459	104535.446034587	125565.381111894	112836.055375656	125466.939934457	64290.1664587854	146996.609724609	19084.1205387388	97065.0942861202	75507.6778034572	89841.5462624733	147208.79582041	95186.5180901059	104221.035457621	164705.694831366	110686.050605239	116.98588843078	116.98606473831
+SMF	16	null	null	null	null	118.022160710932	null	75.7480199011749	75.1565456573082	76.3668259871453	6334.29679718701	9764.46360490986	13376.1545679303	8568.68666423583	10664.1726729535	14499.6052102893	11951.1273641215	3208.32616755488	14461.9819575392	11058.9802317011	10635.9197032936	14365.9229339327	18749.2613949074	9377.33850345234	7852.92319569905	16801.8027420354	9115.92710236745	8403.93456816112	33673.0250620404	6186.56551064656	18310.9290383384	1747.84493639365	13184.7954013615	18719.0933091385	12279.1308580296	9972.75608413775	8665.18953870756	16866.6890308061	7414.75696932286	17565.7773966148	9336.224252835	15064.4171626775	18789.998195798	8507.55702256704	17409.3663253219	9504.66161248439	13452.83096341	13669.8135569056	10667.2014527574	9979.85137465352	10926.2595199746	8917.09854406593	4110.69773970249	12870.0630179093	10008.1157088609	9183.09498037207	5198.41068893102	7010.17844204753	118.022014150906	118.022340782907
+SMF	17	null	null	null	null	118.932404500606	null	13.9963271504638	12.7807925584441	22.1229759682408	86046.7240797556	72555.7425401244	97194.0121280198	92629.4235115378	92956.9890576893	96297.2099816045	100236.216970374	103099.474365465	98823.628232511	73873.8950128092	95313.1947339414	90324.1577620254	92373.428247563	97877.1614212492	97029.659350579	104309.479537569	100814.779691665	95757.6735439963	105042.89644961	94205.8883299218	83069.7067821159	92412.8302671764	96380.5213698807	100462.480767226	91688.3349196336	106188.597034549	103456.280205268	115009.32475061	97969.6150191406	105344.26359346	100580.921038994	68093.137229633	71246.5752267535	101098.860645788	104277.012752702	100723.372478021	102261.819220445	97659.5258893855	111088.61352311	98619.070414246	103659.272113726	101278.830247558	105836.825997897	104198.61506955	109727.465906374	102536.312437663	102906.587352172	91609.0075215226	118.932350418456	118.932530123166
+SMF	18	null	null	null	null	118.941676456032	null	30.8305936550169	30.2593048800145	38.8418397607785	114100.670899248	137661.282473995	67516.7434657997	196533.191144995	69792.9590321172	106543.096141503	45693.4077972943	66784.1856011013	102956.166287412	3586.01699523888	188410.467853839	153349.51077396	141778.834050147	8202.96830154083	149998.966855257	194211.542551905	95503.3609793107	85562.7525368469	127536.510804367	162346.304280029	4021.62342404407	116062.654118043	169427.60780438	153456.053137988	260738.176326076	9698.81836013296	204492.670428897	151634.187189737	153093.599703417	178768.740111724	140150.52792231	211907.433569846	124098.046186174	103822.2110766	213221.377567572	138262.302161387	156452.362235328	59009.2072026739	134552.387510352	24117.406205477	65081.4017018773	114803.075897214	155241.347335812	312929.167667206	68890.7862376145	135352.901620227	368595.523017402	161486.29547451	118.941500050252	118.94176715844
+SMF	19	null	null	null	null	118.965969634229	null	26.8373368883452	26.3114026868769	26.9967298101154	369745.026652479	337747.952848309	311121.439590256	352663.693475539	330604.831883566	354257.806013219	264343.792754809	336249.782222982	297059.048258425	160006.415601973	325912.55292037	274674.291382646	349116.251470811	387100.359256787	316087.074921994	294237.227058719	310628.033934668	336852.767005258	233866.008689231	330380.135741449	188328.759587549	306895.266206598	323517.192990924	277013.925665716	313004.488131989	185403.817856426	313124.292918866	353497.242372377	349714.813871645	300135.37361429	321321.259883397	342143.36084763	267426.016993816	302284.512639741	299783.22054086	326480.609663615	377208.700977756	219722.566210913	456171.570994871	185919.254754881	346036.491377491	251406.638766064	309463.80218046	340584.554273356	346915.403745877	311675.715494336	356162.128960577	374546.510614058	118.965905520749	118.966069773646
+SMF	20	null	null	null	null	118.992673516542	null	25.6574503073458	25.1484343371691	25.9571059306581	175665.248206127	233463.758233849	161455.607346171	231446.237145298	203259.532885747	183873.548087179	145918.198365164	202346.450128983	168947.286880102	134089.048178988	187844.544595432	216633.47820744	230547.135072279	195705.776059828	189539.190222275	162381.188133816	193401.501667886	193152.494968887	186792.800542443	171551.360915086	124281.889492985	208056.668880229	203650.340535995	216540.821121198	138515.434366413	160173.558687621	166194.98683845	270615.392231031	224985.051072179	208216.193539976	166657.443780582	161255.8424273	167147.987025505	159387.301393344	152571.833718983	212412.577596485	159986.994416733	126042.190899387	166510.585436103	94944.3533593844	197543.437970361	200560.449318142	215694.928014281	173250.756798417	224553.943714382	197193.365021615	148138.033520811	219936.645710574	118.992606419081	118.992788608658
+SMF	21	null	null	null	null	120.037773774642	null	74.5710037111182	74.0307225182766	75.0005522296033	45018.1012694313	42559.9188421269	45975.0280882602	47095.2821782838	45585.3977695387	51610.1865281703	48381.2791463875	46256.9947197647	51173.1294350502	48608.2157448504	52124.6363525432	50169.2774976084	48793.0239978789	53456.5793895688	46164.6548566324	44497.5212099857	50360.9017344224	53540.2123392349	47555.6086384115	54549.2313737954	53195.8689318463	45109.8085431029	50345.7382323564	50143.8245803911	48784.9748328142	55405.5424648355	55464.8769690748	48289.6142323178	45397.4985871854	53223.5967278589	52390.4058925687	54293.5929968899	52592.628750645	49865.8918451292	48985.2782138033	49435.0372332229	50754.500867582	54205.4325264256	50781.0161069074	53778.4854189008	53793.9580239883	56467.6321448152	46048.9827836717	56212.843121982	52399.2207144273	49375.9598148993	52547.1455309999	52315.074898836	120.037662188883	120.037899019041
+SMF	22	null	null	null	null	120.95442927594	null	26.2465125970257	25.6769602311823	26.4127272719736	66641.8061761554	63652.2886770564	54010.8134930544	71522.7176503586	56245.8414789608	85222.3047838428	53420.1771126744	79968.2905625224	75989.5375182498	14115.9315595863	70747.834692575	62800.3716390169	65431.5207284015	79870.9583337758	73742.3105955326	61000.060291819	74446.3722804136	56074.9949636481	68845.3217539237	65027.6994936427	14702.4480981243	73643.6727196301	52397.0722143491	73447.7322274304	68354.5054910215	15243.3081583561	70892.1442939199	63002.4309074603	66859.6811869838	75643.9785105679	64155.6029499886	68878.1086587889	77441.9827233613	64278.0308210553	59323.9865032811	57451.4545658032	83370.4809135323	37558.2675955248	79533.7421609483	20599.3970242846	70599.3682122941	36437.7944758633	61568.8491648504	69236.1973775191	61065.2052870224	80999.3692220502	80596.6683137437	64583.612375804	120.954344748803	120.954552337292
+SMF	23	null	null	null	null	121.044162330325	null	74.0308183336571	73.7368271575775	74.4513833976365	5470719.28441907	5747324.50363159	6011566.83785954	5982683.74474536	5886186.40804989	6194464.43781421	6245356.71693977	5643521.56846161	5979744.34831636	6199530.31233574	6152496.12114013	6059442.24861328	6052737.99753229	6158630.50877139	5783297.44539819	6166971.57001425	6180392.50059346	6104983.36970232	6137111.58018231	6250024.74775617	6287116.39082968	5930266.83420024	6294514.35895419	6298918.11160136	6254553.64337722	6273088.44242656	6240698.98349712	6121295.83634769	5974539.58300505	6260313.83905679	6219216.82790049	6289391.71809577	6419509.38271578	6336431.96510571	6247180.53907403	5971129.95296862	6357687.67978359	6504852.17907717	6433085.11734079	6446501.73825057	6605879.52646559	6361093.14378417	6192183.330346	6497623.21805078	6415148.99310186	6517249.64140507	6396631.65828542	6165211.22904351	121.044116029038	121.044276886269
+SMF	24	null	null	null	null	122.047434495493	null	74.0199348695161	73.619801336628	74.3895482623434	196588.854611855	210758.920991751	210239.408263791	205403.532787027	209452.525033918	217093.218845985	224993.86877569	200146.321797742	207193.942700389	228727.661408757	224585.767220877	223047.952239323	220430.139957034	220160.129338759	207264.847747807	222887.901724565	233381.580640182	221618.474224283	222257.138549734	232283.360670716	224802.389636826	219752.208041467	240530.564915577	235093.784968995	225030.27930262	220490.567660934	221361.59084661	221534.014559581	211080.817993148	230149.997276063	225383.267416683	225679.573692472	226809.516600185	236814.808569273	218653.274839337	213394.305463782	238187.469328716	227514.998311145	219278.774346578	233380.814197731	232969.132720188	217859.728830043	219507.388732689	223005.949022527	226437.391969648	232557.51260141	224809.737964744	233420.3449402	122.047366430744	122.047548071944
+SMF	25	null	null	null	null	122.975427860519	null	33.6764120071121	33.1080729113295	34.1621649724124	20879.9668865373	16312.2795577755	23758.7996065422	26706.4192207145	22127.2333742079	26402.0726840428	14868.315792235	24175.4895926414	27169.3083803889	14035.924071011	25565.7621924538	26146.0298681829	38109.626523304	30578.3415052525	24438.8171696033	27110.4264520536	33356.8414405839	25572.0927021714	27868.0038833573	19538.7102768598	30299.5926365074	28491.0851803311	30885.1268717441	24289.875286511	18120.6091470678	26227.5316684324	26857.0651956336	33470.3764276969	35232.9028335686	27864.5872299997	26039.701057658	27587.5134603585	18857.252316767	30626.7911083648	33130.674178002	27738.3823595039	31465.7160317533	43357.8478737365	36331.3719462207	40395.3539110843	26421.2818765215	43790.3115714544	34288.8752413599	24625.9375748007	31144.0215321893	45404.0906871092	37239.763891455	36825.334747906	122.975333620814	122.975522867855

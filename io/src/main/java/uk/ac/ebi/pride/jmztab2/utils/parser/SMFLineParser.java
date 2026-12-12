@@ -99,8 +99,10 @@ public class SMFLineParser extends MZTabDataLineParser<SmallMoleculeFeature> {
                             smallMoleculeFeature.adductIon(adductIon);
                             break;
                         case CHARGE:
-                            smallMoleculeFeature.charge(checkInteger(column,
-                                checkData(column, target, true)));
+                            // a negative charge is an info (#415)
+                            smallMoleculeFeature.charge(checkChargeSign(column,
+                                checkInteger(column,
+                                    checkData(column, target, true))));
                             break;
                         case EXP_MASS_TO_CHARGE:
                             smallMoleculeFeature.expMassToCharge(
@@ -153,16 +155,8 @@ public class SMFLineParser extends MZTabDataLineParser<SmallMoleculeFeature> {
                         OptColumnMapping optColMapping = new OptColumnMapping();
                         optColMapping.identifier(columnName.substring(
                             MZTabConstants.OPT_PREFIX.length()));
-                        if (dataType.equals(String.class)) {
-                            optColMapping.value(checkString(column, target));
-                        } else if (dataType.equals(Double.class)) {
-                            optColMapping.value(Double.toString(checkDouble(
-                                column, target)));
-                        } else if (dataType.equals(MZBoolean.class)) {
-                            optColMapping.value(Boolean.toString(checkMZBoolean(
-                                column, target).
-                                toBoolean()));
-                        }
+                        // a null or invalid cell is stored as null (#407)
+                        optColMapping.value(checkOptColumnValue(column, target));
                         smallMoleculeFeature.addOptItem(optColMapping);
                     }
                 }
@@ -170,28 +164,6 @@ public class SMFLineParser extends MZTabDataLineParser<SmallMoleculeFeature> {
         }
 
         return physicalPosition;
-    }
-
-    protected void checkRegexMatches(MZTabErrorList errorList, int lineNumber,
-        String elementPropertyName,
-        String regularExpression, List<String> elements) {
-        if (!elements.isEmpty()) {
-            Pattern p = Pattern.compile(regularExpression);
-            for (int i = 0; i < elements.size(); i++) {
-                String element = elements.get(i);
-                if (element != null && !"null".equals(element)) {
-                    Matcher m = p.matcher(element);
-                    if (!m.matches()) {
-                        errorList.add(new MZTabError(
-                            FormatErrorType.RegexMismatch,
-                            lineNumber, elementPropertyName,
-                            element,
-                            "" + (i + 1), regularExpression).column(elementPropertyName));
-                    }
-                }
-            }
-        }
-
     }
 
     /**

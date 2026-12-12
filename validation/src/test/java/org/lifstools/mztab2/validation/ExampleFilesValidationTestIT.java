@@ -32,6 +32,7 @@ import static org.lifstools.mztab2.test.utils.ClassPathFile.STANDARDMIX_POSITIVE
 import static org.lifstools.mztab2.test.utils.ClassPathFile.STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL;
 import org.lifstools.mztab2.test.utils.ExtractClassPathFiles;
 import static org.lifstools.mztab2.test.utils.ClassPathFile.XCMS_EXAMPLE;
+import static org.lifstools.mztab2.test.utils.ClassPathFile.XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -78,24 +79,49 @@ public class ExampleFilesValidationTestIT {
         GCXGC_MS_EXAMPLE,
         LIPIDOMICS_EXAMPLE,
         MINIMAL_EXAMPLE,
-        XCMS_EXAMPLE
+        XCMS_EXAMPLE,
+        XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1
     );
 
     static Stream<Arguments> data() {
         return Stream.of(
+            // The semantic Info counts include the three optional study variable
+            // group rules (study_variable_group_may, _type_may, _unit_may).
+            // The structural/logical counts include Warn-2072 for every mzTab-M
+            // 2.0 file (all but MTBLS263, which is 2.1): it is validated by the
+            // rules of mzTab-M 2.1.
             // no evidence table: its three rules (ms_level, identification_method,
-            // derivatized_form) and id_confidence_measure don't apply
-            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 2, 11),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 1, 6),
-            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 1, 11),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 1, 5),
-            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 1, 4),
-            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 0, 0),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0)
+            // derivatized_form) and id_confidence_measure don't apply. The xcms
+            // export has Warn-2072, Warn-2056 (M+S+F), Info-2057 and Error-2059
+            // (SML rows without SMF_ID_REFS although an SMF section is present).
+            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 4, 14),
+            // + 2 Warn-1057 (#384) for the files whose SML and SMF numbers are in
+            // scientific notation, e.g. 4.448784E-05; the lipidomics example also
+            // has Warn-1041 (whitespace around "|" in publication[1]), Warn-1054
+            // and Warn-1055 (columns out of the specification's order, #414)
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 7, 9),
+            // + 17 Warn-1041: whitespace around "|" in spectra_ref values
+            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 18, 14),
+            // + Info-2094 for the negative charges of the SMF and of the SME table (#415),
+            // + 2 Warn-1057 for numbers in scientific notation (#384)
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 6, 8),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 6, 8),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 4, 8),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 4, 8),
+            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 2, 7),
+            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 1, 0),
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 6, 0),
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0),
+            // The current xcms export (mzTab-M 2.1, profile M+F): 2 Info-2057, as
+            // small_molecule-quantification_unit and database[1] are given
+            // without the SML and SME sections that need them. The 14 semantic
+            // messages are Info-3010 of the optional rules whose fields the file
+            // leaves out (sample, instrument, derivatization agent, sample
+            // processing, fragmentation method, study variable group); none of
+            // its terms is rejected.
+            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Info, 2, 14),
+            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Warn, 0, 14),
+            Arguments.of(XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1, MZTabErrorType.Level.Error, 0, 14)
         );
     }
 

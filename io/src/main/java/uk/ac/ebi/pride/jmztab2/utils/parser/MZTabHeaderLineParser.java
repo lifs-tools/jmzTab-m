@@ -91,6 +91,7 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
     @Override
     public void parse(int lineNumber, String line, MZTabErrorList errorList) throws MZTabException {
         super.parse(lineNumber, line, errorList);
+        removeTrailingEmptyCells(widthWithoutTrailingEmptyCells());
 
         checkDuplicateHeaders();
         int offset;
@@ -102,6 +103,7 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
         if (offset != items.length) {
             this.errorList.add(new MZTabError(LogicalErrorType.HeaderLine, lineNumber, section.getName(), "" + offset, "" + items.length));
         }
+        checkColumnOrder();
 
         refine();
 
@@ -118,6 +120,70 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
                 throw new MZTabException(new MZTabError(LogicalErrorType.DuplicateColumnHeader, lineNumber, header, section.getName()).column(header));
             }
         }
+    }
+
+    /**
+     * "The order of columns MUST follow the order specified below" (mzTab-M
+     * 2.0 field reference, l.993, l.1345 and l.1550; 2.1 field reference,
+     * l.1326, l.1660 and l.1873), and opt_ columns "can be added to the end"
+     * of a table (2.0, l.1317, l.1524 and l.1861; 2.1 specification, l.469).
+     * Both versions list the same order. jmzTab-m
+     * reads the columns by their header, so a column out of order
+     * (Warn-1054) and an opt_ column before a column of the specification
+     * (Warn-1055) are warnings, each reported once per header line (#414).
+     */
+    private void checkColumnOrder() {
+        String latest = null;
+        int latestPlace = -1;
+        String firstOpt = null;
+        boolean orderReported = false;
+        boolean optReported = false;
+        for (int i = 1; i < items.length; i++) {
+            String header = items[i].trim();
+            if (header.startsWith(MZTabConstants.OPT_PREFIX)) {
+                if (firstOpt == null) {
+                    firstOpt = header;
+                }
+                continue;
+            }
+            int place = columnPlace(header);
+            if (place < 0) {
+                continue;
+            }
+            if (firstOpt != null && !optReported) {
+                errorList.add(new MZTabError(FormatErrorType.OptionalColumnNotAtEnd, lineNumber,
+                    firstOpt, header, section.getPrefix()).column(firstOpt));
+                optReported = true;
+            }
+            if (place < latestPlace) {
+                if (!orderReported) {
+                    errorList.add(new MZTabError(FormatErrorType.ColumnOrder, lineNumber,
+                        header, latest, section.getPrefix()).column(header));
+                    orderReported = true;
+                }
+            } else {
+                latestPlace = place;
+                latest = header;
+            }
+        }
+    }
+
+    /**
+     * The place of a column in the column order of the specification, for
+     * {@link #checkColumnOrder()}: a column with a higher place comes later.
+     * The abundance columns of a table share one place after the columns of
+     * the specification: the specification does not order
+     * abundance_assay[1-n], abundance_study_variable[1-n] and
+     * abundance_variation_study_variable[1-n] among each other, and files,
+     * among them the examples of the specification, interleave them.
+     *
+     * @param header the column header as written in the file.
+     * @return the place, or -1 for a column that the table does not define,
+     * which is reported as such; -1 for every column by default, which
+     * leaves the order unchecked.
+     */
+    protected int columnPlace(String header) {
+        return -1;
     }
 
     /**
@@ -167,6 +233,23 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
     }
 
     /**
+     * Reports a header column that cannot be read and skips it: the column is
+     * not registered, its cells in the rows are not read, and the rows are
+     * still validated against the other columns (#286).
+     *
+     * @param e the exception that the column's check threw
+     * @throws uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException again, if
+     * it carries no error to report.
+     */
+    protected void skipColumn(MZTabException e) throws MZTabException {
+        if (e.getError() == null) {
+            throw e;
+        }
+        errorList.add(e.getError());
+        factory.skipColumn();
+    }
+
+    /**
      * Refine optional columns and check, whether they were properly defined.
      * These re-validate operation will called in {@link #refine()} method.
      *
@@ -204,7 +287,17 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
         String object_id;
         String value;
         MZTabError error;
-        if (matcher.find()) {
+        // the whole name, not only a prefix of it (#250)
+        if (matcher.matches()) {
+            // the pattern accepts ".", which is not among the characters that
+            // column names MUST only contain (2.1 draft:
+            // mzTab_format_specification_2_1-M.adoc l. 471; 2.0:
+            // mzTab_m_2_0_schema.adoc l. 1317). Exporters use it, so it is a
+            // warning for now (#419, HUPO-PSI/mzTab-M#216).
+            if (nameLabel.indexOf('.') >= 0) {
+                errorList.add(new MZTabError(FormatErrorType.OptColumnNameDot,
+                    lineNumber, nameLabel).column(nameLabel));
+            }
             object_id = matcher.group(1);
             value = matcher.group(4);
 

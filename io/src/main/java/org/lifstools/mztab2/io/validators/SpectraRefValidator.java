@@ -45,71 +45,68 @@ public class SpectraRefValidator implements FieldValidator<List<SpectraRef>> {
         } else {
             for (SpectraRef ref : refList) {
                 MsRun run = ref.getMsRun();
-                if (!Optional.ofNullable(run.getLocation()).isPresent()) {
-                    //As the location can be null and the field is mandatory, this is not an error, it is a warning
-                    errorList.add(new MZTabError(
-                            LogicalErrorType.SpectraRef, lineNumber, column.
-                                    getHeader(), field, "ms_run[" + run.
-                                    getId() + "]-location"));
+                // A "null" location is how mzTab-M marks an unknown location
+                // (it MUST be used then), so it is not reported (#405). The
+                // reference is checked against the id format all the same.
+                String referenceString = ref.getReference();
+                Parameter idFormatParam = run.getIdFormat();
+                if (referenceString == null) {
+                    // ms_run[n] alone: no spectrum was used for the identification
+                } else if (idFormatParam == null) {
+                    //fall back to scan= if nothing else is given
                 } else {
-                    String referenceString = ref.getReference();
-                    Parameter idFormatParam = run.getIdFormat();
-                    if (idFormatParam == null) {
-                        //fall back to scan= if nothing else is given
+                    if (idFormatParam.getCvAccession() == null || idFormatParam.getCvAccession().isEmpty()) {
+                        //user param
                     } else {
-                        if (idFormatParam.getCvAccession() == null || idFormatParam.getCvAccession().isEmpty()) {
-                            //user param
-                        } else {
-                            //cv param
-                            String validationPattern = "";
-                            switch (idFormatParam.getCvAccession()) {
-                                case "MS:1000768": //Thermo nativeId
-                                    // "controllerType=0 controllerNumber=1 scan=1"
-                                    validationPattern = MZTabConstants.REGEX_SPECTRA_REF_THERMO_NATIVE;
-                                    break;
-                                case "MS:1000769": //Waters nativeId
-                                    // "function=0 process=0 scan=0"
-                                    validationPattern = MZTabConstants.REGEX_SPECTRA_REF_WATERS_NATIVE;
-                                    break;
-                                case "MS:1000770": //WIFF nativeId
-                                    // "sample=0 period=0 cycle=0 experiment=0"
-                                    validationPattern = MZTabConstants.REGEX_SPECTRA_REF_WIFF_NATIVE;
-                                    break;
-                                case "MS:1000774": //multiple peak list nativeID, MGF, PKL, merged DTA
-                                    // index=0
-                                    validationPattern = MZTabConstants.REGEX_SPECTRA_REF_INDEX;
-                                    break;
-                                case "MS:1000773": // Bruker FID nativeId
-                                case "MS:1000775": //file single peak list nativeId
-                                    //file=xsd:IDREF
-                                    validationPattern = MZTabConstants.REGEX_SPECTRA_REF_FILE;
-                                    break;
-                                case "MS:1000777": // spectrum identifier nativeId
-                                    //spectrum=0
-                                    validationPattern = MZTabConstants.REGEX_SPECTRA_REF_SPECTRUM;
-                                    break;
-                                case "MS:1001530": // mzML unique identifier
-                                    //xsd:string
-                                    validationPattern = MZTabConstants.REGEX_SPECTRA_REF_MZML_UNIQUE;
-                                    break;
-                                //scan instances below
-                                case "MS:1000771": //Bruker/Agilent YEP nativeId
-                                case "MS:1000772": //Bruker BAF nativeId    
-                                case "MS:1000776": //mzML scan ref
-                                    // scan=0
-                                    validationPattern = MZTabConstants.REGEX_SPECTRA_REF_SCAN;
-                                    break;
-                                default:
-                                    //As the given idFormat may be unsupported by this validator, we issue a warning!
-                                    errorList.add(new MZTabError(
-                                            LogicalErrorType.SpectraIdFormatNotSupported, lineNumber, referenceString, column.
-                                                    getHeader()));
-                            }
-                            if(!validationPattern.isEmpty()) {
-                                Optional<MZTabError> error = validatePattern(Pattern.compile(validationPattern), referenceString, lineNumber, column, field, run);
-                                if (error.isPresent()) {
-                                    errorList.add(error.get());
-                                }
+                        //cv param
+                        String validationPattern = "";
+                        switch (idFormatParam.getCvAccession()) {
+                            case "MS:1000768": //Thermo nativeId
+                                // "controllerType=0 controllerNumber=1 scan=1"
+                                validationPattern = MZTabConstants.REGEX_SPECTRA_REF_THERMO_NATIVE;
+                                break;
+                            case "MS:1000769": //Waters nativeId
+                                // "function=0 process=0 scan=0"
+                                validationPattern = MZTabConstants.REGEX_SPECTRA_REF_WATERS_NATIVE;
+                                break;
+                            case "MS:1000770": //WIFF nativeId
+                                // "sample=0 period=0 cycle=0 experiment=0"
+                                validationPattern = MZTabConstants.REGEX_SPECTRA_REF_WIFF_NATIVE;
+                                break;
+                            case "MS:1000774": //multiple peak list nativeID, MGF, PKL, merged DTA
+                                // index=0
+                                validationPattern = MZTabConstants.REGEX_SPECTRA_REF_INDEX;
+                                break;
+                            case "MS:1000773": // Bruker FID nativeId
+                            case "MS:1000775": //file single peak list nativeId
+                                //file=xsd:IDREF
+                                validationPattern = MZTabConstants.REGEX_SPECTRA_REF_FILE;
+                                break;
+                            case "MS:1000777": // spectrum identifier nativeId
+                                //spectrum=0
+                                validationPattern = MZTabConstants.REGEX_SPECTRA_REF_SPECTRUM;
+                                break;
+                            case "MS:1001530": // mzML unique identifier
+                                //xsd:string
+                                validationPattern = MZTabConstants.REGEX_SPECTRA_REF_MZML_UNIQUE;
+                                break;
+                            //scan instances below
+                            case "MS:1000771": //Bruker/Agilent YEP nativeId
+                            case "MS:1000772": //Bruker BAF nativeId    
+                            case "MS:1000776": //mzML scan ref
+                                // scan=0
+                                validationPattern = MZTabConstants.REGEX_SPECTRA_REF_SCAN;
+                                break;
+                            default:
+                                //As the given idFormat may be unsupported by this validator, we issue a warning!
+                                errorList.add(new MZTabError(
+                                        LogicalErrorType.SpectraIdFormatNotSupported, lineNumber, referenceString, column.
+                                                getHeader()));
+                        }
+                        if(!validationPattern.isEmpty()) {
+                            Optional<MZTabError> error = validatePattern(Pattern.compile(validationPattern), referenceString, lineNumber, column, field, run);
+                            if (error.isPresent()) {
+                                errorList.add(error.get());
                             }
                         }
                     }
@@ -122,7 +119,8 @@ public class SpectraRefValidator implements FieldValidator<List<SpectraRef>> {
     protected Optional<MZTabError> validatePattern(Pattern pattern, String reference, int lineNumber, IMZTabColumn column, String field, MsRun run) {
         Matcher matcher = pattern.matcher(reference);
 
-        if (matcher.find()) {
+        // the whole reference, not only a part of it (#250)
+        if (matcher.matches()) {
             return Optional.empty();
         }
         return Optional.of(new MZTabError(

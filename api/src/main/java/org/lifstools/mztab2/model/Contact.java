@@ -153,7 +153,7 @@ public class Contact {
    * @return email
    */
   @jakarta.annotation.Nullable
- @Pattern(regexp="^\\w+([\\.-]?\\w+)*@\\w+([\\.-]?\\w+)*(\\.\\w{2,3})+$")
+ @Pattern(regexp="^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$")
   @JsonProperty(value = JSON_PROPERTY_EMAIL, required = false)
   @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
 

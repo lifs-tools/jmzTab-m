@@ -11,6 +11,11 @@
       "description": "Review every Plotly bump: CDN mode loads cdn.plot.ly's file of the same version with the SRI hash of the npm bundle, so the two must be byte-identical",
       "matchPackageNames": ["plotly.js-cartesian-dist-min"],
       "automerge": false
+    },
+    {
+      "description": "json-schema-validator 3.x is built on Jackson 3 (tools.jackson); jmzTab-m uses Jackson 2, so stay on 2.x until it moves to Jackson 3",
+      "matchPackageNames": ["com.networknt:json-schema-validator"],
+      "allowedVersions": "<3.0.0"
     }
   ]
 }

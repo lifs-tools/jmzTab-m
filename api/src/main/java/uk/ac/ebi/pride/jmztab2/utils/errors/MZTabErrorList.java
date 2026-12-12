@@ -34,6 +34,7 @@ public class MZTabErrorList {
     private int maxErrorCount;
     private List<MZTabError> errorList;
     private MZTabErrorType.Level level;
+    private boolean truncated;
 
     /**
      * Generate a error list, which max size is
@@ -70,7 +71,8 @@ public class MZTabErrorList {
     public MZTabErrorList(MZTabErrorType.Level level, int maxErrorCount) {
         this.level = level == null ? MZTabErrorType.Level.Error : level;
         this.maxErrorCount = maxErrorCount >= 0 ? maxErrorCount : 0;
-        this.errorList = new ArrayList<MZTabError>(this.maxErrorCount);
+        // not sized by maxErrorCount: Integer.MAX_VALUE means "no limit"
+        this.errorList = new ArrayList<MZTabError>();
     }
 
     /**
@@ -80,6 +82,19 @@ public class MZTabErrorList {
      */
     public List<MZTabError> getErrorList() {
         return Collections.unmodifiableList(errorList);
+    }
+
+    /**
+     * Adds the error that stopped the parser, also when the list is full: it
+     * says why the validation ended and must be reported.
+     *
+     * @param error the error, not null
+     */
+    public void addFatal(MZTabError error) {
+        if (error == null) {
+            throw new NullPointerException("Can not add a null error into list.");
+        }
+        errorList.add(error);
     }
 
     /**
@@ -118,11 +133,20 @@ public class MZTabErrorList {
         }
 
         if (errorList.size() >= maxErrorCount) {
+            // the messages are printed by the caller, with their lines
             LOGGER.error("Max error count of {} reached!", maxErrorCount);
-            LOGGER.error("{}", this.toString());
+            truncated = true;
             throw new MZTabErrorOverflowException();
         }
 
+        if (LOGGER.isTraceEnabled()) {
+            String caller = StackWalker.getInstance().walk(frames -> frames.
+                map(StackWalker.StackFrame::getClassName).
+                filter(name -> !name.equals(MZTabErrorList.class.getName())).
+                findFirst().orElse("?"));
+            LOGGER.trace("Message from {}: {}", caller.substring(caller.
+                lastIndexOf('.') + 1), error.toString().strip());
+        }
         return errorList.add(error);
     }
     
@@ -203,6 +227,22 @@ public class MZTabErrorList {
      */
     public void clear() {
         errorList.clear();
+        truncated = false;
+    }
+
+    /**
+     * Whether a message could not be added because the list was full
+     * ({@link #getMaxErrorCount()}): the validation that collected the
+     * messages stopped there, and the rest of the input was not validated.
+     * Every message that the list's level lets in counts toward the
+     * maximum, also infos and warnings. A truncated list fails a validation
+     * whatever its messages are, see
+     * {@link ValidationStrictness#passes(MZTabErrorList, java.util.Collection)}.
+     *
+     * @return true if the list is truncated
+     */
+    public boolean isTruncated() {
+        return truncated;
     }
 
     /**
@@ -246,6 +286,21 @@ public class MZTabErrorList {
     }
 
     /**
+     * Returns {@code true} if this list contains an error or a warning: the
+     * messages that fail a strict validation
+     * ({@link ValidationStrictness#STRICT}). Infos do not count. A list
+     * created with level {@link MZTabErrorType.Level#Error} holds no
+     * warnings.
+     *
+     * @return a boolean.
+     */
+    public boolean hasErrorsOrWarnings() {
+        return errorList.stream().
+            anyMatch(e -> e.getType().
+            getLevel().isAtLeast(MZTabErrorType.Level.Warn));
+    }
+
+    /**
      * Print error list to output stream.
      *
      * @param out SHOULD NOT set null.
@@ -257,7 +312,7 @@ public class MZTabErrorList {
         }
 
         for (MZTabError e : errorList) {
-            out.write(e.toString().
+            out.write(e.describe().
                 getBytes());
         }
     }

@@ -2,7 +2,7 @@
     <skin>
         <groupId>org.apache.maven.skins</groupId>
         <artifactId>maven-fluido-skin</artifactId>
-        <version>1.7</version>
+        <version>2.1.0</version>
     </skin>
     <custom>
         <fluidoSkin>
@@ -15,9 +15,12 @@
     </custom>
     <body>
         <links>
-            <item name="mzTab-M" href="https://github.com/HUPO-PSI/mzTab"/>
+            <item name="mzTab-M" href="https://hupo-psi.github.io/mzTab-M"/>
             <item name="mzTab-M Webapp" href="https://github.com/lifs-tools/jmzTab-m-webapp"/>
         </links>
+        <menu name="Documentation">
+            <item name="Overview" href="overview.html"/>
+        </menu>
         <menu ref="reports" />
         <menu name="Project JavaDocs">
             <item name="Overview" href="apidocs/index.html"/>

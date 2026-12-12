@@ -58,10 +58,6 @@ public final class ModelLocations {
         "smallMoleculeSummary", SectionEnum.SML,
         "smallMoleculeFeature", SectionEnum.SMF,
         "smallMoleculeEvidence", SectionEnum.SME);
-    private static final Map<SectionEnum, String> TABLE_NAMES = Map.of(
-        SectionEnum.SML, "small molecule summary",
-        SectionEnum.SMF, "small molecule feature",
-        SectionEnum.SME, "small molecule evidence");
     /**
      * Parameter properties whose values are written under the element's own
      * key, e.g. software[1] for software.parameter.
@@ -166,20 +162,10 @@ public final class ModelLocations {
         if (location == null) {
             return null;
         }
-        if (location.getMetadataKey() != null) {
-            return location.getMetadataKey();
-        }
-        String tableName = TABLE_NAMES.get(location.getSection());
-        if (tableName != null) {
-            StringBuilder sb = new StringBuilder();
-            if (location.getColumn() != null) {
-                sb.append(location.getColumn()).append(" in ");
-            }
-            sb.append(tableName);
-            if (location.getRowIndex() != null) {
-                sb.append(" row ").append(location.getRowIndex() + 1);
-            }
-            return sb.toString();
+        // key and table cell: the texts shared with the structural messages
+        if (location.getMetadataKey() != null
+            || Locations.tableName(location.getSection()) != null) {
+            return Locations.describe(location);
         }
         if (location.getElementPath() != null) {
             String pattern = keyPattern(parse(location.getElementPath()));

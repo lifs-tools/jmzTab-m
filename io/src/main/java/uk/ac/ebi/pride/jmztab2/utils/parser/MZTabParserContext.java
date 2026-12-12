@@ -64,8 +64,28 @@ public class MZTabParserContext {
     private Parameter quantificationMethod; 
     
     private SortedMap<Integer, Assay> assayMap = new TreeMap<>(); 
+    /** The number of the first metadata line of each assay, by id (#336). */
+    private final Map<Integer, Integer> assayFirstLines = new HashMap<>();
     private Parameter smallMoleculeQuantificationUnit;
     private SortedMap<Integer, MsRun> msRunMap = new TreeMap<>();
+    /** The ids of the ms_runs whose location line was read, "null" included. */
+    private SortedSet<Integer> msRunLocationsDeclared = new TreeSet<>();
+    /** The ids of the software whose software[id] line was read, also if its value is no parameter. */
+    private final SortedSet<Integer> softwareParametersDeclared = new TreeSet<>();
+    /** The ids of the databases whose database[id] line was read, also if its value is no parameter. */
+    private final SortedSet<Integer> databaseParametersDeclared = new TreeSet<>();
+    private final SortedSet<Integer> databasePrefixesDeclared = new TreeSet<>();
+    /** The ids of the databases whose database[id]-uri line was read, "null" included (#483). */
+    private final SortedSet<Integer> databaseUrisDeclared = new TreeSet<>();
+    /** Column and prefix pairs of undeclared database prefixes already reported (#250). */
+    private final java.util.Set<String> undeclaredPrefixesReported = new java.util.HashSet<>();
+    /** Columns with an invalid related spectrum USI already reported (#389). */
+    private final java.util.Set<String> invalidRelatedSpectrumUsisReported = new java.util.HashSet<>();
+    /** Sections with a line with trailing empty cells already reported (#250). */
+    private final java.util.Set<uk.ac.ebi.pride.jmztab2.model.Section> trailingEmptyCellsReported =
+        java.util.EnumSet.noneOf(uk.ac.ebi.pride.jmztab2.model.Section.class);
+    /** Section and message type pairs of number forms already reported (#384). */
+    private final java.util.Set<String> numberFormsReported = new java.util.HashSet<>();
     private SortedMap<Integer, Parameter> customItemMap = new TreeMap<>(); 
     private SortedMap<Integer, Parameter> derivatizationItemMap = new TreeMap<>();
     private SortedMap<Integer, Parameter> idConfidenceMeasureMap = new TreeMap<>(); 
@@ -143,6 +163,14 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("Sample should not be null");
         }
 
+        Sample existing = this.sampleMap.get(sample.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (sample.getName() != null) {
+                existing.setName(sample.getName());
+            }
+            return existing;
+        }
         this.sampleMap.put(sample.getId(), sample);
         metadata.addSampleItem(sample);
         return sample;
@@ -390,6 +418,11 @@ public class MZTabParserContext {
         if (instrument == null) {
             throw new IllegalArgumentException("Instrument should not be null");
         }
+        Instrument existing = instrumentMap.get(instrument.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            return existing;
+        }
         instrumentMap.put(instrument.getId(), instrument);
         metadata.addInstrumentItem(instrument);
         return instrument;
@@ -524,6 +557,14 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("Software should not be null");
         }
 
+        Software existing = softwareMap.get(software.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (software.getParameter() != null) {
+                existing.setParameter(software.getParameter());
+            }
+            return existing;
+        }
         softwareMap.put(software.getId(), software);
         metadata.addSoftwareItem(software);
         return software;
@@ -542,6 +583,7 @@ public class MZTabParserContext {
         if (id <= 0) {
             throw new IllegalArgumentException("Software id should be greater than 0!");
         }
+        softwareParametersDeclared.add(id);
         Software software = softwareMap.get(id);
         if (param == null) {
             return software;
@@ -602,6 +644,11 @@ public class MZTabParserContext {
     public Publication addPublication(Metadata metadata, Publication publication) {
         if (publication == null) {
             throw new IllegalArgumentException("Publication should not be null");
+        }
+        Publication existing = publicationMap.get(publication.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            return existing;
         }
         publicationMap.put(publication.getId(), publication);
         metadata.addPublicationItem(publication);
@@ -685,6 +732,11 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("Contact should not be null");
         }
 
+        Contact existing = contactMap.get(contact.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            return existing;
+        }
         contactMap.put(contact.getId(), contact);
         metadata.addContactItem(contact);
         return contact;
@@ -817,6 +869,14 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("MsRun should not be null");
         }
 
+        MsRun existing = msRunMap.get(msRun.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (msRun.getName() != null) {
+                existing.setName(msRun.getName());
+            }
+            return existing;
+        }
         msRunMap.put(msRun.getId(), msRun);
         metadata.addMsRunItem(msRun);
         return msRun;
@@ -865,6 +925,7 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("ms_run id should be greater than 0!");
         }
 
+        msRunLocationsDeclared.add(id);
         MsRun msRun = msRunMap.get(id);
         if (msRun == null) {
             msRun = new MsRun();
@@ -878,6 +939,133 @@ public class MZTabParserContext {
         return msRun;
     }
     
+    /**
+     * Records that a metadata line of the assay was read. Only the first line
+     * of each assay is kept.
+     *
+     * @param id the id of the assay.
+     * @param lineNumber the number of the line.
+     */
+    public void addAssayLine(Integer id, int lineNumber) {
+        assayFirstLines.putIfAbsent(id, lineNumber);
+    }
+
+    /**
+     * The number of the first metadata line of the assay, whichever of its
+     * lines that is (#336).
+     *
+     * @param id the id of the assay.
+     * @return the line number, or -1 if no line of the assay was recorded.
+     */
+    public int getAssayFirstLine(Integer id) {
+        return assayFirstLines.getOrDefault(id, -1);
+    }
+
+    /**
+     * Whether the file has an ms_run[id]-location line. Its value may be
+     * "null", which the specification requires when the location is unknown.
+     *
+     * @param id the id of the ms_run.
+     * @return true if the location line of the ms_run was read.
+     */
+    public boolean isMsRunLocationDeclared(Integer id) {
+        return msRunLocationsDeclared.contains(id);
+    }
+
+    /**
+     * Whether the file has a software[id] line. Its value may be no valid
+     * parameter, which is reported where it is read (#412).
+     *
+     * @param id the id of the software.
+     * @return true if the software[id] line was read.
+     */
+    public boolean isSoftwareParameterDeclared(Integer id) {
+        return softwareParametersDeclared.contains(id);
+    }
+
+    /**
+     * Whether the file has a database[id] line. Its value may be no valid
+     * parameter, which is reported where it is read (#388, #408).
+     *
+     * @param id the id of the database.
+     * @return true if the database[id] line was read.
+     */
+    public boolean isDatabaseParameterDeclared(Integer id) {
+        return databaseParametersDeclared.contains(id);
+    }
+
+    /**
+     * Whether the file has a database[id]-prefix line. The prefix of the model
+     * is null both without one and for the line "null", the value of the "no
+     * database" entry (#418, #390).
+     *
+     * @param id the id of the database.
+     * @return true if the database[id]-prefix line was read.
+     */
+    public boolean isDatabasePrefixDeclared(Integer id) {
+        return databasePrefixesDeclared.contains(id);
+    }
+
+    /**
+     * Whether the file has a database[id]-uri line. The uri of the model is
+     * null both without one and for the line "null", e.g. of a "de novo"
+     * entry, which has no URI (#483).
+     *
+     * @param id the id of the database.
+     * @return true if the database[id]-uri line was read.
+     */
+    public boolean isDatabaseUriDeclared(Integer id) {
+        return databaseUrisDeclared.contains(id);
+    }
+
+    /**
+     * Records that a database identifier of the column has an undeclared
+     * prefix.
+     *
+     * @param column the column header.
+     * @param prefix the prefix, empty for an identifier without one.
+     * @return true the first time for the column and prefix, which is reported.
+     */
+    public boolean firstUndeclaredPrefix(String column, String prefix) {
+        return undeclaredPrefixesReported.add(column + "\t" + prefix);
+    }
+
+    /**
+     * Records that the column has a value that is not a valid related
+     * spectrum USI.
+     *
+     * @param column the column header.
+     * @return true the first time for the column, which is reported.
+     */
+    public boolean firstInvalidRelatedSpectrumUsi(String column) {
+        return invalidRelatedSpectrumUsisReported.add(column);
+    }
+
+    /**
+     * Records that a line of the section has trailing empty cells.
+     *
+     * @param section the section, a table's data section for its header.
+     * @return true for the first such line of the section, which is reported.
+     */
+    public boolean firstTrailingEmptyCells(uk.ac.ebi.pride.jmztab2.model.Section section) {
+        return trailingEmptyCellsReported.add(section);
+    }
+
+    /**
+     * Records a number of the section in a form that is read with a warning,
+     * e.g. scientific notation, so that a table with thousands of such numbers
+     * gets one message and not as many as the message limit (#384).
+     *
+     * @param section the table's data section.
+     * @param type the message type, e.g.
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#ScientificNotation}.
+     * @return true for the first such number of the section, which is reported.
+     */
+    public boolean firstNumberForm(uk.ac.ebi.pride.jmztab2.model.Section section,
+        uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType type) {
+        return numberFormsReported.add(section + "\t" + type.getCode());
+    }
+
     /**
      * Add ms_run[id]-instrument_ref into metadata. Reference to a commonly used instrument.
      * 
@@ -963,6 +1151,34 @@ public class MZTabParserContext {
             metadata.addMsRunItem(msRun);
         } else {
             msRun.addFragmentationMethodItem(fragmentationMethod);
+        }
+        return msRun;
+    }
+
+    /**
+     * Add ms_run[id]-name into metadata, the name of the ms_run (#387).
+     *
+     * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
+     * @param id SHOULD be positive integer.
+     * @param name if empty, ignore operation.
+     * @return a {@link org.lifstools.mztab2.model.MsRun} object.
+     */
+    public MsRun addMsRunName(Metadata metadata, Integer id, String name) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("ms_run id should be greater than 0!");
+        }
+        MsRun msRun = msRunMap.get(id);
+        if (isEmpty(name)) {
+            return msRun;
+        }
+        if (msRun == null) {
+            msRun = new MsRun();
+            msRun.id(id);
+            msRun.setName(name);
+            msRunMap.put(id, msRun);
+            metadata.addMsRunItem(msRun);
+        } else {
+            msRun.setName(name);
         }
         return msRun;
     }
@@ -1126,6 +1342,14 @@ public class MZTabParserContext {
             throw new IllegalArgumentException("Assay should not be null");
         }
 
+        Assay existing = assayMap.get(assay.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (assay.getName() != null) {
+                existing.setName(assay.getName());
+            }
+            return existing;
+        }
         assayMap.put(assay.getId(), assay);
         metadata.addAssayItem(assay);
         return assay;
@@ -1319,6 +1543,11 @@ public class MZTabParserContext {
         if (protocol == null) {
             throw new IllegalArgumentException("Protocol should not be null");
         }
+        Protocol existing = protocolMap.get(protocol.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            return existing;
+        }
         protocolMap.put(protocol.getId(), protocol);
         metadata.addProtocolItem(protocol);
         return protocol;
@@ -1406,6 +1635,14 @@ public class MZTabParserContext {
     public StudyVariable addStudyVariable(Metadata metadata, StudyVariable studyVariable) {
         if (studyVariable == null) {
             throw new IllegalArgumentException("StudyVariable should not be null");
+        }
+        StudyVariable existing = studyVariableMap.get(studyVariable.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (studyVariable.getName() != null) {
+                existing.setName(studyVariable.getName());
+            }
+            return existing;
         }
         studyVariableMap.put(studyVariable.getId(), studyVariable);
         metadata.addStudyVariableItem(studyVariable);
@@ -1630,6 +1867,14 @@ public class MZTabParserContext {
         if (studyVariableGroup == null) {
             throw new IllegalArgumentException("StudyVariableGroup should not be null");
         }
+        StudyVariableGroup existing = studyVariableGroupMap.get(studyVariableGroup.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (studyVariableGroup.getParameter() != null) {
+                existing.setParameter(studyVariableGroup.getParameter());
+            }
+            return existing;
+        }
         studyVariableGroupMap.put(studyVariableGroup.getId(), studyVariableGroup);
         metadata.addStudyVariableGroupItem(studyVariableGroup);
         return studyVariableGroup;
@@ -1790,6 +2035,11 @@ public class MZTabParserContext {
             throw new NullPointerException("Controlled vocabularies/ontologies can not set null!");
         }
 
+        CV existing = cvMap.get(cv.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            return existing;
+        }
         cvMap.put(cv.getId(), cv);
         metadata.addCvItem(cv);
         return cv;
@@ -2022,6 +2272,17 @@ public class MZTabParserContext {
         if (database == null) {
             throw new IllegalArgumentException("Database should not be null");
         }
+        if (database.getId() != null) {
+            databaseParametersDeclared.add(database.getId());
+        }
+        Database existing = databaseMap.get(database.getId());
+        if (existing != null) {
+            // the property lines came first: keep them (#410)
+            if (database.getParam() != null) {
+                existing.setParam(database.getParam());
+            }
+            return existing;
+        }
         databaseMap.put(database.getId(), database);
         metadata.addDatabaseItem(database);
         return database;
@@ -2039,6 +2300,7 @@ public class MZTabParserContext {
         if (id <= 0) {
             throw new IllegalArgumentException("database id should be greater than 0!");
         }
+        databasePrefixesDeclared.add(id);
 
         Database database = databaseMap.get(id);
         if (database == null) {
@@ -2091,6 +2353,7 @@ public class MZTabParserContext {
         if (id <= 0) {
             throw new IllegalArgumentException("database id should be greater than 0!");
         }
+        databaseUrisDeclared.add(id);
 
         Database database = databaseMap.get(id);
         if (database == null) {

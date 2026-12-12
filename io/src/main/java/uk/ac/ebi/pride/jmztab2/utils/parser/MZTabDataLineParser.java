@@ -33,12 +33,15 @@ import uk.ac.ebi.pride.jmztab2.model.MZBoolean;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
 import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabConstants.*;
+import java.util.stream.Collectors;
 import uk.ac.ebi.pride.jmztab2.model.MZTabUtils;
 import static uk.ac.ebi.pride.jmztab2.model.MZTabUtils.*;
 import uk.ac.ebi.pride.jmztab2.model.SplitList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.model.Section;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
 
@@ -70,6 +73,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
 
     protected SortedMap<Integer, IMZTabColumn> mapping;   // offset --> column
     protected Metadata metadata;
+
+    // a negative charge is reported once per table (#415)
+    private boolean negativeChargeReported = false;
 
     /**
      * <p>
@@ -130,10 +136,12 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
     @Override
     public void parse(int lineNumber, String line, MZTabErrorList errorList) throws MZTabException {
         super.parse(lineNumber, line, errorList);
-        checkCount();
+        removeTrailingEmptyCells(factory.getHeaderColumnCount() + 1);
+        boolean countMatches = checkCount();
 
         int offset = checkData();
-        if (offset != items.length) {
+        // a line is reported once (#250)
+        if (countMatches && offset != items.length) {
             log.error(
                     "Number of expected items after parsing header is: {} but data line has: {} items!",
                     offset,
@@ -154,8 +162,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * encoding error, or the user has not provided the definition of optional
      * columns in the header line.
      */
-    private void checkCount() {
-        int headerCount = mapping.size();
+    private boolean checkCount() {
+        // the skipped header columns too: their cells are in the row (#286)
+        int headerCount = factory.getHeaderColumnCount();
         int dataCount = items.length - 1;
 
         if (headerCount != dataCount) {
@@ -168,7 +177,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                     Arrays.toString(line.split("\\t")));
             this.errorList.add(new MZTabError(FormatErrorType.CountMatch,
                     lineNumber, "" + dataCount, "" + headerCount));
+            return false;
         }
+        return true;
     }
 
     /**
@@ -345,14 +356,60 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
     }
 
     /**
+     * The charge of SMF and SME rows is given "using positive integers both
+     * for positive and negative polarity modes" (2.1 draft:
+     * mzTab_m_2_1_schema.adoc l. 1769 and 2074; 2.0: mzTab_m_2_0_schema.adoc
+     * l. 1449 and 1750). There is no MUST, and common exporters (LDA, MS-DIAL,
+     * masster) and example files of the specification write negative charges
+     * in negative mode; a warning would fail --strict and make the upgrader
+     * refuse those files. So a negative charge is
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType#NegativeCharge},
+     * an info, reported for the first such row of the table only (#415).
+     * A charge of 0 is not reported. The value is returned unchanged.
+     *
+     * @param column the charge column
+     * @param charge the charge, null if missing or not an integer
+     * @return the charge
+     */
+    protected Integer checkChargeSign(IMZTabColumn column, Integer charge) {
+        if (charge != null && charge < 0 && !negativeChargeReported) {
+            negativeChargeReported = true;
+            this.errorList.add(new MZTabError(LogicalErrorType.NegativeCharge,
+                    lineNumber, "" + charge, section.getPrefix())
+                    .column(column.getHeader()));
+        }
+        return charge;
+    }
+
+    /**
+     * Reports an integer below the smallest value its column allows as
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#IntegerBelowMinimum}
+     * (#415). The value is returned unchanged.
+     *
+     * @param column the column of the value
+     * @param value the value, null if missing or not an integer
+     * @param minimum the smallest allowed value
+     * @return the value
+     */
+    protected Integer checkMinimum(IMZTabColumn column, Integer value,
+            int minimum) {
+        if (value != null && value < minimum) {
+            this.errorList.add(new MZTabError(FormatErrorType.IntegerBelowMinimum,
+                    lineNumber, column.getHeader(), "" + value, "" + minimum)
+                    .column(column.getHeader()));
+        }
+        return value;
+    }
+
+    /**
      * Check and translate target string into Double. If parse is incorrect,
      * throws
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param target SHOULD NOT be empty.
@@ -368,9 +425,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param target SHOULD NOT be empty.
@@ -393,11 +450,48 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                             getHeader(), target).column(column.getHeader()));
             return null;
         }
-        if (value.equals(Double.NaN) || value.equals(Double.POSITIVE_INFINITY)) {
-            return value;
-        }
+        reportNumberForms(column, result);
 
         return value;
+    }
+
+    /**
+     * Warns about numbers of a cell, a single number or a "|" list, that are
+     * read although the spec says that "Scientific notation and infinity is
+     * explicitly not supported" (mzTab-M 2.1 l.317, 2.0 l.278): "INF" and
+     * "-INF" (Warn-1056, open in HUPO-PSI/mzTab-M#203) and scientific notation
+     * (Warn-1057, open in HUPO-PSI/mzTab-M#178). Each is reported once per
+     * table, at its first number, so that a file whose exporter writes every
+     * number in scientific notation is still validated to its end (#384).
+     *
+     * @param column the column.
+     * @param cell the cell, a valid number or list of numbers.
+     */
+    protected void reportNumberForms(IMZTabColumn column, String cell) {
+        for (String item : parseStringList(BAR, cell)) {
+            switch (MZTabUtils.NumberForm.of(item)) {
+                case INFINITY:
+                    if (firstNumberForm(FormatErrorType.InfinityValue)) {
+                        this.errorList.add(new MZTabError(FormatErrorType.InfinityValue,
+                            lineNumber, column.getHeader(), item).column(column.getHeader()));
+                    }
+                    break;
+                case SCIENTIFIC:
+                    if (firstNumberForm(FormatErrorType.ScientificNotation)) {
+                        this.errorList.add(new MZTabError(FormatErrorType.ScientificNotation,
+                            lineNumber, column.getHeader(), item,
+                            MZTabUtils.printDouble(Double.valueOf(item))).column(column.getHeader()));
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+    private boolean firstNumberForm(MZTabErrorType type) {
+        return context == null || section == null
+            || context.firstNumberForm(Section.toDataSection(section), type);
     }
 
     /**
@@ -423,17 +517,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                     lineNumber, "Column " + column.getHeader(), target).column(column.getHeader()));
         }
         for (Parameter param : paramList) {
-            if (param != null && param.getCvAccession() != null && !param.
-                    getCvAccession().
-                    isEmpty()) {
-                if (!param.getCvAccession().
-                        contains(":")) {
-                    this.errorList.add(new MZTabError(
-                            FormatErrorType.ParamAccessionNotNamespaced, lineNumber,
-                            column.getHeader(), param.getCvAccession(),
-                            new ParameterConverter().convert(param)).column(column.getHeader()));
-                }
-            }
+            checkParameterAccession(lineNumber, column.getHeader(), param).
+                ifPresent(e -> this.errorList.add(e.column(column.getHeader())));
         }
 
         return paramList;
@@ -457,16 +542,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                     "Column " + column.getHeader(), target).column(column.getHeader()));
         }
         Parameter param = MZTabUtils.parseParam(target);
-        if (param != null && param.getCvAccession() != null && !param.
-                getCvAccession().
-                isEmpty()) {
-            if (!param.getCvAccession().
-                    contains(":")) {
-                this.errorList.add(new MZTabError(
-                        FormatErrorType.ParamAccessionNotNamespaced, lineNumber,
-                        column.getHeader(), param.getCvAccession(),
-                        new ParameterConverter().convert(param)).column(column.getHeader()));
-            }
+        if (param != null) {
+            checkParameterAccession(lineNumber, column.getHeader(), param).
+                ifPresent(e -> this.errorList.add(e.column(column.getHeader())));
         } else if (param == null && result != null && !result.isEmpty() && !(result.
                 equalsIgnoreCase(NULL))) {
             this.errorList.add(new MZTabError(FormatErrorType.Param, lineNumber,
@@ -500,7 +578,10 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                     lineNumber, column.getHeader(), result, "" + splitChar).column(column.getHeader()));
         }
 
-        return stringList;
+        // a "null" item is a missing value at its position (#288, #381)
+        return stringList.stream().
+            map(item -> MZTabUtils.isNullItem(item) ? null : item).
+            collect(Collectors.toList());
     }
     
      /**
@@ -532,11 +613,17 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         // must not end the validation (#251)
         List<URI> uris = new ArrayList<>();
         for (String item : stringList) {
+            if (MZTabUtils.isNullItem(item)) {
+                // a missing value at this position (#381)
+                uris.add(null);
+                continue;
+            }
             URI uri = parseURI(item);
             if (uri == null) {
                 this.errorList.add(new MZTabError(FormatErrorType.URI, lineNumber,
                         "Column " + column.getHeader(), item).column(column.getHeader()));
             } else {
+                checkAbsolute(column, uri);
                 uris.add(uri);
             }
         }
@@ -610,9 +697,34 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         if (doubleList.isEmpty()) {
             this.errorList.add(new MZTabError(FormatErrorType.DoubleList,
                     lineNumber, column.getHeader(), result, "" + MZTabConstants.BAR).column(column.getHeader()));
+        } else {
+            reportNumberForms(column, result);
         }
 
         return doubleList;
+    }
+
+    /**
+     * Checks the value of an {@code opt_} column by the column's data type and
+     * returns it as text: a Double or MZBoolean column is checked as such,
+     * every other column as a String. A {@code null} cell, and a value that is
+     * no Double or MZBoolean (reported by the check), give {@code null}
+     * (#407).
+     *
+     * @param column the opt_ column.
+     * @param target the cell value.
+     * @return the value as text, or null.
+     */
+    protected String checkOptColumnValue(IMZTabColumn column, String target) {
+        Class<?> dataType = column.getDataType();
+        if (Double.class.equals(dataType)) {
+            Double value = checkDouble(column, target);
+            return value == null ? null : Double.toString(value);
+        } else if (MZBoolean.class.equals(dataType)) {
+            MZBoolean value = checkMZBoolean(column, target);
+            return value == null ? null : Boolean.toString(value.toBoolean());
+        }
+        return checkString(column, target);
     }
 
     /**
@@ -838,6 +950,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                     "Column " + column.getHeader(), result_uri).column(column.getHeader()));
             return null;
         } else {
+            checkAbsolute(column, result);
             return result;
         }
     }
@@ -858,6 +971,182 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * be added to the error list.
      * @return a {@link java.util.List} object.
      */
+    /**
+     * Warns about a URI without a scheme (#250).
+     */
+    private void checkAbsolute(IMZTabColumn column, URI uri) {
+        if (!uri.isAbsolute()) {
+            this.errorList.add(new MZTabError(FormatErrorType.URINotAbsolute,
+                lineNumber, "Column " + column.getHeader(), uri.toString()).
+                column(column.getHeader()));
+        }
+    }
+
+    /**
+     * Warns about each chemical formula that is not a neutral formula in Hill
+     * notation, i.e. elements with counts (#250).
+     *
+     * @param column the column.
+     * @param formulas the formulas, may contain null.
+     */
+    protected void checkChemicalFormulas(IMZTabColumn column, List<String> formulas) {
+        checkChemicalStructures(column, formulas, MZTabConstants.REGEX_CHEMICAL_FORMULA,
+            "chemical formula in Hill notation");
+    }
+
+    /**
+     * Warns about each InChI that is not a standard InChI (#250).
+     *
+     * @param column the column.
+     * @param inchis the InChIs, may contain null.
+     */
+    protected void checkInchis(IMZTabColumn column, List<String> inchis) {
+        checkChemicalStructures(column, inchis, MZTabConstants.REGEX_STANDARD_INCHI,
+            "standard InChI");
+    }
+
+    private void checkChemicalStructures(IMZTabColumn column, List<String> values,
+        String regex, String what) {
+        if (values == null) {
+            return;
+        }
+        Pattern p = Pattern.compile(regex);
+        for (int i = 0; i < values.size(); i++) {
+            String value = values.get(i);
+            if (value != null && !NULL.equals(value) && !p.matcher(unquote(value)).matches()) {
+                this.errorList.add(new MZTabError(FormatErrorType.ChemicalStructureSyntax,
+                    lineNumber, column.getHeader(), value, "" + (i + 1), what).
+                    column(column.getHeader()));
+            }
+        }
+    }
+
+    /**
+     * The value without one pair of surrounding double quotes: InChIs contain
+     * commas, so some writers quote structures.
+     */
+    private static String unquote(String value) {
+        return value.length() > 1 && value.startsWith("\"") && value.endsWith("\"")
+            ? value.substring(1, value.length() - 1) : value;
+    }
+
+    /**
+     * Warns about each SMILES that is not well-formed: other characters than
+     * those of SMILES, or unbalanced brackets or parentheses (#250). This is
+     * a check of the syntax only.
+     *
+     * @param column the column.
+     * @param smiles the SMILES, may contain null.
+     */
+    protected void checkSmilesSyntax(IMZTabColumn column, List<String> smiles) {
+        if (smiles == null) {
+            return;
+        }
+        for (String value : smiles) {
+            if (value != null && !NULL.equals(value) && !MZTabUtils.isWellFormedSmiles(unquote(value))) {
+                this.errorList.add(new MZTabError(
+                    uk.ac.ebi.pride.jmztab2.utils.errors.CrossCheckErrorType.Smiles,
+                    lineNumber, column.getHeader(), value).column(column.getHeader()));
+            }
+        }
+    }
+
+    /**
+     * Warns about database identifiers that do not start with a prefix
+     * declared by a database[1-n]-prefix and ":" (#250), once per column and
+     * prefix. An identifier
+     * without a prefix is fine when a database has the prefix null ("no
+     * database").
+     *
+     * @param column the column.
+     * @param identifiers the identifiers, may contain null.
+     */
+    protected void checkDatabaseIdentifierPrefixes(IMZTabColumn column,
+        List<String> identifiers) {
+        checkDatabaseIdentifierPrefixes(column, identifiers, false);
+    }
+
+    /**
+     * Reports database identifiers that do not start with a prefix declared
+     * by a database[1-n]-prefix and ":", once per column and prefix: as
+     * Warn-2069, or, if {@code undeclaredPrefixIsError}, an identifier whose
+     * prefix no database declares as Error-2099 (#418). An identifier without
+     * a prefix is fine when a database has the prefix null ("no database"),
+     * otherwise it is Warn-2069.
+     *
+     * @param column the column.
+     * @param identifiers the identifiers, may contain null.
+     * @param undeclaredPrefixIsError whether a prefix that no database
+     * declares is an error.
+     */
+    protected void checkDatabaseIdentifierPrefixes(IMZTabColumn column,
+        List<String> identifiers, boolean undeclaredPrefixIsError) {
+        if (identifiers == null || identifiers.isEmpty() || metadata == null
+            || metadata.getDatabase() == null || metadata.getDatabase().isEmpty()) {
+            return;
+        }
+        List<String> declared = new ArrayList<>();
+        boolean unprefixedAllowed = false;
+        for (org.lifstools.mztab2.model.Database database : metadata.getDatabase()) {
+            String prefix = database.getPrefix();
+            if (prefix == null || NULL.equals(prefix)) {
+                unprefixedAllowed = true;
+            } else {
+                declared.add(prefix);
+            }
+        }
+        for (String identifier : identifiers) {
+            if (identifier == null || NULL.equals(identifier)) {
+                continue;
+            }
+            // text before the first colon is a prefix only if it could be
+            // one: names such as "TG 16:0_18:1" are unprefixed
+            int colon = identifier.indexOf(':');
+            String prefix = colon < 0 ? "" : identifier.substring(0, colon);
+            if (!prefix.matches("[^:\\s]+")) {
+                prefix = "";
+            }
+            boolean valid = prefix.isEmpty() ? unprefixedAllowed : declared.contains(prefix);
+            // once per column and prefix: it is a problem of the metadata,
+            // and a message per row would fill the message limit
+            if (!valid && context.firstUndeclaredPrefix(column.getHeader(), prefix)) {
+                this.errorList.add((undeclaredPrefixIsError && !prefix.isEmpty()
+                    ? new MZTabError(LogicalErrorType.UndeclaredDatabasePrefix,
+                        lineNumber, column.getHeader(), identifier, prefix,
+                        String.join(", ", declared))
+                    : new MZTabError(LogicalErrorType.DatabaseIdentifierPrefix,
+                        lineNumber, column.getHeader(), identifier,
+                        String.join(", ", declared))).
+                    column(column.getHeader()));
+            }
+        }
+    }
+
+    /**
+     * Adds a {@link FormatErrorType#RegexMismatch} for each element that is
+     * not {@code null} and does not match the regular expression as a whole.
+     *
+     * @param errorList the error list to add to.
+     * @param lineNumber the line number.
+     * @param elementPropertyName the name of the checked property.
+     * @param regularExpression the regular expression.
+     * @param elements the elements to check.
+     */
+    protected void checkRegexMatches(MZTabErrorList errorList, int lineNumber,
+        String elementPropertyName,
+        String regularExpression, List<String> elements) {
+        Pattern p = Pattern.compile(regularExpression);
+        for (int i = 0; i < elements.size(); i++) {
+            String element = elements.get(i);
+            if (element != null && !NULL.equals(element)
+                && !p.matcher(element).matches()) {
+                errorList.add(new MZTabError(FormatErrorType.RegexMismatch,
+                    lineNumber, elementPropertyName, element,
+                    "" + (i + 1), regularExpression).column(elementPropertyName));
+            }
+        }
+    }
+
     protected List<SpectraRef> checkSpectraRef(MZTabParserContext context,
             IMZTabColumn column, String spectraRef, boolean allowNull) {
         String result_spectraRef = checkData(column, spectraRef, allowNull);
@@ -867,6 +1156,25 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
             return new SplitList<>(BAR);
         }
 
+        // "There MUST NOT be whitespace around the | and : separators"
+        // (mzTab-M 2.1 field reference, spectra_ref, l.2112); it is removed
+        // while parsing, so it is a warning (Warn-1041) while the general
+        // whitespace rule is open upstream (HUPO-PSI/mzTab-M#175): around
+        // "|" once per cell (#383), after "ms_run[n]:" per item (#250)
+        if (hasWhitespaceAroundBar(result_spectraRef)) {
+            this.errorList.add(new MZTabError(FormatErrorType.ValueWhitespace,
+                lineNumber, column.getHeader(), result_spectraRef, "|").
+                column(column.getHeader()));
+        }
+        for (String item : parseStringList(BAR, result_spectraRef)) {
+            int colon = item.indexOf(':');
+            if (item.startsWith("ms_run[") && colon > 0 && colon + 1 < item.length()
+                && Character.isWhitespace(item.charAt(colon + 1))) {
+                this.errorList.add(new MZTabError(FormatErrorType.ValueWhitespace,
+                    lineNumber, column.getHeader(), result_spectraRef,
+                    item.substring(colon + 1).trim()).column(column.getHeader()));
+            }
+        }
         List<SpectraRef> refList = parseSpectraRefList(context, metadata,
                 result_spectraRef);
         SpectraRefValidator validator = new SpectraRefValidator();
@@ -973,9 +1281,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType#ProteinCoverage}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param protein_coverage SHOULD NOT be empty.
@@ -1079,9 +1387,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param mass_to_charge SHOULD NOT be empty.
@@ -1098,9 +1406,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param exp_mass_to_charge SHOULD NOT be empty.
@@ -1117,9 +1425,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#Double}
      * error.
      *
-     * NOTICE: If ratios are included and the denominator is zero, the "INF"
-     * value MUST be used. If the result leads to calculation errors (for
-     * example 0/0), this MUST be reported as "not a number" ("NaN").
+     * Numbers follow xs:decimal and "NaN" is allowed for a value that could
+     * not be calculated (mzTab-M 2.1 l.315-317, 2.0 l.276-278); "INF",
+     * "-INF" and scientific notation are read with a warning (#384).
      *
      * @param column SHOULD NOT be set to null
      * @param calc_mass_to_charge SHOULD NOT be empty.
@@ -1213,6 +1521,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         if (valueList.isEmpty()) {
             this.errorList.add(new MZTabError(FormatErrorType.DoubleList,
                     lineNumber, column.getHeader(), result, "" + BAR).column(column.getHeader()));
+        } else {
+            reportNumberForms(column, result);
         }
 
         return valueList;
@@ -1241,6 +1551,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         if (valueList.isEmpty()) {
             this.errorList.add(new MZTabError(FormatErrorType.DoubleList,
                     lineNumber, column.getHeader(), result, "" + BAR).column(column.getHeader()));
+        } else {
+            reportNumberForms(column, result);
         }
 
         return valueList;

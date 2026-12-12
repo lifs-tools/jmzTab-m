@@ -75,7 +75,7 @@ public class ExtendedParametersJsonTest {
 
     private static String withParameterNames(String text) {
         return text.
-            replace("MTD\tstudy_variable_group[1]-datatype\txsd:integer", "MTD\tstudy_variable_group[1]-datatype\tParameter").
+            replace("MTD\tstudy_variable_group[1]-datatype\txsd:string", "MTD\tstudy_variable_group[1]-datatype\tParameter").
             replace("MTD\tstudy_variable[1]\tday 0", "MTD\tstudy_variable[1]\t[UO, UO:0000033, day, 0]").
             replace("MTD\tstudy_variable[2]\tday 1", "MTD\tstudy_variable[2]\t[UO, UO:0000033, day, 1]");
     }

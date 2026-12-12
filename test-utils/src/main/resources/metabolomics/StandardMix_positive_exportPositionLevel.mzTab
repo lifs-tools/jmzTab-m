@@ -50,10 +50,15 @@ MTD	ms_run[5]-fragmentation_method[1]	[MS, MS:1000133, collision-induced dissoci
 MTD	ms_run[5]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
 MTD	ms_run[5]-id_format	[MS, MS:1000776, scan number only nativeID format, ]
 MTD	ms_run[5]-instrument_ref	instrument[1]
+MTD	assay[1]	Assay 1
 MTD	assay[1]-ms_run_ref	ms_run[1]
+MTD	assay[2]	Assay 2
 MTD	assay[2]-ms_run_ref	ms_run[2]
+MTD	assay[3]	Assay 3
 MTD	assay[3]-ms_run_ref	ms_run[3]
+MTD	assay[4]	Assay 4
 MTD	assay[4]-ms_run_ref	ms_run[4]
+MTD	assay[5]	Assay 5
 MTD	assay[5]-ms_run_ref	ms_run[5]
 MTD	study_variable[1]	Group 1
 MTD	study_variable[1]-description	Group 1

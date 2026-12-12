@@ -17,9 +17,7 @@ package org.lifstools.mztab2.cli;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.LoggerContext;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import org.lifstools.mztab2.cvmapping.local.LookupPolicy;
 import org.lifstools.mztab2.cvmapping.local.ResolvedVocabulary;
 import org.lifstools.mztab2.html.HtmlReportOptions;
@@ -27,11 +25,20 @@ import org.lifstools.mztab2.html.MzTabHtmlWriter;
 import org.lifstools.mztab2.html.PlotlyMode;
 import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.io.MzTabNonValidatingWriter;
+import org.lifstools.mztab2.io.json.MzTabJsonReader;
+import org.lifstools.mztab2.io.json.MzTabJsonWriter;
+import org.lifstools.mztab2.io.upgrade.MzTabUpgrader;
+import org.lifstools.mztab2.io.upgrade.UpgradeCheck;
+import org.lifstools.mztab2.io.upgrade.UpgradeOptions;
+import org.lifstools.mztab2.io.upgrade.UpgradeResult;
+import org.lifstools.mztab2.io.upgrade.UpgradeStatus;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.ValidationMessage;
+import uk.ac.ebi.pride.jmztab2.utils.errors.Locations;
 import static org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum.ERROR;
 import static org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum.WARN;
 import org.lifstools.mztab2.validation.CvMappingValidator;
+import org.lifstools.mztab2.validation.SemanticUpgradeCheck;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -42,6 +49,8 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Instant;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Properties;
@@ -55,6 +64,7 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorTypeMap;
+import uk.ac.ebi.pride.jmztab2.utils.errors.ValidationStrictness;
 
 /**
  * <p>
@@ -69,7 +79,12 @@ public class MZTabCommandLine {
 
     private static final String HTML_OPT = "toHtml";
     private static final String HTML_PLOTLY_OPT = "htmlPlotly";
+    private static final String UPGRADE_OPT = "upgrade";
+    private static final String UPGRADE_ALLOW_WARNINGS_OPT = "upgradeAllowWarnings";
+    private static final String STRICT_OPT = "strict";
 
+    // ValidationMessage.code holds MZTabError.toString(): "[Warn-1043] line 12: ..."
+    private static final Pattern MESSAGE_CODE = Pattern.compile("^(\\[[A-Za-z]+-\\d+\\])");
     private static final Logger LOGGER = LoggerFactory.getLogger(
         MZTabCommandLine.class);
 
@@ -126,6 +141,7 @@ public class MZTabCommandLine {
         CommandLineParser parser = new PosixParser();
         Options options = new Options();
         String logLevelOpt = addLogLevelOption(options);
+        String verboseOpt = addVerboseOption(options);
         String helpOpt = addHelpOption(options);
         String versionOpt = addVersionOption(options);
         String msgOpt = addMessageOption(options);
@@ -137,6 +153,9 @@ public class MZTabCommandLine {
         String checkSemanticOpt = addCheckSemanticOption(options);
         addHtmlOption(options);
         addHtmlPlotlyOption(options);
+        addUpgradeOption(options);
+        addUpgradeAllowWarningsOption(options);
+        addStrictOption(options);
         CvLookupOptions.addTo(options);
 
         //TODO add option to set whether extra terms not defined in mapping file create a warning or error
@@ -153,6 +172,8 @@ public class MZTabCommandLine {
         } else {
             if (line.hasOption(logLevelOpt)) {
                 handleLogLevelOption(line.getOptionValue(logLevelOpt));
+            } else if (line.hasOption(verboseOpt)) {
+                handleVerboseOption();
             } else {
                 LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();
                 LOGGER.info("Using default global logger level: '{}'", ctx.getLogger(Logger.ROOT_LOGGER_NAME).getLevel());
@@ -237,6 +258,67 @@ public class MZTabCommandLine {
         return HTML_PLOTLY_OPT;
     }
 
+    protected static String addUpgradeOption(Options options) {
+        Option upgrade = new Option(null, UPGRADE_OPT, true,
+            "Example: -c in.mzTab --upgrade [out.mzTab]. Upgrades the mzTab-M 2.0 file given with -c to mzTab-M 2.1, "
+            + "changing only the lines that must change. Without a file name, <inFile stem>-2.1<inFile extension> "
+            + "is written to the current directory. The file is written only if its validation (structural, and "
+            + "semantic with -s) has no error and no warning that the input did not already have.");
+        upgrade.setOptionalArg(true);
+        upgrade.setArgName("file");
+        options.addOption(upgrade);
+        return UPGRADE_OPT;
+    }
+
+    protected static String addUpgradeAllowWarningsOption(Options options) {
+        options.addOption(null, UPGRADE_ALLOW_WARNINGS_OPT, false,
+            "Example: --upgradeAllowWarnings. With --upgrade, writes the upgraded file even if warnings that the "
+            + "input already had remain in it.");
+        return UPGRADE_ALLOW_WARNINGS_OPT;
+    }
+
+    protected static String addStrictOption(Options options) {
+        options.addOption(null, STRICT_OPT, false,
+            "Example: -c in.mzTab --strict. Strict validation, e.g. for repositories: the run fails (exit code 1) "
+            + "on any warning of the structural or the semantic validation, as on an error, whatever -l is "
+            + "(-l Error is raised to Warn, so that warnings are found). Info messages do not fail the run. "
+            + "The messages keep their codes and levels.");
+        return STRICT_OPT;
+    }
+
+    /**
+     * The level of the validation: with {@code --strict}, at least Warn, so
+     * that the warnings that fail a strict run are collected.
+     *
+     * @param line the command line
+     * @param level the level chosen with -l, or the default
+     * @return the level to validate at
+     */
+    protected static MZTabErrorType.Level validationLevel(CommandLine line, MZTabErrorType.Level level) {
+        if (line.hasOption(STRICT_OPT) && (level == null || level == MZTabErrorType.Level.Error)) {
+            LOGGER.info("--{}: validating at level 'Warn' instead of '{}', so that warnings are found",
+                STRICT_OPT, level == null ? MZTabErrorType.Level.Error : level);
+            return MZTabErrorType.Level.Warn;
+        }
+        return level;
+    }
+
+    /**
+     * Which messages fail the run: with {@code --strict}, errors and
+     * warnings; without it, the warnings and errors that the level lets in
+     * (Info and Warn: both; Error: errors only), as before.
+     *
+     * @param line the command line
+     * @param level the level of the validation
+     * @return the strictness of the run
+     */
+    protected static ValidationStrictness strictness(CommandLine line, MZTabErrorType.Level level) {
+        if (line.hasOption(STRICT_OPT)) {
+            return ValidationStrictness.STRICT;
+        }
+        return ValidationStrictness.forValidationLevel(level == null ? MZTabErrorType.Level.Error : level);
+    }
+
     protected static String addLevelOption(Options options) {
         String levelOpt = "l";
         options.addOption(levelOpt, "level", true,
@@ -247,8 +329,24 @@ public class MZTabCommandLine {
     protected static String addLogLevelOption(Options options) {
         String levelOpt = "logLevel";
         options.addOption(null, levelOpt, true,
-            "Choose verbosity of logging level (Info, Debug, Warn, Error), default level is Info!");
+            "Choose verbosity of logging level (Trace, Debug, Info, Warn, Error), default level is Info! Debug and Trace are written to stderr.");
         return levelOpt;
+    }
+
+    protected static String addVerboseOption(Options options) {
+        String verboseOpt = "verbose";
+        options.addOption(null, verboseOpt, false,
+            "Show what the parser and the validators do (debug log of jmzTab-m) on stderr. Use --logLevel Trace for more.");
+        return verboseOpt;
+    }
+
+    /**
+     * Sets the loggers of jmzTab-m to DEBUG; the libraries stay at their level.
+     */
+    protected static void handleVerboseOption() {
+        LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();
+        ctx.getLogger("org.lifstools").setLevel(Level.DEBUG);
+        ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.DEBUG);
     }
     
     protected static String addCheckOption(Options options) throws IllegalArgumentException {
@@ -289,18 +387,30 @@ public class MZTabCommandLine {
                case "INFO":
                 ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.INFO);
                 ctx.getLogger("org.lifstools").setLevel(Level.INFO);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.INFO);
                 break;   
                case "WARN":
                 ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.WARN);
                 ctx.getLogger("org.lifstools").setLevel(Level.WARN);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.WARN);
                 break;
                case "ERROR":
                 ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.ERROR);
                 ctx.getLogger("org.lifstools").setLevel(Level.ERROR);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.ERROR);
                 break;
                case "DEBUG":
                 ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.DEBUG);
                 ctx.getLogger("org.lifstools").setLevel(Level.DEBUG);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.DEBUG);
+                break;
+               case "TRACE":
+                ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.TRACE);
+                ctx.getLogger("org.lifstools").setLevel(Level.TRACE);
+                ctx.getLogger("uk.ac.ebi.pride.jmztab2").setLevel(Level.TRACE);
+                break;
+               default:
+                LOGGER.warn("Unknown log level '{}', keeping the default", logLevel);
                 break;
            }
         }
@@ -383,6 +493,36 @@ public class MZTabCommandLine {
         PrintStream outFile, MZTabErrorType.Level level, String checkSemanticOpt,
         boolean toJson, boolean fromJson) throws URISyntaxException, JAXBException, IllegalArgumentException, IOException {
         boolean errorsOrWarnings = false;
+        if (line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT) && !line.hasOption(UPGRADE_OPT)) {
+            LOGGER.error("--{} needs --{}", UPGRADE_ALLOW_WARNINGS_OPT, UPGRADE_OPT);
+            return true;
+        }
+        if (line.hasOption(STRICT_OPT) && line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT)) {
+            LOGGER.error("--{} cannot be used together with --{}", STRICT_OPT, UPGRADE_ALLOW_WARNINGS_OPT);
+            return true;
+        }
+        level = validationLevel(line, level);
+        ValidationStrictness strictness = strictness(line, level);
+        if (line.hasOption(UPGRADE_OPT)) {
+            if (!line.hasOption(checkOpt)) {
+                LOGGER.error("--{} needs the input file given with -{}", UPGRADE_OPT, checkOpt);
+                return true;
+            }
+            List<String> conflicting = new ArrayList<>();
+            if (toJson) {
+                conflicting.add("--toJson");
+            }
+            if (fromJson) {
+                conflicting.add("--fromJson");
+            }
+            if (line.hasOption(HTML_OPT)) {
+                conflicting.add("--" + HTML_OPT);
+            }
+            if (!conflicting.isEmpty()) {
+                LOGGER.error("--{} cannot be used together with {}", UPGRADE_OPT, String.join(", ", conflicting));
+                return true;
+            }
+        }
         if (line.hasOption(checkOpt)) {
             String value = line.getOptionValue(checkOpt);
             if (value == null) {
@@ -404,6 +544,9 @@ public class MZTabCommandLine {
                     return true;
                 }
             }
+            if (line.hasOption(UPGRADE_OPT)) {
+                return handleUpgrade(line, inFile, outFile, level, checkSemanticOpt, policy);
+            }
             PlotlyMode plotlyMode = PlotlyMode.INLINE;
             if (line.hasOption(HTML_PLOTLY_OPT)) {
                 String modeValue = line.getOptionValue(HTML_PLOTLY_OPT);
@@ -414,12 +557,16 @@ public class MZTabCommandLine {
                     return true;
                 }
             }
+            List<MZTabError> jsonMessages = List.of();
             if (fromJson) {
                 File tmpFile = new File(inFile.getParentFile(),
                     inFile.getName() + ".mztab");
                 LOGGER.info("Parsing '{}', converting to mzTab file: '{}'", inFile.getAbsolutePath(), tmpFile.getAbsolutePath());
                 try {
-                    MzTab mzTab = createJsonMapper().readValue(inFile, MzTab.class);
+                    MzTabJsonReader.Result read = new MzTabJsonReader(createJsonMapper()).read(inFile);
+                    // e.g. unknown keys (#284): reported with the messages of the parser
+                    jsonMessages = read.messages();
+                    MzTab mzTab = read.mzTab();
                     if (mzTab == null) {
                         // e.g. the "null" that --toJson writes for a file it
                         // could not parse
@@ -435,27 +582,19 @@ public class MZTabCommandLine {
                     // Do not continue: the JSON file itself is not mzTab and
                     // would only produce misleading validation errors.
                     LOGGER.error("Could not read '{}' as mzTab-M JSON: {}",
-                        inFile.getAbsolutePath(), ex.getMessage(), ex);
+                        inFile.getAbsolutePath(), ex.getMessage() == null
+                        ? ex.getClass().getSimpleName() : ex.getMessage(), ex);
                     return true;
                 }
             }
             LOGGER.info("Beginning validation of mztab file: {}", inFile.
                 getAbsolutePath());
             try {
-                MzTabFileParser mzTabParser = new MzTabFileParser(inFile);
+                MzTabFileParser mzTabParser = new MzTabFileParser(inFile).inputMessages(jsonMessages);
                 MZTabErrorList errorList = mzTabParser.parse(outFile, level);
                 if (!errorList.isEmpty()) {
-                    long nErrorsOrWarnings = errorList.getErrorList().
-                        stream().
-                        filter((error) ->
-                        {
-                            MZTabError e = error;
-                            return e.getType().
-                                    getLevel() == MZTabErrorType.Level.Error || e.
-                                            getType().
-                                            getLevel() == MZTabErrorType.Level.Warn;
-                        }).
-                        count();
+                    // the warnings and errors that fail the run
+                    long nErrorsOrWarnings = strictness.failures(errorList);
                     errorsOrWarnings = nErrorsOrWarnings > 0;
                     //these are reported to std.err already.
                     String summary = "There were " + errorList.size() + " validation messages including " + nErrorsOrWarnings + " warnings or errors during validation of your file, please check the output for details!";
@@ -467,20 +606,16 @@ public class MZTabCommandLine {
                 } else {
                     LOGGER.info("There were 0 validation messages during validation of your file!");
                 }
+                if (errorList.isTruncated()) {
+                    // every message the level lets in counts toward the maximum
+                    LOGGER.error("Validation stopped after {} messages, the maximum: the rest of the file was not validated.",
+                        errorList.getMaxErrorCount());
+                    errorsOrWarnings = true;
+                }
                 LOGGER.info(value);
                 if (toJson) {
-                    File jsonFile = new File(inFile.getName() + ".json");
-                    LOGGER.info(
-                        "Writing mzTab object as json to " + jsonFile.
-                            getAbsolutePath());
-                    try {
-                        ObjectMapper objectMapper = new ObjectMapper().enable(
-                            SerializationFeature.INDENT_OUTPUT);
-                        objectMapper.
-                            writeValue(jsonFile, mzTabParser.getMZTabFile());
-                    } catch (IOException ioex) {
-                        LOGGER.error("Caught exception while writing mzTab to JSON file '" + jsonFile.getAbsolutePath() + "'", ioex);
-                    }
+                    errorsOrWarnings |= writeJson(new File(inFile.getName() + ".json"),
+                        mzTabParser.getMZTabFile(), errorList);
                 }
                 // not ||: semantic validation also runs after structural warnings
                 List<ValidationMessage> semanticMessages = new ArrayList<>();
@@ -504,6 +639,9 @@ public class MZTabCommandLine {
                         errorsOrWarnings = true;
                     }
                 }
+                if (line.hasOption(STRICT_OPT)) {
+                    logStrictVerdict(errorList, semanticMessages, errorsOrWarnings);
+                }
                 LOGGER.info("Finished validation!");
             } catch(IOException | RuntimeException ex) {
                 LOGGER.error("Validation of file '" + inFile.getAbsolutePath() + "' failed with exception: ", ex);
@@ -514,16 +652,41 @@ public class MZTabCommandLine {
     }
 
     /**
+     * Logs the outcome of a {@code --strict} run with the number of errors
+     * and warnings of the structural and the semantic validation.
+     *
+     * @param structural the messages of the structural validation
+     * @param semantic the messages of the semantic validation
+     * @param failed whether the run failed
+     */
+    private static void logStrictVerdict(MZTabErrorList structural, List<ValidationMessage> semantic, boolean failed) {
+        long errors = structural.getErrorList().stream()
+            .filter(e -> e.getType().getLevel() == MZTabErrorType.Level.Error).count()
+            + semantic.stream().filter(m -> ValidationStrictness.levelOf(m.getMessageType()) == MZTabErrorType.Level.Error).count();
+        long warnings = structural.getErrorList().stream()
+            .filter(e -> e.getType().getLevel() == MZTabErrorType.Level.Warn).count()
+            + semantic.stream().filter(m -> ValidationStrictness.levelOf(m.getMessageType()) == MZTabErrorType.Level.Warn).count();
+        String counts = plural(errors, "error") + " and " + plural(warnings, "warning");
+        if (failed) {
+            LOGGER.error("Strict validation failed: {}; with --{}, warnings fail the run as errors do.", counts, STRICT_OPT);
+        } else {
+            LOGGER.info("Strict validation passed: {}.", counts);
+        }
+    }
+
+    private static String plural(long count, String noun) {
+        return count + " " + noun + (count == 1 ? "" : "s");
+    }
+
+    /**
      * Creates the mapper used to read mzTab-M JSON. Unknown and ignored
-     * properties are tolerated.
+     * properties do not stop reading; {@link MzTabJsonReader} reports the
+     * unknown ones as Warn-1047.
      *
      * @return the object mapper
      */
     protected static ObjectMapper createJsonMapper() {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        mapper.configure(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES, false);
-        return mapper;
+        return MzTabJsonReader.createMapper();
     }
 
     protected static boolean handleSemanticValidation(CommandLine line,
@@ -533,30 +696,12 @@ public class MZTabCommandLine {
         List<ValidationMessage> collected) throws JAXBException, MalformedURLException, URISyntaxException {
         boolean errorsOrWarnings = false;
         if (line.hasOption(checkSemanticOpt)) {
-            String semValue = line.getOptionValue(
-                checkSemanticOpt);
             URI mappingFile;
-            if (semValue != null) {
-//                if (!"mappingFile".equals(semValues[0])) {
-//                    LOGGER.error("Please use the checkSemantic option as follows, if you want to supply a custom mapping file: '-checkSemantic mappingFile=<path/to/mappingfile.xml>'");
-//                    return true;
-//                }
-                // read file from path
-                File mapping = new File(semValue.trim()).getAbsoluteFile();
-                if (!mapping.isFile() || !mapping.canRead()) {
-                    LOGGER.error(
-                        "Mapping file '{}' does not exist or is not readable; semantic validation was not run.",
-                        mapping);
-                    return true;
-                }
-                mappingFile = mapping.toURI();
-            } else {
-                LOGGER.info(
-                    "Using default mapping file from classpath: /mappings/mzTab-M-mapping.xml");
-                // read default file
-                mappingFile = CvMappingValidator.class.getResource(
-                    "/mappings/mzTab-M-mapping.xml").
-                    toURI();
+            try {
+                mappingFile = resolveMappingFile(line.getOptionValue(checkSemanticOpt));
+            } catch (IllegalArgumentException ex) {
+                LOGGER.error("{}; semantic validation was not run.", ex.getMessage());
+                return true;
             }
             if (mzTabParser.getMZTabFile() == null) {
                 LOGGER.error(
@@ -603,23 +748,19 @@ public class MZTabCommandLine {
                     return false;
                 }).
                 collect(Collectors.toList());
+            // lines for the output, the JSON and the HTML report
+            resolveLines(validationMessages, mzTabParser);
             collected.addAll(validationMessages);
-            long nErrorsOrWarnings = validationMessages.stream().
-                filter((validationMessage) ->
-                {
-                    return validationMessage.getMessageType() == ValidationMessage.MessageTypeEnum.ERROR || validationMessage.
-                        getMessageType() == ValidationMessage.MessageTypeEnum.WARN;
-                }).
-                count();
+            // the warnings and errors that fail the run
+            long nErrorsOrWarnings = strictness(line, level).failures(validationMessages);
             errorsOrWarnings = nErrorsOrWarnings > 0;
             if (outFile != null) {
                 for (ValidationMessage message : validationMessages) {
-                    outFile.print(message);
-                    outFile.println();
+                    outFile.println(describe(message));
                 }
             } else {
                 for (ValidationMessage message : validationMessages) {
-                    LOGGER.error("{}", message);
+                    LOGGER.error("{}", describe(message));
                 }
             }
             // the vocabulary releases the terms were looked up in
@@ -647,6 +788,163 @@ public class MZTabCommandLine {
     }
 
     /**
+     * Gives semantic messages without a line the line of their location in
+     * the file the parser read.
+     *
+     * @param messages the messages, changed in place
+     * @param parser the parser of the file
+     */
+    static void resolveLines(List<ValidationMessage> messages, MzTabFileParser parser) {
+        for (ValidationMessage message : messages) {
+            if (message.getLineNumber() == null || message.getLineNumber() <= 0) {
+                parser.lineOf(message.getLocation()).ifPresent(
+                    line -> message.setLineNumber((long) line));
+            }
+        }
+    }
+
+    /**
+     * A semantic message on one line, like the structural ones:
+     * {@code [Warn-3005] line 12: message (rule id)}, with the location instead
+     * of the line when there is none, and the suggestion on a second line.
+     *
+     * @param message the message
+     * @return the text, without a final line separator
+     */
+    static String describe(ValidationMessage message) {
+        String code = null;
+        if (message.getCode() != null) {
+            Matcher m = MESSAGE_CODE.matcher(message.getCode());
+            if (m.find()) {
+                code = m.group(1);
+            }
+        }
+        if (code == null) {
+            code = "[" + (message.getMessageType() == null ? "?"
+                : message.getMessageType().name()) + "]";
+        }
+        String where = message.getLineNumber() != null && message.getLineNumber() > 0
+            ? "line " + message.getLineNumber() : Locations.describe(message.getLocation());
+        StringBuilder sb = new StringBuilder(code).append(' ').append(where).append(": ").
+            append(message.getMessage());
+        if (message.getRuleId() != null) {
+            sb.append(" (rule ").append(message.getRuleId()).append(')');
+        }
+        if (message.getSuggestion() != null && !message.getSuggestion().isBlank()) {
+            sb.append('\n').append("  ").append(message.getSuggestion());
+        }
+        return sb.toString();
+    }
+
+    /**
+     * The mapping file of the semantic validation.
+     *
+     * @param value the argument of -s, or null for the default mapping file
+     * @return the mapping file
+     * @throws IllegalArgumentException if the given file does not exist or is not readable
+     * @throws URISyntaxException if the default mapping file has no valid URI
+     */
+    protected static URI resolveMappingFile(String value) throws URISyntaxException {
+        if (value != null) {
+            File mapping = new File(value.trim()).getAbsoluteFile();
+            if (!mapping.isFile() || !mapping.canRead()) {
+                throw new IllegalArgumentException("Mapping file '" + mapping + "' does not exist or is not readable");
+            }
+            return mapping.toURI();
+        }
+        LOGGER.info("Using default mapping file from classpath: /mappings/mzTab-M-mapping.xml");
+        return CvMappingValidator.class.getResource("/mappings/mzTab-M-mapping.xml").toURI();
+    }
+
+    /**
+     * The default upgrade output: the input's file name with {@code -2.1} before its
+     * extension, in the current directory (like --toHtml).
+     *
+     * @param input the input file
+     * @return e.g. {@code lipidomics-example-2.1.mzTab} for {@code lipidomics-example.mzTab}
+     */
+    protected static File defaultUpgradeFile(File input) {
+        String name = input.getName();
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? new File(name.substring(0, dot) + "-2.1" + name.substring(dot)) : new File(name + "-2.1");
+    }
+
+    /**
+     * Runs --upgrade on the -c file and prints its messages at the -l level.
+     *
+     * @return whether the upgrade was refused
+     */
+    protected static boolean handleUpgrade(CommandLine line, File inFile, PrintStream out,
+        MZTabErrorType.Level level, String checkSemanticOpt, LookupPolicy policy) throws URISyntaxException, MalformedURLException {
+        String target = line.getOptionValue(UPGRADE_OPT);
+        File outputFile = target == null || target.isBlank() ? defaultUpgradeFile(inFile) : new File(target.trim());
+        List<UpgradeCheck> checks = new ArrayList<>();
+        if (line.hasOption(checkSemanticOpt)) {
+            try {
+                checks.add(new SemanticUpgradeCheck(resolveMappingFile(line.getOptionValue(checkSemanticOpt)).toURL(),
+                    policy));
+            } catch (IllegalArgumentException ex) {
+                LOGGER.error("{}; the file was not upgraded.", ex.getMessage());
+                return true;
+            }
+        }
+        UpgradeOptions options = new UpgradeOptions(line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT), checks);
+        LOGGER.info("Upgrading '{}' to mzTab-M 2.1", inFile.getAbsolutePath());
+        UpgradeResult result;
+        try {
+            result = new MzTabUpgrader().upgrade(inFile.toPath(), outputFile.toPath(), options);
+        } catch (IOException ex) {
+            LOGGER.error("The file '{}' was not upgraded: {}", inFile.getAbsolutePath(), ex.toString());
+            return true;
+        } catch (RuntimeException ex) {
+            LOGGER.error("The upgrade of '" + inFile.getAbsolutePath() + "' failed with exception: ", ex);
+            return true;
+        }
+        // every level is collected; -l only filters what is printed
+        for (MZTabError message : result.upgradeMessages()) {
+            if (shown(message.getType().getLevel(), level)) {
+                out.print(message);
+            }
+        }
+        // Once the output was validated, the upgrade messages quote each input warning
+        // (Warn-2084) and each blocking message (Error-2086), at a level that is shown
+        // whenever the quoted message is: they are not printed twice. Only the errors of
+        // an input that could not be read, before any output, are printed as they are.
+        if (result.outputMessages().isEmpty()) {
+            for (List<ValidationMessage> messages : List.of(result.inputWarnings(), result.blockingMessages())) {
+                for (ValidationMessage message : messages) {
+                    if (shown(levelOf(message), level)) {
+                        out.println(message.getCode() != null ? message.getCode().strip() : message.toString());
+                    }
+                }
+            }
+        }
+        out.flush();
+        switch (result.status()) {
+            case UPGRADED -> LOGGER.info("Wrote mzTab-M 2.1 file to {}", outputFile.getAbsolutePath());
+            case NOT_NEEDED -> LOGGER.info("Nothing was written.");
+            case REFUSED -> LOGGER.error("The file '{}' was not upgraded.", inFile.getAbsolutePath());
+        }
+        return result.status() == UpgradeStatus.REFUSED;
+    }
+
+    private static MZTabErrorType.Level levelOf(ValidationMessage message) {
+        if (message.getMessageType() == null) {
+            return MZTabErrorType.Level.Info;
+        }
+        return switch (message.getMessageType()) {
+            case ERROR -> MZTabErrorType.Level.Error;
+            case WARN -> MZTabErrorType.Level.Warn;
+            case INFO -> MZTabErrorType.Level.Info;
+        };
+    }
+
+    /** Whether a message of the given level is printed at the -l level. */
+    private static boolean shown(MZTabErrorType.Level messageLevel, MZTabErrorType.Level level) {
+        return messageLevel.compareTo(level) >= 0;
+    }
+
+    /**
      * The default report location: the file name of the input with
      * {@code .html} appended, in the current directory (like --toJson).
      */
@@ -671,6 +969,36 @@ public class MZTabCommandLine {
             .write(parser.getMZTabFile(), messages, reportFile.toPath());
         LOGGER.info("Wrote HTML report ({}) to {}", humanReadableSize(reportFile.length()),
             reportFile.getAbsolutePath());
+    }
+
+    /**
+     * Writes the model as JSON (--toJson), only if the structural validation
+     * reported no error: after an error the model is missing or incomplete,
+     * e.g. without the table that could not be read (#285). Warnings do not
+     * stop it. An existing file is left as it is when nothing is written.
+     *
+     * @param jsonFile the JSON file
+     * @param mzTab the model, null if the parser built none
+     * @param errors the messages of the structural validation
+     * @return true if no JSON was written
+     */
+    protected static boolean writeJson(File jsonFile, MzTab mzTab, MZTabErrorList errors) {
+        if (mzTab == null || errors.hasErrors()) {
+            LOGGER.error("Not writing JSON to '{}': the validation reported errors, so the model is incomplete."
+                + " Fix the errors and run --toJson again.", jsonFile.getAbsolutePath());
+            return true;
+        }
+        LOGGER.info("Writing mzTab object as json to {}", jsonFile.getAbsolutePath());
+        try {
+            // numbers without exponent, never "Infinity" (#384)
+            MzTabJsonWriter.createMapper().writeValue(jsonFile, mzTab);
+            return false;
+        } catch (IOException | RuntimeException ex) {
+            // never "null": some exceptions have no message
+            LOGGER.error("Could not write JSON to '{}': {}", jsonFile.getAbsolutePath(),
+                ex.getMessage() == null ? ex.getClass().getName() : ex.getMessage(), ex);
+            return true;
+        }
     }
 
     /**

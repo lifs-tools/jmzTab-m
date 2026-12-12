@@ -84,7 +84,7 @@ MTD	study_variable[2]-description	Hepatocytes day 1 after treatment
 MTD	study_variable_group[1]	[, , time after treatment, ]
 MTD	study_variable_group[1]-description	Time after treatment
 MTD	study_variable_group[1]-type	[STATO, STATO:0000228, ordinal variable, ]
-MTD	study_variable_group[1]-datatype	xsd:integer
+MTD	study_variable_group[1]-datatype	xsd:string
 MTD	study_variable_group[1]-unit	[UO, UO:0000033, day, ]
 MTD	study_variable_group[1]-study_variable_refs	study_variable[1]|study_variable[2]
 MTD	protocol[1]-name	extraction

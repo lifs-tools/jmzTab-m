@@ -109,15 +109,25 @@ public class MZTabCommandLineTest {
     }
 
     @Test
-    public void testFromJsonFailsOnUnreadableJsonWithoutValidatingItAsText() throws Exception {
-        // scan_polarity must be a list of parameters, not a string
-        File json = tempDir.resolve("unreadable.json").toFile();
+    public void testFromJsonReportsATypeMismatchAsError1048AndFails() throws Exception {
+        // scan_polarity must be a list of parameters, not a string (#285): before, reading
+        // stopped at the first such value with an exception and no validation message
+        File json = tempDir.resolve("mismatch.json").toFile();
         Files.writeString(json.toPath(),
             "{\"metadata\": {\"ms_run\": [{\"id\": 1, \"scan_polarity\": \"POSITIVE scan\"}]}}",
             StandardCharsets.UTF_8);
-        assertTrue(validateFromJson(json), "Unreadable JSON must be reported as failure");
-        File converted = new File(json.getParentFile(), json.getName() + ".mztab");
-        assertFalse(converted.exists(), "No mzTab file should be written for unreadable JSON");
+        Options options = new Options();
+        String checkOpt = MZTabCommandLine.addCheckOption(options);
+        String checkSemanticOpt = MZTabCommandLine.addCheckSemanticOption(options);
+        CommandLine line = new DefaultParser().parse(options,
+            new String[]{"-" + checkOpt, json.getAbsolutePath()});
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        assertTrue(MZTabCommandLine.handleValidation(line, checkOpt, new PrintStream(bytes, true, "UTF-8"),
+            MZTabErrorType.Level.Info, checkSemanticOpt, false, true),
+            "JSON with a type mismatch must be reported as failure");
+        String output = bytes.toString("UTF-8");
+        assertTrue(output.contains("[Error-1048] $.metadata.ms_run[0].scan_polarity: Expected a list of Parameter objects,"
+            + " found the string \"POSITIVE scan\""), output);
     }
 
     @Test
@@ -191,6 +201,19 @@ public class MZTabCommandLineTest {
         String output = bytes.toString("UTF-8");
         assertTrue(output.contains("[Warn-2056]"), output);
         assertTrue(output.contains("sample_disease_must"), "semantic validation must run: " + output);
+    }
+
+    @Test
+    public void semanticMessagesAreOneLine() throws Exception {
+        File file = resource("/metabolomics/xcms-test-export.mztab");
+        Path mapping = Files.writeString(tempDir.resolve("mapping.xml"), MAPPING);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+
+        validateSemantics(file, mapping.toString(), bytes);
+        String output = bytes.toString("UTF-8");
+        assertFalse(output.contains("class ValidationMessage {"), output);
+        assertTrue(output.lines().anyMatch(l -> l.matches(
+            "^\\[(Error|Warn|Info)-\\d+\\] .+: .+ \\(rule sample_disease_must\\)$")), output);
     }
 
     @Test
@@ -284,6 +307,21 @@ public class MZTabCommandLineTest {
 
         assertEquals("CV MS: 4.2.15 (OLS) from OLS (version 4.2.15), not re-runnable",
             CvLookupOptions.reportLine(ols));
+    }
+
+    @Test
+    public void error3017IsAtTheLineOfTheCvVersion() throws Exception {
+        // offline with an empty cache: MS 3.54.0 of cv[1]-version cannot be had
+        Path cache = Files.createDirectories(tempDir.resolve("empty-cache"));
+        String file = minimal();
+        int versionLine = Files.readAllLines(Path.of(file)).indexOf("MTD\tcv[1]-version\t3.54.0") + 1;
+        assertTrue(versionLine > 0);
+
+        Run run = run("-c", file, "-s", msMapping(), "--cvOffline", "--cvCache", cache.toString());
+
+        String unavailable = run.lines().stream().filter(l -> l.contains("[Error-3017]")).findFirst()
+            .orElseThrow(() -> new AssertionError(run.output));
+        assertTrue(unavailable.startsWith("[Error-3017] line " + versionLine + ": "), unavailable);
     }
 
     @Test

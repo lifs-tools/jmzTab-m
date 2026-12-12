@@ -51,15 +51,15 @@ public class Database {
   private Parameter param;
 
   public static final String JSON_PROPERTY_PREFIX = "prefix";
-  @jakarta.annotation.Nonnull
-  private String prefix = "null";
+  @jakarta.annotation.Nullable
+  private String prefix;
 
   public static final String JSON_PROPERTY_VERSION = "version";
   @jakarta.annotation.Nonnull
   private String version;
 
   public static final String JSON_PROPERTY_URI = "uri";
-  @jakarta.annotation.Nonnull
+  @jakarta.annotation.Nullable
   private URI uri;
 
   public Database() {
@@ -120,18 +120,17 @@ public class Database {
     this.param = param;
   }
 
-  public Database prefix(@jakarta.annotation.Nonnull String prefix) {
+  public Database prefix(@jakarta.annotation.Nullable String prefix) {
     
     this.prefix = prefix;
     return this;
   }
 
   /**
-   * The database prefix.
+   * The database prefix, or null for the “no database” case.
    * @return prefix
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
 
   @JsonProperty(value = JSON_PROPERTY_PREFIX, required = true)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
@@ -143,7 +142,7 @@ public class Database {
 
   @JsonProperty(value = JSON_PROPERTY_PREFIX, required = true)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setPrefix(@jakarta.annotation.Nonnull String prefix) {
+  public void setPrefix(@jakarta.annotation.Nullable String prefix) {
     this.prefix = prefix;
   }
 
@@ -174,7 +173,7 @@ public class Database {
     this.version = version;
   }
 
-  public Database uri(@jakarta.annotation.Nonnull URI uri) {
+  public Database uri(@jakarta.annotation.Nullable URI uri) {
     
     this.uri = uri;
     return this;
@@ -184,11 +183,10 @@ public class Database {
    * The URI to the online database.
    * @return uri
    */
-  @jakarta.annotation.Nonnull
-  @NotNull
+  @jakarta.annotation.Nullable
   @Valid
 
-  @JsonProperty(value = JSON_PROPERTY_URI, required = true)
+  @JsonProperty(value = JSON_PROPERTY_URI, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
 
   public URI getUri() {
@@ -196,9 +194,9 @@ public class Database {
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_URI, required = true)
+  @JsonProperty(value = JSON_PROPERTY_URI, required = false)
   @JsonInclude(value = JsonInclude.Include.ALWAYS)
-  public void setUri(@jakarta.annotation.Nonnull URI uri) {
+  public void setUri(@jakarta.annotation.Nullable URI uri) {
     this.uri = uri;
   }
 

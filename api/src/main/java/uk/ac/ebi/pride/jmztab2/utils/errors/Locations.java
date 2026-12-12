@@ -1,5 +1,6 @@
 package uk.ac.ebi.pride.jmztab2.utils.errors;
 
+import java.util.Map;
 import org.lifstools.mztab2.model.ValidationLocation;
 import org.lifstools.mztab2.model.ValidationLocation.SectionEnum;
 
@@ -9,8 +10,25 @@ import org.lifstools.mztab2.model.ValidationLocation.SectionEnum;
 public final class Locations {
 
     private static final String GENERAL_GROUP = "general";
+    private static final Map<SectionEnum, String> TABLE_NAMES = Map.of(
+        SectionEnum.SML, "small molecule summary",
+        SectionEnum.SMF, "small molecule feature",
+        SectionEnum.SME, "small molecule evidence");
+
+    /** The root of a JSON path, as in {@code $.metadata.mzTab-ID}. */
+    public static final String JSON_ROOT = "$";
 
     private Locations() {
+    }
+
+    /**
+     * Location in JSON input, e.g. {@code $.metadata.ms_run[0].scan_polarity}.
+     *
+     * @param jsonPath the JSON path, starting with {@code $}
+     * @return a location with only the element path set
+     */
+    public static ValidationLocation jsonPath(String jsonPath) {
+        return new ValidationLocation().elementPath(jsonPath);
     }
 
     /**
@@ -108,5 +126,63 @@ public final class Locations {
             default:
                 return null;
         }
+    }
+
+    /**
+     * The name of a table section in messages, e.g. "small molecule summary"
+     * for SML.
+     *
+     * @param section a section
+     * @return the table's name, or null if the section is not a table
+     */
+    public static String tableName(SectionEnum section) {
+        return TABLE_NAMES.get(section);
+    }
+
+    /**
+     * Where a message is, for a message that has no line: the metadata key
+     * ({@code instrument[2]-name}), the table cell
+     * ({@code best_id_confidence_measure in small molecule summary row 2}),
+     * {@code metadata section}, {@code section SMH}, the metadata group
+     * ({@code metadata assay}) or, without a location, {@code file}. A
+     * location in JSON input is its JSON path, e.g.
+     * {@code $.metadata.ms_run[0].scan_polarity}.
+     *
+     * @param location a location, may be null
+     * @return the description, never null
+     */
+    public static String describe(ValidationLocation location) {
+        if (location == null) {
+            return "file";
+        }
+        if (location.getElementPath() != null && location.getElementPath().startsWith(JSON_ROOT)) {
+            return location.getElementPath();
+        }
+        if (location.getMetadataKey() != null) {
+            return location.getMetadataKey();
+        }
+        String tableName = tableName(location.getSection());
+        if (tableName != null) {
+            StringBuilder sb = new StringBuilder();
+            if (location.getColumn() != null) {
+                sb.append(location.getColumn()).append(" in ");
+            }
+            sb.append(tableName);
+            if (location.getRowIndex() != null) {
+                sb.append(" row ").append(location.getRowIndex() + 1);
+            }
+            return sb.toString();
+        }
+        if (location.getMetadataGroup() != null) {
+            return "metadata " + location.getMetadataGroup();
+        }
+        if (location.getSection() == SectionEnum.MTD) {
+            return "metadata section";
+        }
+        if (location.getSection() != null
+            && location.getSection() != SectionEnum.FILE) {
+            return "section " + location.getSection().name();
+        }
+        return "file";
     }
 }

@@ -27,11 +27,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.Parameter;
 import org.lifstools.mztab2.model.SmallMoleculeEvidence;
+import org.lifstools.mztab2.model.SmallMoleculeFeature;
 import org.lifstools.mztab2.model.SmallMoleculeSummary;
+import org.lifstools.mztab2.model.StudyVariableGroup;
 import org.lifstools.mztab2.model.ValidationMessage;
+import static org.lifstools.mztab2.test.utils.ClassPathFile.MASSTER_MTBLS39_TRIMMED_2_1;
+import org.lifstools.mztab2.test.utils.ExtractClassPathFiles;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
  * Tests the rules of the default mapping file, mzTab-M-mapping.xml, without
@@ -48,6 +54,10 @@ public class MappingRulesTest {
         "NCIT:C48207", Set.of("NCIT:C67432"),
         "NCIT:C48453", Set.of("NCIT:C48512"),
         "UO:0000051", Set.of("UO:0000065")));
+
+    @RegisterExtension
+    static final ExtractClassPathFiles EXTRACT_FILES = new ExtractClassPathFiles(
+        MASSTER_MTBLS39_TRIMMED_2_1);
 
     private static final List<String> UNIT_RULES = List.of(
         "small_molecule_quantification_unit_must",
@@ -151,15 +161,105 @@ public class MappingRulesTest {
     }
 
     @Test
-    public void tableAbsenceIsDecidedByTheElementPath() {
-        assertTrue(CvMappingValidator.isTableAbsent(mzTab, "/smallMoleculeEvidence/@msLevel"));
-        assertTrue(CvMappingValidator.isTableAbsent(mzTab, "/smallMoleculeFeature/@charge"));
-        assertFalse(CvMappingValidator.isTableAbsent(mzTab, "/smallMoleculeSummary/@bestIdConfidenceMeasure"));
-        assertFalse(CvMappingValidator.isTableAbsent(mzTab, "/metadata/sample/@species"));
-        assertTrue(CvMappingValidator.isTableAbsent(mzTab, "/metadata/@idConfidenceMeasure"));
-        assertTrue(CvMappingValidator.isTableAbsent(mzTab, "/metadata/@smallMoleculeFeatureQuantificationUnit"));
-        assertFalse(CvMappingValidator.isTableAbsent(mzTab, "/metadata/@smallMoleculeQuantificationUnit"));
-        assertFalse(CvMappingValidator.isTableAbsent(mzTab, "/metadata/@quantificationMethod"));
+    public void databaseIsRequiredOnlyWhenIdentificationWasPerformed() {
+        // no evidence table and no summary row with a database identifier
+        assertTrue(mzTab.getMetadata().getDatabase().isEmpty());
+        List<ValidationMessage> ms = messagesOf(List.of("database_must"));
+        assertTrue(ms.isEmpty(), () -> ms.toString());
+
+        mzTab.getSmallMoleculeSummary().get(0).addDatabaseIdentifierItem("HMDB:HMDB0000001");
+        assertMissing("database_must");
+
+        mzTab = fixture();
+        mzTab.addSmallMoleculeEvidenceItem(new SmallMoleculeEvidence().smeId(1).
+            msLevel(param("MS", "MS:1000511", "ms level")));
+        assertMissing("database_must");
+    }
+
+    @Test
+    public void aSummaryWithoutIdentificationsNeedsNoBestIdConfidenceMeasure() {
+        assertFalse(CvMappingValidator.isRequired(mzTab, "/smallMoleculeSummary/@bestIdConfidenceMeasure"));
+        mzTab.getSmallMoleculeSummary().get(0).addDatabaseIdentifierItem("HMDB:HMDB0000001");
+        assertTrue(CvMappingValidator.isRequired(mzTab, "/smallMoleculeSummary/@bestIdConfidenceMeasure"));
+    }
+
+    @Test
+    public void aMetadataOnlyFileNeedsNoQuantificationMethod() {
+        assertTrue(CvMappingValidator.isRequired(mzTab, "/metadata/@quantificationMethod"));
+        mzTab.getSmallMoleculeSummary().clear();
+        assertFalse(CvMappingValidator.isRequired(mzTab, "/metadata/@quantificationMethod"));
+        mzTab.addSmallMoleculeFeatureItem(new SmallMoleculeFeature().smfId(1));
+        assertTrue(CvMappingValidator.isRequired(mzTab, "/metadata/@quantificationMethod"));
+    }
+
+    @Test
+    public void aFeatureAlignmentWithoutIdentificationsNeedsNoDatabaseOrConfidenceMeasure()
+        throws Exception {
+        // M+S+F, no SME section, no database identifiers: as the specification's
+        // profile table, database[1-n] and id_confidence_measure are optional
+        // its ms_runs have a format without id_format: Warn-2100 (#421)
+        MzTab masster = SemanticTestResources.parseResource(EXTRACT_FILES.getBaseDir(),
+            MASSTER_MTBLS39_TRIMMED_2_1.fileName(), MZTabErrorType.Level.Error, 0);
+        assertTrue(masster.getMetadata().getDatabase() == null
+            || masster.getMetadata().getDatabase().isEmpty());
+        List<ValidationMessage> ms = CvMappingValidator.of(mapping(), LOOKUP, true).
+            validate(masster).stream().
+            filter(m -> m.getCode().startsWith("[Error-3010]")).
+            collect(Collectors.toList());
+        assertTrue(ms.isEmpty(), () -> ms.toString());
+    }
+
+    @Test
+    public void whetherAnElementIsRequiredIsDecidedByTheElementPath() {
+        // the fixture has a summary table only, without identifications
+        assertFalse(CvMappingValidator.isRequired(mzTab, "/smallMoleculeEvidence/@msLevel"));
+        assertFalse(CvMappingValidator.isRequired(mzTab, "/smallMoleculeFeature/@charge"));
+        assertFalse(CvMappingValidator.isRequired(mzTab, "/smallMoleculeSummary/@bestIdConfidenceMeasure"));
+        assertTrue(CvMappingValidator.isRequired(mzTab, "/metadata/sample/@species"));
+        assertTrue(CvMappingValidator.isRequired(mzTab, "/metadata/software/@parameter"));
+        assertFalse(CvMappingValidator.isRequired(mzTab, "/metadata/@idConfidenceMeasure"));
+        assertFalse(CvMappingValidator.isRequired(mzTab, "/metadata/@smallMoleculeFeatureQuantificationUnit"));
+        assertTrue(CvMappingValidator.isRequired(mzTab, "/metadata/@smallMoleculeQuantificationUnit"));
+        assertTrue(CvMappingValidator.isRequired(mzTab, "/metadata/@quantificationMethod"));
+        assertFalse(CvMappingValidator.isRequired(mzTab, "/metadata/database/@param"));
+    }
+
+    /**
+     * The rule study_variable_group_type_may is MAY, so whatever it reports
+     * about the type of a study variable group is an Info; it cannot
+     * contradict the structural Warn-2103 for a type that is not a STATO term
+     * (#386). Without any group, the type is missing (Info-3010). The terms of
+     * the rule do not allow children, so a term outside the rule, a user
+     * parameter or a group without type gives no message of this rule at all:
+     * the structural Warn-2103 is the only message about such a type.
+     */
+    @Test
+    public void aStudyVariableGroupTypeIsReportedAtMostAsInfo() {
+        List<String> rule = List.of("study_variable_group_type_may");
+        List<ValidationMessage> noGroup = messagesOf(rule);
+        assertEquals(1, noGroup.size(), () -> noGroup.toString());
+        assertTrue(noGroup.get(0).getCode().startsWith("[Info-3010]"), noGroup.get(0).getCode());
+
+        StudyVariableGroup group = new StudyVariableGroup().id(1).
+            parameter(new Parameter().name("treatment"));
+        mzTab.getMetadata().addStudyVariableGroupItem(group);
+        for (Parameter type : java.util.Arrays.asList(null,
+            param("STATO", "STATO:0000252", "categorical variable"),
+            param("STATO", "STATO:0000228", "ordinal variable"),
+            param("OBI", "OBI:0000750", "study design independent variable"),
+            new Parameter().name("categorical"))) {
+            group.type(type);
+            List<ValidationMessage> ms = messagesOf(rule);
+            ms.forEach(m -> assertEquals(ValidationMessage.MessageTypeEnum.INFO,
+                m.getMessageType(), () -> type + ": " + m));
+            assertTrue(ms.isEmpty(), () -> type + ": " + ms);
+        }
+    }
+
+    private void assertMissing(String ruleId) {
+        List<ValidationMessage> ms = messagesOf(List.of(ruleId));
+        assertEquals(1, ms.size(), () -> ms.toString());
+        assertTrue(ms.get(0).getCode().startsWith("[Error-3010]"), ms.get(0).getCode());
     }
 
     private List<ValidationMessage> messagesOf(List<String> ruleIds) {
