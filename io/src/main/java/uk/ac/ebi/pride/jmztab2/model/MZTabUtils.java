@@ -616,7 +616,8 @@ public class MZTabUtils {
             }
             // split at the first ':' only, a DOI may contain ':' itself;
             // only the type is case-insensitive, the accession is kept as
-            // written (#249)
+            // written (#249); another case than "pubmed"/"doi" is a warning
+            // of the caller (Warn-2098, #383)
             int colon = pub.indexOf(COLON);
             String[] items = colon < 0 ? new String[]{pub} : new String[]{
                 pub.substring(0, colon), pub.substring(colon + 1)};
