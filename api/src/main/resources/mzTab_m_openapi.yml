@@ -2601,9 +2601,8 @@ components:
         param:
           $ref: "#/components/schemas/Parameter"
         prefix:
-          type: string
-          default: "null"
-          description: The database prefix.
+          type: [string, "null"]
+          description: The database prefix, or null for the “no database” case.
         version:
           type: string
           description: The database version.

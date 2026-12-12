@@ -57,9 +57,8 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
                     continue;
                 }
                 String database = Metadata.JSON_PROPERTY_DATABASE + "[" + db.getId() + "]";
-                // the prefix of the model is "null" without a prefix line
-                if ((db.getPrefix() == null || MZTabConstants.NULL.equals(db.getPrefix()))
-                        && !parserContext.isDatabasePrefixDeclared(db.getId())) {
+                // the prefix of the model is null without a prefix line
+                if (isNullPrefix(db) && !parserContext.isDatabasePrefixDeclared(db.getId())) {
                     // database[1-n]-prefix: Mandatory True (mzTab-M 2.1 field
                     // reference, l.1150) (#418)
                     String prefix = database + "-" + Database.JSON_PROPERTY_PREFIX;
@@ -73,8 +72,7 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
                     // "For the 'no database' case 'null' must be used" for the
                     // prefix and the uri (mzTab-M 2.1 field reference, l.1148
                     // and l.1176)
-                    if (db.getPrefix() != null && !db.getPrefix().
-                            equals("null")) {
+                    if (!isNullPrefix(db)) {
                         errorList.add(new MZTabError(
                                 LogicalErrorType.NoDatabaseMustHaveNullPrefix,
                                 -1,
@@ -92,7 +90,13 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
                                 database + "-" + Database.JSON_PROPERTY_URI).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_DATABASE)));
                     }
                 } else {
-                    if (db.getUri() == null) {
+                    // database[n]-uri: Mandatory True (mzTab-M 2.1 field
+                    // reference, l.1178). The uri of the model is null both
+                    // without the line and for its value "null", which the
+                    // 2.1 example gives for "de novo" (l.1131-1135): only a
+                    // missing line is not defined (#483).
+                    if (db.getUri() == null
+                            && !parserContext.isDatabaseUriDeclared(db.getId())) {
                         errorList.add(new MZTabError(
                                 LogicalErrorType.NotDefineInMetadata, -1,
                                 Metadata.JSON_PROPERTY_DATABASE + "[" + db.getId() + "]-" + Database.JSON_PROPERTY_URI).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_DATABASE)));
@@ -110,6 +114,15 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
             }
         }
         return errorList;
+    }
+
+    /**
+     * Whether the database has the prefix of the "no database" case. The
+     * parser reads the null marker as null (#390); the string "null" is
+     * accepted as well, e.g. from JSON written before.
+     */
+    private static boolean isNullPrefix(Database db) {
+        return db.getPrefix() == null || MZTabConstants.NULL.equals(db.getPrefix());
     }
 
 }
