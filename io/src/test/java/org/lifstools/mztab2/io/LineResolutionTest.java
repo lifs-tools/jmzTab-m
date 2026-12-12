@@ -72,9 +72,16 @@ class LineResolutionTest {
         assertEquals(lineOf(file, "MTD\tassay[1]"), e.getLineNumber());
     }
 
+    /** Summary and feature sections without evidence: Warn-2056 for the metadata section. */
+    private String withoutEvidence() throws IOException {
+        return removeLine(removeLine(base(), "SEH\t"), "SME\t");
+    }
+
     @Test
     void sectionOnlyHasNoLine() throws IOException {
-        MZTabError e = single(parse(tempDir, base()), LogicalErrorType.ProfileInferred);
+        // the inferred profile is not reported for mzTab-M 2.0 files (#422)
+        MZTabError e = single(parse(tempDir, withoutEvidence()),
+            LogicalErrorType.ProfileMSFDiscouraged);
         assertEquals(-1, e.getLineNumber());
     }
 
@@ -109,12 +116,12 @@ class LineResolutionTest {
 
     @Test
     void msDialLikeFileHasNoLineMinusOne() throws IOException {
-        String file = insertAfter(base(), "MTD\tassay[1]-ms_run_ref\t",
+        String file = insertAfter(withoutEvidence(), "MTD\tassay[1]-ms_run_ref\t",
             "MTD\tassay[1]-custom[1]\t[MS, MS:4000088, batch label, 1]");
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         parse(tempDir, file, out);
         String printed = out.toString(StandardCharsets.UTF_8);
-        assertTrue(printed.contains("[Info-2052] metadata section: "), printed);
+        assertTrue(printed.contains("[Warn-2056] metadata section: "), printed);
         assertFalse(printed.contains("line -1"), printed);
     }
 

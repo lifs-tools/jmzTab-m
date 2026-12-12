@@ -139,8 +139,10 @@ public class DeclaredVersionTest {
     void a20FileWithoutSmlIsAnError() throws IOException {
         MZTabErrorList errors = parse(variant("2.0.0-M",
             line -> line.startsWith("SMH") || line.startsWith("SML"), null));
-        List<MZTabError> content = ofType(errors, LogicalErrorType.MzTab21Content);
-        assertEquals(1, content.size(), errors.toString());
-        assertTrue(content.get(0).getMessage().contains("small molecule summary"), content.get(0).getMessage());
+        // mzTab-M 2.0 requires the SML section: Error-2036, not Error-2090 (#422)
+        assertTrue(ofType(errors, LogicalErrorType.MzTab21Content).isEmpty(), errors.toString());
+        List<MZTabError> missing = ofType(errors, LogicalErrorType.NoSmallMoleculeSummarySection);
+        assertEquals(1, missing.size(), errors.toString());
+        assertTrue(missing.get(0).getMessage().contains("small molecule summary"), missing.get(0).getMessage());
     }
 }

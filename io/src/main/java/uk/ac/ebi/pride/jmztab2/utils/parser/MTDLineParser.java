@@ -973,7 +973,11 @@ public class MTDLineParser extends MZTabLineParser {
         validate(metadata, new AssayValidator(), context, errorList);
         validate(metadata, new StudyVariableValidator(), context, errorList);
         validate(metadata, new StudyVariableFactorsValidator(), context, errorList);
-        validate(metadata, new StudyVariableGroupValidator(), context, errorList);
+        // study_variable_group[1-n] came with mzTab-M 2.1: in a file that
+        // declares mzTab-M 2.0 it is Error-2090 and not checked further (#422)
+        if (!MzTab21ContentValidator.declares20(metadata)) {
+            validate(metadata, new StudyVariableGroupValidator(), context, errorList);
+        }
         validate(metadata, new MzTab21ContentValidator(), context, errorList);
         validate(metadata, new MsRunValidator(), context, errorList);
         validate(metadata, new CvValidator(), context, errorList);
