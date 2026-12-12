@@ -53,8 +53,16 @@ public class MzTabValidatingWriterTest {
         // create2_0TestFile declares mzTab-M 2.0.0-M: one Warn-2072 (#297), left out below.
         Assertions.assertEquals(1, messages.get().stream().
             filter(m -> m.getCode().contains("2072")).count(), messages.get().toString());
+        // The profile is checked also when the file has errors (#420): the
+        // inferred profile M (Info-2052) and three fields that profile M does
+        // not need (Info-2057).
+        Assertions.assertEquals(1, messages.get().stream().
+            filter(m -> m.getCode().contains("Info-2052")).count(), messages.get().toString());
+        Assertions.assertEquals(3, messages.get().stream().
+            filter(m -> m.getCode().contains("Info-2057")).count(), messages.get().toString());
         messages = Optional.of(messages.get().stream().
             filter(m -> !m.getCode().contains("2072")).
+            filter(m -> m.getMessageType() == ValidationMessage.MessageTypeEnum.ERROR).
             collect(java.util.stream.Collectors.toList()));
         Assertions.assertEquals(4, messages.get().size(), messages.get().toString());
         Assertions.assertEquals(ValidationMessage.MessageTypeEnum.ERROR,
