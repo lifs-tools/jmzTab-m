@@ -92,9 +92,16 @@ public class ExtraParametersValidationHandler implements CvTermValidationHandler
      */
     private static MZTabError error(RuleEvaluationResult result,
         Parameter parameter, boolean errorOnTermNotInRule) {
+        MZTabErrorType.Level level = CvMappingUtils.toErrorLevel(result.getRule().
+            getRequirementLevel());
+        // a term that only the per-term check of #457 finds not allowed is
+        // reported at most as a warning
+        if (level == MZTabErrorType.Level.Error && result.getCappedParameters() != null
+            && result.getCappedParameters().contains(parameter.getCvAccession().toUpperCase())) {
+            level = MZTabErrorType.Level.Warn;
+        }
         MZTabErrorType type = MZTabErrorType.forLevel(
-            MZTabErrorType.Category.CrossCheck,
-            CvMappingUtils.toErrorLevel(result.getRule().getRequirementLevel()),
+            MZTabErrorType.Category.CrossCheck, level,
             errorOnTermNotInRule ? "CvTermNotAllowed" : "CvTermNotInRule");
         return new MZTabError(type,
             -1,

@@ -15,26 +15,37 @@
  */
 package org.lifstools.mztab2.validation.handlers;
 
+import info.psidev.cvmapping.CvTerm;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import org.apache.commons.jxpath.Pointer;
+import org.apache.commons.lang3.tuple.Pair;
 import org.lifstools.mztab2.cvmapping.CvMappingUtils;
 import static org.lifstools.mztab2.cvmapping.CvMappingUtils.toErrorLevel;
 import org.lifstools.mztab2.cvmapping.RuleEvaluationResult;
-import org.lifstools.mztab2.io.serialization.ParameterConverter;
+import org.lifstools.mztab2.model.Parameter;
 import org.lifstools.mztab2.model.ValidationMessage;
 import org.lifstools.mztab2.validation.CvTermValidationHandler;
-import info.psidev.cvmapping.CvMappingRule;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-import uk.ac.ebi.pride.jmztab2.utils.errors.CrossCheckErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
  * Implements 'XOR' logic, meaning mutually exclusive alternative possible terms or term roots for
  * an object are allowed.
+ *
+ * <p>Applied to one element of the rule's scope (#455), e.g. one
+ * {@code database[n]}: the allowed parameters of the element must all be
+ * allowed by one and the same rule term. Two parameters that only different
+ * rule terms allow are a CvTermXor (3011, at the rule's requirement level),
+ * at the element. Two different children of the same rule term are not: XOR
+ * counts rule terms, not accessions; whether a term may be repeated is
+ * {@code isRepeatable}'s concern, which this validator does not check.
+ * Parameters that no rule term allows are reported by
+ * {@link ExtraParametersValidationHandler}, an element without any by
+ * {@link EmptyRuleHandler}.</p>
+ *
  * @author nilshoffmann
  */
 public class XorValidationHandler implements CvTermValidationHandler {
@@ -44,61 +55,39 @@ public class XorValidationHandler implements CvTermValidationHandler {
         boolean errorOnTermNotInRule) {
         // xor logic means, if one of the defined terms or its children is set, none of the others is allowed
         final List<ValidationMessage> messages = new ArrayList<>();
-        // all defined terms or children thereof need to appear
-        Set<String> matchedParameters = new HashSet<>();
-        matchedParameters.addAll(result.getAllowedParameters().
-            keySet());
-        matchedParameters.retainAll(result.getFoundParameters().
-            keySet());
-        if (matchedParameters.isEmpty()) {
-            for (String s : result.getAllowedParameters().
-                keySet()) {
-                MZTabErrorType errorType = null;
-                switch (result.getRule().
-                    getRequirementLevel()) {
-                    case MAY:
-                        errorType = CrossCheckErrorType.CvTermOptional;
-                        break;
-                    case SHOULD:
-                        errorType = CrossCheckErrorType.CvTermRecommended;
-                        break;
-                    case MUST:
-                        errorType = CrossCheckErrorType.CvTermRequired;
-                        break;
-                    default:
-                        throw new IllegalArgumentException(
-                            "Unknown requirement level value: " + result.
-                                getRule().
-                                getRequirementLevel() + "! Supported are: " + Arrays.
-                                toString(CvMappingRule.RequirementLevel.
-                                    values()));
-                }
-                MZTabError error = new MZTabError(errorType, -1,
-                    new ParameterConverter().convert(result.
-                        getAllowedParameters().
-                        get(
-                            s)), result.getRule().
-                        getCvElementPath(), CvMappingUtils.
-                        niceToString(
-                            result.getRule()));
-                messages.add(RuleMessages.atRulePath(error, result.getRule()));
-            }
-        } else if (matchedParameters.size() > 1) {
-            //Only one of the provided cv terms for "{1}" {0} be reported. You defined terms "{2}". Allowed terms are defined in rule "{3}".
-            String definedParameters = matchedParameters.stream().
-                collect(Collectors.joining(", "));
-            MZTabErrorType xorErrorType = MZTabErrorType.forLevel(
-                MZTabErrorType.Category.CrossCheck,
-                toErrorLevel(result.getRule().
-                    getRequirementLevel()), "CvTermXor");
-            MZTabError error = new MZTabError(xorErrorType, -1,
-                result.getRule().
-                    getRequirementLevel().
-                    value(), result.getRule().
-                    getCvElementPath(), definedParameters,
-                CvMappingUtils.niceToString(result.getRule()));
-            messages.add(RuleMessages.atRulePath(error, result.getRule()));
+        if (result.getMatchedTerms() == null) {
+            return messages;
         }
+        Set<CvTerm> common = null;
+        Set<String> accessions = new LinkedHashSet<>();
+        for (int i = 0; i < result.getMatchedTerms().size(); i++) {
+            List<CvTerm> terms = result.getMatchedTerms().get(i);
+            if (terms == null || terms.isEmpty()) {
+                continue;
+            }
+            Pair<Pointer, Parameter> pair = result.getFilteredSelection().get(i);
+            accessions.add(pair.getValue().getCvAccession());
+            if (common == null) {
+                common = new LinkedHashSet<>(terms);
+            } else {
+                common.retainAll(terms);
+            }
+        }
+        if (common == null || !common.isEmpty()) {
+            return messages;
+        }
+        //Only one of the provided cv terms for "{1}" {0} be reported. You defined terms "{2}". Allowed terms are defined in rule "{3}".
+        MZTabErrorType xorErrorType = MZTabErrorType.forLevel(
+            MZTabErrorType.Category.CrossCheck,
+            toErrorLevel(result.getRule().
+                getRequirementLevel()), "CvTermXor");
+        MZTabError error = new MZTabError(xorErrorType, -1,
+            result.getRule().
+                getRequirementLevel().
+                value(), RuleMessages.elementPath(result.getRule(), result.getScope()),
+            String.join(", ", accessions),
+            CvMappingUtils.niceToString(result.getRule()));
+        messages.add(RuleMessages.atScope(error, result.getScope(), result.getRule()));
         return messages;
     }
 }

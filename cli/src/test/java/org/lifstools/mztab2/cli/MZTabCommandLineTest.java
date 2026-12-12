@@ -157,6 +157,20 @@ public class MZTabCommandLineTest {
     }
 
     // one MUST rule that is evaluated offline: no sample declares a disease
+    // one MUST rule that fails offline: an AND rule with two exact terms, of
+    // which the file's ms_run[1] has only positive scan (Error-3006)
+    private static final String ERROR_MAPPING = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        + "<CvMapping modelName=\"test\" modelURI=\"https://example.org/model\" modelVersion=\"2.0.0\">\n"
+        + "  <CvReferenceList><CvReference cvName=\"PSI-MS\" cvIdentifier=\"MS\"/></CvReferenceList>\n"
+        + "  <CvMappingRuleList>\n"
+        + "    <CvMappingRule id=\"msrun_both_polarities_must\" cvElementPath=\"/metadata/msRun/@scanPolarity\" requirementLevel=\"MUST\""
+        + " scopePath=\"/metadata/msRun\" cvTermsCombinationLogic=\"AND\">\n"
+        + "      <CvTerm termAccession=\"MS:1000129\" useTerm=\"true\" termName=\"negative scan\" isRepeatable=\"true\" allowChildren=\"false\" cvIdentifierRef=\"MS\"/>\n"
+        + "      <CvTerm termAccession=\"MS:1000130\" useTerm=\"true\" termName=\"positive scan\" isRepeatable=\"true\" allowChildren=\"false\" cvIdentifierRef=\"MS\"/>\n"
+        + "    </CvMappingRule>\n"
+        + "  </CvMappingRuleList>\n"
+        + "</CvMapping>\n";
+
     private static final String MAPPING = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         + "<CvMapping modelName=\"test\" modelURI=\"https://example.org/model\" modelVersion=\"2.0.0\">\n"
         + "  <CvReferenceList><CvReference cvName=\"DOID\" cvIdentifier=\"DOID\"/></CvReferenceList>\n"
@@ -336,7 +350,7 @@ public class MZTabCommandLineTest {
         // spec 5.8: a model and errors (here from a failed MUST rule) give a full report; the viewer's error
         // banner is driven by the "error" messages
         File file = resource("/metabolomics/lipidomics-example.mzTab");
-        Path mapping = Files.writeString(folder.resolve("mapping.xml"), MAPPING);
+        Path mapping = Files.writeString(folder.resolve("mapping.xml"), ERROR_MAPPING);
         Path report = folder.resolve("errors.html");
         Run run = run("-c", file.getAbsolutePath(), "-s", mapping.toString(), "--toHtml", report.toString());
 
