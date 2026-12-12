@@ -72,6 +72,9 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
     protected SortedMap<Integer, IMZTabColumn> mapping;   // offset --> column
     protected Metadata metadata;
 
+    // a negative charge is reported once per table (#415)
+    private boolean negativeChargeReported = false;
+
     /**
      * <p>
      * Constructor for MZTabDataLineParser.</p>
@@ -347,6 +350,52 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                     lineNumber, column.getHeader(), target).column(column.getHeader()));
         }
 
+        return value;
+    }
+
+    /**
+     * The charge of SMF and SME rows is given "using positive integers both
+     * for positive and negative polarity modes" (2.1 draft:
+     * mzTab_m_2_1_schema.adoc l. 1769 and 2074; 2.0: mzTab_m_2_0_schema.adoc
+     * l. 1449 and 1750). There is no MUST, and common exporters (LDA, MS-DIAL,
+     * masster) and example files of the specification write negative charges
+     * in negative mode; a warning would fail --strict and make the upgrader
+     * refuse those files. So a negative charge is
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType#NegativeCharge},
+     * an info, reported for the first such row of the table only (#415).
+     * A charge of 0 is not reported. The value is returned unchanged.
+     *
+     * @param column the charge column
+     * @param charge the charge, null if missing or not an integer
+     * @return the charge
+     */
+    protected Integer checkChargeSign(IMZTabColumn column, Integer charge) {
+        if (charge != null && charge < 0 && !negativeChargeReported) {
+            negativeChargeReported = true;
+            this.errorList.add(new MZTabError(LogicalErrorType.NegativeCharge,
+                    lineNumber, "" + charge, section.getPrefix())
+                    .column(column.getHeader()));
+        }
+        return charge;
+    }
+
+    /**
+     * Reports an integer below the smallest value its column allows as
+     * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#IntegerBelowMinimum}
+     * (#415). The value is returned unchanged.
+     *
+     * @param column the column of the value
+     * @param value the value, null if missing or not an integer
+     * @param minimum the smallest allowed value
+     * @return the value
+     */
+    protected Integer checkMinimum(IMZTabColumn column, Integer value,
+            int minimum) {
+        if (value != null && value < minimum) {
+            this.errorList.add(new MZTabError(FormatErrorType.IntegerBelowMinimum,
+                    lineNumber, column.getHeader(), "" + value, "" + minimum)
+                    .column(column.getHeader()));
+        }
         return value;
     }
 

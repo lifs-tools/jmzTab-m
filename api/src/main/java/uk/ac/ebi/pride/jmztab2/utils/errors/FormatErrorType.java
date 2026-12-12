@@ -272,12 +272,19 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType JoinedReferenceList = createWarn(Format, "JoinedReferenceList");
 
+    /**
+     * Constant <code>IntegerBelowMinimum</code>: an integer below the smallest
+     * value its column allows, e.g. an SME <code>rank</code> below 1 (#415).
+     */
+    public static final MZTabErrorType IntegerBelowMinimum = createError(Format, "IntegerBelowMinimum");
+
     private static final MZTabErrorType[] VALUES = {
         LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
         MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
         MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, MZTabVersionUnsupported, ChemicalStructureSyntax, DatabasePrefix,
-        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList
+        TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList,
+        IntegerBelowMinimum
     };
 
     public static MZTabErrorType[] getValues() {
