@@ -90,10 +90,26 @@ public class DatabaseValidator implements RefiningValidator<Metadata> {
                                 database + "-" + Database.JSON_PROPERTY_URI).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_DATABASE)));
                     }
                 } else {
-                    if (db.getUri() == null) {
+                    // database[1-n]-uri: Mandatory True (mzTab-M 2.0 field
+                    // reference, l.848). The uri of the model is null both
+                    // without the line and for its value "null" (#483).
+                    if (db.getUri() == null
+                            && !parserContext.isDatabaseUriDeclared(db.getId())) {
                         errorList.add(new MZTabError(
                                 LogicalErrorType.NotDefineInMetadata, -1,
                                 Metadata.JSON_PROPERTY_DATABASE + "[" + db.getId() + "]-" + Database.JSON_PROPERTY_URI).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_DATABASE)));
+                    } else if (db.getUri() == null) {
+                        // mzTab-M 2.0 gives "null" only for the "no database"
+                        // case (l.846), and the type is URI (l.847); but it
+                        // asks for a userParam such as "de novo" where no
+                        // known database was used (l.790), which has no URI,
+                        // and mzTab-M 2.1 shows "null" for it (2.1 field
+                        // reference, l.1131-1135): a warning (#483)
+                        String uri = database + "-" + Database.JSON_PROPERTY_URI;
+                        errorList.add(new MZTabError(
+                                LogicalErrorType.NullDatabaseUri, -1,
+                                database, db.getParam().getName(), uri).
+                                location(Locations.metadataKey(uri)));
                     }
                 }
                 if (db.getVersion() == null) {
