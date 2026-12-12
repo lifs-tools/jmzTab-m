@@ -98,7 +98,23 @@ public enum ClassPathFile {
      * examples/2.0/lipidcompass-script_226ea96_MTD_SML_LCS-00001-01.mztab. Its
      * study variable factors do not map to study variable groups.
      */
-    LIPIDCOMPASS_TRIMMED_2_0("/metabolomics/upgrade/", "lipidcompass-trimmed-2.0.mztab");
+    LIPIDCOMPASS_TRIMMED_2_0("/metabolomics/upgrade/", "lipidcompass-trimmed-2.0.mztab"),
+    /**
+     * The metadata section, the first 20 SML rows and the SMF rows they
+     * reference of HUPO-PSI/mzTab-M
+     * examples/2.1/masster_0.16.11_MTBLS39_v2.1.mztab: an M+S+F file without
+     * identifications, so without database[1-n] and id_confidence_measure.
+     */
+    MASSTER_MTBLS39_TRIMMED_2_1("/metabolomics/", "masster-mtbls39-trimmed-2.1.mztab"),
+    /**
+     * The metadata section, the SFH header and the first 25 SMF rows of
+     * HUPO-PSI/mzTab-M
+     * examples/2.1/xcms+MsIO_0.0.11_MTBLS1820_onlySMF_v2.1.mztab
+     * (HUPO-PSI/mzTab-M@3da3bcf): the current xcms export, an M+F file
+     * (mzTab-M 2.1.0-M) with features only. The older 2.0 export of xcms is
+     * {@link #XCMS_EXAMPLE}.
+     */
+    XCMS_MSIO_MTBLS1820_ONLY_SMF_TRIMMED_2_1("/metabolomics/", "xcms-msio-0.0.11-MTBLS1820-onlySMF-trimmed-2.1.mztab");
 
     private final String resourcePathPrefix;
     private final String fileName;

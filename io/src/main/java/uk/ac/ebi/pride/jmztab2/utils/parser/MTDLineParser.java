@@ -132,8 +132,20 @@ public class MTDLineParser extends MZTabLineParser {
         // read, so that the rest of the file is validated as well
         MZTabError caseError = items[1].equals(caseSensitiveLabel(defineLabel))
             ? null : new MZTabError(FormatErrorType.MTDDefineLabel, lineNumber, items[1]);
+        // each key is defined once: a repeated indexed key overwrote the
+        // first value, or added a second one, without a message (#417). The
+        // repeated line is reported and ignored.
+        String key = repeatableKey(defineLabel);
+        if (key != null && definedKeys.contains(key)) {
+            errorList.add(new MZTabError(LogicalErrorType.DuplicationDefine,
+                lineNumber, items[1].trim()));
+            return;
+        }
         try {
             parseNormalMetadata(defineLabel, valueLabel);
+            if (key != null) {
+                definedKeys.add(key);
+            }
         } catch (UnknownKeyException e) {
             // an unknown key has no spelling to compare with (#92)
             caseError = null;
@@ -162,6 +174,31 @@ public class MTDLineParser extends MZTabLineParser {
         return new UnknownKeyException(new MZTabError(FormatErrorType.MTDUnknownKey,
             lineNumber, items[1].trim(),
             suggestion == null ? "" : " Did you mean \"" + suggestion + "\"?"));
+    }
+
+    /**
+     * The indexed keys read so far, in the form of {@link #repeatableKey}.
+     */
+    private final Set<String> definedKeys = new HashSet<>();
+
+    /**
+     * The key under which a repeated indexed key is detected: the lower-case
+     * key with its indexes as numbers, so that sample[01]-species[1] repeats
+     * sample[1]-species[1]. Null for a key that is not checked here: a key
+     * without index, which its handler checks; assay[1-n]-ms_run_ref, which
+     * the specification repeats for each MS run of the assay (mzTab-M 2.0
+     * field reference, assay[1-n]-ms_run_ref example); and the parameter
+     * lists protocol[1-n]-parameters, ms_run[1-n]-parameters and
+     * assay[1-n]-parameters of mzTab-M 2.1, whose lines jmzTab-m adds up
+     * (#253), so that a repeated line loses nothing.
+     */
+    static String repeatableKey(String lowerCaseLabel) {
+        if (!lowerCaseLabel.contains("[")
+            || lowerCaseLabel.endsWith("-" + Assay.JSON_PROPERTY_MS_RUN_REF)
+            || lowerCaseLabel.endsWith("-" + Assay.JSON_PROPERTY_PARAMETERS)) {
+            return null;
+        }
+        return lowerCaseLabel.replaceAll("\\[0*(\\d+)\\]", "[$1]");
     }
 
     /**
@@ -316,8 +353,15 @@ public class MTDLineParser extends MZTabLineParser {
             containsKey(id)) {
             context.addPublication(metadata, new Publication().id(id));
         }
-        // whitespace inside an item, e.g. "doi: 10.…", is removed while
-        // parsing (#250); spaces around "|" are fine
+        // "There MUST NOT be whitespace around the | and : separators"
+        // (mzTab-M 2.1 field reference, publication[n], l.268). The parser
+        // removes it, so it is a warning (Warn-1041) while the general
+        // whitespace rule is open upstream (HUPO-PSI/mzTab-M#175): around
+        // "|" once per value (#383), around ":" per item (#250)
+        if (hasWhitespaceAroundBar(valueLabel)) {
+            errorList.add(new MZTabError(FormatErrorType.ValueWhitespace,
+                lineNumber, Error_Header + defineLabel, valueLabel, "|"));
+        }
         for (String item : valueLabel.split("\\|")) {
             String pub = item.trim();
             int colon = pub.indexOf(MZTabConstants.COLON);
@@ -411,6 +455,13 @@ public class MTDLineParser extends MZTabLineParser {
         String valueLabel, MetadataElement element) throws MZTabException {
         IndexedElement indexedElement = parseIndexedElement(valueLabel, element);
         if (indexedElement == null) {
+            String elements = bareIndexesAsElements(valueLabel, element);
+            indexedElement = parseIndexedElement(elements, element);
+            if (indexedElement != null) {
+                reportBareIndexes(defineLabel, valueLabel, elements);
+            }
+        }
+        if (indexedElement == null) {
             MZTabError error = new MZTabError(FormatErrorType.IndexedElement,
                 lineNumber, Error_Header + defineLabel, valueLabel);
             throw new MZTabException(error);
@@ -427,12 +478,54 @@ public class MTDLineParser extends MZTabLineParser {
         String valueLabel, MetadataElement element) throws MZTabException {
         List<IndexedElement> indexedElementList = parseRefList(valueLabel,
             element);
+        if (indexedElementList.isEmpty()) {
+            String elements = bareIndexesAsElements(valueLabel, element);
+            indexedElementList = parseRefList(elements, element);
+            if (!indexedElementList.isEmpty()) {
+                reportBareIndexes(defineLabel, valueLabel, elements);
+            }
+        }
         if (indexedElementList == null || indexedElementList.isEmpty()) {
             MZTabError error = new MZTabError(FormatErrorType.IndexedElement,
                 lineNumber, Error_Header + defineLabel, valueLabel);
             throw new MZTabException(error);
         }
         return indexedElementList;
+    }
+
+    /**
+     * The field reference gives references to metadata elements the type
+     * Integer or Integer List, while its examples use the element form. Reads
+     * each bare number n of the "|" separated value as element[n] (#404).
+     *
+     * @return the value with element[n] for each bare n, or null if it has none
+     */
+    private static String bareIndexesAsElements(String valueLabel,
+        MetadataElement element) {
+        String value = parseString(valueLabel);
+        if (value == null) {
+            return null;
+        }
+        boolean bare = false;
+        List<String> items = new ArrayList<>();
+        for (String item : value.split(Pattern.quote(MZTabConstants.BAR_S), -1)) {
+            item = item.trim();
+            if (item.matches("\\d+")) {
+                bare = true;
+                item = element + "[" + item + "]";
+            }
+            items.add(item);
+        }
+        if (!bare) {
+            return null;
+        }
+        return String.join(MZTabConstants.BAR_S, items);
+    }
+
+    private void reportBareIndexes(String defineLabel, String valueLabel,
+        String elements) {
+        errorList.add(new MZTabError(FormatErrorType.BareIndexReference,
+            lineNumber, defineLabel, valueLabel, elements));
     }
 
     /**
@@ -451,13 +544,25 @@ public class MTDLineParser extends MZTabLineParser {
         Pattern pattern = Pattern.compile(MZTabConstants.REGEX_NORMAL_METADATA);
         Matcher matcher = pattern.matcher(defineLabel);
 
-        if (matcher.find()) {
+        // the whole key: with find(), a key such as title.x or
+        // sample[1]-custom[1]-x was read as its first part (#417)
+        if (matcher.matches() && matcher.group(9) == null) {
             // Stage 1: create Unit.
             MetadataElement element = MetadataElement.findElement(matcher.group(
                 1));
             if (element == null) {
                 throw unknownKey(matcher.group(1), Arrays.stream(MetadataElement.values())
                     .map(e -> (Object) e.getName()).toList());
+            }
+            // an element without properties was read from a key such as
+            // custom[1]-x as well (#417)
+            if (matcher.group(4) != null && WITHOUT_PROPERTIES.contains(element)) {
+                throw unknownKey(matcher.group(5), List.of());
+            }
+            // the inner index of e.g. sample[1]-species[1] is numbered 1..n
+            // like the element (#417); a repeated one is reported by parse
+            if (matcher.group(7) != null) {
+                checkIndex(defineLabel, matcher.group(7));
             }
 
             switch (element) {
@@ -547,10 +652,21 @@ public class MTDLineParser extends MZTabLineParser {
             }
 
         } else {
-            throw new MZTabException(new MZTabError(FormatErrorType.MTDLine,
-                lineNumber, line));
+            // not a key of the form element[n]-property[n] (#417)
+            throw unknownKey(defineLabel, List.of());
         }
     }
+
+    /**
+     * The elements whose key has no property: their handlers do not read one.
+     */
+    private static final Set<MetadataElement> WITHOUT_PROPERTIES = EnumSet.of(
+        MetadataElement.TITLE, MetadataElement.DESCRIPTION,
+        MetadataElement.SAMPLE_PROCESSING, MetadataElement.PUBLICATION,
+        MetadataElement.URI, MetadataElement.EXTERNAL_STUDY_URI,
+        MetadataElement.QUANTIFICATION_METHOD, MetadataElement.CUSTOM,
+        MetadataElement.DERIVATIZATION_AGENT,
+        MetadataElement.ID_CONFIDENCE_MEASURE);
 
     protected void handleIdConfidenceMeasure(String defineLabel, Matcher matcher,
         String valueLabel) throws MZTabException {
@@ -575,10 +691,14 @@ public class MTDLineParser extends MZTabLineParser {
                 FormatErrorType.MTDDefineLabel, lineNumber,
                 defineLabel));
         } else {
-            String[] colunitDef = valueLabel.split("=");
+            // only the first "=" separates the column name from the
+            // parameter, whose value may contain one
+            String[] colunitDef = valueLabel.split("=", 2);
             if (colunitDef.length != 2) {
                 errorList.add(new MZTabError(
                     FormatErrorType.InvalidColunitFormat, lineNumber, valueLabel));
+                // no parameter to read (#409)
+                return;
             }
             Parameter p = checkParameter(defineLabel, colunitDef[1]);
             String columnName = colunitDef[0];
@@ -1178,6 +1298,12 @@ public class MTDLineParser extends MZTabLineParser {
                 name(valueLabel));
         } else {
             switch (property) {
+                case MS_RUN_NAME:
+                    // MsRun.name of the schema, written by MsRunSerializer;
+                    // the field reference has no ms_run[1-n]-name yet
+                    // (#387, HUPO-PSI/mzTab-M#214)
+                    msRun = context.addMsRunName(metadata, id, valueLabel);
+                    break;
                 case MS_RUN_LOCATION:
                     // "null" MUST be used when the location is unknown
                     msRun = context.addMsRunLocation(metadata, id, checkURI(
@@ -1279,8 +1405,11 @@ public class MTDLineParser extends MZTabLineParser {
                         errorList.add(new MZTabError(FormatErrorType.DatabasePrefix,
                             lineNumber, Error_Header + defineLabel, valueLabel));
                     }
+                    // the null marker of the "no database" case is null in
+                    // the model, as in the tables (#288), and JSON null
+                    // (mzTab-M 2.1 format specification l.319) (#390)
                     database = context.addDatabasePrefix(metadata, id,
-                        valueLabel);
+                        MZTabConstants.NULL.equals(valueLabel) ? null : valueLabel);
                     break;
                 case DATABASE_VERSION:
                     database = context.addDatabaseVersion(metadata, id,
@@ -1379,17 +1508,28 @@ public class MTDLineParser extends MZTabLineParser {
                     }
                     break;
                 case ASSAY_MS_RUN_REF:
-                    indexedElement = checkIndexedElement(defineLabel, valueLabel,
-                        MetadataElement.MS_RUN);
-                    MsRun msRun = context.getMsRunMap().
-                        get(indexedElement.getId());
-                    if (msRun == null) {
-                        context.addForwardReference(new ForwardReference(
-                            lineNumber, defineLabel, valueLabel,
-                            MetadataElement.ASSAY, id,
-                            MetadataElement.MS_RUN, indexedElement.getId()));
+                    // one run per line; jmzTab-m up to 1.0.8 joined them with "|" (#406)
+                    List<IndexedElement> runRefs;
+                    if (valueLabel.contains(MZTabConstants.BAR_S)) {
+                        runRefs = checkIndexedElementList(defineLabel,
+                            valueLabel, MetadataElement.MS_RUN);
+                        errorList.add(new MZTabError(
+                            FormatErrorType.JoinedReferenceList, lineNumber,
+                            defineLabel, valueLabel));
                     } else {
-                        context.addAssayMsRun(metadata, id, msRun);
+                        runRefs = List.of(checkIndexedElement(defineLabel,
+                            valueLabel, MetadataElement.MS_RUN));
+                    }
+                    for (IndexedElement runRef : runRefs) {
+                        MsRun msRun = context.getMsRunMap().get(runRef.getId());
+                        if (msRun == null) {
+                            context.addForwardReference(new ForwardReference(
+                                lineNumber, defineLabel, valueLabel,
+                                MetadataElement.ASSAY, id,
+                                MetadataElement.MS_RUN, runRef.getId()));
+                        } else {
+                            context.addAssayMsRun(metadata, id, msRun);
+                        }
                     }
                     break;
                 case ASSAY_PROTOCOL_REFS:

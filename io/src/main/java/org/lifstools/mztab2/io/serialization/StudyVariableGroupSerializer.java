@@ -88,11 +88,11 @@ public class StudyVariableGroupSerializer extends StdSerializer<StudyVariableGro
             // Main line: MTD study_variable_group[id]  [cv, accession, name, value]
             addLineWithProperty(jg, Section.Metadata.getPrefix(), null,
                 studyVariableGroup, studyVariableGroup.getParameter());
-            // Mandatory description
+            // Optional description (#386), no line if null
             addLineWithProperty(jg, Section.Metadata.getPrefix(),
                 StudyVariableGroup.JSON_PROPERTY_DESCRIPTION,
                 studyVariableGroup, studyVariableGroup.getDescription());
-            // Optional STATO type parameter
+            // Optional type parameter, e.g. a STATO term
             addLineWithProperty(jg, Section.Metadata.getPrefix(),
                 StudyVariableGroup.JSON_PROPERTY_TYPE,
                 studyVariableGroup, studyVariableGroup.getType());

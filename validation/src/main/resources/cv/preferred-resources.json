@@ -100,6 +100,24 @@
       "scheme": "ISO_DATE",
       "releases": {"kind": "githubTags", "repo": "obi-ontology/obi", "tagPattern": "v{version}", "dates": "version"},
       "latest": {"kind": "githubLatestTag", "repo": "obi-ontology/obi", "tagPattern": "v{version}"}
+    },
+    "CHMO": {
+      "$comment": "The Chemical Methods Ontology (rsc-ontologies/rsc-cmo) from its tagged tree: every tag v<date> holds chmo.obo with data-version releases/<date>. Release assets exist only from v2026-05-28 on, and OBO Foundry's versioned PURL redirects to the tagged file. Checked 2026-12-12: https://raw.githubusercontent.com/rsc-ontologies/rsc-cmo/v2026-10-26/chmo.obo HTTP 206 (data-version releases/2026-10-26), also v2026-05-28, v2025-10-21 and v2025-01-22 HTTP 206; https://purl.obolibrary.org/obo/chmo/releases/2025-10-21/chmo.obo 302 to https://raw.githubusercontent.com/rsc-ontology/rsc-cmo/v2025-10-21/chmo.obo, HTTP 206.",
+      "labels": ["CHMO"],
+      "oboPrefix": "CHMO",
+      "location": {"format": "OBO", "urlTemplate": "https://raw.githubusercontent.com/rsc-ontologies/rsc-cmo/v{version}/chmo.obo"},
+      "scheme": "ISO_DATE",
+      "releases": {"kind": "githubTags", "repo": "rsc-ontologies/rsc-cmo", "tagPattern": "v{version}", "dates": "version"},
+      "latest": {"kind": "githubLatestTag", "repo": "rsc-ontologies/rsc-cmo", "tagPattern": "v{version}"}
+    },
+    "STATO": {
+      "$comment": "The Statistics Ontology (ISA-tools/stato) from its tagged tree, releases/<date>/stato.owl (RDF/XML) in tag v<date>; its owl:versionIRI is http://purl.obolibrary.org/obo/stato/releases/<date>/stato.owl. OBO Foundry's versioned PURL redirects to the same file on the moving dev branch, so the tag is used. The older tags v1.0 to v1.5 and v2013-04-05 and the release 2025-01-07 (no v) are outside the scheme. Checked 2026-12-12: https://raw.githubusercontent.com/ISA-tools/stato/v2026-04-20/releases/2026-04-20/stato.owl HTTP 206 (versionIRI .../releases/2026-04-20/stato.owl), also v2025-02-23 HTTP 206; https://purl.obolibrary.org/obo/stato/releases/2026-04-20/stato.owl 302 to https://raw.githubusercontent.com/ISA-tools/stato/dev/releases/2026-04-20/stato.owl, HTTP 206.",
+      "labels": ["STATO"],
+      "oboPrefix": "STATO",
+      "location": {"format": "OWL_RDFXML", "urlTemplate": "https://raw.githubusercontent.com/ISA-tools/stato/v{version}/releases/{version}/stato.owl"},
+      "scheme": "ISO_DATE",
+      "releases": {"kind": "githubTags", "repo": "ISA-tools/stato", "tagPattern": "v{version}", "dates": "version"},
+      "latest": {"kind": "githubLatestTag", "repo": "ISA-tools/stato", "tagPattern": "v{version}"}
     }
   }
 }

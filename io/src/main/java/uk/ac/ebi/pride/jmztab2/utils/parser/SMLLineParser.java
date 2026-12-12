@@ -119,6 +119,10 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                         case DATABASE_IDENTIFIER:
                             List<String> identifiers = checkStringList(column, target,
                                 MZTabConstants.BAR);
+                            // the identifier "must be preceded by the resource
+                            // description (prefix)", in lower case (mzTab-M 2.1
+                            // field reference of the SML database_identifier,
+                            // l.1367): a warning (#418)
                             checkDatabaseIdentifierPrefixes(column, identifiers);
                             smallMoleculeSummary.databaseIdentifier(identifiers);
                             break;
@@ -129,8 +133,16 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                             smallMoleculeSummary.inchi(inchis);
                             break;
                         case RELIABILITY:
-                            smallMoleculeSummary.reliability(checkString(column,
-                                target, false));
+                            // Nullable in mzTab-M, but a value is expected (#400).
+                            String reliability = checkString(column, target, true);
+                            if (reliability == null && target != null
+                                && MZTabConstants.NULL.equals(target.trim())) {
+                                errorList.add(new MZTabError(
+                                    LogicalErrorType.NullReliability, lineNumber,
+                                    String.valueOf(smallMoleculeSummary.getSmlId())).
+                                    column(column.getHeader()));
+                            }
+                            smallMoleculeSummary.reliability(reliability);
                             break;
                         case SMF_ID_REFS:
                             smallMoleculeSummary.smfIdRefs(checkIntegerList(
@@ -178,16 +190,8 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                         OptColumnMapping optColMapping = new OptColumnMapping();
                         optColMapping.identifier(columnName.substring(
                             MZTabConstants.OPT_PREFIX.length()));
-                        if (dataType.equals(String.class)) {
-                            optColMapping.value(checkString(column, target));
-                        } else if (dataType.equals(Double.class)) {
-                            optColMapping.value(Double.toString(checkDouble(
-                                column, target)));
-                        } else if (dataType.equals(MZBoolean.class)) {
-                            optColMapping.value(Boolean.toString(checkMZBoolean(
-                                column, target).
-                                toBoolean()));
-                        }
+                        // a null or invalid cell is stored as null (#407)
+                        optColMapping.value(checkOptColumnValue(column, target));
                         smallMoleculeSummary.addOptItem(optColMapping);
                     }
                 }

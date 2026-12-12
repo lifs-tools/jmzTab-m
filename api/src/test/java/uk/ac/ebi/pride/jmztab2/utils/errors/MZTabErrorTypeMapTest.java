@@ -64,7 +64,28 @@ public class MZTabErrorTypeMapTest {
         // + 1 format JsonTypeMismatch (1048, #285).
         // + 1 format MTDUnknownKey (1049, #92).
         // + 1 logical NoDatabaseVersion (2091, #403)
-        assertEquals(162, result.size());
+        // + 1 format BareIndexReference (1050, #404)
+        // + 1 logical NullReliability (2092, #400)
+        // + 1 format JoinedReferenceList (1051, #406)
+        // + 1 logical DuplicateRowId (2093, #413)
+        // + 1 format IntegerBelowMinimum (1052, #415)
+        // + 1 logical NegativeCharge (2094, #415)
+        // + 1 format OptColumnNameDot (1053, #419)
+        assertEquals(183, result.size());
+        // + 2 format InfinityValue (1056) and ScientificNotation (1057, #384)
+        assertEquals(183, result.size());
+        // + 1 format MTDDefineLabelCase (1058, #417)
+        // + 1 logical UndeclaredDatabasePrefix (2099, #418)
+        // + 1 format ColunitQuantificationColumnWarn (1059), 2 logical MsRunFormatPairing (2100) and ColunitQuantificationColumn (2101) (#421)
+        assertEquals(183, result.size());
+        assertEquals(183, result.size());
+        // + 1 format JoinedReferenceList (1051, #406)
+        // + 3 logical AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced (2095-2097, #382)
+        assertEquals(183, result.size());
+        // + 2 format ColumnOrder, OptionalColumnNotAtEnd (1054, 1055, #414)
+        // + 1 logical RelatedSpectrumUsiInvalid (2102, #389)
+        // + 1 logical StudyVariableGroupTypeNotStato (2103, #386)
+        assertEquals(183, result.size());
     }
     
 }

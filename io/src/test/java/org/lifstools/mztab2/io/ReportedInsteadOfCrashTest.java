@@ -109,7 +109,7 @@ public class ReportedInsteadOfCrashTest {
         String doi = "10.1002/(SICI)1097-0258(19980815/30)17:15/16<1661::AID-SIM968>3.0.CO;2-2";
         MzTabFileParser parser = parse(replace(
             "pubmed:29039908 | doi:10.1021/acs.analchem.7b03576",
-            "pubmed:29039908 | DOI:" + doi));
+            "pubmed:29039908 | doi:" + doi));
         assertFalse(parser.getErrorList().getErrorList().stream().
             anyMatch(err -> err.getType() == FormatErrorType.Publication),
             () -> parser.getErrorList().toString());

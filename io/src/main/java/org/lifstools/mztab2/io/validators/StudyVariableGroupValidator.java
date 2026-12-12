@@ -15,6 +15,7 @@
  */
 package org.lifstools.mztab2.io.validators;
 
+import org.lifstools.mztab2.io.serialization.ParameterConverter;
 import org.lifstools.mztab2.model.Metadata;
 import org.lifstools.mztab2.model.Parameter;
 import org.lifstools.mztab2.model.StudyVariable;
@@ -34,7 +35,8 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext;
 
 /**
  * Validates that each study_variable_group entry has the required fields, that
- * optional fields conform to spec constraints, and that its study_variable_refs
+ * optional fields conform to spec constraints (a type that is not a STATO term
+ * is a warning), and that its study_variable_refs
  * reference defined study variables. Once study variable groups are defined,
  * every study variable MUST belong to exactly one group.
  *
@@ -86,22 +88,23 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
                     + "\t<" + StudyVariableGroup.JSON_PROPERTY_NAME + ">").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
             }
 
-            if (svg.getDescription() == null || svg.getDescription().isEmpty()) {
-                errorList.add(new MZTabError(
-                    LogicalErrorType.NotDefineInMetadata, -1,
-                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
-                    + StudyVariableGroup.JSON_PROPERTY_DESCRIPTION).location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
-            }
+            // the description is optional: Mandatory False in the mzTab-M 2.1
+            // field reference (study_variable_group[n]-description), not
+            // required in the 2.1 JSON schema (#386)
 
-            // type MUST be from STATO if provided
+            // the type is optional (Mandatory False); the CV mapping lists
+            // STATO terms for it with MAY (study_variable_group_type_may), so
+            // another parameter is a warning (#386). The semantic validation
+            // reports nothing for such a type, as the rule's terms do not
+            // allow children, so this is the only message about it.
             if (svg.getType() != null
-                && (svg.getType().getCvLabel() == null
-                    || !STATO_CV_LABEL.equals(svg.getType().getCvLabel()))) {
+                && !STATO_CV_LABEL.equals(svg.getType().getCvLabel())) {
+                String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
+                    + StudyVariableGroup.JSON_PROPERTY_TYPE;
                 errorList.add(new MZTabError(
-                    LogicalErrorType.NotDefineInMetadata, -1,
-                    Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
-                    + StudyVariableGroup.JSON_PROPERTY_TYPE
-                    + " (MUST be a STATO ontology term, e.g. [STATO, STATO:0000252, categorical variable, ])").location(Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP)));
+                    LogicalErrorType.StudyVariableGroupTypeNotStato, -1, key,
+                    new ParameterConverter().convert(svg.getType())).
+                    location(Locations.metadataKey(key)));
             }
 
             // datatype MUST be one of the xsd: values if provided
@@ -209,9 +212,11 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
         try {
             switch (datatype) {
                 case "xsd:integer":
-                    return value.matches("[+-]?\\d+");
+                    return MZTabUtils.XS_INTEGER.matcher(value).matches();
                 case "xsd:decimal":
-                    return value.matches("[+-]?(\\d+(\\.\\d*)?|\\.\\d+)");
+                    // the same form as numbers of the tables, but strictly:
+                    // a declared xsd:decimal has no exponent and no INF (#384)
+                    return MZTabUtils.XS_DECIMAL.matcher(value).matches();
                 case "xsd:boolean":
                     return value.matches("true|false|1|0");
                 case "xsd:date":

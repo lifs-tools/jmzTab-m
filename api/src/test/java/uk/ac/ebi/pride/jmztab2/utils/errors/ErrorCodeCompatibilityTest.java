@@ -35,7 +35,12 @@ class ErrorCodeCompatibilityTest {
 
     /** The codes of the types that only jmzTab-m 1.0.x defines, with their keyword. */
     static final Map<Integer, String> ONLY_IN_1_0_X = Map.ofEntries(
-        entry(2090, "MzTab21Content")
+        entry(2090, "MzTab21Content"),
+        // an upper-case publication type: a warning by mzTab-M 2.0, Error-1014 here (#383)
+        entry(2098, "PublicationTypeCase"),
+        // database[n]-uri "null" of a database other than "no database": a
+        // warning by mzTab-M 2.0, valid here by the 2.1 example (#483)
+        entry(2104, "NullDatabaseUri")
     );
 
     @Test
