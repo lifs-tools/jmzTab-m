@@ -60,8 +60,11 @@ public class MzTabValidatingWriterTest {
             filter(m -> m.getCode().contains("Info-2052")).count(), messages.get().toString());
         Assertions.assertEquals(3, messages.get().stream().
             filter(m -> m.getCode().contains("Info-2057")).count(), messages.get().toString());
+        // its ms_run[2] has a format without id_format: one Warn-2100 (#421), left out below.
+        Assertions.assertEquals(1, messages.get().stream().
+            filter(m -> m.getCode().contains("2100")).count(), messages.get().toString());
         messages = Optional.of(messages.get().stream().
-            filter(m -> !m.getCode().contains("2072")).
+            filter(m -> !m.getCode().contains("2072") && !m.getCode().contains("2100")).
             filter(m -> m.getMessageType() == ValidationMessage.MessageTypeEnum.ERROR).
             collect(java.util.stream.Collectors.toList()));
         Assertions.assertEquals(4, messages.get().size(), messages.get().toString());

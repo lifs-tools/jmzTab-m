@@ -209,9 +209,11 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
         try {
             switch (datatype) {
                 case "xsd:integer":
-                    return value.matches("[+-]?\\d+");
+                    return MZTabUtils.XS_INTEGER.matcher(value).matches();
                 case "xsd:decimal":
-                    return value.matches("[+-]?(\\d+(\\.\\d*)?|\\.\\d+)");
+                    // the same form as numbers of the tables, but strictly:
+                    // a declared xsd:decimal has no exponent and no INF (#384)
+                    return MZTabUtils.XS_DECIMAL.matcher(value).matches();
                 case "xsd:boolean":
                     return value.matches("true|false|1|0");
                 case "xsd:date":

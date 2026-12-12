@@ -18,7 +18,6 @@ package org.lifstools.mztab2.cli;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.LoggerContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import org.lifstools.mztab2.cvmapping.local.LookupPolicy;
 import org.lifstools.mztab2.cvmapping.local.ResolvedVocabulary;
 import org.lifstools.mztab2.html.HtmlReportOptions;
@@ -27,6 +26,7 @@ import org.lifstools.mztab2.html.PlotlyMode;
 import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.io.MzTabNonValidatingWriter;
 import org.lifstools.mztab2.io.json.MzTabJsonReader;
+import org.lifstools.mztab2.io.json.MzTabJsonWriter;
 import org.lifstools.mztab2.io.upgrade.MzTabUpgrader;
 import org.lifstools.mztab2.io.upgrade.UpgradeCheck;
 import org.lifstools.mztab2.io.upgrade.UpgradeOptions;
@@ -990,7 +990,8 @@ public class MZTabCommandLine {
         }
         LOGGER.info("Writing mzTab object as json to {}", jsonFile.getAbsolutePath());
         try {
-            new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT).writeValue(jsonFile, mzTab);
+            // numbers without exponent, never "Infinity" (#384)
+            MzTabJsonWriter.createMapper().writeValue(jsonFile, mzTab);
             return false;
         } catch (IOException | RuntimeException ex) {
             // never "null": some exceptions have no message

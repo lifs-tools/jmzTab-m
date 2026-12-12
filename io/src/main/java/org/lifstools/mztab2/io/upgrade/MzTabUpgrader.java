@@ -37,6 +37,7 @@ import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.model.ValidationMessage;
 import org.lifstools.mztab2.model.ValidationMessage.MessageTypeEnum;
+import uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
@@ -46,7 +47,8 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
  * Upgrades an mzTab-M 2.0 file to mzTab-M 2.1 by editing only the lines that must
  * change. The upgraded file is written only if its validation has no Error and no
  * Warn that the input did not already have; warnings of the input that remain need
- * {@link UpgradeOptions#allowWarnings()}. The input file is never changed.
+ * {@link UpgradeOptions#allowWarnings()}, except Warn-1056 and Warn-1057 about the
+ * form of numbers, which the upgrade keeps (#384). The input file is never changed.
  */
 public final class MzTabUpgrader {
 
@@ -55,6 +57,15 @@ public final class MzTabUpgrader {
     private static final String CV_VERSION_UNAVAILABLE = "Error-3017";
     private static final RandomGenerator RANDOM = new SecureRandom();
     private static final Set<PosixFilePermission> OWNER_ONLY = PosixFilePermissions.fromString("rw-------");
+    /**
+     * Warn-1056 (INF) and Warn-1057 (scientific notation): numbers that mzTab-M 2.0
+     * and 2.1 alike do not support, but that are read while HUPO-PSI/mzTab-M#203 and
+     * #178 are open (#384). The upgrade keeps them as they are, so they are listed as
+     * warnings of the input but do not stop it.
+     */
+    static final Set<String> NUMBER_FORM_WARNINGS = Set.of(
+        "Warn-" + FormatErrorType.InfinityValue.getCode(),
+        "Warn-" + FormatErrorType.ScientificNotation.getCode());
     static final String WARNINGS_REMAIN
         = "warnings already in the input remain; --upgradeAllowWarnings writes the file anyway";
 
@@ -134,7 +145,9 @@ public final class MzTabUpgrader {
             // 6. compare it with the input
             Classification c = classify(in.messages(), out.messages());
             List<String> reasons = new ArrayList<>(c.reasons());
-            if (reasons.isEmpty() && !c.inputWarnings().isEmpty() && !options.allowWarnings()) {
+            boolean warningsRemain = c.inputWarnings().stream()
+                .anyMatch(w -> !NUMBER_FORM_WARNINGS.contains(MessageKey.of(w).code()));
+            if (reasons.isEmpty() && warningsRemain && !options.allowWarnings()) {
                 reasons.add(WARNINGS_REMAIN);
             }
             for (ValidationMessage warning : c.inputWarnings()) {
