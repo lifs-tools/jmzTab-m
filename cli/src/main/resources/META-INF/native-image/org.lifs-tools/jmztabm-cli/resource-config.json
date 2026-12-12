@@ -7,7 +7,6 @@
       {"pattern": "mappings/mzTab-M-mapping\\.xml"},
       {"pattern": "schema/CvMapping\\.xsd"},
       {"pattern": "schema/bindings\\.xjb"},
-      {"pattern": "schemas/.*\\.json"},
       {"pattern": "cv/.*\\.json"},
       {"pattern": "org/lifstools/mztab2/html/.*"},
       {"pattern": "ValidationMessages\\.properties"},
