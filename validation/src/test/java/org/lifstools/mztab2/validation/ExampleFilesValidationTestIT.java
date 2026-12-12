@@ -86,18 +86,20 @@ public class ExampleFilesValidationTestIT {
             // The structural/logical counts include Warn-2072 for every mzTab-M
             // 2.0 file (all but MTBLS263, which is 2.1): it is validated by the
             // rules of mzTab-M 2.1.
+            // The semantic Info counts include the three optional study variable
+            // group rules (study_variable_group_may, _type_may, _unit_may).
             // no evidence table: its three rules (ms_level, identification_method,
             // derivatized_form) and id_confidence_measure don't apply. The xcms
             // export has Warn-2072, Warn-2056 (M+S+F), Info-2057 and Error-2059
             // (SML rows without SMF_ID_REFS although an SMF section is present).
-            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 4, 11),
-            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 2, 6),
-            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 1, 11),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 2, 5),
-            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 2, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 2, 5),
-            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 2, 5),
-            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 2, 4),
+            Arguments.of(XCMS_EXAMPLE, MZTabErrorType.Level.Info, 4, 14),
+            Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Info, 2, 9),
+            Arguments.of(MTBLS263, MZTabErrorType.Level.Info, 1, 14),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 2, 8),
+            Arguments.of(STANDARDMIX_NEGATIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 2, 8),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTPOSITIONLEVEL, MZTabErrorType.Level.Info, 2, 8),
+            Arguments.of(STANDARDMIX_POSITIVE_EXPORTSPECIESLEVEL, MZTabErrorType.Level.Info, 2, 8),
+            Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Info, 2, 7),
             Arguments.of(GCXGC_MS_EXAMPLE, MZTabErrorType.Level.Warn, 1, 0),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Warn, 1, 0),
             Arguments.of(LIPIDOMICS_EXAMPLE, MZTabErrorType.Level.Error, 0, 0)
