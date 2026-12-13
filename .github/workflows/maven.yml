@@ -43,7 +43,7 @@ jobs:
         path: ~/.m2/wrapper
         key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
     - name: Restore Maven cache
-      uses: skjolber/maven-cache-github-action@v4.0.0
+      uses: skjolber/maven-cache-github-action@v4.0.1
       with:
         step: restore
     - name: Set Release version env variable
@@ -103,7 +103,7 @@ jobs:
         path: cli/target/jmztabm-cli-*-bin.zip
         if-no-files-found: error
     - name: Save Maven cache
-      uses: skjolber/maven-cache-github-action@v4.0.0
+      uses: skjolber/maven-cache-github-action@v4.0.1
       with:
         step: save
 
@@ -142,7 +142,7 @@ jobs:
           path: ~/.m2/wrapper
           key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Restore Maven cache
-        uses: skjolber/maven-cache-github-action@v4.0.0
+        uses: skjolber/maven-cache-github-action@v4.0.1
         with:
           step: restore
       - name: Cache Node and npm (HTML report viewer)
@@ -159,7 +159,7 @@ jobs:
         shell: bash
         run: ./mvnw -B -pl cli -am package -Pnative -DskipTests --file pom.xml
       - name: Save Maven cache
-        uses: skjolber/maven-cache-github-action@v4.0.0
+        uses: skjolber/maven-cache-github-action@v4.0.1
         with:
           step: save
       - name: Upload native binary
@@ -239,7 +239,7 @@ jobs:
           path: ~/.m2/wrapper
           key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Restore Maven cache
-        uses: skjolber/maven-cache-github-action@v4.0.0
+        uses: skjolber/maven-cache-github-action@v4.0.1
         with:
           step: restore
       - name: Verify with the network tests
