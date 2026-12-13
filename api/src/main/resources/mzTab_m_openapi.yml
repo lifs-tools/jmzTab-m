@@ -402,8 +402,9 @@ components:
         listed here. The field’s name and value MUST be separated by a tab
         character.
       x-mztab-example: |
-        MTD	mzTab-version	2.0.0-M
+        MTD	mzTab-version	2.1.0-M
         MTD	mzTab-ID	MTBL1234
+        MTD	mzTab-profile	M+S+F+E
         MTD	title	Effects of Rapamycin on metabolite profile
         ...
       # mzTab-M 2.1: quantification_method, database, the quantification
@@ -435,8 +436,7 @@ components:
             metabolomics (mzTab-M).
           pattern: ^\d{1}\.\d{1}\.\d{1}-[A-Z]{1}$
           x-mztab-example: |
-            MTD	mzTab-version	2.0.0-M
-            MTD	mzTab-version	2.0.1-M
+            MTD	mzTab-version	2.1.0-M
         mzTab-ID:
           type: string
           description: >
@@ -751,9 +751,9 @@ components:
 
             MTD	study_variable[1]-assay_refs	assay[1]| assay[2]| assay[3]
 
-            MTD	study_variable-average_function	[MS, MS:1002883, median, ]
+            MTD	study_variable[1]-average_function	[MS, MS:1002883, median, ]
 
-            MTD	study_variable-variation_function	[MS, MS:1002885, standard error, ]
+            MTD	study_variable[1]-variation_function	[MS, MS:1002885, standard error, ]
 
             MTD	study_variable[1]-description	Group B (spike-in 0.74 fmol/uL)
 
@@ -894,9 +894,9 @@ components:
             $ref: "#/components/schemas/ColumnParameterMapping"
           x-mztab-example: >
             COM	colunit for optional small molecule summary column with the name
-            'opt_global_cv_MS:MS:1002954_collisional_cross_sectional_area'
+            'opt_global_cv_MS:1002954_collisional_cross_sectional_area'
 
-            MTD	colunit-small_molecule	opt_global_cv_MS:MS:1002954_collisional_cross_sectional_area=[UO,UO:00003241, square angstrom,]
+            MTD	colunit-small_molecule	opt_global_cv_MS:1002954_collisional_cross_sectional_area=[UO, UO:0000324, square angstrom, ]
         colunit-small_molecule_feature:
           type: array
           description: Defines the used unit for a column in the small molecule feature
@@ -910,10 +910,10 @@ components:
             $ref: "#/components/schemas/ColumnParameterMapping"
           x-mztab-example: >
             COM	colunit for optional small molecule feature column with the name
-            'opt_ms_run[1]_cv_MS:MS:1002476_ion_mobility_drift_time' referencing
+            'opt_ms_run[1]_cv_MS:1002476_ion_mobility_drift_time' referencing
             ms_run[1]
 
-            MTD	colunit-small_molecule_feature	opt_ms_run[1]_cv_MS:MS:1002476_ion_mobility_drift_time=[UO,UO:0000031, minute,]
+            MTD	colunit-small_molecule_feature	opt_ms_run[1]_cv_MS:1002476_ion_mobility_drift_time=[UO,UO:0000031, minute,]
         colunit-small_molecule_evidence:
           type: array
           description: Defines the used unit for a column in the small molecule evidence
@@ -1275,9 +1275,9 @@ components:
             followed by the {identifier} of the object they reference: assay,
             study variable, MS run or “global” (if the value relates to all
             replicates). Column names MUST only contain the following
-            characters: ‘A’-‘Z’, ‘a’-‘z’, ‘0’-‘9’, ‘’, ‘-’, ‘[’, ‘]’, and ‘:’.
+            characters: ‘A’-‘Z’, ‘a’-‘z’, ‘0’-‘9’, ‘_’, ‘-’, ‘[’, ‘]’, and ‘:’.
             CV parameter accessions MAY be used for optional columns following
-            the format: opt{identifier}_cv_{accession}_\{parameter name}. Spaces
+            the format: opt_{identifier}_cv_{accession}_{parameter name}. Spaces
             within the parameter’s name MUST be replaced by ‘_’.
           x-mztab-example: |
             SMH	SML_ID	…	opt_assay[1]_my_value	…	opt_global_another_value
@@ -1459,9 +1459,9 @@ components:
             “opt_” followed by the {identifier} of the object they reference:
             assay, study variable, MS run or “global” (if the value relates to
             all replicates). Column names MUST only contain the following
-            characters: ‘A’-‘Z’, ‘a’-‘z’, ‘0’-‘9’, ‘’, ‘-’, ‘[’, ‘]’, and ‘:’.
+            characters: ‘A’-‘Z’, ‘a’-‘z’, ‘0’-‘9’, ‘_’, ‘-’, ‘[’, ‘]’, and ‘:’.
             CV parameter accessions MAY be used for optional columns following
-            the format: opt{identifier}_cv_{accession}_\{parameter name}. Spaces
+            the format: opt_{identifier}_cv_{accession}_{parameter name}. Spaces
             within the parameter’s name MUST be replaced by ‘_’.
           x-mztab-example: |
             SFH	SMF_ID	…	opt_assay[1]_my_value	…	opt_global_another_value
@@ -1727,9 +1727,9 @@ components:
             “opt_” followed by the {identifier} of the object they reference:
             assay, study variable, MS run or “global” (if the value relates to
             all replicates). Column names MUST only contain the following
-            characters: ‘A’-‘Z’, ‘a’-‘z’, ‘0’-‘9’, ‘’, ‘-’, ‘[’, ‘]’, and ‘:’.
+            characters: ‘A’-‘Z’, ‘a’-‘z’, ‘0’-‘9’, ‘_’, ‘-’, ‘[’, ‘]’, and ‘:’.
             CV parameter accessions MAY be used for optional columns following
-            the format: opt{identifier}_cv_{accession}_\{parameter name}. Spaces
+            the format: opt_{identifier}_cv_{accession}_{parameter name}. Spaces
             within the parameter’s name MUST be replaced by ‘_’.
           x-mztab-example: |
             SEH	SME_ID	…	opt_assay[1]_my_value	…	opt_global_another_value
@@ -2295,9 +2295,9 @@ components:
 
         MTD	study_variable[1]-assay_refs	assay[1]| assay[2]| assay[3]
 
-        MTD	study_variable-average_function	[MS, MS:1002883, median, ]
+        MTD	study_variable[1]-average_function	[MS, MS:1002883, median, ]
 
-        MTD	study_variable-variation_function	[MS, MS:1002885, standard error, ]
+        MTD	study_variable[1]-variation_function	[MS, MS:1002885, standard error, ]
 
         MTD	study_variable[1]-ms_run_refs	ms_run[1]| ms_run[2]
 
@@ -2622,9 +2622,9 @@ components:
         small_molecule-quantification_unit.
       x-mztab-example: >
         COM	colunit for optional small molecule summary column with the name
-        'opt_global_cv_MS:MS:1002954_collisional_cross_sectional_area'
+        'opt_global_cv_MS:1002954_collisional_cross_sectional_area'
 
-        MTD	colunit-small_molecule	opt_global_cv_MS:MS:1002954_collisional_cross_sectional_area=[UO,UO:00003241, square angstrom,]
+        MTD	colunit-small_molecule	opt_global_cv_MS:1002954_collisional_cross_sectional_area=[UO, UO:0000324, square angstrom, ]
       properties:
         column_name:
           type: string
@@ -2640,9 +2640,9 @@ components:
         These column headers MUST start with the prefix “opt_” followed by the
         {identifier} of the object they reference: assay, study variable, MS run
         or “global” (if the value relates to all replicates). Column names MUST
-        only contain the following characters: ‘A’-‘Z’, ‘a’-‘z’, ‘0’-‘9’, ‘’,
+        only contain the following characters: ‘A’-‘Z’, ‘a’-‘z’, ‘0’-‘9’, ‘_’,
         ‘-’, ‘[’, ‘]’, and ‘:’. CV parameter accessions MAY be used for optional
-        columns following the format: opt{identifier}_cv_{accession}_\{parameter
+        columns following the format: opt_{identifier}_cv_{accession}_{parameter
         name}. Spaces within the parameter’s name MUST be replaced by ‘_’.
       x-mztab-example: |
         SMH	SML_ID	…	opt_assay[1]_my_value	…	opt_global_another_value
