@@ -66,22 +66,6 @@ public class MTDLineValidateTest {
         parser.parse(1, "MTD\tmzTab-ver\t1.0 rc5", warnings);
         assertEquals(1, warnings.size(), warnings.toString());
         assertTrue(warnings.getError(0).getType() == FormatErrorType.MTDUnknownKey);
-
-//        try {
-//            parser.parse(1, "MTD\tmzTab-mode\tUnknow", errorList);
-//            assertTrue(false);
-//        } catch (MZTabException e) {
-//            assertTrue(e.getError().getType() == FormatErrorType.MZTabMode);
-//            LOGGER.debug(e.getMessage());
-//        }
-//
-//        try {
-//            parser.parse(1, "MTD\tmzTab-type\tUnknow", errorList);
-//            assertTrue(false);
-//        } catch (MZTabException e) {
-//            assertTrue(e.getError().getType() == FormatErrorType.MZTabType);
-//            LOGGER.debug(e.getMessage());
-//        }
     }
 
     @Test

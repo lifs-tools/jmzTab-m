@@ -71,22 +71,24 @@ public class MZTabErrorTypeMapTest {
         // + 1 format IntegerBelowMinimum (1052, #415)
         // + 1 logical NegativeCharge (2094, #415)
         // + 1 format OptColumnNameDot (1053, #419)
-        assertEquals(184, result.size());
+        // - 22 codes of mzTab 1.0 protein/peptide error types that no code path
+        // emits any more (#510); the catalogue keeps its numbering gaps
+        assertEquals(162, result.size());
         // + 2 format InfinityValue (1056) and ScientificNotation (1057, #384)
-        assertEquals(184, result.size());
+        assertEquals(162, result.size());
         // + 1 format MTDDefineLabelCase (1058, #417)
         // + 1 logical UndeclaredDatabasePrefix (2099, #418)
         // + 1 format ColunitQuantificationColumnWarn (1059), 2 logical MsRunFormatPairing (2100) and ColunitQuantificationColumn (2101) (#421)
-        assertEquals(184, result.size());
-        assertEquals(184, result.size());
+        assertEquals(162, result.size());
+        assertEquals(162, result.size());
         // + 1 format JoinedReferenceList (1051, #406)
         // + 3 logical AmbiguityCodeRequired, AmbiguityCodeSingleRef, SmeNotReferenced (2095-2097, #382)
-        assertEquals(184, result.size());
+        assertEquals(162, result.size());
         // + 2 format ColumnOrder, OptionalColumnNotAtEnd (1054, 1055, #414)
         // + 1 logical RelatedSpectrumUsiInvalid (2102, #389)
         // + 1 logical StudyVariableGroupTypeNotStato (2103, #386)
         // + 1 cross check CvTermNotRepeatable (3026, #456)
-        assertEquals(184, result.size());
+        assertEquals(162, result.size());
     }
     
 }
