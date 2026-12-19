@@ -433,16 +433,7 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
         Matcher matcher = pattern.matcher(abundanceHeader);
 
         if (matcher.find()) {
-//            String sectionName = matcher.group(1);
-//            if (sectionName != null &&
-//                    !(sectionName.equals(Section.Protein.getName()) && section != Section.Protein_Header) &&
-//                    !(sectionName.equals(Section.Peptide.getName()) && section != Section.Peptide_Header) &&
-//                    !(sectionName.equals(Section.Small_Molecule.getName()) && section != Section.Small_Molecule_Header)) {
                 return matcher.group(1);
-//            }
-
-//            MZTabError error = new MZTabError(FormatErrorType.AbundanceColumn, lineNumber, abundanceHeader);
-//            throw new MZTabException(error);
         } else {
             MZTabError error = new MZTabError(FormatErrorType.AbundanceColumn, lineNumber, abundanceHeader).column(column);
             throw new MZTabException(error);

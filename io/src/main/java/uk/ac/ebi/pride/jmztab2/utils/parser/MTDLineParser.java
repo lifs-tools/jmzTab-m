@@ -691,10 +691,10 @@ public class MTDLineParser extends MZTabLineParser {
     protected void handleColunit(String defineLabel, String valueLabel) throws MZTabErrorOverflowException {
         // In this stage, just store them into colUnitMap<defineLabel, valueLabel>.
         // after the section columns is created we will add the col unit.
-        if (!defineLabel.equals("colunit-protein")
-            && !defineLabel.equals("colunit-peptide")
-            && !defineLabel.equals("colunit-psm")
-            && !defineLabel.equals(Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE)
+        // #509: only the three mzTab-M small molecule colunit labels are
+        // valid; the mzTab 1.0 colunit-protein/-peptide/-psm labels are
+        // reported as MTDDefineLabel like any other unknown label
+        if (!defineLabel.equals(Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE)
             && !defineLabel.equals(
                 Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_EVIDENCE)
             && !defineLabel.equals(

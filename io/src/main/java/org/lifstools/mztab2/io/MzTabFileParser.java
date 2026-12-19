@@ -420,14 +420,9 @@ public class MzTabFileParser {
      */
     private @jakarta.annotation.Nullable Section getSection(String line) {
         String[] items = line.split("\\s*" + TAB + "\\s*"); // nosemgrep: mztab-tab-split-unsafe classification only, never cell values
-        Section section = Section.findSection(items[0].trim());
-        if (section == null) {
-            return null;
-        }
-        return switch (section) {
-            case Protein_Header, Protein, Peptide_Header, Peptide, PSM_Header, PSM -> null;
-            default -> section;
-        };
+        // #509: the mzTab 1.0 sections were removed from Section, so their
+        // prefixes resolve to null here like any other unknown prefix
+        return Section.findSection(items[0].trim());
     }
 
     /**

@@ -155,6 +155,50 @@ public class ValidatorCrashTest {
     }
 
     @Test
+    void mzTab10ColunitLabelsAreReportedAsUndefined() throws IOException {
+        // #509: the mzTab 1.0 colunit-protein/-peptide/-psm labels are not
+        // part of mzTab-M and are reported as MTDDefineLabel like any other
+        // unknown metadata label
+        String file = resource(GCXGC);
+        for (String label : List.of("colunit-protein", "colunit-peptide", "colunit-psm")) {
+            file = insertAfter(file, "MTD\tdatabase[2]-version",
+                "MTD\t" + label + "\tretention_time=[UO,UO:0000031, minute,]");
+        }
+
+        MzTabFileParser parser = parse(tempDir, file);
+
+        assertNoParserFailure(parser);
+        List<MZTabError> errors = errorsOf(parser, FormatErrorType.MTDDefineLabel);
+        assertEquals(3, errors.size(), messages(parser));
+        for (String label : List.of("colunit-protein", "colunit-peptide", "colunit-psm")) {
+            assertTrue(errors.stream().anyMatch(e -> e.getMessage().contains("\"" + label + "\"")),
+                label + " in " + messages(parser));
+        }
+    }
+
+    @Test
+    void mzTabMColunitLabelsAreAccepted() throws IOException {
+        // #509: the three mzTab-M colunit-small_molecule* labels remain valid
+        String file = resource(GCXGC);
+        file = insertAfter(file, "MTD\tdatabase[2]-version",
+            "MTD\tcolunit-small_molecule\ttheoretical_neutral_mass=[UO, UO:0000221, dalton, ]");
+        file = insertAfter(file, "MTD\tdatabase[2]-version",
+            "MTD\tcolunit-small_molecule_feature\texp_mass_to_charge=[MS, MS:1000040, m/z, ]");
+        file = insertAfter(file, "MTD\tdatabase[2]-version",
+            "MTD\tcolunit-small_molecule_evidence\texp_mass_to_charge=[MS, MS:1000040, m/z, ]");
+
+        MzTabFileParser parser = parse(tempDir, file);
+
+        assertNoParserFailure(parser);
+        assertTrue(errorsOf(parser, FormatErrorType.MTDDefineLabel).isEmpty(), messages(parser));
+        assertTrue(errorsOf(parser, FormatErrorType.ColUnit).isEmpty(), messages(parser));
+        assertTrue(errorsOf(parser, FormatErrorType.InvalidColunitFormat).isEmpty(), messages(parser));
+        assertEquals(1, parser.getMZTabFile().getMetadata().getColunitSmallMolecule().size());
+        assertEquals(1, parser.getMZTabFile().getMetadata().getColunitSmallMoleculeFeature().size());
+        assertEquals(1, parser.getMZTabFile().getMetadata().getColunitSmallMoleculeEvidence().size());
+    }
+
+    @Test
     void missingDatabaseLineIsReported() throws IOException {
         String file = removeLine(resource(GCXGC), "MTD\tdatabase[1]\t");
 

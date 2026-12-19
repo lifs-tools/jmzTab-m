@@ -22,9 +22,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.Test;
 import static uk.ac.ebi.pride.jmztab2.model.Section.Comment;
 import static uk.ac.ebi.pride.jmztab2.model.Section.Metadata;
-import static uk.ac.ebi.pride.jmztab2.model.Section.PSM_Header;
-import static uk.ac.ebi.pride.jmztab2.model.Section.Peptide_Header;
-import static uk.ac.ebi.pride.jmztab2.model.Section.Protein_Header;
 import static uk.ac.ebi.pride.jmztab2.model.Section.Small_Molecule_Evidence_Header;
 import static uk.ac.ebi.pride.jmztab2.model.Section.Small_Molecule_Feature_Header;
 import static uk.ac.ebi.pride.jmztab2.model.Section.Small_Molecule_Header;
@@ -43,7 +40,8 @@ public class SectionTest {
      */
     @Test
     public void testValues() {
-        assertEquals(14, Section.values().length);
+        // #509: the six mzTab 1.0 protein/peptide/PSM sections are removed
+        assertEquals(8, Section.values().length);
     }
 
     /**
@@ -53,15 +51,6 @@ public class SectionTest {
     public void testGetPrefix() {
         assertEquals("COM", Section.Comment.getPrefix());
         assertEquals("MTD", Section.Metadata.getPrefix());
-
-        assertEquals("PRH", Section.Protein_Header.getPrefix());
-        assertEquals("PRT", Section.Protein.getPrefix());
-
-        assertEquals("PEH", Section.Peptide_Header.getPrefix());
-        assertEquals("PEP", Section.Peptide.getPrefix());
-
-        assertEquals("PSH", Section.PSM_Header.getPrefix());
-        assertEquals("PSM", Section.PSM.getPrefix());
 
         assertEquals("SMH", Section.Small_Molecule_Header.getPrefix());
         assertEquals("SML", Section.Small_Molecule.getPrefix());
@@ -81,15 +70,6 @@ public class SectionTest {
         assertEquals(0, Section.Comment.getLevel());
         assertEquals(1, Section.Metadata.getLevel());
 
-        assertEquals(2, Section.Protein_Header.getLevel());
-        assertEquals(3, Section.Protein.getLevel());
-
-        assertEquals(4, Section.Peptide_Header.getLevel());
-        assertEquals(5, Section.Peptide.getLevel());
-
-        assertEquals(6, Section.PSM_Header.getLevel());
-        assertEquals(7, Section.PSM.getLevel());
-
         assertEquals(8, Section.Small_Molecule_Header.getLevel());
         assertEquals(9, Section.Small_Molecule.getLevel());
 
@@ -107,6 +87,18 @@ public class SectionTest {
     public void testFindSection_int() {
         for (Section s : Section.values()) {
             Assertions.assertEquals(s, Section.findSection(s.getLevel()));
+        }
+    }
+
+    /**
+     * The mzTab 1.0 section levels 2..7 were removed with their sections
+     * (#509): they resolve to null like any other unknown level.
+     */
+    @Test
+    public void testFindSection_int_mzTab10LevelsAreNull() {
+        for (int level = 2; level <= 7; level++) {
+            Assertions.assertNull(Section.findSection(level),
+                "level " + level);
         }
     }
 
@@ -149,9 +141,6 @@ public class SectionTest {
     public void testIsHeader() {
         for (Section s : Section.values()) {
             switch (s) {
-                case PSM_Header:
-                case Peptide_Header:
-                case Protein_Header:
                 case Small_Molecule_Evidence_Header:
                 case Small_Molecule_Feature_Header:
                 case Small_Molecule_Header:
@@ -170,9 +159,6 @@ public class SectionTest {
     public void testIsData() {
         for (Section s : Section.values()) {
             switch (s) {
-                case PSM_Header:
-                case Peptide_Header:
-                case Protein_Header:
                 case Small_Molecule_Evidence_Header:
                 case Small_Molecule_Feature_Header:
                 case Small_Molecule_Header:
@@ -191,21 +177,6 @@ public class SectionTest {
      */
     @Test
     public void testToHeaderSection() {
-        Assertions.assertEquals(Section.Peptide_Header, Section.toHeaderSection(
-            Section.Peptide));
-        Assertions.assertEquals(Section.Peptide_Header, Section.toHeaderSection(
-            Section.Peptide_Header));
-
-        Assertions.assertEquals(Section.Protein_Header, Section.toHeaderSection(
-            Section.Protein));
-        Assertions.assertEquals(Section.Protein_Header, Section.toHeaderSection(
-            Section.Protein_Header));
-
-        Assertions.assertEquals(Section.PSM_Header, Section.toHeaderSection(
-            Section.PSM));
-        Assertions.assertEquals(Section.PSM_Header, Section.toHeaderSection(
-            Section.PSM_Header));
-
         Assertions.assertEquals(Section.Small_Molecule_Header, Section.
             toHeaderSection(
                 Section.Small_Molecule));
@@ -228,6 +199,7 @@ public class SectionTest {
                 Section.Small_Molecule_Feature_Header));
 
         Assertions.assertNull(Section.toHeaderSection(Section.Comment));
+        Assertions.assertNull(Section.toHeaderSection(Section.Metadata));
     }
 
     /**
@@ -235,21 +207,6 @@ public class SectionTest {
      */
     @Test
     public void testToDataSection() {
-        Assertions.assertEquals(Section.Peptide, Section.toDataSection(
-            Section.Peptide));
-        Assertions.assertEquals(Section.Peptide, Section.toDataSection(
-            Section.Peptide_Header));
-
-        Assertions.assertEquals(Section.Protein, Section.toDataSection(
-            Section.Protein));
-        Assertions.assertEquals(Section.Protein, Section.toDataSection(
-            Section.Protein_Header));
-
-        Assertions.assertEquals(Section.PSM, Section.toDataSection(
-            Section.PSM));
-        Assertions.assertEquals(Section.PSM, Section.toDataSection(
-            Section.PSM_Header));
-
         Assertions.assertEquals(Section.Small_Molecule, Section.toDataSection(
             Section.Small_Molecule));
         Assertions.assertEquals(Section.Small_Molecule, Section.toDataSection(
@@ -270,6 +227,7 @@ public class SectionTest {
                 Section.Small_Molecule_Feature_Header));
 
         Assertions.assertNull(Section.toDataSection(Section.Comment));
+        Assertions.assertNull(Section.toDataSection(Section.Metadata));
     }
 
     /**
@@ -284,24 +242,6 @@ public class SectionTest {
 
         Assertions.assertEquals(Section.Metadata, Section.findSection("metadata"));
         Assertions.assertEquals(Section.Metadata, Section.findSection("MTD"));
-
-        Assertions.assertEquals(Section.PSM, Section.findSection("psm"));
-        Assertions.assertEquals(Section.PSM, Section.findSection("PSM"));
-        Assertions.assertEquals(Section.PSM_Header, Section.
-            findSection("psm_header"));
-        Assertions.assertEquals(Section.PSM_Header, Section.findSection("PSH"));
-
-        Assertions.assertEquals(Section.Peptide, Section.findSection("peptide"));
-        Assertions.assertEquals(Section.Peptide, Section.findSection("PEP"));
-        Assertions.assertEquals(Section.Peptide_Header, Section.findSection(
-            "peptide_header"));
-        Assertions.assertEquals(Section.Peptide_Header, Section.findSection("PEH"));
-
-        Assertions.assertEquals(Section.Protein, Section.findSection("protein"));
-        Assertions.assertEquals(Section.Protein, Section.findSection("PRT"));
-        Assertions.assertEquals(Section.Protein_Header, Section.findSection(
-            "protein_header"));
-        Assertions.assertEquals(Section.Protein_Header, Section.findSection("PRH"));
 
         Assertions.assertEquals(Section.Small_Molecule, Section.findSection(
             "small_molecule"));
@@ -328,6 +268,38 @@ public class SectionTest {
             findSection("small_molecule_evidence_header"));
         Assertions.assertEquals(Section.Small_Molecule_Evidence_Header, Section.
             findSection("SEH"));
+    }
+
+    /**
+     * The mzTab 1.0 protein/peptide/PSM sections were removed (#509): their
+     * prefixes and names resolve to null like any other unknown key, while
+     * the mzTab-M prefixes still resolve.
+     */
+    @Test
+    public void testFindSection_String_mzTab10SectionsAreNull() {
+        for (String key : new String[]{
+            "PRH", "PRT", "PEH", "PEP", "PSH", "PSM",
+            "prh", "prt", "peh", "pep", "psh", "psm",
+            "protein", "peptide", "psm",
+            "protein_header", "peptide_header", "psm_header"}) {
+            Assertions.assertNull(Section.findSection(key), key);
+        }
+
+        // the mzTab-M sections still resolve by prefix and by name
+        Assertions.assertEquals(Section.Comment, Section.findSection("COM"));
+        Assertions.assertEquals(Section.Metadata, Section.findSection("MTD"));
+        Assertions.assertEquals(Section.Small_Molecule_Header,
+            Section.findSection("SMH"));
+        Assertions.assertEquals(Section.Small_Molecule,
+            Section.findSection("SML"));
+        Assertions.assertEquals(Section.Small_Molecule_Feature_Header,
+            Section.findSection("SFH"));
+        Assertions.assertEquals(Section.Small_Molecule_Feature,
+            Section.findSection("SMF"));
+        Assertions.assertEquals(Section.Small_Molecule_Evidence_Header,
+            Section.findSection("SEH"));
+        Assertions.assertEquals(Section.Small_Molecule_Evidence,
+            Section.findSection("SME"));
     }
 
 }

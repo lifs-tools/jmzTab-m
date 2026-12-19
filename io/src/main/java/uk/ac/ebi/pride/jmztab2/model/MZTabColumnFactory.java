@@ -94,7 +94,7 @@ public class MZTabColumnFactory {
 
         if (section == null) {
             throw new IllegalArgumentException(
-                "Section should use Protein_Header, Peptide_Header, PSM_Header, Small_Molecule_Header, Small_Molecule_Feature_Header, or Small_Molecule_Evidence_Header.");
+                "Section should use Small_Molecule_Header, Small_Molecule_Feature_Header, or Small_Molecule_Evidence_Header (#509: the mzTab 1.0 sections were removed).");
         }
 
         MZTabColumnFactory factory = new MZTabColumnFactory(section);

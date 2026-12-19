@@ -19,8 +19,8 @@ import org.lifstools.mztab2.io.serialization.Serializers;
 import org.lifstools.mztab2.model.IndexedElement;
 
 /**
- * Define a column header which used in {@link uk.ac.ebi.pride.jmztab2.model.Section#Protein_Header}, {@link uk.ac.ebi.pride.jmztab2.model.Section#Peptide_Header},
- * {@link uk.ac.ebi.pride.jmztab2.model.Section#PSM_Header}, or {@link uk.ac.ebi.pride.jmztab2.model.Section#Small_Molecule_Header}. There are two kinds of columns: stable column
+ * Define a column header which used in {@link uk.ac.ebi.pride.jmztab2.model.Section#Small_Molecule_Header}
+ * (and the feature/evidence header sections). There are two kinds of columns: stable column
  * and optional column. Stable column has stable position and header name, while optional column not.
  * {@link uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory} used to create and maintain these column objects.
  *
@@ -239,9 +239,8 @@ public class MZTabColumn implements IMZTabColumn {
     }
 
     /**
-     * Create a optional column for {@link Section#Protein_Header}, {@link Section#Peptide_Header},
-     * {@link Section#PSM_Header}, {@link Section#Small_Molecule_Header}, {@link Section#Small_Molecule_Feature_Header},
-     * or {@link Section#Small_Molecule_Evidence_Header}.
+     * Create a optional column for {@link Section#Small_Molecule_Header}, {@link Section#Small_Molecule_Feature_Header},
+     * or {@link Section#Small_Molecule_Evidence_Header} (the mzTab 1.0 sections were removed in #509).
      *
      * Notice: this function only used to create stable order optional column, such as  num_psms_ms_run[1-n] and so on.
      * Not used to create {@link AbundanceColumn}, {@link OptionColumn} and {@link ParameterOptionColumn}.
@@ -260,15 +259,6 @@ public class MZTabColumn implements IMZTabColumn {
 
         IMZTabColumn optionColumn = null;
         switch (section) {
-//            case Protein_Header:
-//                optionColumn = new ProteinColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);
-//                break;
-//            case Peptide_Header:
-//                optionColumn = new PeptideColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);
-//                break;
-//            case PSM_Header:
-//                optionColumn = new PSMColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);
-//                break;
             case Small_Molecule_Header:
                 optionColumn = new SmallMoleculeColumn(column.getName(), column.getDataType(), column.isOptional(), column.getOrder(), id);
                 break;
