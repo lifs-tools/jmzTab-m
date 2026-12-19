@@ -66,9 +66,17 @@ public final class CrossCheckErrorType extends MZTabErrorType {
     /** Constant <code>Smiles</code>: a SMILES that is not well-formed (#250). */
     public static final MZTabErrorType Smiles = createWarn(Category.CrossCheck, "Smiles");
 
+    /**
+     * Constant <code>CvTermNotRepeatable</code>: a term that a mapping rule
+     * marks as not repeatable is reported more than once in one element of
+     * the rule's scope (#456). A warning for a MUST or SHOULD rule, an info
+     * for a MAY rule: the limit is the mapping's, not the specification's.
+     */
+    public static final MZTabErrorType CvTermNotRepeatable = createWarn(Category.CrossCheck, "CvTermNotRepeatable");
+
     private static final MZTabErrorType[] VALUES = {
         Species, CvTermNotAllowed, CvTermRequired, CvTermRecommended, CvTermOptional, CvTermNotInRule, RulePointerObjectNullRequired, RulePointerObjectNullRecommended, RulePointerObjectNullOptional,
-        CvTermXor, CvTermMalformed, CvUndefinedInMetadata, CvUnused, SemanticValidationException, CvAccessionMalformed, Smiles
+        CvTermXor, CvTermMalformed, CvUndefinedInMetadata, CvUnused, SemanticValidationException, CvAccessionMalformed, Smiles, CvTermNotRepeatable
     };
     
     public static MZTabErrorType[] getValues() {
