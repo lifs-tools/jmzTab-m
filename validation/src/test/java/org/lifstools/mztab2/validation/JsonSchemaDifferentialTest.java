@@ -61,6 +61,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the writer, the model annotations, or the specification's schema is
  * wrong, and which one is a specification question, not something this
  * test decides.</p>
+ *
+ * <p>Limitation: the HUPO-PSI schema uses custom keywords the validator
+ * does not know ({@code allow_multiple}, {@code column_value_field},
+ * {@code ignore}, {@code list_concatenation_str}, {@code multiple_columns},
+ * {@code mztab_example}, {@code non_indexed_list_value},
+ * {@code object_level_value}, {@code referenced_field_name},
+ * {@code referenced_section}, {@code validation_policy}). It logs an
+ * {@code UnknownKeywordFactory} warning for each at schema load and skips
+ * whatever is expressed only through them, so this test cannot catch
+ * violations of those keywords — it checks the standard JSON Schema
+ * keywords only. A conformance check, not a complete one.</p>
  */
 public class JsonSchemaDifferentialTest {
 
