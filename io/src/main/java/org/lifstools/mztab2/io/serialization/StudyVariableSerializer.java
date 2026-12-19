@@ -60,7 +60,7 @@ public class StudyVariableSerializer extends StdSerializer<StudyVariable> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public StudyVariableSerializer(Class<StudyVariable> t) {
+    public StudyVariableSerializer(@jakarta.annotation.Nullable Class<StudyVariable> t) {
         super(t);
     }
 

@@ -209,9 +209,11 @@ public class Serializers {
     public static <T extends Object> void addIndexedLine(
             JsonGenerator jg, SerializerProvider sp, String prefix,
             Object element,
-            List<T> indexedElementList) throws IOException {
-        Optional<List<T>> iel = Optional.ofNullable(indexedElementList);
-        if (!iel.isPresent() || indexedElementList.isEmpty()) {
+            @jakarta.annotation.Nullable List<T> indexedElementList) throws IOException {
+        // direct null check (instead of Optional.ofNullable) so that NullAway
+        // can see that indexedElementList is non-null after this guard;
+        // behavior is identical: null or empty list writes nothing
+        if (indexedElementList == null || indexedElementList.isEmpty()) {
 
             log.debug(
                     "Skipping null or empty indexed element list values for {}",
@@ -782,7 +784,7 @@ public class Serializers {
      * fails.
      */
     public static void writeObject(IMZTabColumn column, JsonGenerator jg,
-            SerializerProvider sp, Object value) throws IOException {
+            SerializerProvider sp, @jakarta.annotation.Nullable Object value) throws IOException {
         writeObject(column.getHeader(), jg, sp, value);
     }
 
@@ -796,7 +798,7 @@ public class Serializers {
      * @param elements a {@link java.util.List} object.
      */
     public static void writeAsNumberArray(IMZTabColumn column, JsonGenerator jg,
-            List<? extends Number> elements) throws IOException {
+            @jakarta.annotation.Nullable List<? extends Number> elements) throws IOException {
         writeAsNumberArray(column.getHeader(), jg, elements);
     }
 
@@ -809,7 +811,7 @@ public class Serializers {
      * @param elements a {@link java.util.List} object.
      */
     public static void writeAsNumberArray(String columnName, JsonGenerator jg,
-            List<? extends Number> elements) throws IOException {
+            @jakarta.annotation.Nullable List<? extends Number> elements) throws IOException {
         if (elements == null) {
             jg.writeNullField(columnName);
         } else {
@@ -835,7 +837,7 @@ public class Serializers {
      * @param elements a {@link java.util.List} object.
      */
     public static void writeAsStringArray(IMZTabColumn column, JsonGenerator jg,
-            List<String> elements) throws IOException {
+            @jakarta.annotation.Nullable List<String> elements) throws IOException {
         writeAsStringArray(column.getHeader(), jg, elements);
     }
 
@@ -877,7 +879,7 @@ public class Serializers {
      * @param elements a {@link java.util.List} object.
      */
     public static void writeAsStringArray(String columnName, JsonGenerator jg,
-            List<String> elements) throws IOException {
+            @jakarta.annotation.Nullable List<String> elements) throws IOException {
         if (elements == null) {
             jg.writeNullField(columnName);
         } else {
@@ -909,7 +911,7 @@ public class Serializers {
      * fails.
      */
     public static void writeNumber(String columnName, JsonGenerator jg,
-            Integer value) throws IOException {
+            @jakarta.annotation.Nullable Integer value) throws IOException {
         if (value == null) {
             jg.writeNullField(columnName);
         } else {
@@ -929,7 +931,7 @@ public class Serializers {
      * fails.
      */
     public static void writeNumber(IMZTabColumn column, JsonGenerator jg,
-            Integer value) throws IOException {
+            @jakarta.annotation.Nullable Integer value) throws IOException {
         writeNumber(column.getHeader(), jg, value);
     }
 
@@ -1018,7 +1020,7 @@ public class Serializers {
      * fails.
      */
     public static void writeOptColumnMappings(
-            List<OptColumnMapping> optColumnMappings,
+            @jakarta.annotation.Nullable List<OptColumnMapping> optColumnMappings,
             JsonGenerator jg, SerializerProvider sp) throws IOException {
         Set<String> written = new HashSet<>();
         for (OptColumnMapping ocm : Optional.ofNullable(

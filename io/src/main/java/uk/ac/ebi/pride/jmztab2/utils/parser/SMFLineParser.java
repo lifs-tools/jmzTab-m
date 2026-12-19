@@ -45,6 +45,7 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
  */
 public class SMFLineParser extends MZTabDataLineParser<SmallMoleculeFeature> {
 
+    @jakarta.annotation.Nullable
     private SmallMoleculeFeature smallMoleculeFeature;
 
     /**
@@ -105,9 +106,13 @@ public class SMFLineParser extends MZTabDataLineParser<SmallMoleculeFeature> {
                                     checkData(column, target, true))));
                             break;
                         case EXP_MASS_TO_CHARGE:
-                            smallMoleculeFeature.expMassToCharge(
-                                checkDouble(column, checkData(column, target,
-                                    false)));
+                            // a missing or invalid value is reported by
+                            // checkDouble; the field keeps its null default
+                            Double expMassToCharge = checkDouble(column, checkData(column, target,
+                                false));
+                            if (expMassToCharge != null) {
+                                smallMoleculeFeature.expMassToCharge(expMassToCharge);
+                            }
                             break;
                         case ISOTOPOMER:
                             smallMoleculeFeature.isotopomer(checkParameter(
@@ -138,16 +143,24 @@ public class SMFLineParser extends MZTabDataLineParser<SmallMoleculeFeature> {
                                     column, target));
                             break;
                         case SMF_ID:
-                            smallMoleculeFeature.smfId(checkInteger(
-                                column, checkData(column, target, false)));
+                            // a missing or invalid id is reported by
+                            // checkInteger; the field keeps its null default
+                            Integer smfId = checkInteger(column, checkData(column, target, false));
+                            if (smfId != null) {
+                                smallMoleculeFeature.smfId(smfId);
+                            }
                             break;
                     }
 
                 } else if (column instanceof AbundanceColumn) {
+                    // a "null" cell is a missing value at its position and is
+                    // stored as a null element (#381); the model add*Item
+                    // parameters are not annotated @Nullable, hence the
+                    // pass-through
                     if (columnName.startsWith(
                         SmallMoleculeFeature.JSON_PROPERTY_ABUNDANCE_ASSAY)) {
-                        smallMoleculeFeature.addAbundanceAssayItem(checkDouble(
-                            column, target));
+                        smallMoleculeFeature.addAbundanceAssayItem(passNullable(
+                            checkDouble(column, target)));
                     }
                 } else if (column instanceof OptionColumn) {
                     if (columnName.startsWith(MZTabConstants.OPT_PREFIX)) {

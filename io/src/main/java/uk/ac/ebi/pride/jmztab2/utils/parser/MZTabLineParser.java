@@ -37,22 +37,31 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabException;
 public class MZTabLineParser {
 
     protected int lineNumber;
+    /**
+     * The section of the line being parsed, null when its prefix is not one
+     * of mzTab-M: {@link #parse(int, String, MZTabErrorList)} reports the
+     * prefix as {@link FormatErrorType#LinePrefix} and leaves the field null.
+     */
+    @jakarta.annotation.Nullable
     protected Section section;
-    protected String line;
+    // assigned by parse(int, String, MZTabErrorList) before any use; the
+    // non-null defaults keep the @NonNull contract between construction and
+    // the first parse call
+    protected String line = "";
 
     /**
      * based on TAB char to split raw line into String array.
      */
-    protected String[] items;
+    protected String[] items = new String[0];
 
     /**
      * The cells of the line as written, with the whitespace around their
      * values; the same positions as {@link #items}.
      */
-    protected String[] rawItems;
+    protected String[] rawItems = new String[0];
 
     protected final MZTabParserContext context;
-    protected MZTabErrorList errorList;
+    protected MZTabErrorList errorList = new MZTabErrorList();
     
     /**
      * <p>Constructor for MZTabLineParser.</p>
@@ -94,6 +103,36 @@ public class MZTabLineParser {
             MZTabError error = new MZTabError(FormatErrorType.LinePrefix, lineNumber, items[0]);
             this.errorList.add(error);
         }
+    }
+
+    /**
+     * The section of the line being parsed. Null only when the line prefix is
+     * not one of mzTab-M, which the file parser reports before dispatching
+     * the line to a line parser; the subclass logic that runs after a
+     * successful dispatch states the invariant with this method.
+     *
+     * @return the section, never null on the dispatched paths.
+     */
+    protected Section requireSection() {
+        return java.util.Objects.requireNonNull(section,
+            "the line prefix was validated before the line parser was dispatched");
+    }
+
+    /**
+     * Passes a possibly null value through to a callee whose parameter is not
+     * annotated {@code @Nullable} although it accepts null by design: the
+     * {@link MZTabParserContext} add* methods store a null for a missing
+     * value (e.g. an invalid URI reported by the caller, the "no database"
+     * prefix), and the model add*Item methods store a null element for a
+     * missing value at its position (#381). Those parameters are outside the
+     * editable file set, so the pass-through carries the suppression (#292).
+     *
+     * @param value the value, may be null.
+     * @return the value, unchanged.
+     */
+    @SuppressWarnings("NullAway")
+    protected static <T> T passNullable(@jakarta.annotation.Nullable T value) {
+        return value;
     }
 
     /**
@@ -142,7 +181,8 @@ public class MZTabLineParser {
      * @return the error, if any, for the caller to add.
      */
     protected static java.util.Optional<MZTabError> checkParameterAccession(
-        int lineNumber, String field, org.lifstools.mztab2.model.Parameter param) {
+        int lineNumber, String field,
+        @jakarta.annotation.Nullable org.lifstools.mztab2.model.Parameter param) {
         if (param == null || param.getCvAccession() == null
             || param.getCvAccession().isEmpty()) {
             return java.util.Optional.empty();

@@ -47,7 +47,7 @@ public class SampleProcessingSerializer extends StdSerializer<SampleProcessing> 
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public SampleProcessingSerializer(Class<SampleProcessing> t) {
+    public SampleProcessingSerializer(@jakarta.annotation.Nullable Class<SampleProcessing> t) {
         super(t);
     }
     

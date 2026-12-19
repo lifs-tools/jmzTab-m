@@ -75,7 +75,7 @@ public class SEHLineParser extends MZTabHeaderLineParser {
                     try {
                         column = SmallMoleculeEvidenceColumn.Stable.columnFor(header);
                     } catch(IllegalArgumentException ex) {
-                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));
+                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,requireSection().getName()).column(header));
                     }
                 }
 
@@ -142,11 +142,17 @@ public class SEHLineParser extends MZTabHeaderLineParser {
             mandatoryColumnHeaders.add(col.getName());
         }
 
-        IntStream.range(0, metadata.getIdConfidenceMeasure().size()).
-        forEachOrdered(i ->
-        {
-            mandatoryColumnHeaders.add(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE+"["+(i+1)+"]");
-        });
+        // the id_confidence_measure definitions of the metadata, null when
+        // none was defined; the columns referencing them were already
+        // reported by checkIdConfidenceMeasure, so validation goes on
+        List<Parameter> measures = metadata.getIdConfidenceMeasure();
+        if (measures != null) {
+            IntStream.range(0, measures.size()).
+            forEachOrdered(i ->
+            {
+                mandatoryColumnHeaders.add(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE+"["+(i+1)+"]");
+            });
+        }
 
         checkMandatoryColumns(mandatoryColumnHeaders);
     }

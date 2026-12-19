@@ -68,7 +68,7 @@ public class SFHLineParser extends MZTabHeaderLineParser {
                     // the SMF table has abundance_assay[1-n] only; study
                     // variable abundances are SML columns (#411)
                     throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,
-                        lineNumber, header, section.getName()).column(header));
+                        lineNumber, header, requireSection().getName()).column(header));
                 } else if (header.startsWith(MZTabConstants.ABUNDANCE_PREFIX)) {
                     checkAbundanceColumns(physicalPosition, physicalPosition);
                 } else if (header.startsWith(MZTabConstants.OPT_PREFIX)) {
@@ -77,7 +77,7 @@ public class SFHLineParser extends MZTabHeaderLineParser {
                     try {
                         column = SmallMoleculeFeatureColumn.Stable.columnFor(header);
                     } catch(IllegalArgumentException ex) {
-                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));
+                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,requireSection().getName()).column(header));
                     }
                 }
 

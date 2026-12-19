@@ -57,7 +57,7 @@ public class SmallMoleculeFeatureSerializer extends StdSerializer<SmallMoleculeF
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public SmallMoleculeFeatureSerializer(Class<SmallMoleculeFeature> t) {
+    public SmallMoleculeFeatureSerializer(@jakarta.annotation.Nullable Class<SmallMoleculeFeature> t) {
         super(t);
     }
 

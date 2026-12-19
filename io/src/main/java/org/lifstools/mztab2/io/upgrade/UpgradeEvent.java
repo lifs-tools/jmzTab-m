@@ -27,5 +27,5 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
  * anchor line; the rules cannot know it, since later rules insert lines, so they
  * leave it empty and the upgrader fills it in when it resolves the events.
  */
-public record UpgradeEvent(MZTabErrorType type, Line anchor, String... args) {
+public record UpgradeEvent(MZTabErrorType type, @jakarta.annotation.Nullable Line anchor, String... args) {
 }

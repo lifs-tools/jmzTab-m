@@ -61,7 +61,7 @@ public class SmallMoleculeSummarySerializer extends StdSerializer<SmallMoleculeS
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public SmallMoleculeSummarySerializer(Class<SmallMoleculeSummary> t) {
+    public SmallMoleculeSummarySerializer(@jakarta.annotation.Nullable Class<SmallMoleculeSummary> t) {
         super(t);
     }
 

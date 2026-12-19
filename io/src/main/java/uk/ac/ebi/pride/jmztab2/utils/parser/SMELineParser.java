@@ -47,6 +47,7 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
     static final String RELATED_SPECTRUM_USI = "MS:1003260";
     private static final Pattern SPECTRUM_USI = Pattern.compile(MZTabConstants.REGEX_SPECTRUM_USI);
 
+    @jakarta.annotation.Nullable
     private SmallMoleculeEvidence smallMoleculeEvidence;
 
     /**
@@ -92,10 +93,15 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             smallMoleculeEvidence.adductIon(adductIon);
                             break;
                         case CHARGE:
-                            // a negative charge is an info (#415)
-                            smallMoleculeEvidence.charge(checkChargeSign(column,
+                            // a negative charge is an info (#415); a missing
+                            // or invalid charge is reported by checkInteger
+                            // and the field keeps its null default
+                            Integer charge = checkChargeSign(column,
                                 checkInteger(column,
-                                    checkData(column, target, false))));
+                                    checkData(column, target, false)));
+                            if (charge != null) {
+                                smallMoleculeEvidence.charge(charge);
+                            }
                             break;
                         case CHEMICAL_FORMULA:
                             String formula = checkString(column, target);
@@ -114,16 +120,30 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             // database_identifier, l.1914 and l.1919): an
                             // undeclared prefix is an error (#418)
                             checkDatabaseIdentifierPrefixes(column, Collections.singletonList(identifier), true);
-                            smallMoleculeEvidence.databaseIdentifier(identifier);
+                            // a "null" cell is a missing value; the field
+                            // keeps its null default
+                            if (identifier != null) {
+                                smallMoleculeEvidence.databaseIdentifier(identifier);
+                            }
                             break;
                         case DERIVATIZED_FORM:
                             smallMoleculeEvidence.derivatizedForm(checkParameter(column, target, true));
                             break;
                         case EVIDENCE_INPUT_ID:
-                            smallMoleculeEvidence.evidenceInputId(checkString(column, target, false));
+                            // a missing value is reported by checkString; the
+                            // field keeps its null default
+                            String evidenceInputId = checkString(column, target, false);
+                            if (evidenceInputId != null) {
+                                smallMoleculeEvidence.evidenceInputId(evidenceInputId);
+                            }
                             break;
                         case EXP_MASS_TO_CHARGE:
-                            smallMoleculeEvidence.expMassToCharge(checkDouble(column, target, false));
+                            // a missing or invalid value is reported by
+                            // checkDouble; the field keeps its null default
+                            Double expMassToCharge = checkDouble(column, target, false);
+                            if (expMassToCharge != null) {
+                                smallMoleculeEvidence.expMassToCharge(expMassToCharge);
+                            }
                             break;
                         case IDENTIFICATION_METHOD:
                             smallMoleculeEvidence.identificationMethod(checkParameter(column, target, false));
@@ -140,11 +160,20 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             // "increasing integers from 1": 2.1 draft
                             // mzTab_m_2_1_schema.adoc l. 2176, 2.0
                             // mzTab_m_2_0_schema.adoc l. 1846 (#415)
-                            smallMoleculeEvidence.rank(checkMinimum(column,
-                                checkInteger(column, target, false), 1));
+                            // a missing or invalid rank is reported by
+                            // checkInteger; the model stores null, overwriting
+                            // its default of 1, so the value is passed through
+                            // (the rank parameter is not annotated @Nullable)
+                            smallMoleculeEvidence.rank(passNullable(checkMinimum(column,
+                                checkInteger(column, target, false), 1)));
                             break;
                         case SME_ID:
-                            smallMoleculeEvidence.smeId(checkInteger(column, target, false));
+                            // a missing or invalid id is reported by
+                            // checkInteger; the field keeps its null default
+                            Integer smeId = checkInteger(column, target, false);
+                            if (smeId != null) {
+                                smallMoleculeEvidence.smeId(smeId);
+                            }
                             break;
                         case SMILES:
                             String smiles = checkString(column, target);
@@ -155,7 +184,12 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                             smallMoleculeEvidence.spectraRef(checkSpectraRef(context, column, target, false));
                             break;
                         case THEORETICAL_MASS_TO_CHARGE:
-                            smallMoleculeEvidence.theoreticalMassToCharge(checkDouble(column, target, false));
+                            // a missing or invalid value is reported by
+                            // checkDouble; the field keeps its null default
+                            Double theoreticalMassToCharge = checkDouble(column, target, false);
+                            if (theoreticalMassToCharge != null) {
+                                smallMoleculeEvidence.theoreticalMassToCharge(theoreticalMassToCharge);
+                            }
                             break;
                         case URI:
                             smallMoleculeEvidence.uri(checkURI(column, target));
@@ -174,7 +208,11 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
                         smallMoleculeEvidence.addOptItem(optColMapping);
                    }
                 } else if (column.getName().equals(SmallMoleculeEvidence.JSON_PROPERTY_ID_CONFIDENCE_MEASURE)) {
-                    smallMoleculeEvidence.addIdConfidenceMeasureItem(checkDouble(column, target));
+                    // a "null" cell is a missing value at its position and is
+                    // stored as a null element (#381); the model add*Item
+                    // parameters are not annotated @Nullable, hence the
+                    // pass-through
+                    smallMoleculeEvidence.addIdConfidenceMeasureItem(passNullable(checkDouble(column, target)));
                 }
             }
         }
@@ -196,7 +234,7 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
      * @param column the opt_ column.
      * @param value the checked cell value, null for "null".
      */
-    private void checkRelatedSpectrumUsi(IMZTabColumn column, String value) {
+    private void checkRelatedSpectrumUsi(IMZTabColumn column, @jakarta.annotation.Nullable String value) {
         if (value == null || !(column instanceof ParameterOptionColumn)) {
             return;
         }

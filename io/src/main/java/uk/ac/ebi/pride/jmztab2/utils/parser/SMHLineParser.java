@@ -75,7 +75,7 @@ public class SMHLineParser extends MZTabHeaderLineParser {
                     try {
                         column = SmallMoleculeColumn.Stable.columnFor(header);
                     } catch(IllegalArgumentException iae) {
-                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,section.getName()).column(header));
+                        throw new MZTabException(new MZTabError(LogicalErrorType.ColumnNotValid,lineNumber,header,requireSection().getName()).column(header));
                     }
                 }
 

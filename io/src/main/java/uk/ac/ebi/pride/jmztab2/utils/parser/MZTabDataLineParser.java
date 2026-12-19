@@ -84,6 +84,11 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param context a
      * {@link uk.ac.ebi.pride.jmztab2.utils.parser.MZTabParserContext} object.
      */
+    // legacy constructor retained for API compatibility; every subclass uses
+    // the five-argument constructor below, which initialises factory,
+    // positionMapping, mapping and metadata, so this one cannot guarantee
+    // them itself
+    @SuppressWarnings("NullAway")
     protected MZTabDataLineParser(MZTabParserContext context) {
         super(context);
     }
@@ -202,6 +207,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param bestSearchEngineScoreLabel a {@link java.lang.String} object.
      * @return a {@link java.lang.Integer} object.
      */
+    @jakarta.annotation.Nullable
     protected Integer loadBestSearchEngineScoreId(
             String bestSearchEngineScoreLabel) {
         Pattern pattern = Pattern.compile(
@@ -221,6 +227,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param searchEngineLabel a {@link java.lang.String} object.
      * @return a {@link java.lang.Integer} object.
      */
+    @jakarta.annotation.Nullable
     protected Integer loadSearchEngineScoreId(String searchEngineLabel) {
         Pattern pattern = Pattern.compile("search_engine_score\\[(\\d+)\\]\\w*");
         Matcher matcher = pattern.matcher(searchEngineLabel);
@@ -243,7 +250,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param allowNull a boolean.
      * @return a {@link java.lang.String} object.
      */
-    protected String checkData(IMZTabColumn column, String target,
+    @jakarta.annotation.Nullable
+    protected String checkData(IMZTabColumn column, @jakarta.annotation.Nullable String target,
             boolean allowNull) {
         if (target == null && allowNull) {
             return null;
@@ -277,7 +285,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param value the result of {@link #checkData(IMZTabColumn, String, boolean)}.
      * @return the value, or <code>null</code> for the null marker.
      */
-    protected static String nullMarkerToNull(String value) {
+    @jakarta.annotation.Nullable
+    protected static String nullMarkerToNull(@jakarta.annotation.Nullable String value) {
         return MZTabConstants.NULL.equals(value) ? null : value;
     }
 
@@ -291,6 +300,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param target SHOULD NOT be empty.
      * @return the value, or <code>null</code> for the null marker.
      */
+    @jakarta.annotation.Nullable
     protected String checkString(IMZTabColumn column, String target) {
         return nullMarkerToNull(checkData(column, target, true));
     }
@@ -307,6 +317,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * false, the check will raise an error in the error list.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkString(IMZTabColumn column, String target,
             boolean allowNull) {
         return nullMarkerToNull(checkData(column, target, allowNull));
@@ -322,7 +333,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param target SHOULD NOT be empty.
      * @return a {@link java.lang.Integer} object.
      */
-    protected Integer checkInteger(IMZTabColumn column, String target) {
+    @jakarta.annotation.Nullable
+    protected Integer checkInteger(IMZTabColumn column, @jakarta.annotation.Nullable String target) {
         return checkInteger(column, target, true);
     }
 
@@ -338,7 +350,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * false, the check will raise an error in the error list.
      * @return a {@link java.lang.Integer} object.
      */
-    protected Integer checkInteger(IMZTabColumn column, String target,
+    @jakarta.annotation.Nullable
+    protected Integer checkInteger(IMZTabColumn column, @jakarta.annotation.Nullable String target,
             boolean allowNull) {
         String result = checkData(column, target, allowNull);
 
@@ -349,7 +362,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         Integer value = parseInteger(result);
         if (value == null) {
             this.errorList.add(new MZTabError(FormatErrorType.Integer,
-                    lineNumber, column.getHeader(), target).column(column.getHeader()));
+                    lineNumber, column.getHeader(), target == null ? "" : target).column(column.getHeader()));
         }
 
         return value;
@@ -371,11 +384,12 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param charge the charge, null if missing or not an integer
      * @return the charge
      */
-    protected Integer checkChargeSign(IMZTabColumn column, Integer charge) {
+    @jakarta.annotation.Nullable
+    protected Integer checkChargeSign(IMZTabColumn column, @jakarta.annotation.Nullable Integer charge) {
         if (charge != null && charge < 0 && !negativeChargeReported) {
             negativeChargeReported = true;
             this.errorList.add(new MZTabError(LogicalErrorType.NegativeCharge,
-                    lineNumber, "" + charge, section.getPrefix())
+                    lineNumber, "" + charge, requireSection().getPrefix())
                     .column(column.getHeader()));
         }
         return charge;
@@ -391,7 +405,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param minimum the smallest allowed value
      * @return the value
      */
-    protected Integer checkMinimum(IMZTabColumn column, Integer value,
+    @jakarta.annotation.Nullable
+    protected Integer checkMinimum(IMZTabColumn column, @jakarta.annotation.Nullable Integer value,
             int minimum) {
         if (value != null && value < minimum) {
             this.errorList.add(new MZTabError(FormatErrorType.IntegerBelowMinimum,
@@ -415,7 +430,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param target SHOULD NOT be empty.
      * @return a {@link java.lang.Double} object.
      */
-    protected Double checkDouble(IMZTabColumn column, String target) {
+    @jakarta.annotation.Nullable
+    protected Double checkDouble(IMZTabColumn column, @jakarta.annotation.Nullable String target) {
         return checkDouble(column, target, true);
     }
 
@@ -435,7 +451,8 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * false, the check will raise an error in the error list.
      * @return a {@link java.lang.Double} object.
      */
-    protected Double checkDouble(IMZTabColumn column, String target,
+    @jakarta.annotation.Nullable
+    protected Double checkDouble(IMZTabColumn column, @jakarta.annotation.Nullable String target,
             boolean allowNull) {
         String result = checkData(column, target, allowNull);
 
@@ -447,7 +464,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
         if (value == null) {
             this.errorList.add(
                     new MZTabError(FormatErrorType.Double, lineNumber, column.
-                            getHeader(), target).column(column.getHeader()));
+                            getHeader(), target == null ? "" : target).column(column.getHeader()));
             return null;
         }
         reportNumberForms(column, result);
@@ -490,8 +507,15 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
     }
 
     private boolean firstNumberForm(MZTabErrorType type) {
-        return context == null || section == null
-            || context.firstNumberForm(Section.toDataSection(section), type);
+        if (context == null || section == null) {
+            return true;
+        }
+        // number forms are checked in the cells of data lines only, so the
+        // section is a data section and toDataSection does not return null
+        Section dataSection = java.util.Objects.requireNonNull(
+            Section.toDataSection(section),
+            "number forms are only checked in data sections");
+        return context.firstNumberForm(dataSection, type);
     }
 
     /**
@@ -715,6 +739,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param target the cell value.
      * @return the value as text, or null.
      */
+    @jakarta.annotation.Nullable
     protected String checkOptColumnValue(IMZTabColumn column, String target) {
         Class<?> dataType = column.getDataType();
         if (Double.class.equals(dataType)) {
@@ -738,6 +763,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param target SHOULD NOT be empty.
      * @return a {@link uk.ac.ebi.pride.jmztab2.model.MZBoolean} object.
      */
+    @jakarta.annotation.Nullable
     protected MZBoolean checkMZBoolean(IMZTabColumn column, String target) {
         String result = checkData(column, target, true);
 
@@ -763,6 +789,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param description SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkDescription(IMZTabColumn column, String description) {
         return nullMarkerToNull(checkData(column, description, true));
     }
@@ -778,6 +805,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param taxid SHOULD NOT be empty.
      * @return a {@link java.lang.Integer} object.
      */
+    @jakarta.annotation.Nullable
     protected Integer checkTaxid(IMZTabColumn column, String taxid) {
         return checkInteger(column, taxid);
     }
@@ -791,6 +819,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param species SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkSpecies(IMZTabColumn column, String species) {
         return nullMarkerToNull(checkData(column, species, true));
     }
@@ -804,6 +833,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param database SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkDatabase(IMZTabColumn column, String database) {
         return nullMarkerToNull(checkData(column, database, true));
     }
@@ -817,6 +847,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param databaseVersion SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkDatabaseVersion(IMZTabColumn column,
             String databaseVersion) {
         return nullMarkerToNull(checkData(column, databaseVersion, true));
@@ -848,6 +879,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param bestSearchEngineScore SHOULD NOT be empty.
      * @return a {@link java.lang.Double} object.
      */
+    @jakarta.annotation.Nullable
     protected Double checkBestSearchEngineScore(IMZTabColumn column,
             String bestSearchEngineScore) {
         return checkDouble(column, bestSearchEngineScore);
@@ -862,6 +894,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param searchEngineScore SHOULD NOT be empty.
      * @return a {@link java.lang.Double} object.
      */
+    @jakarta.annotation.Nullable
     protected Double checkSearchEngineScore(IMZTabColumn column,
             String searchEngineScore) {
         return checkDouble(column, searchEngineScore);
@@ -878,6 +911,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param numPSMs SHOULD NOT be empty.
      * @return a {@link java.lang.Integer} object.
      */
+    @jakarta.annotation.Nullable
     protected Integer checkNumPSMs(IMZTabColumn column, String numPSMs) {
         return checkInteger(column, numPSMs);
     }
@@ -893,6 +927,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param numPeptidesDistinct SHOULD NOT be empty.
      * @return a {@link java.lang.Integer} object.
      */
+    @jakarta.annotation.Nullable
     protected Integer checkNumPeptidesDistinct(IMZTabColumn column,
             String numPeptidesDistinct) {
         return checkInteger(column, numPeptidesDistinct);
@@ -909,6 +944,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param numPeptidesUnique SHOULD NOT be empty.
      * @return a {@link java.lang.Integer} object.
      */
+    @jakarta.annotation.Nullable
     protected Integer checkNumPeptidesUnique(IMZTabColumn column,
             String numPeptidesUnique) {
         return checkInteger(column, numPeptidesUnique);
@@ -937,6 +973,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param uri a {@link java.lang.String} object, conforming to URI format.
      * @return the uri.
      */
+    @jakarta.annotation.Nullable
     protected URI checkURI(IMZTabColumn column, String uri) {
         String result_uri = checkData(column, uri, true);
 
@@ -1200,6 +1237,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param pre SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkPre(IMZTabColumn column, String pre) {
         return nullMarkerToNull(checkData(column, pre, true));
     }
@@ -1213,6 +1251,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param post SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkPost(IMZTabColumn column, String post) {
         return nullMarkerToNull(checkData(column, post, true));
     }
@@ -1226,6 +1265,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param start SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkStart(IMZTabColumn column, String start) {
         return nullMarkerToNull(checkData(column, start, true));
     }
@@ -1239,6 +1279,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param end SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkEnd(IMZTabColumn column, String end) {
         return nullMarkerToNull(checkData(column, end, true));
     }
@@ -1289,6 +1330,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param protein_coverage SHOULD NOT be empty.
      * @return a {@link java.lang.Double} object.
      */
+    @jakarta.annotation.Nullable
     protected Double checkProteinCoverage(IMZTabColumn column,
             String protein_coverage) {
         Double result = checkDouble(column, protein_coverage);
@@ -1317,6 +1359,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param sequence SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkSequence(IMZTabColumn column, String sequence) {
         String result = checkData(column, sequence, true);
 
@@ -1347,6 +1390,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param psm_id SHOULD NOT be empty.
      * @return a {@link java.lang.Integer} object.
      */
+    @jakarta.annotation.Nullable
     protected Integer checkPSMID(IMZTabColumn column, String psm_id) {
         return checkInteger(column, psm_id);
     }
@@ -1362,6 +1406,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param unique SHOULD NOT be empty.
      * @return a {@link uk.ac.ebi.pride.jmztab2.model.MZBoolean} object.
      */
+    @jakarta.annotation.Nullable
     protected MZBoolean checkUnique(IMZTabColumn column, String unique) {
         return checkMZBoolean(column, unique);
     }
@@ -1377,6 +1422,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param charge SHOULD NOT be empty.
      * @return a {@link java.lang.Integer} object.
      */
+    @jakarta.annotation.Nullable
     protected Integer checkCharge(IMZTabColumn column, String charge) {
         return checkInteger(column, charge);
     }
@@ -1395,6 +1441,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param mass_to_charge SHOULD NOT be empty.
      * @return a {@link java.lang.Double} object.
      */
+    @jakarta.annotation.Nullable
     protected Double checkMassToCharge(IMZTabColumn column,
             String mass_to_charge) {
         return checkDouble(column, mass_to_charge);
@@ -1414,6 +1461,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param exp_mass_to_charge SHOULD NOT be empty.
      * @return a {@link java.lang.Double} object.
      */
+    @jakarta.annotation.Nullable
     protected Double checkExpMassToCharge(IMZTabColumn column,
             String exp_mass_to_charge) {
         return checkDouble(column, exp_mass_to_charge);
@@ -1433,6 +1481,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param calc_mass_to_charge SHOULD NOT be empty.
      * @return a {@link java.lang.Double} object.
      */
+    @jakarta.annotation.Nullable
     protected Double checkCalcMassToCharge(IMZTabColumn column,
             String calc_mass_to_charge) {
         return checkDouble(column, calc_mass_to_charge);
@@ -1463,6 +1512,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * @param chemical_formula SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     protected String checkChemicalFormula(IMZTabColumn column,
             String chemical_formula) {
         return nullMarkerToNull(checkData(column, chemical_formula, true));

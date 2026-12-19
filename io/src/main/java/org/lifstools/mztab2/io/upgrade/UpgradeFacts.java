@@ -37,7 +37,7 @@ import org.lifstools.mztab2.model.StudyVariable;
  * @param groupedStudyVariables the ids of the study variables that belong to a study variable group
  */
 public record UpgradeFacts(boolean hasSmlRows, boolean hasSmfRows, boolean hasSmeRows,
-    MzTabProfile declaredProfile, SortedMap<Integer, String> studyVariableNames,
+    @jakarta.annotation.Nullable MzTabProfile declaredProfile, SortedMap<Integer, String> studyVariableNames,
     boolean hasStudyVariableGroups, int maxStudyVariableGroupId,
     SortedSet<Integer> groupedStudyVariables) {
 
@@ -63,16 +63,22 @@ public record UpgradeFacts(boolean hasSmlRows, boolean hasSmfRows, boolean hasSm
                 if (g.getId() != null) {
                     maxGroup = Math.max(maxGroup, g.getId());
                 }
-                for (StudyVariable ref : g.getStudyVariableRefs()) {
-                    if (ref.getId() != null) {
-                        grouped.add(ref.getId());
+                var refs = g.getStudyVariableRefs();
+                if (refs != null) {
+                    for (StudyVariable ref : refs) {
+                        if (ref.getId() != null) {
+                            grouped.add(ref.getId());
+                        }
                     }
                 }
             }
         }
-        return new UpgradeFacts(!parsed.getSmallMoleculeSummary().isEmpty(),
-            !parsed.getSmallMoleculeFeature().isEmpty(),
-            !parsed.getSmallMoleculeEvidence().isEmpty(),
+        var sml = parsed.getSmallMoleculeSummary();
+        var smf = parsed.getSmallMoleculeFeature();
+        var sme = parsed.getSmallMoleculeEvidence();
+        return new UpgradeFacts(sml != null && !sml.isEmpty(),
+            smf != null && !smf.isEmpty(),
+            sme != null && !sme.isEmpty(),
             profile, names, groups, maxGroup, grouped);
     }
 

@@ -108,14 +108,18 @@ public class StudyVariableGroupValidator implements RefiningValidator<Metadata> 
             }
 
             // datatype MUST be one of the xsd: values if provided
-            boolean knownDatatype = svg.getDatatype() == null || svg.getDatatype().isEmpty()
-                || VALID_XSD_DATATYPES.contains(svg.getDatatype());
-            if (!knownDatatype) {
+            String datatype = svg.getDatatype();
+            boolean knownDatatype = datatype == null || datatype.isEmpty()
+                || VALID_XSD_DATATYPES.contains(datatype);
+            if (!knownDatatype && datatype != null) {
+                // datatype != null is implied by !knownDatatype (false only
+                // for a present, unknown value); stated explicitly so the
+                // non-null value can be passed to the error message
                 String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE_GROUP + "[" + id + "]-"
                     + StudyVariableGroup.JSON_PROPERTY_DATATYPE;
                 errorList.add(new MZTabError(
                     LogicalErrorType.StudyVariableGroupDatatype, -1, key,
-                    svg.getDatatype(), String.join(", ", VALID_XSD_DATATYPES)).
+                    datatype, String.join(", ", VALID_XSD_DATATYPES)).
                     location(Locations.metadataKey(key)));
             }
 

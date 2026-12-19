@@ -192,6 +192,7 @@ public class MTDLineParser extends MZTabLineParser {
      * assay[1-n]-parameters of mzTab-M 2.1, whose lines jmzTab-m adds up
      * (#253), so that a repeated line loses nothing.
      */
+    @jakarta.annotation.Nullable
     static String repeatableKey(String lowerCaseLabel) {
         if (!lowerCaseLabel.contains("[")
             || lowerCaseLabel.endsWith("-" + Assay.JSON_PROPERTY_MS_RUN_REF)
@@ -220,6 +221,7 @@ public class MTDLineParser extends MZTabLineParser {
      * Parse valueLabel based on email format. If exists parse error, add it
      * into {@link MZTabErrorList}.
      */
+    @jakarta.annotation.Nullable
     private String checkEmail(String defineLabel, String valueLabel) {
         checkWhitespaceAroundValue(defineLabel);
         String email = parseEmail(valueLabel);
@@ -236,6 +238,7 @@ public class MTDLineParser extends MZTabLineParser {
      * Parse valueLabel based on ORCID iD format. If exists parse error, add it
      * into {@link MZTabErrorList}.
      */
+    @jakarta.annotation.Nullable
     private String checkOrcid(String defineLabel, String valueLabel) {
         checkWhitespaceAroundValue(defineLabel);
         String orcid = parseOrcid(valueLabel);
@@ -264,7 +267,7 @@ public class MTDLineParser extends MZTabLineParser {
     /**
      * Warns about the accession of a parameter (Warn-1035, Warn-1039).
      */
-    private void checkAccession(String defineLabel, Parameter param) {
+    private void checkAccession(String defineLabel, @jakarta.annotation.Nullable Parameter param) {
         checkParameterAccession(lineNumber, Error_Header + defineLabel, param).
             ifPresent(errorList::add);
     }
@@ -274,6 +277,7 @@ public class MTDLineParser extends MZTabLineParser {
      * {@link MetadataElement}. If exists parse error, stop validate and throw
      * {@link MZTabException} directly.
      */
+    @jakarta.annotation.Nullable
     private MetadataProperty checkProperty(MetadataElement element,
         String propertyName) throws MZTabException {
         if (isEmpty(propertyName)) {
@@ -347,6 +351,7 @@ public class MTDLineParser extends MZTabLineParser {
      * Parse valueLabel to a list of '|' separated parameters. If exists parse
      * error, add it into {@link MZTabErrorList}
      */
+    @jakarta.annotation.Nullable
     private Publication checkPublication(Integer id, String defineLabel,
         String valueLabel) throws MZTabException {
         if (!context.getPublicationMap().
@@ -373,9 +378,11 @@ public class MTDLineParser extends MZTabLineParser {
         }
         Publication publications = null;
         try {
-            publications = parsePublicationItems(context.
+            // the publication was added to the map above when the id was
+            // missing, so the get does not return null
+            publications = parsePublicationItems(java.util.Objects.requireNonNull(context.
                 getPublicationMap().
-                get(id), lineNumber, valueLabel);
+                get(id), "checkPublication added the id to the publication map"), lineNumber, valueLabel);
             if (publications == null || publications.getPublicationItems() == null || publications.
                 getPublicationItems().
                 isEmpty()) {
@@ -395,6 +402,7 @@ public class MTDLineParser extends MZTabLineParser {
      * Parse valueLabel to a {@link java.net.URI} If exists parse error, add it
      * into {@link MZTabErrorList}
      */
+    @jakarta.annotation.Nullable
     private java.net.URI checkURI(String defineLabel, String valueLabel,
         boolean mandatory) {
         if (null == parseString(valueLabel)) {
@@ -500,6 +508,7 @@ public class MTDLineParser extends MZTabLineParser {
      *
      * @return the value with element[n] for each bare n, or null if it has none
      */
+    @jakarta.annotation.Nullable
     private static String bareIndexesAsElements(String valueLabel,
         MetadataElement element) {
         String value = parseString(valueLabel);
@@ -523,9 +532,12 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void reportBareIndexes(String defineLabel, String valueLabel,
-        String elements) {
+        @jakarta.annotation.Nullable String elements) {
+        // called only when the re-parse with the element form succeeded, so
+        // elements is not null; MZTabError renders a null value as an empty
+        // string, which is repeated here
         errorList.add(new MZTabError(FormatErrorType.BareIndexReference,
-            lineNumber, defineLabel, valueLabel, elements));
+            lineNumber, defineLabel, valueLabel, elements == null ? "" : elements));
     }
 
     /**
@@ -1124,7 +1136,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addInstrument(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property,
+        @jakarta.annotation.Nullable MetadataProperty property,
         Integer id,
         Parameter param) throws MZTabException {
         Instrument instrument = null;
@@ -1172,7 +1184,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addSoftware(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property,
+        @jakarta.annotation.Nullable MetadataProperty property,
         String defineLabel,
         String valueLabel, Integer id) throws MZTabErrorOverflowException, MZTabException {
         Parameter param = null;
@@ -1214,7 +1226,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addContact(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property,
+        @jakarta.annotation.Nullable MetadataProperty property,
         Integer id,
         String valueLabel, String defineLabel) throws MZTabException {
         Contact contact = null;
@@ -1253,7 +1265,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addProtocol(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property, Integer id, String defineLabel,
+        @jakarta.annotation.Nullable MetadataProperty property, Integer id, String defineLabel,
         String valueLabel) throws MZTabException {
         if (property == null) {
             // protocol[1-n] has no value of its own: its name is
@@ -1286,7 +1298,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addMsRun(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property,
+        @jakarta.annotation.Nullable MetadataProperty property,
         Integer id,
         String defineLabel, String valueLabel) throws MZTabException {
         MsRun msRun = null;
@@ -1306,8 +1318,11 @@ public class MTDLineParser extends MZTabLineParser {
                     break;
                 case MS_RUN_LOCATION:
                     // "null" MUST be used when the location is unknown
-                    msRun = context.addMsRunLocation(metadata, id, checkURI(
-                        defineLabel, valueLabel, false));
+                    // addMsRunLocation accepts a null location by design (an
+                    // invalid URI is reported by checkURI), but its parameter
+                    // is not annotated @Nullable, hence the pass-through
+                    msRun = context.addMsRunLocation(metadata, id, passNullable(checkURI(
+                        defineLabel, valueLabel, false)));
                     break;
                 case MS_RUN_INSTRUMENT_REF:
                     IndexedElement instrumentRef = checkIndexedElement(
@@ -1390,7 +1405,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addDatabase(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property,
+        @jakarta.annotation.Nullable MetadataProperty property,
         Integer id,
         String defineLabel, String valueLabel) throws MZTabException {
         Database database = null;
@@ -1409,16 +1424,16 @@ public class MTDLineParser extends MZTabLineParser {
                     // the model, as in the tables (#288), and JSON null
                     // (mzTab-M 2.1 format specification l.319) (#390)
                     database = context.addDatabasePrefix(metadata, id,
-                        MZTabConstants.NULL.equals(valueLabel) ? null : valueLabel);
+                        passNullable(MZTabConstants.NULL.equals(valueLabel) ? null : valueLabel));
                     break;
                 case DATABASE_VERSION:
                     database = context.addDatabaseVersion(metadata, id,
                         valueLabel);
                     break;
                 case DATABASE_URI:
-                    database = context.addDatabaseUri(metadata, id, checkURI(
+                    database = context.addDatabaseUri(metadata, id, passNullable(checkURI(
                         defineLabel,
-                        valueLabel, false));
+                        valueLabel, false)));
                     break;
                 default:
                     MZTabError error = new MZTabError(
@@ -1434,7 +1449,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addSample(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property,
+        @jakarta.annotation.Nullable MetadataProperty property,
         Integer id,
         String defineLabel, String valueLabel) throws MZTabException {
         if (property == null) {
@@ -1475,7 +1490,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addAssay(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property,
+        @jakarta.annotation.Nullable MetadataProperty property,
         String defineLabel,
         String valueLabel, Integer id) throws MZTabException {
         IndexedElement indexedElement;
@@ -1489,9 +1504,9 @@ public class MTDLineParser extends MZTabLineParser {
                         defineLabel, valueLabel));
                     break;
                 case ASSAY_EXTERNAL_URI:
-                    context.addAssayExternalUri(metadata, id, checkURI(
+                    context.addAssayExternalUri(metadata, id, passNullable(checkURI(
                         defineLabel,
-                        valueLabel, false));
+                        valueLabel, false)));
                     break;
                 case ASSAY_SAMPLE_REF:
                     indexedElement = checkIndexedElement(defineLabel, valueLabel,
@@ -1569,7 +1584,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addStudyVariable(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property,
+        @jakarta.annotation.Nullable MetadataProperty property,
         String defineLabel,
         String valueLabel, Integer id) throws MZTabErrorOverflowException, MZTabException {
         List<IndexedElement> indexedElementList;
@@ -1661,7 +1676,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addStudyVariableGroup(MZTabParserContext context,
-        Metadata metadata, MetadataProperty property, String defineLabel,
+        Metadata metadata, @jakarta.annotation.Nullable MetadataProperty property, String defineLabel,
         String valueLabel, Integer id) throws MZTabException {
         if (property == null) {
             context.addStudyVariableGroup(metadata,
@@ -1716,7 +1731,7 @@ public class MTDLineParser extends MZTabLineParser {
     }
 
     private void addCv(MZTabParserContext context, Metadata metadata,
-        MetadataProperty property, Integer id, String defineLabel,
+        @jakarta.annotation.Nullable MetadataProperty property, Integer id, String defineLabel,
         String valueLabel) throws MZTabException {
         if (property == null) {
             context.addCV(metadata, new CV().id(id));
@@ -1742,7 +1757,10 @@ public class MTDLineParser extends MZTabLineParser {
                         errorList.add(new MZTabError(FormatErrorType.URI,
                             lineNumber, Error_Header + defineLabel, valueLabel));
                     }
-                    context.addCVURI(metadata, id, uri);
+                    // addCVURI accepts a null uri by design (the invalid URI
+                    // was reported above), but its parameter is not annotated
+                    // @Nullable, hence the pass-through
+                    context.addCVURI(metadata, id, passNullable(uri));
                     break;
                 default:
                     MZTabError error = new MZTabError(

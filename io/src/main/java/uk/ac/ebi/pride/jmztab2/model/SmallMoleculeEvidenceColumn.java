@@ -169,7 +169,7 @@ public class SmallMoleculeEvidenceColumn implements ISmallMoleculeEvidenceColumn
      * {@inheritDoc}
      */
     @Override
-    public Object getElement() {
+    public @jakarta.annotation.Nullable Object getElement() {
         return this.column.getElement();
     }
 

@@ -32,7 +32,9 @@ public class OptColumnMappingBuilder implements IOptColumnMappingBuilder {
 
     private static class NameParamOptColumnMappingBuilder implements IOptColumnMappingBuilder {
 
+        @jakarta.annotation.Nullable
         protected Parameter param;
+        @jakarta.annotation.Nullable
         protected String name;
 
         /**
@@ -109,8 +111,11 @@ public class OptColumnMappingBuilder implements IOptColumnMappingBuilder {
 
         @Override
         public OptColumnMapping build(String value) {
-
-            if (this.param != null) {
+            // local copies: a field null-check does not survive the chained
+            // calls below, a local one does
+            Parameter param = this.param;
+            String name = this.name;
+            if (param != null) {
                 return new OptColumnMapping().param(param).
                         value(value).
                         identifier(ParameterOptionColumn.getHeader(null, param));
@@ -168,7 +173,11 @@ public class OptColumnMappingBuilder implements IOptColumnMappingBuilder {
             if (this.indexedElement == null) {
                 throw new IllegalArgumentException("Indexed element must not be null!");
             }
-            if (this.param != null) {
+            // local copies: a field null-check does not survive the chained
+            // calls below, a local one does
+            Parameter param = this.param;
+            String name = this.name;
+            if (param != null) {
                 return new OptColumnMapping().param(param).
                         value(value).
                         identifier(ParameterOptionColumn.getHeader(indexedElement, param));

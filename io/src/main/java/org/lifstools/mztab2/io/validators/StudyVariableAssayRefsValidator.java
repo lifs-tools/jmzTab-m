@@ -45,7 +45,8 @@ public class StudyVariableAssayRefsValidator implements RefiningValidator<Metada
                 return;
             }
             String key = Metadata.JSON_PROPERTY_STUDY_VARIABLE + "[" + id + "]";
-            if (sv.getAssayRefs() == null || sv.getAssayRefs().isEmpty()) {
+            List<Assay> assayRefs = sv.getAssayRefs();
+            if (assayRefs == null || assayRefs.isEmpty()) {
                 errorList.add(new MZTabError(
                         LogicalErrorType.AssayRefs, -1,
                         key + "-" + StudyVariable.JSON_PROPERTY_ASSAY_REFS).
@@ -53,7 +54,7 @@ public class StudyVariableAssayRefsValidator implements RefiningValidator<Metada
                                 ? Locations.metadataKey(key)
                                 : Locations.metadataGroup(Metadata.JSON_PROPERTY_STUDY_VARIABLE)));
             } else if (svMap.size() == 1 && "undefined".equals(sv.getName())) {
-                checkUndefinedLinksAllAssays(key, sv, assayMap, errorList);
+                checkUndefinedLinksAllAssays(key, assayRefs, assayMap, errorList);
             }
         });
         return errorList;
@@ -64,9 +65,9 @@ public class StudyVariableAssayRefsValidator implements RefiningValidator<Metada
      * capture study variables and MUST link to all assays.
      */
     private static void checkUndefinedLinksAllAssays(String key,
-            StudyVariable sv, SortedMap<Integer, Assay> assayMap,
+            List<Assay> assayRefs, SortedMap<Integer, Assay> assayMap,
             List<MZTabError> errorList) {
-        Set<Integer> referenced = sv.getAssayRefs().stream().
+        Set<Integer> referenced = assayRefs.stream().
                 map(Assay::getId).
                 collect(Collectors.toSet());
         String missing = assayMap.keySet().stream().

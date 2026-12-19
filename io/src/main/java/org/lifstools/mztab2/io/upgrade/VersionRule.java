@@ -16,6 +16,7 @@
 package org.lifstools.mztab2.io.upgrade;
 
 import java.util.List;
+import java.util.Objects;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 
 /**
@@ -48,7 +49,7 @@ public final class VersionRule implements UpgradeRule {
         version.setText(text);
         if (move) {
             // the same line object, so that events of earlier rules anchored on it keep their line
-            doc.moveBefore(version, firstMtd);
+            doc.moveBefore(version, Objects.requireNonNull(firstMtd, "move holds only when firstMtd != null"));
         }
         events.add(new UpgradeEvent(LogicalErrorType.UpgradeVersion, version, old, TARGET_VERSION));
         if (move) {

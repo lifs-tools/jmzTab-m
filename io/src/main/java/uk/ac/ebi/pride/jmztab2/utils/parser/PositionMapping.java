@@ -122,6 +122,7 @@ public final class PositionMapping {
      * @param key the 0-based index in the split header line.
      * @return the column at that position, or null.
      */
+    @jakarta.annotation.Nullable
     public IMZTabColumn get(Integer key) {
         return mappings.get(key);
     }

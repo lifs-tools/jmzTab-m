@@ -47,7 +47,7 @@ public class ProtocolSerializer extends StdSerializer<Protocol> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public ProtocolSerializer(Class<Protocol> t) {
+    public ProtocolSerializer(@jakarta.annotation.Nullable Class<Protocol> t) {
         super(t);
     }
 

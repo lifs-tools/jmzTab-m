@@ -205,6 +205,7 @@ public class MZTabUtils {
      * @param target a {@link java.lang.String} object.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     public static String parseEmail(String target) {
         target = parseString(target);
         if (target == null) {
@@ -272,6 +273,7 @@ public class MZTabUtils {
      * @param target a {@link java.lang.String} object.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     public static String parseOrcid(String target) {
         target = parseString(target);
         if (target == null) {
@@ -292,6 +294,7 @@ public class MZTabUtils {
      * @param target a {@link java.lang.String} object.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     public static String parseMzTabVersion(String target) {
         target = parseString(target);
         if (target == null) {
@@ -325,7 +328,12 @@ public class MZTabUtils {
      * Notice: name cell never set null.
      *
      * @param target a {@link java.lang.String} object.
-     * @return a {@link de.isas.mztab2.model.Parameter} object.
+     * @return a {@link de.isas.mztab2.model.Parameter} object, or null if the
+     * target cannot be parsed (null/empty input, missing name, malformed
+     * brackets). Callers written against this contract null-check the result;
+     * the return type is deliberately not annotated @Nullable yet because that
+     * would push NullAway warnings into legacy callers outside this batch
+     * (#292 follow-up).
      */
     public static Parameter parseParam(String target) {
         target = parseString(target);
@@ -354,7 +362,7 @@ public class MZTabUtils {
                     name = removeDoubleQuotes(name);
                 }
                 
-                if (isEmpty(name)) {
+                if (name == null || isEmpty(name)) {
                     return null;
                 }
                 
@@ -362,11 +370,11 @@ public class MZTabUtils {
                 if (value.contains("\"")) {  //We remove the escaping because it will be written back in the writer
                     value = removeDoubleQuotes(value);
                 }
-                if (isEmpty(value)) {
+                if (value == null || isEmpty(value)) {
                     value = null;
                 }
                 
-                if (isEmpty(cvLabel) && isEmpty(accession)) {
+                if ((cvLabel == null || isEmpty(cvLabel)) && (accession == null || isEmpty(accession))) {
                     return new Parameter().name(name).
                         value(value);
                 } else {
@@ -441,8 +449,12 @@ public class MZTabUtils {
      * object.
      * @return a {@link org.lifstools.mztab2.model.IndexedElement} object.
      */
-    public static IndexedElement parseIndexedElement(String target,
+    @jakarta.annotation.Nullable
+    public static IndexedElement parseIndexedElement(@jakarta.annotation.Nullable String target,
         MetadataElement element) {
+        if (target == null) {
+            return null;
+        }
         target = parseString(target);
         if (target == null) {
             return null;
@@ -470,9 +482,12 @@ public class MZTabUtils {
      * object.
      * @return a {@link java.util.List} object.
      */
-    public static List<IndexedElement> parseRefList(String target,
+    public static List<IndexedElement> parseRefList(@jakarta.annotation.Nullable String target,
         MetadataElement element) {
         List<IndexedElement> indexedElementList = new ArrayList<>();
+        if (target == null) {
+            return indexedElementList;
+        }
         target = parseString(target);
         if (target == null) {
             return indexedElementList;
@@ -531,6 +546,7 @@ public class MZTabUtils {
      * @return the extended parameter, or null if the value is not an extended
      * parameter.
      */
+    @jakarta.annotation.Nullable
     public static ExtendedParameter parseExtendedParam(String target) {
         target = parseString(target);
         if (target == null) {
@@ -602,6 +618,7 @@ public class MZTabUtils {
      * The four fields of a parameter in brackets, or null if the value is not
      * one bracketed parameter of four fields.
      */
+    @jakarta.annotation.Nullable
     private static String[] parameterFields(String target) {
         String trimmed = target.trim();
         if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) {
@@ -623,9 +640,10 @@ public class MZTabUtils {
      * Sets CV label, accession, name and value of the parameter from the four
      * fields; null if the name is empty.
      */
+    @jakarta.annotation.Nullable
     private static <T extends Parameter> T toParameter(T param, String[] fields) {
         String name = removeDoubleQuotes(fields[2]);
-        if (isEmpty(name)) {
+        if (name == null || isEmpty(name)) {
             return null;
         }
         String cvLabel = removeDoubleQuotes(fields[0]);
@@ -642,6 +660,7 @@ public class MZTabUtils {
      * brackets; null if quotes or brackets are not balanced, or if the
      * brackets do not enclose whole entries, as in "[a] b".
      */
+    @jakarta.annotation.Nullable
     private static List<String> splitTopLevel(String target, char separator) {
         List<String> parts = new ArrayList<>();
         boolean quoted = false;
@@ -712,6 +731,7 @@ public class MZTabUtils {
      * @param target a {@link java.lang.String} object.
      * @return a {@link java.lang.Integer} object.
      */
+    @jakarta.annotation.Nullable
     public static Integer parseInteger(String target) {
         if (parseString(target) == null) {
             return null;
@@ -744,6 +764,7 @@ public class MZTabUtils {
      * @param target a {@link java.lang.String} object.
      * @return the number, null for null, "null" or an invalid number.
      */
+    @jakarta.annotation.Nullable
     public static Double parseDouble(String target) {
         if (parseString(target) == null) {
             return null;
@@ -770,6 +791,7 @@ public class MZTabUtils {
      * @param target a {@link java.lang.String} object.
      * @return a {@link java.lang.Long} object.
      */
+    @jakarta.annotation.Nullable
     public static Long parseLong(String target) {
         if (parseString(target) == null) {
             return null;
@@ -859,6 +881,7 @@ public class MZTabUtils {
      * @param target a {@link java.lang.String} object.
      * @return a {@link java.net.URI} object.
      */
+    @jakarta.annotation.Nullable
     public static URI parseURI(String target) {
         target = parseString(target);
         if (target == null) {
@@ -1283,6 +1306,7 @@ public class MZTabUtils {
      * @param value a {@link java.lang.String} object.
      * @return a {@link java.lang.String} object.
      */
+    @jakarta.annotation.Nullable
     public static String removeDoubleQuotes(String value) {
         
         if (value != null) {

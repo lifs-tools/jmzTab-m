@@ -54,7 +54,7 @@ public class PublicationSerializer extends StdSerializer<Publication> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public PublicationSerializer(Class<Publication> t) {
+    public PublicationSerializer(@jakarta.annotation.Nullable Class<Publication> t) {
         super(t);
     }
     

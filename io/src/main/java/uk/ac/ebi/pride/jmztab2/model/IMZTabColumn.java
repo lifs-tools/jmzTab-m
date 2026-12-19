@@ -37,7 +37,7 @@ public interface IMZTabColumn {
      *
      * @return the indexed element or null.
      */
-    Object getElement();
+    @jakarta.annotation.Nullable Object getElement();
 
     /**
      * Get the column header as it appears in the header line, e.g.

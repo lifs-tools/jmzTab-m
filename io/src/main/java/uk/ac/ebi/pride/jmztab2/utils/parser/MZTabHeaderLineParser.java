@@ -98,10 +98,12 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
         try {
             offset = parseColumns();
         } catch (IllegalArgumentException e) {
-            throw new MZTabException(new MZTabError(LogicalErrorType.HeaderNotValid, lineNumber, section.getName(), e.getMessage(), "" + items.length));
+            // MZTabError renders a null value as an empty string, so a null
+            // message is replaced here with the same empty string
+            throw new MZTabException(new MZTabError(LogicalErrorType.HeaderNotValid, lineNumber, requireSection().getName(), java.util.Objects.requireNonNullElse(e.getMessage(), ""), "" + items.length));
         }
         if (offset != items.length) {
-            this.errorList.add(new MZTabError(LogicalErrorType.HeaderLine, lineNumber, section.getName(), "" + offset, "" + items.length));
+            this.errorList.add(new MZTabError(LogicalErrorType.HeaderLine, lineNumber, requireSection().getName(), "" + offset, "" + items.length));
         }
         checkColumnOrder();
 
@@ -117,7 +119,7 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
         for (int i = 1; i < items.length; i++) {
             String header = items[i].trim();
             if (!seen.add(header.toLowerCase(Locale.ROOT))) {
-                throw new MZTabException(new MZTabError(LogicalErrorType.DuplicateColumnHeader, lineNumber, header, section.getName()).column(header));
+                throw new MZTabException(new MZTabError(LogicalErrorType.DuplicateColumnHeader, lineNumber, header, requireSection().getName()).column(header));
             }
         }
     }
@@ -152,13 +154,16 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
             }
             if (firstOpt != null && !optReported) {
                 errorList.add(new MZTabError(FormatErrorType.OptionalColumnNotAtEnd, lineNumber,
-                    firstOpt, header, section.getPrefix()).column(firstOpt));
+                    firstOpt, header, requireSection().getPrefix()).column(firstOpt));
                 optReported = true;
             }
             if (place < latestPlace) {
                 if (!orderReported) {
+                    // latest is assigned together with latestPlace in the
+                    // else branch below, so it is never null here
                     errorList.add(new MZTabError(FormatErrorType.ColumnOrder, lineNumber,
-                        header, latest, section.getPrefix()).column(header));
+                        header, java.util.Objects.requireNonNull(latest,
+                            "latest is assigned together with latestPlace"), requireSection().getPrefix()).column(header));
                     orderReported = true;
                 }
             } else {
@@ -363,6 +368,7 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
      * An kind of {@link CVParamOptionColumn} which use CV parameter accessions in following the format:
      * opt_{OBJECT_ID}_cv_{accession}_{parameter name}. Spaces within the parameter' s name MUST be replaced by '_'.
      */
+    @jakarta.annotation.Nullable
     private Parameter checkCVParamOptColumnName(String nameLabel, String valueLabel) throws MZTabException {
         nameLabel = nameLabel.trim();
         valueLabel = valueLabel.trim();
@@ -397,19 +403,26 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
      *
      * @see #checkOptColumnName(String, int)
      */
-    private Class getDataType(Parameter param) {
+    private Class getDataType(@jakarta.annotation.Nullable Parameter param) {
         Class dataType;
 
         if (param == null) {
             dataType = String.class;
-        } else if (param.getCvAccession().equals("MS:1001905")) {
-            dataType = Double.class;
-        } else if (param.getCvAccession().equals("MS:1002217")) {
-            dataType = MZBoolean.class;
-        } else if (param.getCvAccession().equals("PRIDE:0000303")) {
-            dataType = MZBoolean.class;
         } else {
-            dataType = String.class;
+            // checkCVParamOptColumnName, the only caller that passes a
+            // parameter, rejects a missing accession (#251), so the accession
+            // is never null here
+            String accession = java.util.Objects.requireNonNull(param.getCvAccession(),
+                "checkCVParamOptColumnName rejects a missing accession");
+            if (accession.equals("MS:1001905")) {
+                dataType = Double.class;
+            } else if (accession.equals("MS:1002217")) {
+                dataType = MZBoolean.class;
+            } else if (accession.equals("PRIDE:0000303")) {
+                dataType = MZBoolean.class;
+            } else {
+                dataType = String.class;
+            }
         }
 
         return dataType;

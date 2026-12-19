@@ -16,6 +16,7 @@
 package org.lifstools.mztab2.io.upgrade;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.SortedSet;
 import java.util.regex.Pattern;
 
@@ -33,6 +34,7 @@ final class StudyVariableGroupLines {
      * @param doc the document
      * @return the first {@code MTD} line of a study variable, or {@code null} if there is none
      */
+    @jakarta.annotation.Nullable
     static Line firstStudyVariableLine(UpgradeDocument doc) {
         List<Line> lines = doc.mtdMatching(STUDY_VARIABLE_KEY);
         return lines.isEmpty() ? null : lines.get(0);
@@ -50,7 +52,7 @@ final class StudyVariableGroupLines {
      * @param refs the study variable ids of the group
      * @return the line with the group name
      */
-    static Line insertGroup(UpgradeDocument doc, Line position, int k, String name,
+    static Line insertGroup(UpgradeDocument doc, @jakarta.annotation.Nullable Line position, int k, String name,
         String description, SortedSet<Integer> refs) {
         String prefix = "MTD\tstudy_variable_group[" + k + "]";
         StringBuilder refText = new StringBuilder();
@@ -89,7 +91,7 @@ final class StudyVariableGroupLines {
                 first = line;
             }
         }
-        return first;
+        return Objects.requireNonNull(first, "texts is never empty, so the loop sets first");
     }
 
     /**

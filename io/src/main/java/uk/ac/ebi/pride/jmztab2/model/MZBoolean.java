@@ -58,6 +58,7 @@ public enum MZBoolean {
      * @param booleanLabel "0" or "1" which used to define a boolean used in mzTab.
      * @return null if can not recognize the boolean label.
      */
+    @jakarta.annotation.Nullable
     public static MZBoolean findBoolean(String booleanLabel) {
         booleanLabel = booleanLabel.trim();
         try {
