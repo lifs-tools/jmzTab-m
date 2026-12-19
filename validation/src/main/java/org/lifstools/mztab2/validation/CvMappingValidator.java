@@ -35,6 +35,7 @@ import org.lifstools.mztab2.validation.handlers.AndValidationHandler;
 import org.lifstools.mztab2.validation.handlers.EmptyRuleHandler;
 import org.lifstools.mztab2.validation.handlers.ExtraParametersValidationHandler;
 import org.lifstools.mztab2.validation.handlers.OrValidationHandler;
+import org.lifstools.mztab2.validation.handlers.RepeatedTermValidationHandler;
 import org.lifstools.mztab2.validation.handlers.ResolvingCvRuleHandler;
 import org.lifstools.mztab2.validation.handlers.RuleMessages;
 import org.lifstools.mztab2.validation.handlers.SpecRequirements;
@@ -100,6 +101,8 @@ public class CvMappingValidator implements Validator<MzTab> {
     private final CvTermValidationHandler xorHandler;
     private final CvTermValidationHandler extraHandler;
     private final CvTermValidationHandler sharedHandler;
+    /** Checks isRepeatable="false" per element (#456); null to skip it. */
+    private final CvTermValidationHandler repeatHandler;
     private final EmptyRuleHandler emptyRuleHandler;
     private final RemoveUserParams cvTermSelectionHandler;
     private final List<Validator<MzTab>> preValidators = new LinkedList<>();
@@ -257,6 +260,7 @@ public class CvMappingValidator implements Validator<MzTab> {
             xorHandler(new XorValidationHandler()).
             extraHandler(new ExtraParametersValidationHandler()).
             sharedHandler(new SharedParametersValidationHandler()).
+            repeatHandler(new RepeatedTermValidationHandler()).
             cvTermSelectionHandler(new RemoveUserParams()).
             emptyRuleHandler(new EmptyRuleHandler()).
             build();
@@ -470,7 +474,8 @@ public class CvMappingValidator implements Validator<MzTab> {
      * that the specification does not make mandatory is reported once for the
      * whole file, as for a MAY rule. A table column's values may be null, so
      * a table rule reports a missing value only if no row has one;</li>
-     * <li>the combination logic (AND, XOR), per element;</li>
+     * <li>the combination logic (AND, XOR) and {@code isRepeatable="false"}
+     * (#456), per element;</li>
      * <li>terms the rule does not allow (#457), for the whole file, each at
      * its parameter.</li>
      * </ul>
@@ -548,6 +553,10 @@ public class CvMappingValidator implements Validator<MzTab> {
                 : result.forScope(element.scope(), element.indices());
             messages.addAll(logicHandler.handleParameters(elementResult,
                 errorOnTermNotInRule));
+            if (repeatHandler != null) {
+                messages.addAll(repeatHandler.handleParameters(elementResult,
+                    errorOnTermNotInRule));
+            }
         }
         //        messages.addAll(sharedHandler.handleParameters(result, errorOnTermNotInRule));
         messages.addAll(extraHandler.handleParameters(result,
