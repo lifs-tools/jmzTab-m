@@ -36,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import org.opentest4j.TestAbortedException;
+
 /**
  * Reflection helpers for baseline model tests (#292 follow-up). The
  * openapi-generated model classes are plain POJOs whose
@@ -86,13 +88,23 @@ public final class ModelTestSupport {
      */
     public static void propertyRoundTrip(Object model, String property) {
         Class<?> cls = model.getClass();
+        TestAbortedException addItemSkip = null;
         Method getter = findGetter(cls, property);
         assumeTrue(getter != null,
             () -> "no getter found for property '" + property + "' on " + cls.getSimpleName());
         if (List.class.isAssignableFrom(getter.getReturnType())) {
-            // independent of the setter: uses its own fresh instance
-            addItemRoundTrip(cls, property,
-                Character.toUpperCase(property.charAt(0)) + property.substring(1));
+            // Independent of the setter: uses its own fresh instance. A skip
+            // here is deferred (not thrown) so that it cannot abort the
+            // setter round trip below - a list property without an
+            // addXxxItem helper must still get its setter tested. The
+            // deferred skip is re-thrown at the end, once the round trip
+            // has run, so it stays visible in the test report.
+            try {
+                addItemRoundTrip(cls, property,
+                    Character.toUpperCase(property.charAt(0)) + property.substring(1));
+            } catch (TestAbortedException skip) {
+                addItemSkip = skip;
+            }
         }
         Method setter = findSetter(cls, property, getter.getReturnType());
         assumeTrue(setter != null,
@@ -113,6 +125,10 @@ public final class ModelTestSupport {
         } else {
             assertSame(value, read,
                 () -> "property '" + property + "' must read back the same reference");
+        }
+        if (addItemSkip != null) {
+            // the setter round trip ran; now report the deferred add-item skip
+            throw addItemSkip;
         }
     }
 
