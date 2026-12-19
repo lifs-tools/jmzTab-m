@@ -35,7 +35,7 @@ class UriTest {
      */
     @Test
     void testUri() {
-        // TODO: test Uri
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -43,7 +43,7 @@ class UriTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -51,7 +51,7 @@ class UriTest {
      */
     @Test
     void valueTest() {
-        // TODO: test value
+        ModelTestSupport.propertyRoundTrip(model, "value");
     }
 
 }

@@ -40,7 +40,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void testSmallMoleculeSummary() {
-        // TODO: test SmallMoleculeSummary
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -48,7 +48,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void prefixTest() {
-        // TODO: test prefix
+        ModelTestSupport.propertyRoundTrip(model, "prefix");
     }
 
     /**
@@ -56,7 +56,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void headerPrefixTest() {
-        // TODO: test headerPrefix
+        ModelTestSupport.propertyRoundTrip(model, "headerPrefix");
     }
 
     /**
@@ -64,7 +64,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void smlIdTest() {
-        // TODO: test smlId
+        ModelTestSupport.propertyRoundTrip(model, "smlId");
     }
 
     /**
@@ -72,7 +72,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void smfIdRefsTest() {
-        // TODO: test smfIdRefs
+        ModelTestSupport.propertyRoundTrip(model, "smfIdRefs");
     }
 
     /**
@@ -80,7 +80,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void databaseIdentifierTest() {
-        // TODO: test databaseIdentifier
+        ModelTestSupport.propertyRoundTrip(model, "databaseIdentifier");
     }
 
     /**
@@ -88,7 +88,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void chemicalFormulaTest() {
-        // TODO: test chemicalFormula
+        ModelTestSupport.propertyRoundTrip(model, "chemicalFormula");
     }
 
     /**
@@ -96,7 +96,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void smilesTest() {
-        // TODO: test smiles
+        ModelTestSupport.propertyRoundTrip(model, "smiles");
     }
 
     /**
@@ -104,7 +104,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void inchiTest() {
-        // TODO: test inchi
+        ModelTestSupport.propertyRoundTrip(model, "inchi");
     }
 
     /**
@@ -112,7 +112,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void chemicalNameTest() {
-        // TODO: test chemicalName
+        ModelTestSupport.propertyRoundTrip(model, "chemicalName");
     }
 
     /**
@@ -120,7 +120,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void uriTest() {
-        // TODO: test uri
+        ModelTestSupport.propertyRoundTrip(model, "uri");
     }
 
     /**
@@ -128,7 +128,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void theoreticalNeutralMassTest() {
-        // TODO: test theoreticalNeutralMass
+        ModelTestSupport.propertyRoundTrip(model, "theoreticalNeutralMass");
     }
 
     /**
@@ -136,7 +136,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void adductIonsTest() {
-        // TODO: test adductIons
+        ModelTestSupport.propertyRoundTrip(model, "adductIons");
     }
 
     /**
@@ -144,7 +144,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void reliabilityTest() {
-        // TODO: test reliability
+        ModelTestSupport.propertyRoundTrip(model, "reliability");
     }
 
     /**
@@ -152,7 +152,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void bestIdConfidenceMeasureTest() {
-        // TODO: test bestIdConfidenceMeasure
+        ModelTestSupport.propertyRoundTrip(model, "bestIdConfidenceMeasure");
     }
 
     /**
@@ -160,7 +160,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void bestIdConfidenceValueTest() {
-        // TODO: test bestIdConfidenceValue
+        ModelTestSupport.propertyRoundTrip(model, "bestIdConfidenceValue");
     }
 
     /**
@@ -168,7 +168,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void abundanceAssayTest() {
-        // TODO: test abundanceAssay
+        ModelTestSupport.propertyRoundTrip(model, "abundanceAssay");
     }
 
     /**
@@ -176,7 +176,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void abundanceStudyVariableTest() {
-        // TODO: test abundanceStudyVariable
+        ModelTestSupport.propertyRoundTrip(model, "abundanceStudyVariable");
     }
 
     /**
@@ -184,7 +184,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void abundanceVariationStudyVariableTest() {
-        // TODO: test abundanceVariationStudyVariable
+        ModelTestSupport.propertyRoundTrip(model, "abundanceVariationStudyVariable");
     }
 
     /**
@@ -192,7 +192,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void optTest() {
-        // TODO: test opt
+        ModelTestSupport.propertyRoundTrip(model, "opt");
     }
 
     /**
@@ -200,7 +200,7 @@ class SmallMoleculeSummaryTest {
      */
     @Test
     void commentTest() {
-        // TODO: test comment
+        ModelTestSupport.propertyRoundTrip(model, "comment");
     }
 
 }

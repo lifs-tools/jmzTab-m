@@ -34,7 +34,7 @@ class CommentTest {
      */
     @Test
     void testComment() {
-        // TODO: test Comment
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -42,7 +42,7 @@ class CommentTest {
      */
     @Test
     void prefixTest() {
-        // TODO: test prefix
+        ModelTestSupport.propertyRoundTrip(model, "prefix");
     }
 
     /**
@@ -50,7 +50,7 @@ class CommentTest {
      */
     @Test
     void msgTest() {
-        // TODO: test msg
+        ModelTestSupport.propertyRoundTrip(model, "msg");
     }
 
     /**
@@ -58,7 +58,7 @@ class CommentTest {
      */
     @Test
     void lineNumberTest() {
-        // TODO: test lineNumber
+        ModelTestSupport.propertyRoundTrip(model, "lineNumber");
     }
 
 }

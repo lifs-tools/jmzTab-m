@@ -35,7 +35,7 @@ class SpectraRefTest {
      */
     @Test
     void testSpectraRef() {
-        // TODO: test SpectraRef
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -43,7 +43,7 @@ class SpectraRefTest {
      */
     @Test
     void msRunTest() {
-        // TODO: test msRun
+        ModelTestSupport.propertyRoundTrip(model, "msRun");
     }
 
     /**
@@ -51,7 +51,7 @@ class SpectraRefTest {
      */
     @Test
     void referenceTest() {
-        // TODO: test reference
+        ModelTestSupport.propertyRoundTrip(model, "reference");
     }
 
 }

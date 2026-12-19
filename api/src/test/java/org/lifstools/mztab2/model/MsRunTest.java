@@ -39,7 +39,7 @@ class MsRunTest {
      */
     @Test
     void testMsRun() {
-        // TODO: test MsRun
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -47,7 +47,7 @@ class MsRunTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -55,7 +55,7 @@ class MsRunTest {
      */
     @Test
     void nameTest() {
-        // TODO: test name
+        ModelTestSupport.propertyRoundTrip(model, "name");
     }
 
     /**
@@ -63,7 +63,7 @@ class MsRunTest {
      */
     @Test
     void locationTest() {
-        // TODO: test location
+        ModelTestSupport.propertyRoundTrip(model, "location");
     }
 
     /**
@@ -71,7 +71,7 @@ class MsRunTest {
      */
     @Test
     void instrumentRefTest() {
-        // TODO: test instrumentRef
+        ModelTestSupport.propertyRoundTrip(model, "instrumentRef");
     }
 
     /**
@@ -79,7 +79,7 @@ class MsRunTest {
      */
     @Test
     void formatTest() {
-        // TODO: test format
+        ModelTestSupport.propertyRoundTrip(model, "format");
     }
 
     /**
@@ -87,7 +87,7 @@ class MsRunTest {
      */
     @Test
     void idFormatTest() {
-        // TODO: test idFormat
+        ModelTestSupport.propertyRoundTrip(model, "idFormat");
     }
 
     /**
@@ -95,7 +95,7 @@ class MsRunTest {
      */
     @Test
     void fragmentationMethodTest() {
-        // TODO: test fragmentationMethod
+        ModelTestSupport.propertyRoundTrip(model, "fragmentationMethod");
     }
 
     /**
@@ -103,7 +103,7 @@ class MsRunTest {
      */
     @Test
     void scanPolarityTest() {
-        // TODO: test scanPolarity
+        ModelTestSupport.propertyRoundTrip(model, "scanPolarity");
     }
 
     /**
@@ -111,7 +111,7 @@ class MsRunTest {
      */
     @Test
     void hashTest() {
-        // TODO: test hash
+        ModelTestSupport.propertyRoundTrip(model, "hash");
     }
 
     /**
@@ -119,7 +119,7 @@ class MsRunTest {
      */
     @Test
     void hashMethodTest() {
-        // TODO: test hashMethod
+        ModelTestSupport.propertyRoundTrip(model, "hashMethod");
     }
 
 }

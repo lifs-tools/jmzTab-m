@@ -148,7 +148,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                     items.length);
             log.error("Current mapping is: {}", mapping);
             log.error("Items given: {} expected: {}", Arrays.toString(items),
-                    Arrays.toString(line.split("\\t")));
+                    Arrays.toString(line.split("\\t"))); // nosemgrep: mztab-tab-split-unsafe log message only
             this.errorList.add(new MZTabError(FormatErrorType.CountMatch,
                     lineNumber, "" + offset, "" + items.length));
         }
@@ -174,7 +174,7 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
                     dataCount);
             log.error("Current mapping is: {}", mapping);
             log.error("Items given: {} expected: {}", Arrays.toString(items),
-                    Arrays.toString(line.split("\\t")));
+                    Arrays.toString(line.split("\\t"))); // nosemgrep: mztab-tab-split-unsafe log message only
             this.errorList.add(new MZTabError(FormatErrorType.CountMatch,
                     lineNumber, "" + dataCount, "" + headerCount));
             return false;

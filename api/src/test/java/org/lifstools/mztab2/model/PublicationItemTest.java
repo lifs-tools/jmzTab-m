@@ -34,7 +34,7 @@ class PublicationItemTest {
      */
     @Test
     void testPublicationItem() {
-        // TODO: test PublicationItem
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -42,7 +42,7 @@ class PublicationItemTest {
      */
     @Test
     void typeTest() {
-        // TODO: test type
+        ModelTestSupport.propertyRoundTrip(model, "type");
     }
 
     /**
@@ -50,7 +50,7 @@ class PublicationItemTest {
      */
     @Test
     void accessionTest() {
-        // TODO: test accession
+        ModelTestSupport.propertyRoundTrip(model, "accession");
     }
 
 }

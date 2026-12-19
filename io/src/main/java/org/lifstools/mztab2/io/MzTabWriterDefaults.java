@@ -121,7 +121,7 @@ public class MzTabWriterDefaults {
         factory.enable(JsonGenerator.Feature.IGNORE_UNKNOWN);
         CsvMapper mapper = new CsvMapper(factory);
         mapper.configure(Feature.IGNORE_UNKNOWN, true);
-        mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+        mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES); // nosemgrep: mztab-jackson-unknown-properties-silent write-path mapper, deserialization feature irrelevant here
         return mapper;
     }
 

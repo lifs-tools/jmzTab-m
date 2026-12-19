@@ -37,7 +37,7 @@ class SampleTest {
      */
     @Test
     void testSample() {
-        // TODO: test Sample
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -45,7 +45,7 @@ class SampleTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -53,7 +53,7 @@ class SampleTest {
      */
     @Test
     void nameTest() {
-        // TODO: test name
+        ModelTestSupport.propertyRoundTrip(model, "name");
     }
 
     /**
@@ -61,7 +61,7 @@ class SampleTest {
      */
     @Test
     void customTest() {
-        // TODO: test custom
+        ModelTestSupport.propertyRoundTrip(model, "custom");
     }
 
     /**
@@ -69,7 +69,7 @@ class SampleTest {
      */
     @Test
     void speciesTest() {
-        // TODO: test species
+        ModelTestSupport.propertyRoundTrip(model, "species");
     }
 
     /**
@@ -77,7 +77,7 @@ class SampleTest {
      */
     @Test
     void tissueTest() {
-        // TODO: test tissue
+        ModelTestSupport.propertyRoundTrip(model, "tissue");
     }
 
     /**
@@ -85,7 +85,7 @@ class SampleTest {
      */
     @Test
     void cellTypeTest() {
-        // TODO: test cellType
+        ModelTestSupport.propertyRoundTrip(model, "cellType");
     }
 
     /**
@@ -93,7 +93,7 @@ class SampleTest {
      */
     @Test
     void diseaseTest() {
-        // TODO: test disease
+        ModelTestSupport.propertyRoundTrip(model, "disease");
     }
 
     /**
@@ -101,7 +101,7 @@ class SampleTest {
      */
     @Test
     void descriptionTest() {
-        // TODO: test description
+        ModelTestSupport.propertyRoundTrip(model, "description");
     }
 
 }

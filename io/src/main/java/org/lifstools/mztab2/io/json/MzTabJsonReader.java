@@ -65,7 +65,7 @@ public final class MzTabJsonReader {
      */
     public static ObjectMapper createMapper() {
         ObjectMapper mapper = new ObjectMapper();
-        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false); // nosemgrep: mztab-jackson-unknown-properties-silent unknown keys are reported via JsonProblemHandler in read()
         mapper.configure(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES, false);
         return mapper;
     }

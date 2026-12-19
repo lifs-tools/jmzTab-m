@@ -37,7 +37,7 @@ class SampleProcessingTest {
      */
     @Test
     void testSampleProcessing() {
-        // TODO: test SampleProcessing
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -45,7 +45,7 @@ class SampleProcessingTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -53,7 +53,7 @@ class SampleProcessingTest {
      */
     @Test
     void sampleProcessingTest() {
-        // TODO: test sampleProcessing
+        ModelTestSupport.propertyRoundTrip(model, "sampleProcessing");
     }
 
 }
