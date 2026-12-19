@@ -89,14 +89,19 @@ public final class ModelTestSupport {
         Method getter = findGetter(cls, property);
         assumeTrue(getter != null,
             () -> "no getter found for property '" + property + "' on " + cls.getSimpleName());
+        if (List.class.isAssignableFrom(getter.getReturnType())) {
+            // independent of the setter: uses its own fresh instance
+            addItemRoundTrip(cls, property,
+                Character.toUpperCase(property.charAt(0)) + property.substring(1));
+        }
         Method setter = findSetter(cls, property, getter.getReturnType());
+        assumeTrue(setter != null,
+            () -> "no setter found for property '" + property + "' on " + cls.getSimpleName());
         Object value = sampleValue(getter.getGenericReturnType(), 0);
         assumeTrue(value != null,
             () -> "no sample value for type " + getter.getGenericReturnType() + " of property '"
                 + property + "' on " + cls.getSimpleName());
-        if (setter != null) {
-            invoke(setter, model, value);
-        }
+        invoke(setter, model, value);
         Object read = invoke(getter, model);
         if (value instanceof List) {
             assertTrue(read instanceof List,
@@ -108,10 +113,6 @@ public final class ModelTestSupport {
         } else {
             assertSame(value, read,
                 () -> "property '" + property + "' must read back the same reference");
-        }
-        if (List.class.isAssignableFrom(getter.getReturnType())) {
-            addItemRoundTrip(cls, property,
-                Character.toUpperCase(property.charAt(0)) + property.substring(1));
         }
     }
 
@@ -240,15 +241,48 @@ public final class ModelTestSupport {
 
     private static Method findSetter(Class<?> cls, String property, Class<?> type) {
         String suffix = Character.toUpperCase(property.charAt(0)) + property.substring(1);
+        Class<?> boxedType = box(type);
         for (String name : new String[] {"set" + suffix, property}) {
             for (Method m : cls.getMethods()) {
                 if (m.getName().equals(name) && m.getParameterCount() == 1
-                    && m.getParameterTypes()[0].isAssignableFrom(type)) {
+                    && box(m.getParameterTypes()[0]).isAssignableFrom(boxedType)) {
                     return m;
                 }
             }
         }
         return null;
+    }
+
+    /** Primitive -> wrapper mapping so e.g. boolean setter / Boolean getter match. */
+    private static Class<?> box(Class<?> type) {
+        if (!type.isPrimitive()) {
+            return type;
+        }
+        if (type == boolean.class) {
+            return Boolean.class;
+        }
+        if (type == byte.class) {
+            return Byte.class;
+        }
+        if (type == short.class) {
+            return Short.class;
+        }
+        if (type == int.class) {
+            return Integer.class;
+        }
+        if (type == long.class) {
+            return Long.class;
+        }
+        if (type == float.class) {
+            return Float.class;
+        }
+        if (type == double.class) {
+            return Double.class;
+        }
+        if (type == char.class) {
+            return Character.class;
+        }
+        return type; // void.class
     }
 
     private static Object invoke(Method method, Object target, Object... args) {
