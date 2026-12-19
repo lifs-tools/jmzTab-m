@@ -1,0 +1,8 @@
+# The Maven wrapper script (mvnw) reads .mvn/jvm.config with tr, which does
+# not strip carriage returns: a CRLF checkout (the Windows default without
+# this file) silently turns every --add-exports into a no-op, and Error
+# Prone then crashes the io compile with IllegalAccessError (#292, PR #504).
+# Force LF for this file on every platform. Other files are deliberately
+# not normalized: some test resources rely on their exact bytes (CRLF
+# included).
+.mvn/jvm.config text eol=lf
