@@ -1,0 +1,27 @@
+name: Semgrep
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run semgrep on the silent-omission rules (#292)
+        run: |
+          pip install semgrep
+          # Advisory rollout: rules are WARNING severity, so this reports
+          # findings in the log without failing the build. Once the
+          # allowlists in semgrep.yml are settled, drop --severity ERROR
+          # to make ERROR findings blocking.
+          semgrep scan --config semgrep.yml --metrics=off --severity ERROR --error
+          semgrep scan --config semgrep.yml --metrics=off || true

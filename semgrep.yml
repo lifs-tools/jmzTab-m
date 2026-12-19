@@ -1,0 +1,90 @@
+# Semgrep rules for the silent-omission patterns of #292.
+#
+# These guard the recognisable code patterns behind the data-loss bugs
+# found while converting the HUPO-PSI/mzTab-M examples (#250, #282-#289):
+# a split that merges or drops empty cells, a Jackson mapper that ignores
+# unknown properties without reporting them, and a catch block that only
+# logs. All rules are WARNING severity: CI runs semgrep advisory
+# (--severity ERROR --error), so findings are reported but do not fail
+# the build until the allowlists below are settled.
+#
+# Run locally:  semgrep scan --config semgrep.yml --metrics=off
+rules:
+  - id: mztab-tab-split-unsafe
+    languages: [java]
+    severity: WARNING
+    message: |
+      split() on a tab-separated line is unsafe here (#292, #250): without
+      limit -1 it drops trailing empty cells, and a regex with \s* around
+      the tab merges empty cells, so data disappears without a message.
+      Parse table lines with split("\t", -1).
+    patterns:
+      - pattern-either:
+          - pattern: $LINE.split("\\t")
+          - pattern: $LINE.split("\\s*\\t\\s*")
+          - pattern-regex: 'split\("\\\\s\*"\s*\+'
+    paths:
+      include:
+        - io/src/main/java/**
+        - validation/src/main/java/**
+        - cli/src/main/java/**
+      exclude:
+        # Line classification only (section prefix, metadata key), never
+        # cell values; the value-parsing path uses split("\t", -1).
+        - io/src/main/java/org/lifstools/mztab2/io/MzTabFileParser.java
+        # Used only inside log messages, not for parsing.
+        - io/src/main/java/uk/ac/ebi/pride/jmztab2/utils/parser/MZTabDataLineParser.java
+
+  - id: mztab-jackson-unknown-properties-silent
+    languages: [java]
+    severity: WARNING
+    message: |
+      Unknown JSON properties are ignored without being reported (#292,
+      #284): whole tables can disappear silently. Either fail on unknown
+      properties or report them, e.g. via a DeserializationProblemHandler
+      as MzTabJsonReader does with JsonProblemHandler.
+    patterns:
+      - pattern-either:
+          - pattern: $MAPPER.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+          - pattern: $MAPPER.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+    paths:
+      include:
+        - io/src/main/java/**
+        - validation/src/main/java/**
+        - cli/src/main/java/**
+      exclude:
+        # Read path, but unknown keys are reported via JsonProblemHandler
+        # (withHandler) in read(File)/read(InputStream) -- verified #284.
+        - io/src/main/java/org/lifstools/mztab2/io/json/MzTabJsonReader.java
+        # Write-path CSV mapper; FAIL_ON_UNKNOWN_PROPERTIES is a
+        # deserialization feature and irrelevant here.
+        - io/src/main/java/org/lifstools/mztab2/io/MzTabWriterDefaults.java
+
+  - id: mztab-catch-only-logs
+    languages: [java]
+    severity: WARNING
+    message: |
+      This catch block only logs (#292, #283): the failure is swallowed
+      and the data loss is invisible to the caller. Report it as a
+      validation message, or rethrow/declare the exception.
+    patterns:
+      # Semgrep Java matches catch clauses only as part of the whole try
+      # statement; the pattern therefore spans the try and requires the
+      # catch body to be exactly one logging call.
+      - pattern: |
+          try {
+            ...
+          } catch ($T $E) {
+            $LOG.$LEVEL(...);
+          }
+      - metavariable-regex:
+          metavariable: $LOG
+          regex: ^(log|LOG|logger|LOGGER)$
+      - metavariable-regex:
+          metavariable: $LEVEL
+          regex: ^(trace|debug|info|warn|error)$
+    paths:
+      include:
+        - io/src/main/java/**
+        - validation/src/main/java/**
+        - cli/src/main/java/**
