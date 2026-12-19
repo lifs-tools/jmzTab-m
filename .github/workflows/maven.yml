@@ -76,6 +76,33 @@ jobs:
       if: always()
       with:
         files: "**/*-reports/*.xml"
+    - name: Generate coverage report
+      # The report execution in the POM binds to the verify phase, but this
+      # job stops at package; run the goal directly on the collected data.
+      run: ./mvnw -B jacoco:report --file pom.xml
+    - name: Record coverage summary
+      if: always()
+      run: |
+        {
+          echo "## JaCoCo coverage (unit tests)"
+          echo
+          echo "| Module | Instructions | Branches | Lines | Methods |"
+          echo "|---|---|---|---|---|"
+          for csv in $(find . -path "*/target/site/jacoco/jacoco.csv"); do
+            LC_ALL=C awk -F, 'NR==2 {mod=$1} NR>1 {im+=$4; ic+=$5; bm+=$6; bc+=$7; lm+=$8; lc+=$9; mm+=$12; mc+=$13}
+              END { if (ic+im>0) printf "| %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% |\n", mod, 100*ic/(ic+im), (bc+bm>0?100*bc/(bc+bm):0), 100*lc/(lc+lm), 100*mc/(mc+mm) }' "$csv"
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
+    - name: Attach coverage report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: jacoco-coverage
+        path: |
+          **/target/site/jacoco/**
+          **/target/jacoco.exec
+        if-no-files-found: warn
+        retention-days: 14
     - name: Publish to GitHub Packages
       if: github.event_name == 'push'
       run: ./mvnw --batch-mode -DskipTests -DskipITs -Pgithub-snapshot deploy -Dskip.npm -Dskip.installnodenpm
