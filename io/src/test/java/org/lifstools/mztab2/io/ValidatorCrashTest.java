@@ -16,6 +16,7 @@
 package org.lifstools.mztab2.io;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,7 +53,7 @@ public class ValidatorCrashTest {
     Path tempDir;
 
     @Test
-    void nullInTypedOptColumnsIsStoredAsNull() throws IOException {
+    void nullInOptColumnsIsStoredAsNull() throws IOException {
         String file = resource(GCXGC);
         for (String[] section : new String[][]{{"SMH", "SML"}, {"SFH", "SMF"}, {"SEH", "SME"}}) {
             file = appendCell(file, section[0] + "\t", DECOY + "\t" + EMPAI);
@@ -72,7 +73,7 @@ public class ValidatorCrashTest {
     }
 
     @Test
-    void typedOptColumnsKeepTheirValues() throws IOException {
+    void optColumnValuesAreStoredVerbatim() throws IOException {
         String file = resource(GCXGC);
         file = appendCell(file, "SFH\t", DECOY + "\t" + EMPAI);
         file = appendCell(file, "SMF\t", "1\t2.5");
@@ -81,21 +82,53 @@ public class ValidatorCrashTest {
 
         assertNoParserFailure(parser);
         List<OptColumnMapping> opt = parser.getMZTabFile().getSmallMoleculeFeature().get(0).getOpt();
-        assertEquals("true", added(opt, DECOY).getValue());
+        // #508: opt_ values are untyped text - "1" is no longer converted
+        // to "true" by the removed mzTab 1.0 Boolean typing
+        assertEquals("1", added(opt, DECOY).getValue());
         assertEquals("2.5", added(opt, EMPAI).getValue());
     }
 
     @Test
-    void invalidValueInTypedOptColumnIsReported() throws IOException {
+    void freeTextInOptColumnsIsAccepted() throws IOException {
         String file = resource(GCXGC);
         file = appendCell(file, "SFH\t", DECOY + "\t" + EMPAI);
-        file = appendCell(file, "SMF\t", "yes\tmany");
+        file = appendCell(file, "SMF\t", "n.a.\t1,5");
 
         MzTabFileParser parser = parse(tempDir, file);
 
         assertNoParserFailure(parser);
-        assertEquals(2, errorsOf(parser, FormatErrorType.MZBoolean).size(), messages(parser));
-        assertEquals(2, errorsOf(parser, FormatErrorType.Double).size(), messages(parser));
+        // #508: free text the format allows is no longer rejected as
+        // Error-1025/Error-1019 on opt_ columns (decimal comma included)
+        assertTrue(errorsOf(parser, FormatErrorType.MZBoolean).isEmpty(), messages(parser));
+        assertTrue(errorsOf(parser, FormatErrorType.Double).isEmpty(), messages(parser));
+        List<OptColumnMapping> opt = parser.getMZTabFile().getSmallMoleculeFeature().get(0).getOpt();
+        assertEquals("n.a.", added(opt, DECOY).getValue());
+        assertEquals("1,5", added(opt, EMPAI).getValue());
+    }
+
+    @Test
+    void optColumnValuesSurviveRoundTrip() throws IOException {
+        String file = resource(GCXGC);
+        file = appendCell(file, "SFH\t", EMPAI + "\t" + DECOY);
+        file = appendCell(file, "SMF\t", "INF\t1");
+
+        MzTabFileParser parser = parse(tempDir, file);
+        assertNoParserFailure(parser);
+
+        // #508/#505: values are stored verbatim, so writing and re-parsing
+        // preserves them - previously the INF of the emPAI column became
+        // "Infinity" and was re-rejected with Error-1019, the 1 of the decoy
+        // column became "true" with Error-1025
+        Path written = tempDir.resolve("roundtrip.mztab");
+        new MzTabNonValidatingWriter().write(written, parser.getMZTabFile());
+        MzTabFileParser second = parse(tempDir, Files.readString(written));
+
+        assertNoParserFailure(second);
+        assertTrue(errorsOf(second, FormatErrorType.Double).isEmpty(), messages(second));
+        assertTrue(errorsOf(second, FormatErrorType.MZBoolean).isEmpty(), messages(second));
+        List<OptColumnMapping> opt = second.getMZTabFile().getSmallMoleculeFeature().get(0).getOpt();
+        assertEquals("INF", added(opt, EMPAI).getValue());
+        assertEquals("1", added(opt, DECOY).getValue());
     }
 
     @Test
@@ -120,6 +153,50 @@ public class ValidatorCrashTest {
         assertTrue(errorsOf(parser, FormatErrorType.InvalidColunitFormat).isEmpty(), messages(parser));
         assertEquals("a=b", parser.getMZTabFile().getMetadata().getColunitSmallMolecule()
             .get(0).getParam().getValue());
+    }
+
+    @Test
+    void mzTab10ColunitLabelsAreReportedAsUndefined() throws IOException {
+        // #509: the mzTab 1.0 colunit-protein/-peptide/-psm labels are not
+        // part of mzTab-M and are reported as MTDDefineLabel like any other
+        // unknown metadata label
+        String file = resource(GCXGC);
+        for (String label : List.of("colunit-protein", "colunit-peptide", "colunit-psm")) {
+            file = insertAfter(file, "MTD\tdatabase[2]-version",
+                "MTD\t" + label + "\tretention_time=[UO,UO:0000031, minute,]");
+        }
+
+        MzTabFileParser parser = parse(tempDir, file);
+
+        assertNoParserFailure(parser);
+        List<MZTabError> errors = errorsOf(parser, FormatErrorType.MTDDefineLabel);
+        assertEquals(3, errors.size(), messages(parser));
+        for (String label : List.of("colunit-protein", "colunit-peptide", "colunit-psm")) {
+            assertTrue(errors.stream().anyMatch(e -> e.getMessage().contains("\"" + label + "\"")),
+                label + " in " + messages(parser));
+        }
+    }
+
+    @Test
+    void mzTabMColunitLabelsAreAccepted() throws IOException {
+        // #509: the three mzTab-M colunit-small_molecule* labels remain valid
+        String file = resource(GCXGC);
+        file = insertAfter(file, "MTD\tdatabase[2]-version",
+            "MTD\tcolunit-small_molecule\ttheoretical_neutral_mass=[UO, UO:0000221, dalton, ]");
+        file = insertAfter(file, "MTD\tdatabase[2]-version",
+            "MTD\tcolunit-small_molecule_feature\texp_mass_to_charge=[MS, MS:1000040, m/z, ]");
+        file = insertAfter(file, "MTD\tdatabase[2]-version",
+            "MTD\tcolunit-small_molecule_evidence\texp_mass_to_charge=[MS, MS:1000040, m/z, ]");
+
+        MzTabFileParser parser = parse(tempDir, file);
+
+        assertNoParserFailure(parser);
+        assertTrue(errorsOf(parser, FormatErrorType.MTDDefineLabel).isEmpty(), messages(parser));
+        assertTrue(errorsOf(parser, FormatErrorType.ColUnit).isEmpty(), messages(parser));
+        assertTrue(errorsOf(parser, FormatErrorType.InvalidColunitFormat).isEmpty(), messages(parser));
+        assertEquals(1, parser.getMZTabFile().getMetadata().getColunitSmallMolecule().size());
+        assertEquals(1, parser.getMZTabFile().getMetadata().getColunitSmallMoleculeFeature().size());
+        assertEquals(1, parser.getMZTabFile().getMetadata().getColunitSmallMoleculeEvidence().size());
     }
 
     @Test

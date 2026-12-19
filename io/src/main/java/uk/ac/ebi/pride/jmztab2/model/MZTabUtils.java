@@ -702,29 +702,6 @@ public class MZTabUtils {
     }
 
     /**
-     * A '|' delimited list of GO accessions
-     *
-     * @param target a {@link java.lang.String} object.
-     * @return a {@link java.util.List} object.
-     */
-    public static List<String> parseGOTermList(String target) {
-        List<String> list = parseStringList(COMMA, target);
-        
-        List<String> goList = new SplitList<>(COMMA);
-        for (String item : list) {
-            item = parseString(item);
-            if (item.startsWith("GO:")) {
-                goList.add(item);
-            } else {
-                goList.clear();
-                break;
-            }
-        }
-        
-        return goList;
-    }
-
-    /**
      * <p>
      * parseInteger.</p>
      *

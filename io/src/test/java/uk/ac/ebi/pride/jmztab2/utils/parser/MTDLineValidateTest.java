@@ -66,22 +66,6 @@ public class MTDLineValidateTest {
         parser.parse(1, "MTD\tmzTab-ver\t1.0 rc5", warnings);
         assertEquals(1, warnings.size(), warnings.toString());
         assertTrue(warnings.getError(0).getType() == FormatErrorType.MTDUnknownKey);
-
-//        try {
-//            parser.parse(1, "MTD\tmzTab-mode\tUnknow", errorList);
-//            assertTrue(false);
-//        } catch (MZTabException e) {
-//            assertTrue(e.getError().getType() == FormatErrorType.MZTabMode);
-//            LOGGER.debug(e.getMessage());
-//        }
-//
-//        try {
-//            parser.parse(1, "MTD\tmzTab-type\tUnknow", errorList);
-//            assertTrue(false);
-//        } catch (MZTabException e) {
-//            assertTrue(e.getError().getType() == FormatErrorType.MZTabType);
-//            LOGGER.debug(e.getMessage());
-//        }
     }
 
     @Test
@@ -181,70 +165,6 @@ public class MTDLineValidateTest {
             getMessage());
     }
 
-//    @Test
-//    public void testNoColumnForColUnit() throws Exception {
-//        parser.parse(1, "MTD\tprotein_search_engine_score[1]\t[MS, MS:1001171, Mascot:score,]", errorList);
-//        parser.parse(1, "MTD\tcolunit-protein\tretention_time=[UO,UO:0000031, minute,]", errorList);
-//
-//        PRHLineParser prtParser = new PRHLineParser(metadata);
-//        String headerLine = "PRH\t" +
-//                "accession\t" +
-//                "description\t" +
-//                "taxid\t" +
-//                "species\t" +
-//                "database\t" +
-//                "database_version\t" +
-//                "search_engine\t" +
-//                "best_search_engine_score[1]\t" +
-//                "ambiguity_members\t" +
-//                "modifications\t" +
-//                "uri\t" +
-//                "go_terms\t" +
-//                "protein_coverage";
-//
-//        prtParser.parse(1, headerLine, errorList);
-//        assertTrue(errorList.getError(0).getType() == FormatErrorType.ColUnit);
-//        LOGGER.debug(errorList.getError(0).getMessage());
-//    }
-//    @Test
-//    public void testColUnitParamParseError() throws Exception {
-//        parser.parse(1, "MTD\tpeptide_search_engine_score[1]\t[MS, MS:1001171, Mascot:score,]", errorList);
-//        parser.parse(1, "MTD\tcolunit-peptide\tretention_time=[UO,UO:0000031, ,]", errorList);
-//        PEHLineParser pehParser = new PEHLineParser(metadata);
-//        String headerLine = "PEH\t" +
-//                "sequence\t" +
-//                "accession\t" +
-//                "unique\t" +
-//                "database\t" +
-//                "database_version\t" +
-//                "search_engine\t" +
-//                "best_search_engine_score[1]\t" +
-//                "reliability\t" +
-//                "modifications\t" +
-//                "retention_time\t" +
-//                "retention_time_window\t" +
-//                "charge\t" +
-//                "mass_to_charge\t" +
-//                "uri\t" +
-//                "spectra_ref";
-//        pehParser.parse(1, headerLine, errorList);
-//        assertTrue(errorList.getError(0).getType() == FormatErrorType.Param);
-//        LOGGER.debug(errorList.getError(0).getMessage());
-//    }
-//    @Test
-//    public void testDuplicationDefine() throws Exception {
-//        parser.parse(1, "MTD\tprotein-quantification_unit\t[PRIDE, PRIDE:0000395, Ratio, ]", errorList);
-//        assertTrue(true);
-//
-//        try {
-//            // not allow duplicate twice.
-//            parser.parse(1, "MTD\tprotein-quantification_unit\t[PRIDE, PRIDE:0000395, Ratio, ]", errorList);
-//            assertTrue(false);
-//        } catch (MZTabException e) {
-//            assertTrue(e.getError().getType() == LogicalErrorType.DuplicationDefine);
-//            LOGGER.debug(e.getMessage());
-//        }
-//    }
     @Test
     public void testDuplicationID() throws Exception {
         // each line has its own key: a repeated key is Error-2010 (#417)

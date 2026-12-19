@@ -53,18 +53,6 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType StudyVariableNotDefined = createError(Category.Logical, "StudyVariableNotDefined");
     /**
-     * Constant <code>ProteinSearchEngineScoreNotDefined</code>
-     */
-    public static final MZTabErrorType ProteinSearchEngineScoreNotDefined = createWarn(Category.Logical, "ProteinSearchEngineScoreNotDefined");
-    /**
-     * Constant <code>PeptideSearchEngineScoreNotDefined</code>
-     */
-    public static final MZTabErrorType PeptideSearchEngineScoreNotDefined = createWarn(Category.Logical, "PeptideSearchEngineScoreNotDefined");
-    /**
-     * Constant <code>PSMSearchEngineScoreNotDefined</code>
-     */
-    public static final MZTabErrorType PSMSearchEngineScoreNotDefined = createWarn(Category.Logical, "PSMSearchEngineScoreNotDefined");
-    /**
      * Constant <code>SmallMoleculeSearchEngineScoreNotDefined</code>
      */
     public static final MZTabErrorType SmallMoleculeSearchEngineScoreNotDefined = createWarn(Category.Logical, "SmallMoleculeSearchEngineScoreNotDefined");
@@ -87,34 +75,14 @@ public final class LogicalErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType DuplicationDefine = createError(Category.Logical, "DuplicationDefine");
     /**
-     * Constant <code>DuplicationAccession</code>
-     */
-    public static final MZTabErrorType DuplicationAccession = createError(Category.Logical, "DuplicationAccession");
-    /**
      * Constant <code>AssayRefs</code>
      */
     public static final MZTabErrorType AssayRefs = createError(Category.Logical, "AssayRefs");
 
     /**
-     * Constant <code>ProteinCoverage</code>
-     */
-    public static final MZTabErrorType ProteinCoverage = createError(Category.Logical, "ProteinCoverage");
-    /**
      * Constant <code>IdNumber</code>
      */
     public static final MZTabErrorType IdNumber = createError(Category.Logical, "IdNumber");
-    /**
-     * Constant <code>ModificationPosition</code>
-     */
-    public static final MZTabErrorType ModificationPosition = createError(Category.Logical, "ModificationPosition");
-    /**
-     * Constant <code>CHEMMODS</code>
-     */
-    public static final MZTabErrorType CHEMMODS = createWarn(Category.Logical, "CHEMMODS");
-    /**
-     * Constant <code>SubstituteIdentifier</code>
-     */
-    public static final MZTabErrorType SubstituteIdentifier = createError(Category.Logical, "SubstituteIdentifier");
     /**
      * Constant <code>SoftwareVersion</code>
      */
@@ -135,33 +103,6 @@ public final class LogicalErrorType extends MZTabErrorType {
      * code 2021 stays reserved.
      */
     public static final MZTabErrorType SpectraRef = createWarn(Category.Logical, "SpectraRef");
-    /**
-     * Constant <code>AmbiguityMod</code>
-     */
-    public static final MZTabErrorType AmbiguityMod = createWarn(Category.Logical, "AmbiguityMod");
-    /**
-     * Constant <code>MsRunLocation</code>
-     */
-    public static final MZTabErrorType MsRunLocation = createWarn(Category.Logical, "MsRunLocation");
-
-    /**
-     * Constant <code>FixedMod</code>
-     */
-    public static final MZTabErrorType FixedMod = createError(Category.Logical, "FixedMod");
-    /**
-     * Constant <code>VariableMod</code>
-     */
-    public static final MZTabErrorType VariableMod = createError(Category.Logical, "VariableMod");
-
-    /**
-     * Constant <code>PeptideSection</code>
-     */
-    public static final MZTabErrorType PeptideSection = createWarn(Category.Logical, "PeptideSection");
-
-    /**
-     * Constant <code>QuantificationAbundance</code>
-     */
-    public static final MZTabErrorType QuantificationAbundance = createError(Category.Logical, "QuantificationAbundance");
     /**
      * Constant <code>DuplicationID</code>
      */
@@ -525,9 +466,9 @@ public final class LogicalErrorType extends MZTabErrorType {
 
     private static final MZTabErrorType[] VALUES = {
         NULL, NotNULL, LineOrder, HeaderLine, NoHeaderLine,
-        MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, ProteinSearchEngineScoreNotDefined, PeptideSearchEngineScoreNotDefined, PSMSearchEngineScoreNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
-        MsRunHashMethodNotDefined, NotDefineInMetadata, NotDefineInHeader, DuplicationDefine, DuplicationAccession, AssayRefs, ProteinCoverage, IdNumber, ModificationPosition, CHEMMODS, SubstituteIdentifier,
-        SoftwareVersion, AbundanceColumnTogether, AbundanceColumnSameId, SpectraRef, AmbiguityMod, MsRunLocation, FixedMod, VariableMod, PeptideSection, QuantificationAbundance, DuplicationID, ColumnNotValid,
+        MsRunNotDefined, AssayNotDefined, StudyVariableNotDefined, SmallMoleculeSearchEngineScoreNotDefined,
+        MsRunHashMethodNotDefined, NotDefineInMetadata, NotDefineInHeader, DuplicationDefine, AssayRefs, IdNumber,
+        SoftwareVersion, AbundanceColumnTogether, AbundanceColumnSameId, SpectraRef, DuplicationID, ColumnNotValid,
         HeaderNotValid, NoMetadataSection, NoSmallMoleculeEvidenceSection, NoSmallMoleculeFeatureSection, NoSmallMoleculeSummarySection, NoSmallMoleculeQuantificationUnit, NoSmallMoleculeFeatureQuantificationUnit,
         NoSmallMoleculeIdentificationReliability, ExternalStudyIdFormatNotDefined, ExternalStudyFormatNotDefined, NoDatabaseMustHaveNullPrefix, ItemNumberMismatch, UnknownRefId, SingleStudyVariableName, UndefinedStudyVariableNameOnceOnly,
         SpectraIdFormatNotValid, SpectraIdFormatNotSupported,

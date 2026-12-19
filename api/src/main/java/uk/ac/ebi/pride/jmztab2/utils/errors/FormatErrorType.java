@@ -37,11 +37,6 @@ public final class FormatErrorType extends MZTabErrorType {
     public static final MZTabErrorType AbundanceColumn = createError(Format,
             "AbundanceColumn");
     /**
-     * Constant <code>MsRunOptionalColumn</code>
-     */
-    public static final MZTabErrorType MsRunOptionalColumn = createError(Format,
-            "MsRunOptionalColumn");
-    /**
      * Constant <code>OptionalCVParamColumn</code>
      */
     public static final MZTabErrorType OptionalCVParamColumn = createError(Format,
@@ -62,15 +57,7 @@ public final class FormatErrorType extends MZTabErrorType {
     public static final MZTabErrorType MTDDefineLabel = createError(Format,
             "MTDDefineLabel");
     /**
-     * Constant <code>MZTabMode</code>
-     */
-    public static final MZTabErrorType MZTabMode = createError(Format, "MZTabMode");
-    /**
-     * Constant <code>MZTabType</code>
-     */
-    public static final MZTabErrorType MZTabType = createError(Format, "MZTabType");
-    /**
-     * Constant <code>MZTabType</code>
+     * Constant <code>MZTabId</code>
      */
     public static final MZTabErrorType MZTabId = createError(Format, "MZTabId");
     /**
@@ -121,10 +108,6 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType Double = createError(Format, "Double");
     /**
-     * Constant <code>Reliability</code>
-     */
-    public static final MZTabErrorType Reliability = createError(Format, "Reliability");
-    /**
      * Constant <code>StringList</code>
      */
     public static final MZTabErrorType StringList = createError(Format, "StringList");
@@ -133,15 +116,6 @@ public final class FormatErrorType extends MZTabErrorType {
      */
     public static final MZTabErrorType DoubleList = createError(Format, "DoubleList");
     /**
-     * Constant <code>ModificationList</code>
-     */
-    public static final MZTabErrorType ModificationList = createError(Format,
-            "ModificationList");
-    /**
-     * Constant <code>GOTermList</code>
-     */
-    public static final MZTabErrorType GOTermList = createError(Format, "GOTermList");
-    /**
      * Constant <code>MZBoolean</code>
      */
     public static final MZTabErrorType MZBoolean = createError(Format, "MZBoolean");
@@ -149,21 +123,6 @@ public final class FormatErrorType extends MZTabErrorType {
      * Constant <code>SpectraRef</code>
      */
     public static final MZTabErrorType SpectraRef = createError(Format, "SpectraRef");
-    /**
-     * Constant <code>CHEMMODSAccession</code>
-     */
-    public static final MZTabErrorType CHEMMODSAccession = createError(Format,
-            "CHEMMODSAccession");
-    /**
-     * Constant <code>SearchEngineScore</code>
-     */
-    public static final MZTabErrorType SearchEngineScore = createWarn(Format,
-            "SearchEngineScore");
-    /**
-     * Constant <code>Sequence</code>
-     */
-    public static final MZTabErrorType Sequence = createWarn(Format,
-            "SearchEngineScore");
 
     /**
      * Constant <code>ColUnit</code>
@@ -337,9 +296,9 @@ public final class FormatErrorType extends MZTabErrorType {
     public static final MZTabErrorType OptionalColumnNotAtEnd = createWarn(Format, "OptionalColumnNotAtEnd");
 
     private static final MZTabErrorType[] VALUES = {
-        LinePrefix, CountMatch, IndexedElement, AbundanceColumn, MsRunOptionalColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel, MZTabMode,
-        MZTabType, MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, Reliability, StringList, DoubleList, ModificationList, GOTermList,
-        MZBoolean, SpectraRef, CHEMMODSAccession, SearchEngineScore, Sequence, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
+        LinePrefix, CountMatch, IndexedElement, AbundanceColumn, OptionalCVParamColumn, StableColumn, MTDLine, MTDDefineLabel,
+        MZTabId, MZTabVersion, MZTabProfile, Param, ParamList, Publication, URI, URL, Email, Orcid, Integer, Double, StringList, DoubleList,
+        MZBoolean, SpectraRef, ColUnit, IntegerList, RegexMismatch, ParamAccessionNotNamespaced, InvalidColunitFormat,
         ParamCvLabelMismatch, URINotAbsolute, ValueWhitespace, MZTabVersionUnsupported, ChemicalStructureSyntax, DatabasePrefix,
         TrailingEmptyCells, LineNotParsed, JsonUnknownProperty, JsonTypeMismatch, MTDUnknownKey, BareIndexReference, JoinedReferenceList,
         IntegerBelowMinimum, OptColumnNameDot, InfinityValue, ScientificNotation,

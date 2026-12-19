@@ -198,7 +198,6 @@ public class SMELineParser extends MZTabDataLineParser<SmallMoleculeEvidence> {
 
                 } else if (column instanceof OptionColumn) {
                    if (columnName.startsWith(MZTabConstants.OPT_PREFIX)) {
-                        Class dataType = column.getDataType();
                         OptColumnMapping optColMapping = new OptColumnMapping();
                         optColMapping.identifier(columnName.substring(MZTabConstants.OPT_PREFIX.length()));
                         // a null or invalid cell is stored as null (#407)

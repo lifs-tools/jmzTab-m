@@ -164,7 +164,6 @@ public class SMFLineParser extends MZTabDataLineParser<SmallMoleculeFeature> {
                     }
                 } else if (column instanceof OptionColumn) {
                     if (columnName.startsWith(MZTabConstants.OPT_PREFIX)) {
-                        Class dataType = column.getDataType();
                         OptColumnMapping optColMapping = new OptColumnMapping();
                         optColMapping.identifier(columnName.substring(
                             MZTabConstants.OPT_PREFIX.length()));
