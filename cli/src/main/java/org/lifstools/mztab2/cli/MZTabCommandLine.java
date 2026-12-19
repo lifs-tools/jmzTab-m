@@ -263,7 +263,10 @@ public class MZTabCommandLine {
             "Example: -c in.mzTab --upgrade [out.mzTab]. Upgrades the mzTab-M 2.0 file given with -c to mzTab-M 2.1, "
             + "changing only the lines that must change. Without a file name, <inFile stem>-2.1<inFile extension> "
             + "is written to the current directory. The file is written only if its validation (structural, and "
-            + "semantic with -s) has no error and no warning that the input did not already have.");
+            + "semantic with -s) has no error and no warning that the input did not already have. Warnings that the "
+            + "input already had refuse the upgrade too, except the layout and number-form warnings Warn-1041, "
+            + "Warn-1054, Warn-1055, Warn-1056 and Warn-1057, which the upgrade keeps; see --upgradeAllowWarnings "
+            + "and --strict.");
         upgrade.setOptionalArg(true);
         upgrade.setArgName("file");
         options.addOption(upgrade);
@@ -273,7 +276,9 @@ public class MZTabCommandLine {
     protected static String addUpgradeAllowWarningsOption(Options options) {
         options.addOption(null, UPGRADE_ALLOW_WARNINGS_OPT, false,
             "Example: --upgradeAllowWarnings. With --upgrade, writes the upgraded file even if warnings that the "
-            + "input already had remain in it.");
+            + "input already had remain in it. Not needed for the layout and number-form warnings Warn-1041, "
+            + "Warn-1054, Warn-1055, Warn-1056 and Warn-1057, which never refuse a non-strict upgrade. Cannot be "
+            + "combined with --strict.");
         return UPGRADE_ALLOW_WARNINGS_OPT;
     }
 
@@ -282,7 +287,9 @@ public class MZTabCommandLine {
             "Example: -c in.mzTab --strict. Strict validation, e.g. for repositories: the run fails (exit code 1) "
             + "on any warning of the structural or the semantic validation, as on an error, whatever -l is "
             + "(-l Error is raised to Warn, so that warnings are found). Info messages do not fail the run. "
-            + "The messages keep their codes and levels.");
+            + "The messages keep their codes and levels. With --upgrade, every warning that the input already had "
+            + "refuses the upgrade, the layout and number-form warnings Warn-1041, Warn-1054, Warn-1055, Warn-1056 "
+            + "and Warn-1057 included, and --upgradeAllowWarnings cannot be given: fix the warnings in the input.");
         return STRICT_OPT;
     }
 
@@ -888,7 +895,9 @@ public class MZTabCommandLine {
                 return true;
             }
         }
-        UpgradeOptions options = new UpgradeOptions(line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT), checks);
+        // --strict and --upgradeAllowWarnings are mutually exclusive, checked before
+        UpgradeOptions options = new UpgradeOptions(line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT), checks,
+            line.hasOption(STRICT_OPT));
         LOGGER.info("Upgrading '{}' to mzTab-M 2.1", inFile.getAbsolutePath());
         UpgradeResult result;
         try {

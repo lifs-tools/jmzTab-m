@@ -144,6 +144,26 @@ class StrictOptionTest {
         assertTrue(run.output().contains("--strict cannot be used together with --upgradeAllowWarnings"), run.output());
     }
 
+    /**
+     * --strict reaches the upgrade (#472): the layout and number-form warnings of
+     * the lipidomics example, which a plain --upgrade accepts, refuse a strict one.
+     */
+    @Test
+    void strictUpgradeExemptsNoWarning() throws Exception {
+        String in = resource("/metabolomics/lipidomics-example.mzTab");
+        Path plainOut = tempDir.resolve("plain-2.1.mzTab");
+        Run plain = run("-c", in, "--upgrade", plainOut.toString());
+        assertFalse(plain.failed(), plain.output());
+        assertTrue(Files.exists(plainOut), plain.output());
+
+        Path strictOut = tempDir.resolve("strict-2.1.mzTab");
+        Run strict = run("-c", in, "--upgrade", strictOut.toString(), "--strict");
+        assertTrue(strict.failed(), strict.output());
+        assertFalse(Files.exists(strictOut), strict.output());
+        assertTrue(strict.output().contains("a strict upgrade accepts none"), strict.output());
+        assertTrue(strict.output().contains("[Warn-1041]"), strict.output());
+    }
+
     // one SHOULD rule that is evaluated offline: a sample should declare a disease
     private static final String SHOULD_MAPPING = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         + "<CvMapping modelName=\"test\" modelURI=\"https://example.org/model\" modelVersion=\"2.0.0\">\n"

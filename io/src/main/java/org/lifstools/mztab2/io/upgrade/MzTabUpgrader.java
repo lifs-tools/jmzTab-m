@@ -48,8 +48,14 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
  * change. The upgraded file is written only if its validation has no Error and no
  * Warn that the input did not already have; warnings of the input that remain need
  * {@link UpgradeOptions#allowWarnings()}, except the {@link #NUMBER_FORM_WARNINGS} and the
- * {@link #LAYOUT_WARNINGS}, which the upgrade keeps (#383, #384, #414). The input file is
- * never changed.
+ * {@link #LAYOUT_WARNINGS}, which the upgrade keeps (#383, #384, #414, #472). With
+ * {@link UpgradeOptions#strict()}, no warning is exempt. The input file is never changed.
+ *
+ * <p>The exemption is decided per code, not per line: the rules do edit lines that
+ * carry these warnings (e.g. {@link TrailingCellsRule} removes empty trailing cells),
+ * but no rule changes the cells these warnings are about, that is whitespace inside
+ * a value, the order of the columns or the form of a number. Revisit the exemption
+ * if a rule starts to change any of these.</p>
  */
 public final class MzTabUpgrader {
 
@@ -74,8 +80,9 @@ public final class MzTabUpgrader {
      * iD), Warn-1054 (a column out of the specification's order) and Warn-1055 (an
      * opt_ column before a column of the specification): the layout of the input,
      * which the parser reads correctly in every case, since it reads the columns by
-     * their header (#383, #414). The upgrade keeps the lines as they are, so these
-     * are listed as warnings of the input but do not stop it. Before, Warn-1041 for
+     * their header (#383, #414). No rule changes the whitespace inside a value or the
+     * order of the columns, so these are listed as warnings of the input but do not
+     * stop it. Before, Warn-1041 for
      * whitespace after a ":" or around an e-mail address or ORCID iD made the
      * upgrade refuse the file without {@link UpgradeOptions#allowWarnings()}.
      * Kept apart from the number forms of #384 (Warn-1056, Warn-1057), which are
@@ -87,6 +94,18 @@ public final class MzTabUpgrader {
         "Warn-" + FormatErrorType.OptionalColumnNotAtEnd.getCode());
     static final String WARNINGS_REMAIN
         = "warnings already in the input remain; --upgradeAllowWarnings writes the file anyway";
+    static final String STRICT_WARNINGS_REMAIN
+        = "warnings already in the input remain, and a strict upgrade accepts none, not even the layout "
+        + "and number-form warnings; fix them in the input";
+
+    /**
+     * @param warning a warning of the input that remains in the output
+     * @return whether it does not refuse a non-strict upgrade
+     */
+    private static boolean isExempt(ValidationMessage warning) {
+        String code = MessageKey.of(warning).code();
+        return NUMBER_FORM_WARNINGS.contains(code) || LAYOUT_WARNINGS.contains(code);
+    }
 
     /** The rules in the order they are applied: R5, R6, R1, R2, R3, R4. */
     private static List<UpgradeRule> rules() {
@@ -165,10 +184,9 @@ public final class MzTabUpgrader {
             Classification c = classify(in.messages(), out.messages());
             List<String> reasons = new ArrayList<>(c.reasons());
             boolean warningsRemain = c.inputWarnings().stream()
-                .anyMatch(w -> !NUMBER_FORM_WARNINGS.contains(MessageKey.of(w).code())
-                    && !LAYOUT_WARNINGS.contains(MessageKey.of(w).code()));
+                .anyMatch(w -> options.strict() || !isExempt(w));
             if (reasons.isEmpty() && warningsRemain && !options.allowWarnings()) {
-                reasons.add(WARNINGS_REMAIN);
+                reasons.add(options.strict() ? STRICT_WARNINGS_REMAIN : WARNINGS_REMAIN);
             }
             for (ValidationMessage warning : c.inputWarnings()) {
                 messages.add(new MZTabError(LogicalErrorType.UpgradeInputWarning, lineNumber(warning),
