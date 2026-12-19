@@ -620,7 +620,7 @@ public final class VocabularyResolver implements AncestorSource {
             }
             Set<String> tried = new HashSet<>(Set.of(wanted));
             for (Substitute s : substitutes) {
-                try {
+                try { // nosemgrep: mztab-catch-only-logs per-substitute tracing only; the terminal failure is recorded via failed() as a VocabularyUnavailableException/MZTabError in the validation messages
                     Optional<Pick> pick = s.lookup().version();
                     if (pick.isEmpty() || !tried.add(pick.get().version())) {
                         continue;

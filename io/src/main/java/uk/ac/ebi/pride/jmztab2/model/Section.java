@@ -95,6 +95,7 @@ public enum Section {
      * @param level a int.
      * @return a {@link uk.ac.ebi.pride.jmztab2.model.Section} object.
      */
+    @jakarta.annotation.Nullable
     public static Section findSection(int level) {
         Section section;
         switch (level) {
@@ -197,6 +198,7 @@ public enum Section {
      * @param section a {@link uk.ac.ebi.pride.jmztab2.model.Section} object.
      * @return a {@link uk.ac.ebi.pride.jmztab2.model.Section} object.
      */
+    @jakarta.annotation.Nullable
     public static Section toHeaderSection(Section section) {
         Section header;
         switch (section) {
@@ -245,6 +247,7 @@ public enum Section {
      * @param section a {@link uk.ac.ebi.pride.jmztab2.model.Section} object.
      * @return a {@link uk.ac.ebi.pride.jmztab2.model.Section} object.
      */
+    @jakarta.annotation.Nullable
     public static Section toDataSection(Section section) {
         Section data;
         switch (section) {
@@ -287,6 +290,7 @@ public enum Section {
      * @param key if empty, return null.
      * @return a {@link uk.ac.ebi.pride.jmztab2.model.Section} object.
      */
+    @jakarta.annotation.Nullable
     public static Section findSection(String key) {
         if (MZTabStringUtils.isEmpty(key)) {
             return null;

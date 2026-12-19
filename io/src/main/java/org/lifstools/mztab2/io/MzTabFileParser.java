@@ -38,6 +38,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -92,11 +93,13 @@ import uk.ac.ebi.pride.jmztab2.utils.parser.SMLLineParser;
  */
 public class MzTabFileParser {
 
-    private MzTab mzTabFile;
+    private @jakarta.annotation.Nullable MzTab mzTabFile;
     private URI tabFile;
 
-    private MZTabErrorList errorList;
-    private IntConsumer stageHook;
+    // initialized eagerly so the field is never null; parse() reassigns it
+    // with the requested level and maxErrorCount
+    private MZTabErrorList errorList = new MZTabErrorList();
+    private @jakarta.annotation.Nullable IntConsumer stageHook;
     private int linesRead;
     private List<MZTabError> inputMessages = List.of();
 
@@ -119,9 +122,9 @@ public class MzTabFileParser {
     private static final Set<MZTabErrorType> ELEMENT_FALLBACK = Set.of(
         LogicalErrorType.NotDefineInMetadata);
     private static final Pattern INDEXED_ELEMENT = Pattern.compile("\\w+\\[\\d+\\]");
-    private MZTabParserContext context;
+    private MZTabParserContext context = new MZTabParserContext();
     // where each parsed line belongs, for the locations of its errors
-    private LineIndex lineIndex;
+    private LineIndex lineIndex = new LineIndex();
 
     /**
      * Create a new {@code MZTabFileParser} for the given file.
@@ -224,7 +227,7 @@ public class MzTabFileParser {
             resolveLinesFromLocations();
             attachLineLocations();
         }
-        if (stopped != null && LOGGER.isDebugEnabled()) {
+        if (stopped != null && stoppedBy != null && LOGGER.isDebugEnabled()) {
             // a failure of the parser: the trace of the exception it wraps
             Throwable trace = stoppedBy.getType() == LogicalErrorType.ParserFailure
                 && stopped.getCause() != null ? stopped.getCause() : stopped;
@@ -291,7 +294,7 @@ public class MzTabFileParser {
     }
 
     private MZTabException failure(RuntimeException e, int lineNumber,
-        ValidationLocation location) {
+        @jakarta.annotation.Nullable ValidationLocation location) {
         return new MZTabException(parserFailure(e, lineNumber).location(location), e);
     }
 
@@ -318,7 +321,7 @@ public class MzTabFileParser {
         return uri != null && "file".equals(uri.getScheme()) ? new File(uri).length() : -1;
     }
 
-    private void logSectionEnd(Section section, int first, int last) {
+    private void logSectionEnd(@jakarta.annotation.Nullable Section section, int first, int last) {
         if (section != null && LOGGER.isDebugEnabled()) {
             SectionEnum key = SectionEnum.valueOf(section.getPrefix());
             LOGGER.debug("Section {} ends at line {}: lines {}-{}, {} rows", section.getPrefix(),
@@ -401,12 +404,12 @@ public class MzTabFileParser {
     private static final Pattern VERSION_2_1 = Pattern.compile("2\\.1\\.\\d+-M");
 
     private static boolean isMzTabVersionLine(String line) {
-        String[] items = line.split("\\s*" + TAB + "\\s*");
+        String[] items = line.split("\\s*" + TAB + "\\s*"); // nosemgrep: mztab-tab-split-unsafe classification only, never cell values
         return items.length > 1 && "mzTab-version".equals(items[1].trim());
     }
 
     private static boolean declares21(String line) {
-        String[] items = line.split("\\s*" + TAB + "\\s*");
+        String[] items = line.split("\\s*" + TAB + "\\s*"); // nosemgrep: mztab-tab-split-unsafe classification only, never cell values
         return items.length > 2 && VERSION_2_1.matcher(items[2].trim()).matches();
     }
 
@@ -415,8 +418,8 @@ public class MzTabFileParser {
      * the protein, peptide and PSM sections of mzTab 1.0 are reported like
      * any other unknown prefix.
      */
-    private Section getSection(String line) {
-        String[] items = line.split("\\s*" + TAB + "\\s*");
+    private @jakarta.annotation.Nullable Section getSection(String line) {
+        String[] items = line.split("\\s*" + TAB + "\\s*"); // nosemgrep: mztab-tab-split-unsafe classification only, never cell values
         Section section = Section.findSection(items[0].trim());
         if (section == null) {
             return null;
@@ -434,7 +437,7 @@ public class MzTabFileParser {
      *
      * @param section the line's section, may be null
      */
-    private void recordLine(int lineNumber, Section section, String line) {
+    private void recordLine(int lineNumber, @jakarta.annotation.Nullable Section section, String line) {
         SectionEnum sectionEnum = section == null ? null : Locations.sectionOf(
             section.getPrefix());
         if (sectionEnum == null) {
@@ -443,7 +446,7 @@ public class MzTabFileParser {
         }
         switch (sectionEnum) {
             case MTD:
-                String[] items = line.split("\\s*" + TAB + "\\s*");
+                String[] items = line.split("\\s*" + TAB + "\\s*"); // nosemgrep: mztab-tab-split-unsafe classification only, never cell values
                 if (items.length > 1 && !items[1].trim().isEmpty()) {
                     lineIndex.recordMetadataKey(lineNumber, items[1].trim());
                 } else {
@@ -602,7 +605,7 @@ public class MzTabFileParser {
         }
 
         /** The metadata key of a line, or null if it is no metadata line. */
-        String metadataKeyAt(int lineNumber) {
+        @jakarta.annotation.Nullable String metadataKeyAt(int lineNumber) {
             return metadataKeys.get(lineNumber);
         }
 
@@ -651,7 +654,8 @@ public class MzTabFileParser {
          * @return a new location for the line, or null if the line was not
          * recorded
          */
-        ValidationLocation locationOf(int lineNumber, String column) {
+        @jakarta.annotation.Nullable ValidationLocation locationOf(int lineNumber,
+            @jakarta.annotation.Nullable String column) {
             if (lineNumber >= sections.length || sections[lineNumber] == 0) {
                 return null;
             }
@@ -841,8 +845,9 @@ public class MzTabFileParser {
                     }
                     otherLineSeen = true;
                     if (section.getLevel() < highWaterMark) {
-                        Section currentSection = Section.findSection(
-                            highWaterMark);
+                        Section currentSection = Objects.requireNonNull(
+                            Section.findSection(highWaterMark),
+                            "highWaterMark is a known section level");
                         MZTabError sectionLineOrderError = new MZTabError(
                             LogicalErrorType.LineOrder, lineNumber,
                             currentSection.getName(), section.getName());
@@ -895,7 +900,9 @@ public class MzTabFileParser {
                                 smlParser = new SMLLineParser(context,
                                     smhParser.
                                         getFactory(),
-                                    smlPositionMapping, mtdParser.getMetadata(),
+                                    Objects.requireNonNull(smlPositionMapping,
+                                        "SML position mapping is created with the header parser (case 8)"),
+                                    mtdParser.getMetadata(),
                                     errorList);
                             }
                             smlParser.parse(lineNumber, line, errorList);
@@ -936,7 +943,9 @@ public class MzTabFileParser {
                                 smfParser = new SMFLineParser(context,
                                     sfhParser.
                                         getFactory(),
-                                    smfPositionMapping, mtdParser.getMetadata(),
+                                    Objects.requireNonNull(smfPositionMapping,
+                                        "SMF position mapping is created with the header parser (case 10)"),
+                                    mtdParser.getMetadata(),
                                     errorList);
                             }
                             smfParser.parse(lineNumber, line, errorList);
@@ -977,7 +986,9 @@ public class MzTabFileParser {
                                 smeParser = new SMELineParser(context,
                                     sehParser.
                                         getFactory(),
-                                    smePositionMapping, mtdParser.getMetadata(),
+                                    Objects.requireNonNull(smePositionMapping,
+                                        "SME position mapping is created with the header parser (case 12)"),
+                                    mtdParser.getMetadata(),
                                     errorList);
                             }
                             smeParser.parse(lineNumber, line, errorList);
@@ -1024,19 +1035,27 @@ public class MzTabFileParser {
         ReadFailures failures = readFailures();
         if (smlParser != null) {
             checkReliability(metadata, smallMoleculeSummaryMap, failures);
-            checkColunitMapping(smhParser.getFactory(), Optional.ofNullable(
+            // invariant: the header parser is created before its data parser
+            // (check(), case 8 before case 9), so it is non-null here
+            checkColunitMapping(Objects.requireNonNull(smhParser,
+                "SMH header parser exists when the SML data parser does").
+                getFactory(), Optional.ofNullable(
                 metadata.getColunitSmallMolecule()),
                 Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE,
                 MzTabAccess.Properties.smallMoleculeSummary);
         }
         if (smfParser != null) {
-            checkColunitMapping(sfhParser.getFactory(), Optional.ofNullable(
+            checkColunitMapping(Objects.requireNonNull(sfhParser,
+                "SFH header parser exists when the SMF data parser does").
+                getFactory(), Optional.ofNullable(
                 metadata.getColunitSmallMoleculeFeature()),
                 Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_FEATURE,
                 MzTabAccess.Properties.smallMoleculeFeature);
         }
         if (smeParser != null) {
-            checkColunitMapping(sehParser.getFactory(), Optional.ofNullable(
+            checkColunitMapping(Objects.requireNonNull(sehParser,
+                "SEH header parser exists when the SME data parser does").
+                getFactory(), Optional.ofNullable(
                 metadata.getColunitSmallMoleculeEvidence()),
                 Metadata.JSON_PROPERTY_COLUNIT_SMALL_MOLECULE_EVIDENCE,
                 MzTabAccess.Properties.smallMoleculeEvidence);
@@ -1324,9 +1343,10 @@ public class MzTabFileParser {
      * <p>
      * getMZTabFile.</p>
      *
-     * @return a {@link org.lifstools.mztab2.model.MzTab} object.
+     * @return a {@link org.lifstools.mztab2.model.MzTab} object, or null if
+     * parsing has not run or did not produce a model
      */
-    public MzTab getMZTabFile() {
+    public @jakarta.annotation.Nullable MzTab getMZTabFile() {
         return mzTabFile;
     }
 }

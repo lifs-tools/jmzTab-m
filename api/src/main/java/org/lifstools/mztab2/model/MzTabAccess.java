@@ -237,7 +237,7 @@ public class MzTabAccess {
       if(value==null) {
         throw new NullPointerException("Argument value must not be null!");
       }
-      return Arrays.asList(Properties.values()).stream().filter(m -> m.propertyName.equals(value.toLowerCase())).findAny().orElseThrow(IllegalArgumentException::new);
+      return Arrays.asList(Properties.values()).stream().filter(m -> m.propertyName.equalsIgnoreCase(value)).findAny().orElseThrow(IllegalArgumentException::new);
     }
   };
 }

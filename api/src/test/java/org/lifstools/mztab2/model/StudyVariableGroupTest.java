@@ -35,7 +35,7 @@ class StudyVariableGroupTest {
      */
     @Test
     void testStudyVariableGroup() {
-        // TODO: test StudyVariableGroup
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -43,7 +43,7 @@ class StudyVariableGroupTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -51,7 +51,7 @@ class StudyVariableGroupTest {
      */
     @Test
     void parameterTest() {
-        // TODO: test parameter
+        ModelTestSupport.propertyRoundTrip(model, "parameter");
     }
 
     /**
@@ -59,7 +59,7 @@ class StudyVariableGroupTest {
      */
     @Test
     void descriptionTest() {
-        // TODO: test description
+        ModelTestSupport.propertyRoundTrip(model, "description");
     }
 
     /**
@@ -67,7 +67,7 @@ class StudyVariableGroupTest {
      */
     @Test
     void typeTest() {
-        // TODO: test type
+        ModelTestSupport.propertyRoundTrip(model, "type");
     }
 
     /**
@@ -75,7 +75,7 @@ class StudyVariableGroupTest {
      */
     @Test
     void datatypeTest() {
-        // TODO: test datatype
+        ModelTestSupport.propertyRoundTrip(model, "datatype");
     }
 
     /**
@@ -83,7 +83,7 @@ class StudyVariableGroupTest {
      */
     @Test
     void unitTest() {
-        // TODO: test unit
+        ModelTestSupport.propertyRoundTrip(model, "unit");
     }
 
 }

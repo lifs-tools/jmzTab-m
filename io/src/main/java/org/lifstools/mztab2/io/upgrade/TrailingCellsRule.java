@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
 
 /**
@@ -41,7 +42,11 @@ public final class TrailingCellsRule implements UpgradeRule {
 
         int cells;
         int lines;
-        Line first;
+        final Line first;
+
+        Tally(Line first) {
+            this.first = first;
+        }
     }
 
     @Override
@@ -62,7 +67,8 @@ public final class TrailingCellsRule implements UpgradeRule {
                     width--;
                 }
                 headerWidths.put(prefix, width);
-                section = SECTION_OF_HEADER.get(prefix);
+                section = Objects.requireNonNull(SECTION_OF_HEADER.get(prefix),
+                    "SMH, SFH and SEH are keys of SECTION_OF_HEADER");
             } else if (HEADER_OF_ROW.containsKey(prefix)) {
                 Integer headerWidth = headerWidths.get(HEADER_OF_ROW.get(prefix));
                 if (headerWidth == null) {
@@ -95,11 +101,8 @@ public final class TrailingCellsRule implements UpgradeRule {
             }
         }
         line.setText(String.join("\t", Arrays.copyOf(cells, width)));
-        Tally t = tallies.computeIfAbsent(section, k -> new Tally());
+        Tally t = tallies.computeIfAbsent(section, k -> new Tally(line));
         t.cells += cells.length - width;
         t.lines++;
-        if (t.first == null) {
-            t.first = line;
-        }
     }
 }

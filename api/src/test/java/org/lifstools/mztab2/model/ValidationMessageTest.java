@@ -34,7 +34,7 @@ class ValidationMessageTest {
      */
     @Test
     void testValidationMessage() {
-        // TODO: test ValidationMessage
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -42,7 +42,7 @@ class ValidationMessageTest {
      */
     @Test
     void codeTest() {
-        // TODO: test code
+        ModelTestSupport.propertyRoundTrip(model, "code");
     }
 
     /**
@@ -50,7 +50,7 @@ class ValidationMessageTest {
      */
     @Test
     void categoryTest() {
-        // TODO: test category
+        ModelTestSupport.propertyRoundTrip(model, "category");
     }
 
     /**
@@ -58,7 +58,7 @@ class ValidationMessageTest {
      */
     @Test
     void messageTypeTest() {
-        // TODO: test messageType
+        ModelTestSupport.propertyRoundTrip(model, "messageType");
     }
 
     /**
@@ -66,7 +66,7 @@ class ValidationMessageTest {
      */
     @Test
     void messageTest() {
-        // TODO: test message
+        ModelTestSupport.propertyRoundTrip(model, "message");
     }
 
     /**
@@ -74,7 +74,7 @@ class ValidationMessageTest {
      */
     @Test
     void lineNumberTest() {
-        // TODO: test lineNumber
+        ModelTestSupport.propertyRoundTrip(model, "lineNumber");
     }
 
 }

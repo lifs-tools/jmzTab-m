@@ -55,7 +55,7 @@ public class StudyVariableGroupSerializer extends StdSerializer<StudyVariableGro
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public StudyVariableGroupSerializer(Class<StudyVariableGroup> t) {
+    public StudyVariableGroupSerializer(@jakarta.annotation.Nullable Class<StudyVariableGroup> t) {
         super(t);
     }
 

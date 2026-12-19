@@ -52,7 +52,7 @@ public class SoftwareSerializer extends StdSerializer<Software> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public SoftwareSerializer(Class<Software> t) {
+    public SoftwareSerializer(@jakarta.annotation.Nullable Class<Software> t) {
         super(t);
     }
 

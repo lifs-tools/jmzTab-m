@@ -53,7 +53,7 @@ public class InstrumentSerializer extends StdSerializer<Instrument> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public InstrumentSerializer(Class<Instrument> t) {
+    public InstrumentSerializer(@jakarta.annotation.Nullable Class<Instrument> t) {
         super(t);
     }
 

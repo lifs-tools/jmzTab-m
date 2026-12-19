@@ -46,6 +46,7 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorOverflowException;
  */
 public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
 
+    @jakarta.annotation.Nullable
     private SmallMoleculeSummary smallMoleculeSummary;
 
     /**
@@ -154,8 +155,12 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                             smallMoleculeSummary.smiles(smiles);
                             break;
                         case SML_ID:
-                            smallMoleculeSummary.smlId(checkInteger(column,
-                                target, false));
+                            // a missing or invalid id is reported by
+                            // checkInteger; the field keeps its null default
+                            Integer smlId = checkInteger(column, target, false);
+                            if (smlId != null) {
+                                smallMoleculeSummary.smlId(smlId);
+                            }
                             break;
                         case THEOR_NEUTRAL_MASS:
                             smallMoleculeSummary.theoreticalNeutralMass(
@@ -170,19 +175,23 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
                     }
 
                 } else if (column instanceof AbundanceColumn) {
+                    // a "null" cell is a missing value at its position and is
+                    // stored as a null element (#381); the model add*Item
+                    // parameters are not annotated @Nullable, hence the
+                    // pass-through
                     if (columnName.startsWith(
                         SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_ASSAY)) {
-                        smallMoleculeSummary.addAbundanceAssayItem(checkDouble(
-                            column, target));
+                        smallMoleculeSummary.addAbundanceAssayItem(passNullable(
+                            checkDouble(column, target)));
                     } else if (columnName.startsWith(
                         SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_STUDY_VARIABLE)) {
                         smallMoleculeSummary.addAbundanceStudyVariableItem(
-                            checkDouble(column, target));
+                            passNullable(checkDouble(column, target)));
                     } else if (columnName.startsWith(
                         SmallMoleculeSummary.JSON_PROPERTY_ABUNDANCE_VARIATION_STUDY_VARIABLE)) {
                         smallMoleculeSummary.
-                            addAbundanceVariationStudyVariableItem(checkDouble(
-                                column, target));
+                            addAbundanceVariationStudyVariableItem(passNullable(
+                                checkDouble(column, target)));
                     }
                 } else if (column instanceof OptionColumn) {
                     if (columnName.startsWith(MZTabConstants.OPT_PREFIX)) {
@@ -232,14 +241,20 @@ public class SMLLineParser extends MZTabDataLineParser<SmallMoleculeSummary> {
     }
 
     protected void checkItemNumbers(MZTabErrorList errorList, int lineNumber,
-        List<?> reference, String referencePropertyName,
-        List<?> toCheck, String toCheckPropertyName) throws MZTabErrorOverflowException {
+        @jakarta.annotation.Nullable List<?> reference, String referencePropertyName,
+        @jakarta.annotation.Nullable List<?> toCheck, String toCheckPropertyName) throws MZTabErrorOverflowException {
+        // the model getters are @Nullable, but the lists are initialised empty
+        // and the parser only ever sets non-null lists, so null cannot occur
+        List<?> referenceList = java.util.Objects.requireNonNull(reference,
+            "the model initialises the lists empty and only non-null lists are set");
+        List<?> toCheckList = java.util.Objects.requireNonNull(toCheck,
+            "the model initialises the lists empty and only non-null lists are set");
         //check that array types have same element number
-        if (!toCheck.isEmpty() && reference.size() != toCheck.size()
-            && !isSingleNullItem(reference, toCheck)) {
+        if (!toCheckList.isEmpty() && referenceList.size() != toCheckList.size()
+            && !isSingleNullItem(referenceList, toCheckList)) {
             errorList.add(new MZTabError(LogicalErrorType.ItemNumberMismatch,
-                lineNumber, toCheckPropertyName, "" + toCheck.
-                size(), referencePropertyName, "" + reference.
+                lineNumber, toCheckPropertyName, "" + toCheckList.
+                size(), referencePropertyName, "" + referenceList.
                 size()).column(toCheckPropertyName));
         }
     }

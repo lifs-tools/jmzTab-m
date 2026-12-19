@@ -50,7 +50,7 @@ class MetadataTest {
      */
     @Test
     void testMetadata() {
-        // TODO: test Metadata
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -58,7 +58,7 @@ class MetadataTest {
      */
     @Test
     void prefixTest() {
-        // TODO: test prefix
+        ModelTestSupport.propertyRoundTrip(model, "prefix");
     }
 
     /**
@@ -66,7 +66,7 @@ class MetadataTest {
      */
     @Test
     void mzTabVersionTest() {
-        // TODO: test mzTabVersion
+        ModelTestSupport.propertyRoundTrip(model, "mzTabVersion");
     }
 
     /**
@@ -74,7 +74,7 @@ class MetadataTest {
      */
     @Test
     void mzTabIDTest() {
-        // TODO: test mzTabID
+        ModelTestSupport.propertyRoundTrip(model, "mzTabID");
     }
 
     /**
@@ -82,7 +82,7 @@ class MetadataTest {
      */
     @Test
     void titleTest() {
-        // TODO: test title
+        ModelTestSupport.propertyRoundTrip(model, "title");
     }
 
     /**
@@ -90,7 +90,7 @@ class MetadataTest {
      */
     @Test
     void descriptionTest() {
-        // TODO: test description
+        ModelTestSupport.propertyRoundTrip(model, "description");
     }
 
     /**
@@ -98,7 +98,7 @@ class MetadataTest {
      */
     @Test
     void contactTest() {
-        // TODO: test contact
+        ModelTestSupport.propertyRoundTrip(model, "contact");
     }
 
     /**
@@ -106,7 +106,7 @@ class MetadataTest {
      */
     @Test
     void publicationTest() {
-        // TODO: test publication
+        ModelTestSupport.propertyRoundTrip(model, "publication");
     }
 
     /**
@@ -114,7 +114,7 @@ class MetadataTest {
      */
     @Test
     void uriTest() {
-        // TODO: test uri
+        ModelTestSupport.propertyRoundTrip(model, "uri");
     }
 
     /**
@@ -122,7 +122,7 @@ class MetadataTest {
      */
     @Test
     void externalStudyUriTest() {
-        // TODO: test externalStudyUri
+        ModelTestSupport.propertyRoundTrip(model, "externalStudyUri");
     }
 
     /**
@@ -130,7 +130,7 @@ class MetadataTest {
      */
     @Test
     void instrumentTest() {
-        // TODO: test instrument
+        ModelTestSupport.propertyRoundTrip(model, "instrument");
     }
 
     /**
@@ -138,7 +138,7 @@ class MetadataTest {
      */
     @Test
     void quantificationMethodTest() {
-        // TODO: test quantificationMethod
+        ModelTestSupport.propertyRoundTrip(model, "quantificationMethod");
     }
 
     /**
@@ -146,7 +146,7 @@ class MetadataTest {
      */
     @Test
     void sampleTest() {
-        // TODO: test sample
+        ModelTestSupport.propertyRoundTrip(model, "sample");
     }
 
     /**
@@ -154,7 +154,7 @@ class MetadataTest {
      */
     @Test
     void sampleProcessingTest() {
-        // TODO: test sampleProcessing
+        ModelTestSupport.propertyRoundTrip(model, "sampleProcessing");
     }
 
     /**
@@ -162,7 +162,7 @@ class MetadataTest {
      */
     @Test
     void softwareTest() {
-        // TODO: test software
+        ModelTestSupport.propertyRoundTrip(model, "software");
     }
 
     /**
@@ -170,7 +170,7 @@ class MetadataTest {
      */
     @Test
     void derivatizationAgentTest() {
-        // TODO: test derivatizationAgent
+        ModelTestSupport.propertyRoundTrip(model, "derivatizationAgent");
     }
 
     /**
@@ -178,7 +178,7 @@ class MetadataTest {
      */
     @Test
     void msRunTest() {
-        // TODO: test msRun
+        ModelTestSupport.propertyRoundTrip(model, "msRun");
     }
 
     /**
@@ -186,7 +186,7 @@ class MetadataTest {
      */
     @Test
     void assayTest() {
-        // TODO: test assay
+        ModelTestSupport.propertyRoundTrip(model, "assay");
     }
 
     /**
@@ -194,7 +194,7 @@ class MetadataTest {
      */
     @Test
     void studyVariableTest() {
-        // TODO: test studyVariable
+        ModelTestSupport.propertyRoundTrip(model, "studyVariable");
     }
 
     /**
@@ -202,7 +202,7 @@ class MetadataTest {
      */
     @Test
     void customTest() {
-        // TODO: test custom
+        ModelTestSupport.propertyRoundTrip(model, "custom");
     }
 
     /**
@@ -210,7 +210,7 @@ class MetadataTest {
      */
     @Test
     void cvTest() {
-        // TODO: test cv
+        ModelTestSupport.propertyRoundTrip(model, "cv");
     }
 
     /**
@@ -218,7 +218,7 @@ class MetadataTest {
      */
     @Test
     void smallMoleculeQuantificationUnitTest() {
-        // TODO: test smallMoleculeQuantificationUnit
+        ModelTestSupport.propertyRoundTrip(model, "smallMoleculeQuantificationUnit");
     }
 
     /**
@@ -226,7 +226,7 @@ class MetadataTest {
      */
     @Test
     void smallMoleculeFeatureQuantificationUnitTest() {
-        // TODO: test smallMoleculeFeatureQuantificationUnit
+        ModelTestSupport.propertyRoundTrip(model, "smallMoleculeFeatureQuantificationUnit");
     }
 
     /**
@@ -234,7 +234,7 @@ class MetadataTest {
      */
     @Test
     void smallMoleculeIdentificationReliabilityTest() {
-        // TODO: test smallMoleculeIdentificationReliability
+        ModelTestSupport.propertyRoundTrip(model, "smallMoleculeIdentificationReliability");
     }
 
     /**
@@ -242,7 +242,7 @@ class MetadataTest {
      */
     @Test
     void databaseTest() {
-        // TODO: test database
+        ModelTestSupport.propertyRoundTrip(model, "database");
     }
 
     /**
@@ -250,7 +250,7 @@ class MetadataTest {
      */
     @Test
     void idConfidenceMeasureTest() {
-        // TODO: test idConfidenceMeasure
+        ModelTestSupport.propertyRoundTrip(model, "idConfidenceMeasure");
     }
 
     /**
@@ -258,7 +258,7 @@ class MetadataTest {
      */
     @Test
     void colunitSmallMoleculeTest() {
-        // TODO: test colunitSmallMolecule
+        ModelTestSupport.propertyRoundTrip(model, "colunitSmallMolecule");
     }
 
     /**
@@ -266,7 +266,7 @@ class MetadataTest {
      */
     @Test
     void colunitSmallMoleculeFeatureTest() {
-        // TODO: test colunitSmallMoleculeFeature
+        ModelTestSupport.propertyRoundTrip(model, "colunitSmallMoleculeFeature");
     }
 
     /**
@@ -274,7 +274,7 @@ class MetadataTest {
      */
     @Test
     void colunitSmallMoleculeEvidenceTest() {
-        // TODO: test colunitSmallMoleculeEvidence
+        ModelTestSupport.propertyRoundTrip(model, "colunitSmallMoleculeEvidence");
     }
 
 }

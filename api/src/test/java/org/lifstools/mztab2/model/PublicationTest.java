@@ -37,7 +37,7 @@ class PublicationTest {
      */
     @Test
     void testPublication() {
-        // TODO: test Publication
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -45,7 +45,7 @@ class PublicationTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -53,7 +53,7 @@ class PublicationTest {
      */
     @Test
     void publicationItemsTest() {
-        // TODO: test publicationItems
+        ModelTestSupport.propertyRoundTrip(model, "publicationItems");
     }
 
 }

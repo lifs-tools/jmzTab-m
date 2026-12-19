@@ -39,6 +39,7 @@ public final class ClosestKey {
      * @param known the keys of the object
      * @return the known key, or null if none is close
      */
+    @jakarta.annotation.Nullable
     public static String closest(String key, Collection<Object> known) {
         if (known == null) {
             return null;

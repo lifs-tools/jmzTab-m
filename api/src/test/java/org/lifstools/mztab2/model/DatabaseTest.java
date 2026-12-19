@@ -36,7 +36,7 @@ class DatabaseTest {
      */
     @Test
     void testDatabase() {
-        // TODO: test Database
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -44,7 +44,7 @@ class DatabaseTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -52,7 +52,7 @@ class DatabaseTest {
      */
     @Test
     void paramTest() {
-        // TODO: test param
+        ModelTestSupport.propertyRoundTrip(model, "param");
     }
 
     /**
@@ -60,7 +60,7 @@ class DatabaseTest {
      */
     @Test
     void prefixTest() {
-        // TODO: test prefix
+        ModelTestSupport.propertyRoundTrip(model, "prefix");
     }
 
     /**
@@ -68,7 +68,7 @@ class DatabaseTest {
      */
     @Test
     void versionTest() {
-        // TODO: test version
+        ModelTestSupport.propertyRoundTrip(model, "version");
     }
 
     /**
@@ -76,7 +76,7 @@ class DatabaseTest {
      */
     @Test
     void uriTest() {
-        // TODO: test uri
+        ModelTestSupport.propertyRoundTrip(model, "uri");
     }
 
 }

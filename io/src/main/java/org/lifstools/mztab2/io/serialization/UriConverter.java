@@ -32,7 +32,11 @@ public class UriConverter extends StdConverter<Uri, String> {
      */
     @Override
     public String convert(Uri uri) {
-        return Optional.ofNullable(uri).map(u -> u.getValue().toASCIIString()).orElse(NULL);
+        // getValue() is @Nullable in the model; a Uri without value was always
+        // an NPE here - keep that behavior, but make it explicit for NullAway
+        return Optional.ofNullable(uri).
+            map(u -> java.util.Objects.requireNonNull(u.getValue(),
+                "Uri value must not be null").toASCIIString()).orElse(NULL);
     }
 
 }

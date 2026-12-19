@@ -61,6 +61,53 @@
             <artifactId>jackson-dataformat-csv</artifactId>
         </dependency>
     </dependencies>
+    <build>
+        <plugins>
+            <!-- NullAway on io first (#292): compile-time null checking with
+                 the @Nullable annotations the model already carries. All
+                 Error Prone checks are disabled except NullAway; severity is
+                 WARN while the first findings are triaged. validation and cli
+                 follow the same pattern once io is clean. -->
+            <plugin>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <executions>
+                    <!-- main sources only for now; test sources follow once
+                         the main findings are triaged -->
+                    <execution>
+                        <id>default-compile</id>
+                        <configuration>
+                            <annotationProcessorPaths combine.children="append">
+                                <path>
+                                    <groupId>com.google.errorprone</groupId>
+                                    <artifactId>error_prone_core</artifactId>
+                                    <version>${error-prone.version}</version>
+                                </path>
+                                <path>
+                                    <groupId>com.uber.nullaway</groupId>
+                                    <artifactId>nullaway</artifactId>
+                                    <version>${nullaway.version}</version>
+                                </path>
+                            </annotationProcessorPaths>
+                            <compilerArgs>
+                                <arg>-XDcompilePolicy=simple</arg>
+                                <!-- maven-compiler-plugin 3.16 defaults to the
+                                     should-stop ifError INIT policy, which Error
+                                     Prone rejects; FLOW is required -->
+                                <arg>--should-stop=ifError=FLOW</arg>
+                                <!-- raise javac's default 100-warning cap: without
+                                     this, NullAway findings beyond the first 100 are
+                                     silently truncated and progress cannot be
+                                     tracked (#292) -->
+                                <arg>-Xmaxwarns</arg>
+                                <arg>10000</arg>
+                                <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:WARN -XepOpt:NullAway:AnnotatedPackages=org.lifstools.mztab2,uk.ac.ebi.pride.jmztab2</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
     <name>jmzTab-m IO</name>
     <description>Reading, writing and basic validation of mzTab-M data files in JSON, CSV or object format.</description>
 </project>

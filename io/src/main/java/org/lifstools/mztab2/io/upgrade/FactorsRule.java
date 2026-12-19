@@ -126,6 +126,7 @@ public final class FactorsRule implements UpgradeRule {
     /**
      * @return why the factors do not map, or {@code null} if they do
      */
+    @jakarta.annotation.Nullable
     private static String problem(UpgradeFacts facts, List<Factors> all) {
         if (facts.hasStudyVariableGroups()) {
             return "the input already has study variable groups";
@@ -183,7 +184,7 @@ public final class FactorsRule implements UpgradeRule {
             + field(p.getName()) + ", ]";
     }
 
-    private static String field(String s) {
+    private static String field(@jakarta.annotation.Nullable String s) {
         if (s == null) {
             return "";
         }

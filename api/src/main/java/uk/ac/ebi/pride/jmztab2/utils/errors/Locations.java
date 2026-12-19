@@ -59,7 +59,7 @@ public final class Locations {
      * @param column   the column name, or null if the row as a whole is meant
      * @return the location
      */
-    public static ValidationLocation tableCell(SectionEnum section, int rowIndex, String column) {
+    public static ValidationLocation tableCell(SectionEnum section, int rowIndex, @jakarta.annotation.Nullable String column) {
         return new ValidationLocation().section(section).rowIndex(rowIndex).column(column);
     }
 

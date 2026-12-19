@@ -35,7 +35,7 @@ class ColumnParameterMappingTest {
      */
     @Test
     void testColumnParameterMapping() {
-        // TODO: test ColumnParameterMapping
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -43,7 +43,7 @@ class ColumnParameterMappingTest {
      */
     @Test
     void columnNameTest() {
-        // TODO: test columnName
+        ModelTestSupport.propertyRoundTrip(model, "columnName");
     }
 
     /**
@@ -51,7 +51,7 @@ class ColumnParameterMappingTest {
      */
     @Test
     void paramTest() {
-        // TODO: test param
+        ModelTestSupport.propertyRoundTrip(model, "param");
     }
 
 }

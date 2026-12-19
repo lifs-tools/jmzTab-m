@@ -138,7 +138,8 @@ public final class MzTabUpgrader {
         }
         // 3. the input
         Checked in = check(input, options);
-        if (in.model() == null) {
+        MzTab model = in.model();
+        if (model == null) {
             List<ValidationMessage> errors = in.messages().stream()
                 .filter(m -> m.getMessageType() == MessageTypeEnum.ERROR).toList();
             // the parser builds no model for a file with errors in its lines
@@ -149,7 +150,7 @@ public final class MzTabUpgrader {
         }
         // 4. the rules
         List<UpgradeEvent> events = new ArrayList<>();
-        UpgradeFacts facts = UpgradeFacts.of(in.model());
+        UpgradeFacts facts = UpgradeFacts.of(model);
         for (UpgradeRule rule : rules()) {
             facts = rule.apply(doc, facts, events);
         }
@@ -202,6 +203,7 @@ public final class MzTabUpgrader {
      * @return the POSIX permissions of an existing output, which the replacing file
      * keeps; {@code null} for a new output or a file system without POSIX permissions
      */
+    @jakarta.annotation.Nullable
     private static Set<PosixFilePermission> permissionsOf(Path output) throws IOException {
         if (!Files.exists(output)) {
             return null;
@@ -223,7 +225,8 @@ public final class MzTabUpgrader {
      *
      * @param kept the permissions of the existing output, or {@code null}
      */
-    private static Path createTemp(Path folder, Set<PosixFilePermission> kept) throws IOException {
+    private static Path createTemp(Path folder, @jakarta.annotation.Nullable Set<PosixFilePermission> kept)
+        throws IOException {
         while (true) {
             Path temp = folder.resolve(".upgrade-" + Long.toUnsignedString(RANDOM.nextLong()) + ".mztab");
             try {
@@ -240,7 +243,8 @@ public final class MzTabUpgrader {
     }
 
     /** Replaces the output by the temp file, which first gets the permissions kept, if any. */
-    private static void move(Path temp, Path output, Set<PosixFilePermission> kept) throws IOException {
+    private static void move(Path temp, Path output, @jakarta.annotation.Nullable Set<PosixFilePermission> kept)
+        throws IOException {
         if (kept != null) {
             Files.setPosixFilePermissions(temp, kept);
         }
@@ -262,7 +266,7 @@ public final class MzTabUpgrader {
     }
 
     /** A parsed file and all of its validation messages. */
-    private record Checked(MzTab model, List<ValidationMessage> messages) {
+    private record Checked(@jakarta.annotation.Nullable MzTab model, List<ValidationMessage> messages) {
     }
 
     /**
@@ -301,7 +305,7 @@ public final class MzTabUpgrader {
         return result;
     }
 
-    private static int lineNumber(UpgradeDocument doc, Line anchor) {
+    private static int lineNumber(UpgradeDocument doc, @jakarta.annotation.Nullable Line anchor) {
         if (anchor == null || doc.lines().stream().noneMatch(l -> l == anchor)) {
             return -1;
         }

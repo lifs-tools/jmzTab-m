@@ -167,7 +167,7 @@ public class MzTabProfileValidator {
      * @return true if at least one row has a database identifier
      */
     public static boolean carriesIdentifiers(
-        Collection<SmallMoleculeSummary> smallMoleculeSummaries) {
+        @jakarta.annotation.Nullable Collection<SmallMoleculeSummary> smallMoleculeSummaries) {
         if (smallMoleculeSummaries == null) {
             return false;
         }
@@ -193,6 +193,7 @@ public class MzTabProfileValidator {
      * @return the profile for the six legal combinations, or null for the
      * prohibited combinations M+E and M+S+E
      */
+    @jakarta.annotation.Nullable
     public static MzTabProfile inferProfile(boolean hasSml, boolean hasSmf, boolean hasSme) {
         int code = (hasSml ? 4 : 0) | (hasSmf ? 2 : 0) | (hasSme ? 1 : 0);
         switch (code) {

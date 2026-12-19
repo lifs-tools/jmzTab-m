@@ -50,7 +50,7 @@ public class CvSerializer extends StdSerializer<CV> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public CvSerializer(Class<CV> t) {
+    public CvSerializer(@jakarta.annotation.Nullable Class<CV> t) {
         super(t);
     }
 

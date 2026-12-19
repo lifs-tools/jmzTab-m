@@ -48,7 +48,8 @@ public class AssayValidator implements RefiningValidator<Metadata> {
         for (Integer id : assayMap.keySet()) {
             // the name is mandatory; reported from 2.1.0 on, which is the
             // next major release of jmzTab-m (#250)
-            if (assayMap.get(id).getName() == null || assayMap.get(id).getName().isBlank()) {
+            String name = assayMap.get(id).getName();
+            if (name == null || name.isBlank()) {
                 // the assay is defined by its other lines; report the
                 // missing name at the first of them (#336)
                 String element = Metadata.JSON_PROPERTY_ASSAY + "[" + id + "]";

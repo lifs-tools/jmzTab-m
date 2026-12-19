@@ -59,7 +59,7 @@ public class AssaySerializer extends StdSerializer<Assay> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public AssaySerializer(Class<Assay> t) {
+    public AssaySerializer(@jakarta.annotation.Nullable Class<Assay> t) {
         super(t);
     }
     
@@ -90,7 +90,7 @@ public class AssaySerializer extends StdSerializer<Assay> {
             List<MsRun> msRunRef = assay.getMsRunRef();
             if (msRunRef != null) {
                 // one line per run, e.g. per fraction (#406)
-                msRunRef.
+                for (String ref : msRunRef.
                         stream().
                         sorted(Comparator.comparing(MsRun::getId,
                             Comparator.nullsFirst(Comparator.
@@ -104,9 +104,10 @@ public class AssaySerializer extends StdSerializer<Assay> {
                                 append("]").
                                 toString();
                         }).
-                        forEachOrdered((ref) ->
-                            addSubElementStrings(jg, Section.Metadata.getPrefix(), assay,
-                                Assay.JSON_PROPERTY_MS_RUN_REF, Arrays.asList(ref), true));
+                        toList()) {
+                    addSubElementStrings(jg, Section.Metadata.getPrefix(), assay,
+                        Assay.JSON_PROPERTY_MS_RUN_REF, Arrays.asList(ref), true);
+                }
             }
             Sample sampleRef = assay.getSampleRef();
             if (sampleRef != null) {

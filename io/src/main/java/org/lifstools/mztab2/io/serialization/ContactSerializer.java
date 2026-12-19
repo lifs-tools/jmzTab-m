@@ -50,7 +50,7 @@ public class ContactSerializer extends StdSerializer<Contact> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public ContactSerializer(Class<Contact> t) {
+    public ContactSerializer(@jakarta.annotation.Nullable Class<Contact> t) {
         super(t);
     }
 

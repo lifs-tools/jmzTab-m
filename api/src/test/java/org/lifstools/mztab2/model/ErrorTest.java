@@ -34,7 +34,7 @@ class ErrorTest {
      */
     @Test
     void testError() {
-        // TODO: test Error
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -42,7 +42,7 @@ class ErrorTest {
      */
     @Test
     void codeTest() {
-        // TODO: test code
+        ModelTestSupport.propertyRoundTrip(model, "code");
     }
 
     /**
@@ -50,7 +50,7 @@ class ErrorTest {
      */
     @Test
     void messageTest() {
-        // TODO: test message
+        ModelTestSupport.propertyRoundTrip(model, "message");
     }
 
 }

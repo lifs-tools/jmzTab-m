@@ -49,7 +49,7 @@ public class SampleSerializer extends StdSerializer<Sample> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public SampleSerializer(Class<Sample> t) {
+    public SampleSerializer(@jakarta.annotation.Nullable Class<Sample> t) {
         super(t);
     }
     

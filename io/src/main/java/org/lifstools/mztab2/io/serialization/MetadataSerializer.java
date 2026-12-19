@@ -78,7 +78,7 @@ public class MetadataSerializer extends StdSerializer<Metadata> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public MetadataSerializer(Class<Metadata> t) {
+    public MetadataSerializer(@jakarta.annotation.Nullable Class<Metadata> t) {
         super(t);
     }
 
@@ -97,7 +97,7 @@ public class MetadataSerializer extends StdSerializer<Metadata> {
      */
     public static <T extends Parameter> void serializeParameterListWithMetadataElement(
         List<T> list, MetadataElement mtdElement, JsonGenerator jg,
-        SerializerProvider sp, Optional<Comparator<? super T>> comparator) {
+        SerializerProvider sp, Optional<Comparator<? super T>> comparator) throws IOException {
         final List<T> elements = new ArrayList<>(list);
         if (comparator.isPresent()) {
             elements.clear();
@@ -117,11 +117,11 @@ public class MetadataSerializer extends StdSerializer<Metadata> {
                 return new IndexedElementImpl(i+1, t);
             }
         });
-        ieStream.forEach((ie) -> {
+        for (IndexedElement ie : ieStream.toList()) {
             addIndexedLine(jg, sp, Section.Metadata.getPrefix(),
-            mtdElement.getName() + "[" + ie.getId() + "]",
-            ie);
-        });
+                mtdElement.getName() + "[" + ie.getId() + "]",
+                ie);
+        }
     }
     
     /**
@@ -139,7 +139,7 @@ public class MetadataSerializer extends StdSerializer<Metadata> {
      */
     public static <T extends Uri> void serializeUriListWithMetadataElement(
         List<T> list, MetadataElement mtdElement, JsonGenerator jg,
-        SerializerProvider sp, Optional<Comparator<? super T>> comparator) {
+        SerializerProvider sp, Optional<Comparator<? super T>> comparator) throws IOException {
         final List<T> elements = new ArrayList<>(list);
         if (comparator.isPresent()) {
             elements.clear();
@@ -159,11 +159,11 @@ public class MetadataSerializer extends StdSerializer<Metadata> {
                 return new IndexedElementImpl(i+1, t);
             }
         });
-        ieStream.forEach((ie) -> {
+        for (IndexedElement ie : ieStream.toList()) {
             addIndexedLine(jg, sp, Section.Metadata.getPrefix(),
-            mtdElement.getName() + "[" + ie.getId() + "]",
-            ie);
-        });
+                mtdElement.getName() + "[" + ie.getId() + "]",
+                ie);
+        }
     }
 
     /**
@@ -178,13 +178,10 @@ public class MetadataSerializer extends StdSerializer<Metadata> {
      * @param <T> a T object.
      */
     public static <T> void serializeList(List<T> list, JsonGenerator jg,
-        SerializerProvider sp, Comparator<? super T> comparator) {
-        list.stream().
-            sorted(comparator).
-            forEach((object) ->
-            {
-                serializeObject(object, jg, sp);
-            });
+        SerializerProvider sp, Comparator<? super T> comparator) throws IOException {
+        for (T object : list.stream().sorted(comparator).toList()) {
+            serializeObject(object, jg, sp);
+        }
     }
 
     /**
@@ -197,18 +194,13 @@ public class MetadataSerializer extends StdSerializer<Metadata> {
      * object.
      */
     public static void serializeObject(Object object, JsonGenerator jg,
-        SerializerProvider sp) {
-        try {
-            
-                log.debug(
-                    "Serializing element " + Serializers.
-                        getElementName(object).
-                        orElse("undefined"));
-            sp.findValueSerializer(object.getClass()).
-                serialize(object, jg, sp);
-        } catch (IOException ex) {
-                log.error("Caught IO exception while trying to serialize "+object, ex);
-        }
+        SerializerProvider sp) throws IOException {
+        log.debug(
+            "Serializing element " + Serializers.
+                getElementName(object).
+                orElse("undefined"));
+        sp.findValueSerializer(object.getClass()).
+            serialize(object, jg, sp);
     }
 
     /**
@@ -451,42 +443,36 @@ public class MetadataSerializer extends StdSerializer<Metadata> {
                     log.debug( "Id confidence measure is null!");
             }
             if (t.getColunitSmallMolecule() != null) {
-                t.getColunitSmallMolecule().
-                    forEach((colUnit) ->
-                    {
-                        addLine(jg, prefix,
-                            MetadataElement.COLUNIT_SMALL_MOLECULE, colUnit.
-                                getColumnName() + "=" + new ParameterConverter().
-                                convert(colUnit.getParam()));
-                    });
+                for (var colUnit : t.getColunitSmallMolecule()) {
+                    addLine(jg, prefix,
+                        MetadataElement.COLUNIT_SMALL_MOLECULE, colUnit.
+                            getColumnName() + "=" + new ParameterConverter().
+                            convert(colUnit.getParam()));
+                }
             } else {
                 
                     log.debug( "Colunit small molecule is null!");
             }
             if (t.getColunitSmallMoleculeFeature() != null) {
-                t.getColunitSmallMoleculeFeature().
-                    forEach((colUnit) ->
-                    {
-                        addLine(jg, prefix,
-                            MetadataElement.COLUNIT_SMALL_MOLECULE_FEATURE,
-                            colUnit.
-                                getColumnName() + "=" + new ParameterConverter().
-                                convert(colUnit.getParam()));
-                    });
+                for (var colUnit : t.getColunitSmallMoleculeFeature()) {
+                    addLine(jg, prefix,
+                        MetadataElement.COLUNIT_SMALL_MOLECULE_FEATURE,
+                        colUnit.
+                            getColumnName() + "=" + new ParameterConverter().
+                            convert(colUnit.getParam()));
+                }
             } else {
                 
                     log.debug( "Colunit small molecule feature is null!");
             }
             if (t.getColunitSmallMoleculeEvidence() != null) {
-                t.getColunitSmallMoleculeEvidence().
-                    forEach((colUnit) ->
-                    {
-                        addLine(jg, prefix,
-                            MetadataElement.COLUNIT_SMALL_MOLECULE_EVIDENCE,
-                            colUnit.
-                                getColumnName() + "=" + new ParameterConverter().
-                                convert(colUnit.getParam()));
-                    });
+                for (var colUnit : t.getColunitSmallMoleculeEvidence()) {
+                    addLine(jg, prefix,
+                        MetadataElement.COLUNIT_SMALL_MOLECULE_EVIDENCE,
+                        colUnit.
+                            getColumnName() + "=" + new ParameterConverter().
+                            convert(colUnit.getParam()));
+                }
             } else {
                 
                     log.debug( "Colunit small molecule evidence is null!");

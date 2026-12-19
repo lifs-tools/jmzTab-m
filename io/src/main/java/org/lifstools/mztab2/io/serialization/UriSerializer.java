@@ -52,7 +52,7 @@ public class UriSerializer extends StdSerializer<Uri> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public UriSerializer(Class<Uri> t) {
+    public UriSerializer(@jakarta.annotation.Nullable Class<Uri> t) {
         super(t);
     }
 

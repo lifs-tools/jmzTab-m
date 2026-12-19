@@ -35,7 +35,7 @@ class OptColumnMappingTest {
      */
     @Test
     void testOptColumnMapping() {
-        // TODO: test OptColumnMapping
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -43,7 +43,7 @@ class OptColumnMappingTest {
      */
     @Test
     void identifierTest() {
-        // TODO: test identifier
+        ModelTestSupport.propertyRoundTrip(model, "identifier");
     }
 
     /**
@@ -51,7 +51,7 @@ class OptColumnMappingTest {
      */
     @Test
     void paramTest() {
-        // TODO: test param
+        ModelTestSupport.propertyRoundTrip(model, "param");
     }
 
     /**
@@ -59,7 +59,7 @@ class OptColumnMappingTest {
      */
     @Test
     void valueTest() {
-        // TODO: test value
+        ModelTestSupport.propertyRoundTrip(model, "value");
     }
 
 }

@@ -83,6 +83,7 @@ public enum MetadataElement {
      * @param name a {@link java.lang.String} object.
      * @return a {@link uk.ac.ebi.pride.jmztab2.model.MetadataElement} object.
      */
+    @jakarta.annotation.Nullable
     public static MetadataElement findElement(String name) {
         if (name == null) {
             return null;
