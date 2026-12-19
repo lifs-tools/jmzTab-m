@@ -34,7 +34,7 @@ class ContactTest {
      */
     @Test
     void testContact() {
-        // TODO: test Contact
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -42,7 +42,7 @@ class ContactTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -50,7 +50,7 @@ class ContactTest {
      */
     @Test
     void nameTest() {
-        // TODO: test name
+        ModelTestSupport.propertyRoundTrip(model, "name");
     }
 
     /**
@@ -58,7 +58,7 @@ class ContactTest {
      */
     @Test
     void affiliationTest() {
-        // TODO: test affiliation
+        ModelTestSupport.propertyRoundTrip(model, "affiliation");
     }
 
     /**
@@ -66,7 +66,7 @@ class ContactTest {
      */
     @Test
     void emailTest() {
-        // TODO: test email
+        ModelTestSupport.propertyRoundTrip(model, "email");
     }
 
     /**
@@ -74,7 +74,7 @@ class ContactTest {
      */
     @Test
     void orcidTest() {
-        // TODO: test orcid
+        ModelTestSupport.propertyRoundTrip(model, "orcid");
     }
 
 }

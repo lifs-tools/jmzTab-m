@@ -34,7 +34,7 @@ class ParameterTest {
      */
     @Test
     void testParameter() {
-        // TODO: test Parameter
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -42,7 +42,7 @@ class ParameterTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -50,7 +50,7 @@ class ParameterTest {
      */
     @Test
     void cvLabelTest() {
-        // TODO: test cvLabel
+        ModelTestSupport.propertyRoundTrip(model, "cvLabel");
     }
 
     /**
@@ -58,7 +58,7 @@ class ParameterTest {
      */
     @Test
     void cvAccessionTest() {
-        // TODO: test cvAccession
+        ModelTestSupport.propertyRoundTrip(model, "cvAccession");
     }
 
     /**
@@ -66,7 +66,7 @@ class ParameterTest {
      */
     @Test
     void nameTest() {
-        // TODO: test name
+        ModelTestSupport.propertyRoundTrip(model, "name");
     }
 
     /**
@@ -74,7 +74,7 @@ class ParameterTest {
      */
     @Test
     void valueTest() {
-        // TODO: test value
+        ModelTestSupport.propertyRoundTrip(model, "value");
     }
 
 }

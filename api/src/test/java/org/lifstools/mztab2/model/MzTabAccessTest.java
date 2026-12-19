@@ -90,19 +90,42 @@ public class MzTabAccessTest {
 
     @Test
     public void testGetAbundanceFor_Assay_SmallMoleculeFeature() {
+        SmallMoleculeFeature smf = new SmallMoleculeFeature()
+            .addAbundanceAssayItem(10.0)
+            .addAbundanceAssayItem(20.0);
+        MzTabAccess access = new MzTabAccess(new MzTab());
+        assertEquals(Double.valueOf(10.0), access.getAbundanceFor(new Assay().id(1), smf));
+        assertEquals(Double.valueOf(20.0), access.getAbundanceFor(new Assay().id(2), smf));
     }
 
     @Test
     public void testGetAbundanceFor_StudyVariable_SmallMoleculeSummary() {
+        SmallMoleculeSummary sms = new SmallMoleculeSummary()
+            .addAbundanceStudyVariableItem(1.5)
+            .addAbundanceStudyVariableItem(2.5);
+        MzTabAccess access = new MzTabAccess(new MzTab());
+        assertEquals(Double.valueOf(1.5), access.getAbundanceFor(new StudyVariable().id(1), sms));
+        assertEquals(Double.valueOf(2.5), access.getAbundanceFor(new StudyVariable().id(2), sms));
     }
 
     @Test
     public void testGetAbundanceVariationFor() {
+        SmallMoleculeSummary sms = new SmallMoleculeSummary()
+            .addAbundanceVariationStudyVariableItem(0.1)
+            .addAbundanceVariationStudyVariableItem(0.2);
+        MzTabAccess access = new MzTabAccess(new MzTab());
+        assertEquals(Double.valueOf(0.1), access.getAbundanceVariationFor(new StudyVariable().id(1), sms));
+        assertEquals(Double.valueOf(0.2), access.getAbundanceVariationFor(new StudyVariable().id(2), sms));
     }
 
     @Test
     public void testGetAbundanceFor_Assay_SmallMoleculeSummary() {
-        
+        SmallMoleculeSummary sms = new SmallMoleculeSummary()
+            .addAbundanceAssayItem(3.0)
+            .addAbundanceAssayItem(4.0);
+        MzTabAccess access = new MzTabAccess(new MzTab());
+        assertEquals(Double.valueOf(3.0), access.getAbundanceFor(new Assay().id(1), sms));
+        assertEquals(Double.valueOf(4.0), access.getAbundanceFor(new Assay().id(2), sms));
     }
 
     @Test
@@ -115,6 +138,27 @@ public class MzTabAccessTest {
         Optional<Assay> foundAssay = access.getAssayFor(1, metadata);
         assertTrue(foundAssay.isPresent());
         assertEquals(assay.getId(), foundAssay.get().getId());
+    }
+
+    @Test
+    public void testGetAssayFor_OptColumnMapping_Metadata_IdentifierPatterns() {
+        Assay assay = new Assay().id(1).name("123");
+        Metadata metadata = new Metadata();
+        metadata.addAssayItem(assay);
+        MzTab mzTab = new MzTab().metadata(metadata);
+        MzTabAccess access = new MzTabAccess(mzTab);
+        Optional<Assay> found = access.getAssayFor(
+            new OptColumnMapping().identifier("assay[1]"), metadata);
+        assertTrue(found.isPresent());
+        assertEquals(assay.getId(), found.get().getId());
+        // identifier not matching the abundance assay column pattern
+        assertFalse(access.getAssayFor(
+            new OptColumnMapping().identifier("other[1]"), metadata).isPresent());
+        // null identifier
+        assertFalse(access.getAssayFor(new OptColumnMapping(), metadata).isPresent());
+        // matching pattern, but no such assay in the metadata
+        assertFalse(access.getAssayFor(
+            new OptColumnMapping().identifier("assay[2]"), metadata).isPresent());
     }
 
     @Test

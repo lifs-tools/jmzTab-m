@@ -37,7 +37,7 @@ class SoftwareTest {
      */
     @Test
     void testSoftware() {
-        // TODO: test Software
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -45,7 +45,7 @@ class SoftwareTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -53,7 +53,7 @@ class SoftwareTest {
      */
     @Test
     void parameterTest() {
-        // TODO: test parameter
+        ModelTestSupport.propertyRoundTrip(model, "parameter");
     }
 
     /**
@@ -61,7 +61,7 @@ class SoftwareTest {
      */
     @Test
     void settingTest() {
-        // TODO: test setting
+        ModelTestSupport.propertyRoundTrip(model, "setting");
     }
 
 }

@@ -342,6 +342,24 @@
                             </configuration>
                         </execution>-->
                     </executions>
+                    <configuration>
+                        <!-- The OpenAPI-generated REST client (ApiClient, the
+                             api.* and auth.* stubs, RFC3339 date handling,
+                             Server*) is not used within jmzTab-M itself - the
+                             CLI works on files directly - so it is excluded
+                             from coverage metrics instead of testing generated
+                             HTTP plumbing (#292 follow-up). -->
+                        <excludes>
+                            <exclude>org/lifstools/mztab2/ApiClient*</exclude>
+                            <exclude>org/lifstools/mztab2/BaseApi*</exclude>
+                            <exclude>org/lifstools/mztab2/BeanValidationException</exclude>
+                            <exclude>org/lifstools/mztab2/JavaTimeFormatter</exclude>
+                            <exclude>org/lifstools/mztab2/RFC3339*</exclude>
+                            <exclude>org/lifstools/mztab2/Server*</exclude>
+                            <exclude>org/lifstools/mztab2/api/*</exclude>
+                            <exclude>org/lifstools/mztab2/auth/*</exclude>
+                        </excludes>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>com.google.cloud.tools</groupId>
@@ -654,6 +672,19 @@
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
+                <!-- same generated-REST-client exclusions as the build plugin -->
+                <configuration>
+                    <excludes>
+                        <exclude>org/lifstools/mztab2/ApiClient*</exclude>
+                        <exclude>org/lifstools/mztab2/BaseApi*</exclude>
+                        <exclude>org/lifstools/mztab2/BeanValidationException</exclude>
+                        <exclude>org/lifstools/mztab2/JavaTimeFormatter</exclude>
+                        <exclude>org/lifstools/mztab2/RFC3339*</exclude>
+                        <exclude>org/lifstools/mztab2/Server*</exclude>
+                        <exclude>org/lifstools/mztab2/api/*</exclude>
+                        <exclude>org/lifstools/mztab2/auth/*</exclude>
+                    </excludes>
+                </configuration>
                 <reportSets>
                     <reportSet>
                         <reports>

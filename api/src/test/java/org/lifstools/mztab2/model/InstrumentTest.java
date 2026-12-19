@@ -37,7 +37,7 @@ class InstrumentTest {
      */
     @Test
     void testInstrument() {
-        // TODO: test Instrument
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -45,7 +45,7 @@ class InstrumentTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -53,7 +53,7 @@ class InstrumentTest {
      */
     @Test
     void nameTest() {
-        // TODO: test name
+        ModelTestSupport.propertyRoundTrip(model, "name");
     }
 
     /**
@@ -61,7 +61,7 @@ class InstrumentTest {
      */
     @Test
     void sourceTest() {
-        // TODO: test source
+        ModelTestSupport.propertyRoundTrip(model, "source");
     }
 
     /**
@@ -69,7 +69,7 @@ class InstrumentTest {
      */
     @Test
     void analyzerTest() {
-        // TODO: test analyzer
+        ModelTestSupport.propertyRoundTrip(model, "analyzer");
     }
 
     /**
@@ -77,7 +77,7 @@ class InstrumentTest {
      */
     @Test
     void detectorTest() {
-        // TODO: test detector
+        ModelTestSupport.propertyRoundTrip(model, "detector");
     }
 
 }

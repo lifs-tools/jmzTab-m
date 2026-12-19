@@ -35,7 +35,7 @@ class CVTest {
      */
     @Test
     void testCV() {
-        // TODO: test CV
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -43,7 +43,7 @@ class CVTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -51,7 +51,7 @@ class CVTest {
      */
     @Test
     void labelTest() {
-        // TODO: test label
+        ModelTestSupport.propertyRoundTrip(model, "label");
     }
 
     /**
@@ -59,7 +59,7 @@ class CVTest {
      */
     @Test
     void fullNameTest() {
-        // TODO: test fullName
+        ModelTestSupport.propertyRoundTrip(model, "fullName");
     }
 
     /**
@@ -67,7 +67,7 @@ class CVTest {
      */
     @Test
     void versionTest() {
-        // TODO: test version
+        ModelTestSupport.propertyRoundTrip(model, "version");
     }
 
     /**
@@ -75,7 +75,7 @@ class CVTest {
      */
     @Test
     void uriTest() {
-        // TODO: test uri
+        ModelTestSupport.propertyRoundTrip(model, "uri");
     }
 
 }

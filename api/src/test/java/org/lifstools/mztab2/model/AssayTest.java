@@ -40,7 +40,7 @@ class AssayTest {
      */
     @Test
     void testAssay() {
-        // TODO: test Assay
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -48,7 +48,7 @@ class AssayTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -56,7 +56,7 @@ class AssayTest {
      */
     @Test
     void nameTest() {
-        // TODO: test name
+        ModelTestSupport.propertyRoundTrip(model, "name");
     }
 
     /**
@@ -64,7 +64,7 @@ class AssayTest {
      */
     @Test
     void customTest() {
-        // TODO: test custom
+        ModelTestSupport.propertyRoundTrip(model, "custom");
     }
 
     /**
@@ -72,7 +72,7 @@ class AssayTest {
      */
     @Test
     void externalUriTest() {
-        // TODO: test externalUri
+        ModelTestSupport.propertyRoundTrip(model, "externalUri");
     }
 
     /**
@@ -80,7 +80,7 @@ class AssayTest {
      */
     @Test
     void sampleRefTest() {
-        // TODO: test sampleRef
+        ModelTestSupport.propertyRoundTrip(model, "sampleRef");
     }
 
     /**
@@ -88,7 +88,7 @@ class AssayTest {
      */
     @Test
     void msRunRefTest() {
-        // TODO: test msRunRef
+        ModelTestSupport.propertyRoundTrip(model, "msRunRef");
     }
 
 }

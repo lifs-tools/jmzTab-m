@@ -38,7 +38,7 @@ class StudyVariableTest {
      */
     @Test
     void testStudyVariable() {
-        // TODO: test StudyVariable
+        ModelTestSupport.contractSmoke(model);
     }
 
     /**
@@ -46,7 +46,7 @@ class StudyVariableTest {
      */
     @Test
     void idTest() {
-        // TODO: test id
+        ModelTestSupport.propertyRoundTrip(model, "id");
     }
 
     /**
@@ -54,7 +54,7 @@ class StudyVariableTest {
      */
     @Test
     void nameTest() {
-        // TODO: test name
+        ModelTestSupport.propertyRoundTrip(model, "name");
     }
 
     /**
@@ -62,7 +62,7 @@ class StudyVariableTest {
      */
     @Test
     void assayRefsTest() {
-        // TODO: test assayRefs
+        ModelTestSupport.propertyRoundTrip(model, "assayRefs");
     }
 
     /**
@@ -70,7 +70,7 @@ class StudyVariableTest {
      */
     @Test
     void averageFunctionTest() {
-        // TODO: test averageFunction
+        ModelTestSupport.propertyRoundTrip(model, "averageFunction");
     }
 
     /**
@@ -78,7 +78,7 @@ class StudyVariableTest {
      */
     @Test
     void variationFunctionTest() {
-        // TODO: test variationFunction
+        ModelTestSupport.propertyRoundTrip(model, "variationFunction");
     }
 
     /**
@@ -86,7 +86,7 @@ class StudyVariableTest {
      */
     @Test
     void descriptionTest() {
-        // TODO: test description
+        ModelTestSupport.propertyRoundTrip(model, "description");
     }
 
     /**
@@ -94,7 +94,7 @@ class StudyVariableTest {
      */
     @Test
     void factorsTest() {
-        // TODO: test factors
+        ModelTestSupport.propertyRoundTrip(model, "factors");
     }
 
 }
