@@ -183,8 +183,10 @@ public final class MzTabUpgrader {
             // 6. compare it with the input
             Classification c = classify(in.messages(), out.messages());
             List<String> reasons = new ArrayList<>(c.reasons());
-            boolean warningsRemain = c.inputWarnings().stream()
-                .anyMatch(w -> options.strict() || !isExempt(w));
+            // strict: any warning of the input refuses; otherwise only those not exempt
+            boolean warningsRemain = options.strict()
+                ? !c.inputWarnings().isEmpty()
+                : c.inputWarnings().stream().anyMatch(w -> !isExempt(w));
             if (reasons.isEmpty() && warningsRemain && !options.allowWarnings()) {
                 reasons.add(options.strict() ? STRICT_WARNINGS_REMAIN : WARNINGS_REMAIN);
             }

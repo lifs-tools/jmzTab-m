@@ -255,6 +255,7 @@ class MzTabUpgraderTest {
         assertFalse(Files.exists(out));
         assertEquals(Optional.empty(), result.output());
         assertEquals(List.of(), result.blockingMessages());
+        // the lipidomics example has no INF, so no Warn-1056; infinityOfTheInputDoesNotStopTheUpgrade covers it
         assertEquals(Set.of("Warn-1041", "Warn-1054", "Warn-1055", "Warn-1057"),
             Set.copyOf(codes(result.inputWarnings())));
         List<MZTabError> reasons = ofType(result, LogicalErrorType.UpgradeRefused);

@@ -895,7 +895,12 @@ public class MZTabCommandLine {
                 return true;
             }
         }
-        // --strict and --upgradeAllowWarnings are mutually exclusive, checked before
+        // also checked by handleValidation; repeated here because handleUpgrade can be called on its own,
+        // and UpgradeOptions would otherwise reject the combination with an IllegalArgumentException
+        if (line.hasOption(STRICT_OPT) && line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT)) {
+            LOGGER.error("--{} cannot be used together with --{}", STRICT_OPT, UPGRADE_ALLOW_WARNINGS_OPT);
+            return true;
+        }
         UpgradeOptions options = new UpgradeOptions(line.hasOption(UPGRADE_ALLOW_WARNINGS_OPT), checks,
             line.hasOption(STRICT_OPT));
         LOGGER.info("Upgrading '{}' to mzTab-M 2.1", inFile.getAbsolutePath());
