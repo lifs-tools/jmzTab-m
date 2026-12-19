@@ -16,6 +16,7 @@
 package org.lifstools.mztab2.io;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,7 +53,7 @@ public class ValidatorCrashTest {
     Path tempDir;
 
     @Test
-    void nullInTypedOptColumnsIsStoredAsNull() throws IOException {
+    void nullInOptColumnsIsStoredAsNull() throws IOException {
         String file = resource(GCXGC);
         for (String[] section : new String[][]{{"SMH", "SML"}, {"SFH", "SMF"}, {"SEH", "SME"}}) {
             file = appendCell(file, section[0] + "\t", DECOY + "\t" + EMPAI);
@@ -72,7 +73,7 @@ public class ValidatorCrashTest {
     }
 
     @Test
-    void typedOptColumnsKeepTheirValues() throws IOException {
+    void optColumnValuesAreStoredVerbatim() throws IOException {
         String file = resource(GCXGC);
         file = appendCell(file, "SFH\t", DECOY + "\t" + EMPAI);
         file = appendCell(file, "SMF\t", "1\t2.5");
@@ -81,21 +82,52 @@ public class ValidatorCrashTest {
 
         assertNoParserFailure(parser);
         List<OptColumnMapping> opt = parser.getMZTabFile().getSmallMoleculeFeature().get(0).getOpt();
-        assertEquals("true", added(opt, DECOY).getValue());
+        // #508: opt_ values are untyped text - "1" is no longer converted
+        // to "true" by the removed mzTab 1.0 Boolean typing
+        assertEquals("1", added(opt, DECOY).getValue());
         assertEquals("2.5", added(opt, EMPAI).getValue());
     }
 
     @Test
-    void invalidValueInTypedOptColumnIsReported() throws IOException {
+    void freeTextInOptColumnsIsAccepted() throws IOException {
         String file = resource(GCXGC);
         file = appendCell(file, "SFH\t", DECOY + "\t" + EMPAI);
-        file = appendCell(file, "SMF\t", "yes\tmany");
+        file = appendCell(file, "SMF\t", "n.a.\t1,5");
 
         MzTabFileParser parser = parse(tempDir, file);
 
         assertNoParserFailure(parser);
-        assertEquals(2, errorsOf(parser, FormatErrorType.MZBoolean).size(), messages(parser));
-        assertEquals(2, errorsOf(parser, FormatErrorType.Double).size(), messages(parser));
+        // #508: free text the format allows is no longer rejected as
+        // Error-1025/Error-1019 on opt_ columns (decimal comma included)
+        assertTrue(errorsOf(parser, FormatErrorType.MZBoolean).isEmpty(), messages(parser));
+        assertTrue(errorsOf(parser, FormatErrorType.Double).isEmpty(), messages(parser));
+        List<OptColumnMapping> opt = parser.getMZTabFile().getSmallMoleculeFeature().get(0).getOpt();
+        assertEquals("n.a.", added(opt, DECOY).getValue());
+        assertEquals("1,5", added(opt, EMPAI).getValue());
+    }
+
+    @Test
+    void optColumnValuesSurviveRoundTrip() throws IOException {
+        String file = resource(GCXGC);
+        file = appendCell(file, "SFH\t", DECOY + "\t" + EMPAI);
+        file = appendCell(file, "SMF\t", "INF\t1");
+
+        MzTabFileParser parser = parse(tempDir, file);
+        assertNoParserFailure(parser);
+
+        // #508/#505: values are stored verbatim, so writing and re-parsing
+        // preserves them - previously "INF" became "Infinity" and was
+        // re-rejected as Error-1019, "1" became "true" and Error-1025
+        Path written = tempDir.resolve("roundtrip.mztab");
+        new MzTabNonValidatingWriter().write(written, parser.getMZTabFile());
+        MzTabFileParser second = parse(tempDir, Files.readString(written));
+
+        assertNoParserFailure(second);
+        assertTrue(errorsOf(second, FormatErrorType.Double).isEmpty(), messages(second));
+        assertTrue(errorsOf(second, FormatErrorType.MZBoolean).isEmpty(), messages(second));
+        List<OptColumnMapping> opt = second.getMZTabFile().getSmallMoleculeFeature().get(0).getOpt();
+        assertEquals("INF", added(opt, DECOY).getValue());
+        assertEquals("1", added(opt, EMPAI).getValue());
     }
 
     @Test

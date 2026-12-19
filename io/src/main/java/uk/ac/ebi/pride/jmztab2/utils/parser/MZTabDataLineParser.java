@@ -729,11 +729,12 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
     }
 
     /**
-     * Checks the value of an {@code opt_} column by the column's data type and
-     * returns it as text: a Double or MZBoolean column is checked as such,
-     * every other column as a String. A {@code null} cell, and a value that is
-     * no Double or MZBoolean (reported by the check), give {@code null}
-     * (#407).
+     * Returns the value of an {@code opt_} column as text. mzTab-M optional
+     * columns are untyped (#508): the value is stored verbatim, only the
+     * {@code null} marker is converted to {@code null} (#407). The mzTab 1.0
+     * typing of opt_ columns from a CV-accession whitelist (emPAI value as
+     * Double, decoy peptide as MZBoolean) is removed - it rejected free text
+     * the format allows and broke the round trip (1 became "true").
      *
      * @param column the opt_ column.
      * @param target the cell value.
@@ -741,14 +742,6 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      */
     @jakarta.annotation.Nullable
     protected String checkOptColumnValue(IMZTabColumn column, String target) {
-        Class<?> dataType = column.getDataType();
-        if (Double.class.equals(dataType)) {
-            Double value = checkDouble(column, target);
-            return value == null ? null : Double.toString(value);
-        } else if (MZBoolean.class.equals(dataType)) {
-            MZBoolean value = checkMZBoolean(column, target);
-            return value == null ? null : Boolean.toString(value.toBoolean());
-        }
         return checkString(column, target);
     }
 

@@ -28,7 +28,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import uk.ac.ebi.pride.jmztab2.model.MZBoolean;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumn;
 import uk.ac.ebi.pride.jmztab2.model.MZTabColumnFactory;
 import uk.ac.ebi.pride.jmztab2.model.MZTabConstants;
@@ -311,7 +310,11 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
                 param = checkCVParamOptColumnName(nameLabel, value);
             }
 
-            Class dataType = getDataType(param);
+            // mzTab-M optional columns are untyped text (#508): what an
+            // opt_ value means is up to the resource that generates the
+            // file, the format does not assign a data type from the CV
+            // accession. The column therefore always carries String.class.
+            Class dataType = String.class;
 
             if (object_id.contains(MZTabConstants.GLOBAL)) {
                 if (param == null) {
@@ -393,39 +396,6 @@ public abstract class MZTabHeaderLineParser extends MZTabLineParser {
         }
 
         return param;
-    }
-
-    /**
-     * Some {@link CVParamOptionColumn}, their data type have defined. Currently, we provide two {@link Parameter}
-     * which defined in the mzTab specification. One is "emPAI value" (MS:1001905), data type is Double;
-     * another is "decoy peptide" (MS:1002217), the data type is Boolean (0/1). Besides them, "opt_" start optional
-     * column data type is String.
-     *
-     * @see #checkOptColumnName(String, int)
-     */
-    private Class getDataType(@jakarta.annotation.Nullable Parameter param) {
-        Class dataType;
-
-        if (param == null) {
-            dataType = String.class;
-        } else {
-            // checkCVParamOptColumnName, the only caller that passes a
-            // parameter, rejects a missing accession (#251), so the accession
-            // is never null here
-            String accession = java.util.Objects.requireNonNull(param.getCvAccession(),
-                "checkCVParamOptColumnName rejects a missing accession");
-            if (accession.equals("MS:1001905")) {
-                dataType = Double.class;
-            } else if (accession.equals("MS:1002217")) {
-                dataType = MZBoolean.class;
-            } else if (accession.equals("PRIDE:0000303")) {
-                dataType = MZBoolean.class;
-            } else {
-                dataType = String.class;
-            }
-        }
-
-        return dataType;
     }
 
     /**
