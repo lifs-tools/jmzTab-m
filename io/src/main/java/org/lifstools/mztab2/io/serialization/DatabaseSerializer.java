@@ -54,7 +54,7 @@ public class DatabaseSerializer extends StdSerializer<Database> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public DatabaseSerializer(Class<Database> t) {
+    public DatabaseSerializer(@jakarta.annotation.Nullable Class<Database> t) {
         super(t);
     }
 

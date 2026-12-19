@@ -201,11 +201,11 @@ final class ReleaseIndexReader {
             String tag = release.path("tag_name").asText(null);
             String published = release.path("published_at").asText(null);
             if (tag != null && published != null && !release.path("draft").asBoolean(false)) {
-                try {
+                try { // nosemgrep: mztab-catch-only-logs a single malformed release date must not abort the whole index; logged at WARN with repo/tag/value context
                     dates.putIfAbsent(tag, OffsetDateTime.parse(published).withOffsetSameInstant(ZoneOffset.UTC)
                         .toLocalDate());
                 } catch (DateTimeParseException x) {
-                    LOG.debug("{}: release {} has an unreadable published_at {}", repo, tag, published);
+                    LOG.warn("{}: release {} has an unreadable published_at {}", repo, tag, published);
                 }
             }
         }

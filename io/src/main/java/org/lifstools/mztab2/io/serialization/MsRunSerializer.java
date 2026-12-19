@@ -55,7 +55,7 @@ public class MsRunSerializer extends StdSerializer<MsRun> {
      *
      * @param t a {@link java.lang.Class} object.
      */
-    public MsRunSerializer(Class<MsRun> t) {
+    public MsRunSerializer(@jakarta.annotation.Nullable Class<MsRun> t) {
         super(t);
     }
 

@@ -61,11 +61,13 @@ public class MZTabParserContext {
 
     private SortedMap<Integer, Publication> publicationMap = new TreeMap<>(); 
     private SortedMap<Integer, Contact> contactMap = new TreeMap<>();
+    @jakarta.annotation.Nullable
     private Parameter quantificationMethod; 
     
     private SortedMap<Integer, Assay> assayMap = new TreeMap<>(); 
     /** The number of the first metadata line of each assay, by id (#336). */
     private final Map<Integer, Integer> assayFirstLines = new HashMap<>();
+    @jakarta.annotation.Nullable
     private Parameter smallMoleculeQuantificationUnit;
     private SortedMap<Integer, MsRun> msRunMap = new TreeMap<>();
     /** The ids of the ms_runs whose location line was read, "null" included. */
@@ -184,6 +186,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Sample} object.
      */
+    @jakarta.annotation.Nullable
     public Sample addSampleSpecies(Metadata metadata, Integer id, Parameter species) {
         if (id <= 0) {
             throw new IllegalArgumentException("Sample id should be greater than 0!");
@@ -213,6 +216,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Sample} object.
      */
+    @jakarta.annotation.Nullable
     public Sample addSampleTissue(Metadata metadata, Integer id, Parameter tissue) {
         if (id <= 0) {
             throw new IllegalArgumentException("Sample id should be greater than 0!");
@@ -242,6 +246,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Sample} object.
      */
+    @jakarta.annotation.Nullable
     public Sample addSampleCellType(Metadata metadata, Integer id, Parameter cellType) {
         if (id <= 0) {
             throw new IllegalArgumentException("Sample id should be greater than 0!");
@@ -271,6 +276,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Sample} object.
      */
+    @jakarta.annotation.Nullable
     public Sample addSampleDisease(Metadata metadata, Integer id, Parameter disease) {
         if (id <= 0) {
             throw new IllegalArgumentException("Sample id should be greater than 0!");
@@ -300,6 +306,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Sample} object.
      */
+    @jakarta.annotation.Nullable
     public Sample addSampleDescription(Metadata metadata, Integer id, String description) {
         if (id <= 0) {
             throw new IllegalArgumentException("Sample id should be greater than 0!");
@@ -330,6 +337,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Sample} object.
      */
+    @jakarta.annotation.Nullable
     public Sample addSampleCustom(Metadata metadata, Integer id, Parameter custom) {
         if (id <= 0) {
             throw new IllegalArgumentException("Sample id should be greater than 0!");
@@ -361,6 +369,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.SampleProcessing} object.
      */
+    @jakarta.annotation.Nullable
     public SampleProcessing addSampleProcessing(Metadata metadata, Integer id, List<Parameter> sampleProcessing) {
         if (id <= 0) {
             throw new IllegalArgumentException("Sample id should be greater than 0!");
@@ -386,6 +395,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.SampleProcessing} object.
      */
+    @jakarta.annotation.Nullable
     public SampleProcessing addSampleProcessingParameter(Metadata metadata, Integer id, Parameter param) {
         if (id <= 0) {
             throw new IllegalArgumentException("Sample processing id should be greater than 0!");
@@ -436,6 +446,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Instrument} object.
      */
+    @jakarta.annotation.Nullable
     public Instrument addInstrumentName(Metadata metadata, Integer id, Parameter name) {
         if (id <= 0) {
             throw new IllegalArgumentException("Instrument id should be greater than 0!");
@@ -465,6 +476,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Instrument} object.
      */
+    @jakarta.annotation.Nullable
     public Instrument addInstrumentSource(Metadata metadata, Integer id, Parameter source) {
         if (id <= 0) {
             throw new IllegalArgumentException("Instrument id should be greater than 0!");
@@ -494,6 +506,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Instrument} object.
      */
+    @jakarta.annotation.Nullable
     public Instrument addInstrumentAnalyzer(Metadata metadata, Integer id, Parameter analyzer) {
         if (id <= 0) {
             throw new IllegalArgumentException("Instrument id should be greater than 0!");
@@ -523,6 +536,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Instrument} object.
      */
+    @jakarta.annotation.Nullable
     public Instrument addInstrumentDetector(Metadata metadata, Integer id, Parameter detector) {
         if (id <= 0) {
             throw new IllegalArgumentException("Instrument id should be greater than 0!");
@@ -579,6 +593,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Software} object.
      */
+    @jakarta.annotation.Nullable
     public Software addSoftwareParameter(Metadata metadata, Integer id, Parameter param) {
         if (id <= 0) {
             throw new IllegalArgumentException("Software id should be greater than 0!");
@@ -611,6 +626,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.Software} object.
      */
+    @jakarta.annotation.Nullable
     public Software addSoftwareSetting(Metadata metadata, Integer id, String setting) {
         if (id <= 0) {
             throw new IllegalArgumentException("Software id should be greater than 0!");
@@ -890,6 +906,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.MsRun} object.
      */
+    @jakarta.annotation.Nullable
     public MsRun addMsRunFormat(Metadata metadata, Integer id, Parameter format) {
         if (id <= 0) {
             throw new IllegalArgumentException("ms_run id should be greater than 0!");
@@ -1104,6 +1121,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.MsRun} object.
      */
+    @jakarta.annotation.Nullable
     public MsRun addMsRunIdFormat(Metadata metadata, Integer id, Parameter idFormat) {
         if (id <= 0) {
             throw new IllegalArgumentException("ms_run id should be greater than 0!");
@@ -1134,6 +1152,7 @@ public class MZTabParserContext {
      * @param metadata a {@link org.lifstools.mztab2.model.Metadata} object.
      * @return a {@link org.lifstools.mztab2.model.MsRun} object.
      */
+    @jakarta.annotation.Nullable
     public MsRun addMsRunFragmentationMethod(Metadata metadata, Integer id, Parameter fragmentationMethod) {
         if (id <= 0) {
             throw new IllegalArgumentException("ms_run id should be greater than 0!");
@@ -1163,6 +1182,7 @@ public class MZTabParserContext {
      * @param name if empty, ignore operation.
      * @return a {@link org.lifstools.mztab2.model.MsRun} object.
      */
+    @jakarta.annotation.Nullable
     public MsRun addMsRunName(Metadata metadata, Integer id, String name) {
         if (id <= 0) {
             throw new IllegalArgumentException("ms_run id should be greater than 0!");
@@ -1250,6 +1270,7 @@ public class MZTabParserContext {
      * @param hashMethod a {@link org.lifstools.mztab2.model.Parameter} object.
      * @return a {@link org.lifstools.mztab2.model.MsRun} object.
      */
+    @jakarta.annotation.Nullable
     public MsRun addMsRunHashMethod(Metadata metadata, Integer id, Parameter hashMethod) {
         if (id <= 0) {
             throw new IllegalArgumentException("ms_run id should be greater than 0!");
@@ -1279,6 +1300,7 @@ public class MZTabParserContext {
      * @param scanPolarity a {@link org.lifstools.mztab2.model.Parameter} object.
      * @return a {@link org.lifstools.mztab2.model.MsRun} object.
      */
+    @jakarta.annotation.Nullable
     public MsRun addMsRunScanPolarity(Metadata metadata, Integer id, Parameter scanPolarity) {
         if (id <= 0) {
             throw new IllegalArgumentException("ms_run id should be greater than 0!");
@@ -1309,6 +1331,7 @@ public class MZTabParserContext {
      * @param parameters the extended parameters; if empty, ignore operation.
      * @return a {@link org.lifstools.mztab2.model.MsRun} object.
      */
+    @jakarta.annotation.Nullable
     public MsRun addMsRunParameters(Metadata metadata, Integer id, List<ExtendedParameter> parameters) {
         if (id <= 0) {
             throw new IllegalArgumentException("ms_run id should be greater than 0!");
@@ -1486,6 +1509,7 @@ public class MZTabParserContext {
      * @param parameters the extended parameters; if empty, ignore operation.
      * @return a {@link org.lifstools.mztab2.model.Assay} object.
      */
+    @jakarta.annotation.Nullable
     public Assay addAssayParameters(Metadata metadata, Integer id, List<ExtendedParameter> parameters) {
         if (id <= 0) {
             throw new IllegalArgumentException("assay id should be greater than 0!");
@@ -1747,6 +1771,7 @@ public class MZTabParserContext {
      * @param description if empty ignore operation.
      * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
      */
+    @jakarta.annotation.Nullable
     public StudyVariable addStudyVariableDescription(Metadata metadata, Integer id, String description) {
         if (id <= 0) {
             throw new IllegalArgumentException("study variable id should be greater than 0!");
@@ -1804,6 +1829,7 @@ public class MZTabParserContext {
      * @param checkParameter the parameter.
      * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
      */
+    @jakarta.annotation.Nullable
     public StudyVariable addStudyVariableVariationFunction(Metadata metadata, Integer id,
         Parameter checkParameter) {
         if (id <= 0) {
@@ -1834,6 +1860,7 @@ public class MZTabParserContext {
      * @param checkParameter the parameter.
      * @return a {@link org.lifstools.mztab2.model.StudyVariable} object.
      */
+    @jakarta.annotation.Nullable
     public StudyVariable addStudyVariableAverageFunction(Metadata metadata, Integer id,
         Parameter checkParameter) {
         if (id <= 0) {
@@ -1888,6 +1915,7 @@ public class MZTabParserContext {
      * @param description if empty, ignore operation.
      * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
      */
+    @jakarta.annotation.Nullable
     public StudyVariableGroup addStudyVariableGroupDescription(Metadata metadata,
         Integer id, String description) {
         if (id <= 0) {
@@ -1915,6 +1943,7 @@ public class MZTabParserContext {
      * @param type SHOULD NOT be null.
      * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
      */
+    @jakarta.annotation.Nullable
     public StudyVariableGroup addStudyVariableGroupType(Metadata metadata,
         Integer id, Parameter type) {
         if (id <= 0) {
@@ -1944,6 +1973,7 @@ public class MZTabParserContext {
      * @param datatype if empty, ignore operation.
      * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
      */
+    @jakarta.annotation.Nullable
     public StudyVariableGroup addStudyVariableGroupDatatype(Metadata metadata,
         Integer id, String datatype) {
         if (id <= 0) {
@@ -1971,6 +2001,7 @@ public class MZTabParserContext {
      * @param unit SHOULD NOT be null.
      * @return a {@link org.lifstools.mztab2.model.StudyVariableGroup} object.
      */
+    @jakarta.annotation.Nullable
     public StudyVariableGroup addStudyVariableGroupUnit(Metadata metadata,
         Integer id, Parameter unit) {
         if (id <= 0) {
@@ -2236,6 +2267,7 @@ public class MZTabParserContext {
      * @param custom 
      * @return
      */
+    @jakarta.annotation.Nullable
     Parameter addCustomItem(Metadata metadata, Integer id, Parameter custom) {
         if (custom == null) {
             return null;
@@ -2252,6 +2284,7 @@ public class MZTabParserContext {
      * @param derivatizationAgent
      * @return 
      */
+    @jakarta.annotation.Nullable
     Parameter addDerivatizationAgentItem(Metadata metadata, Integer id, Parameter derivatizationAgent) {
         if (derivatizationAgent == null) {
             return null;

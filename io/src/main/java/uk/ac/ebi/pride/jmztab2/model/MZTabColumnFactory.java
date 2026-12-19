@@ -72,9 +72,10 @@ public class MZTabColumnFactory {
     private final Map<String, IMZTabColumn> headerIndex = new HashMap<>();
     private int skippedColumnCount;
 
-    private Section section;
+    private final Section section;
 
-    private MZTabColumnFactory() {
+    private MZTabColumnFactory(Section section) {
+        this.section = section;
     }
 
     /**
@@ -96,8 +97,7 @@ public class MZTabColumnFactory {
                 "Section should use Protein_Header, Peptide_Header, PSM_Header, Small_Molecule_Header, Small_Molecule_Feature_Header, or Small_Molecule_Evidence_Header.");
         }
 
-        MZTabColumnFactory factory = new MZTabColumnFactory();
-        factory.section = section;
+        MZTabColumnFactory factory = new MZTabColumnFactory(section);
 
         return factory;
     }
@@ -421,6 +421,7 @@ public class MZTabColumnFactory {
      * @return a {@link uk.ac.ebi.pride.jmztab2.model.IMZTabColumn} object or
      * null.
      */
+    @jakarta.annotation.Nullable
     public IMZTabColumn findColumnByHeader(String header) {
         return headerIndex.get(header.trim().toLowerCase(Locale.ROOT));
     }

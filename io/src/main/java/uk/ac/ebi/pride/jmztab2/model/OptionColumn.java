@@ -49,7 +49,7 @@ public class OptionColumn extends MZTabColumn {
      * @param name SHOULD NOT be empty.
      * @return a {@link java.lang.String} object.
      */
-    public static String getHeader(Object element, String name) {
+    public static String getHeader(@jakarta.annotation.Nullable Object element, String name) {
         if (MZTabStringUtils.isEmpty(name)) {
             throw new IllegalArgumentException(
                     "Optional column's name should not be empty.");
@@ -76,7 +76,7 @@ public class OptionColumn extends MZTabColumn {
      * @param order the column's order within its section, e.g. its 1-based
      * header position.
      */
-    public OptionColumn(Object element, String value, Class columnType,
+    public OptionColumn(@jakarta.annotation.Nullable Object element, String value, Class columnType,
             int order) {
         super(getHeader(element, value), columnType, true, order);
     }

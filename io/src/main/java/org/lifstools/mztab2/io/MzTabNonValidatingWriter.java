@@ -148,7 +148,7 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
      * A line break in a comment is written as a space, so that a comment
      * stays one line.
      */
-    static void writeComments(List<Comment> comments, Writer writer) throws IOException {
+    static void writeComments(@jakarta.annotation.Nullable List<Comment> comments, Writer writer) throws IOException {
         if (comments == null) {
             return;
         }
@@ -173,7 +173,7 @@ public class MzTabNonValidatingWriter implements MzTabWriter<Void> {
      * declares no profile, as in mzTab-M 2.0, or its profile has the table.
      * Otherwise e.g. a profile "M" file would be written with three tables.
      */
-    static boolean isWritten(List<?> rows, MzTabProfile profile, String table) {
+    static boolean isWritten(@jakarta.annotation.Nullable List<?> rows, @jakarta.annotation.Nullable MzTabProfile profile, String table) {
         return (rows != null && !rows.isEmpty()) || profile == null || Arrays.
             asList(profile.getValue().split("\\+")).contains(table);
     }

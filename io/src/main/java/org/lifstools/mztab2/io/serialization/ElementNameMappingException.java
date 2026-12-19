@@ -33,7 +33,7 @@ public final class ElementNameMappingException extends RuntimeException {
      * @param element a {@link java.lang.Object} object.
      *
      */
-    public ElementNameMappingException(String property, Object element) {
+    public ElementNameMappingException(@jakarta.annotation.Nullable String property, Object element) {
         super(
             "No mzTab element name mapping available for property '" + property + "' on element '" + element.
                 getClass().

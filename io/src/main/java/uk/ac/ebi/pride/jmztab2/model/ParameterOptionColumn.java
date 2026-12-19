@@ -45,7 +45,7 @@ public class ParameterOptionColumn extends OptionColumn {
      * @param columnType SHOULD not be null.
      * @param order the column's order within its section, e.g. its 1-based header position.
      */
-    public ParameterOptionColumn(Object element, Parameter param, Class columnType, int order) {
+    public ParameterOptionColumn(@jakarta.annotation.Nullable Object element, Parameter param, Class columnType, int order) {
         super(element, CV + param.getCvAccession() + "_" + param.getName().replaceAll(" ", "_"), columnType, order);
         this.param = param;
     }
@@ -67,7 +67,7 @@ public class ParameterOptionColumn extends OptionColumn {
      * @param param SHOULD NOT be null.
      * @return the string representation of this column's header.
      */
-    public static String getHeader(Object element, Parameter param) {
+    public static String getHeader(@jakarta.annotation.Nullable Object element, Parameter param) {
         StringBuilder sb = new StringBuilder();
 
         sb.append(OPT).append("_").append(element == null ? GLOBAL : Serializers.getReference(element, IndexedElement.of(element).get().getId()));

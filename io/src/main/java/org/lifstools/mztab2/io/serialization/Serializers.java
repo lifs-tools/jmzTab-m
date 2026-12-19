@@ -40,6 +40,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -188,7 +189,7 @@ public class Serializers {
      */
     public static <T extends Object> void addIndexedLine(
             JsonGenerator jg, SerializerProvider sp, String prefix,
-            Object element, T indexedElement) {
+            Object element, T indexedElement) throws IOException {
         addIndexedLine(jg, sp, prefix, element, Arrays.asList(indexedElement));
     }
 
@@ -208,7 +209,7 @@ public class Serializers {
     public static <T extends Object> void addIndexedLine(
             JsonGenerator jg, SerializerProvider sp, String prefix,
             Object element,
-            List<T> indexedElementList) {
+            List<T> indexedElementList) throws IOException {
         Optional<List<T>> iel = Optional.ofNullable(indexedElementList);
         if (!iel.isPresent() || indexedElementList.isEmpty()) {
 
@@ -218,49 +219,43 @@ public class Serializers {
                             element));
             return;
         }
-        try {
-            jg.writeStartArray();
-            //prefix
-            jg.writeString(prefix);
-            //key
-            jg.writeString(new StringBuilder().append(getElementName(element).
-                    orElseThrow(()
-                            -> {
-                        return new ElementNameMappingException("unknown", element);
-                    })).
-                    toString());
-            //value
-            jg.writeString(indexedElementList.stream().
-                    map((indexedElement)
-                            -> {
-                        Object obj = indexedElement;
-                        if (Proxy.isProxyClass(indexedElement.getClass()) && IndexedElement.class.isAssignableFrom(indexedElement.getClass())) {
-                            IndexedElement ie = (IndexedElement)indexedElement;
-                            obj = (Object)ie.getPayload();
-                            log.debug("Encountered proxied class: {} with payload class: {}", indexedElement.getClass(), obj.getClass());
-                        }
-                        if (obj instanceof IndexedElement) {
-                            IndexedElement impl = (IndexedElement)obj;
-                            obj = impl.getPayload();
-                            log.debug("Encountered IndexedElement, retrieving payload of class {} for serialization", obj.getClass());
-                        }
-                        if (obj instanceof Parameter) {
-                            return new ParameterConverter().convert(
-                                    (Parameter) obj);
-                        } else if (obj instanceof Uri) {
-                            return new UriConverter().convert((Uri) obj);
-                        } else {
-                            throw new IllegalArgumentException(
-                                    "Serialization of type " + obj.getClass() + " currently not supported!");
-                        }
-                    }).
-                    collect(Collectors.joining("|")));
-            jg.writeEndArray();
-        } catch (IOException ex) {
-
-            log.error("Caught IO Exception while trying to write indexed line:",
-                    ex);
-        }
+        jg.writeStartArray();
+        //prefix
+        jg.writeString(prefix);
+        //key
+        jg.writeString(new StringBuilder().append(getElementName(element).
+                orElseThrow(()
+                        -> {
+                    return new ElementNameMappingException("unknown", element);
+                })).
+                toString());
+        //value
+        jg.writeString(indexedElementList.stream().
+                map((indexedElement)
+                        -> {
+                    Object obj = indexedElement;
+                    if (Proxy.isProxyClass(indexedElement.getClass()) && IndexedElement.class.isAssignableFrom(indexedElement.getClass())) {
+                        IndexedElement ie = (IndexedElement)indexedElement;
+                        obj = (Object)ie.getPayload();
+                        log.debug("Encountered proxied class: {} with payload class: {}", indexedElement.getClass(), obj.getClass());
+                    }
+                    if (obj instanceof IndexedElement) {
+                        IndexedElement impl = (IndexedElement)obj;
+                        obj = impl.getPayload();
+                        log.debug("Encountered IndexedElement, retrieving payload of class {} for serialization", obj.getClass());
+                    }
+                    if (obj instanceof Parameter) {
+                        return new ParameterConverter().convert(
+                                (Parameter) obj);
+                    } else if (obj instanceof Uri) {
+                        return new UriConverter().convert((Uri) obj);
+                    } else {
+                        throw new IllegalArgumentException(
+                                "Serialization of type " + obj.getClass() + " currently not supported!");
+                    }
+                }).
+                collect(Collectors.joining("|")));
+        jg.writeEndArray();
     }
 
     /**
@@ -274,7 +269,7 @@ public class Serializers {
      */
     public static void addLineWithParameters(JsonGenerator jg, String prefix,
             Object element,
-            List<Parameter> parameterList) {
+            List<Parameter> parameterList) throws IOException {
         if (parameterList == null || parameterList.isEmpty()) {
 
             log.debug(
@@ -282,30 +277,24 @@ public class Serializers {
                             element));
             return;
         }
-        try {
-            jg.writeStartArray();
-            //prefix
-            jg.writeString(prefix);
-            //key
-            jg.writeString(new StringBuilder().append(getElementName(element).
-                    orElseThrow(()
-                            -> {
-                        return new ElementNameMappingException("unknown", element);
-                    })).
-                    toString());
-            //value
-            jg.writeString(parameterList.stream().
-                    map((parameter)
-                            -> {
-                        return new ParameterConverter().convert(parameter);
-                    }).
-                    collect(Collectors.joining("|")));
-            jg.writeEndArray();
-        } catch (IOException ex) {
-            log.error(
-                    "Caught IO Exception while trying to write line with parameters:",
-                    ex);
-        }
+        jg.writeStartArray();
+        //prefix
+        jg.writeString(prefix);
+        //key
+        jg.writeString(new StringBuilder().append(getElementName(element).
+                orElseThrow(()
+                        -> {
+                    return new ElementNameMappingException("unknown", element);
+                })).
+                toString());
+        //value
+        jg.writeString(parameterList.stream().
+                map((parameter)
+                        -> {
+                    return new ParameterConverter().convert(parameter);
+                }).
+                collect(Collectors.joining("|")));
+        jg.writeEndArray();
     }
 
     /**
@@ -320,8 +309,8 @@ public class Serializers {
      */
     public static void addLineWithPropertyParameters(JsonGenerator jg,
             String prefix,
-            String propertyName, Object element,
-            List<Parameter> value) {
+            @jakarta.annotation.Nullable String propertyName, Object element,
+            @jakarta.annotation.Nullable List<Parameter> value) throws IOException {
         if (value == null || value.isEmpty()) {
 
             log.debug("Skipping null or empty values for {}",
@@ -350,7 +339,7 @@ public class Serializers {
      */
     public static void addLineWithMetadataProperty(JsonGenerator jg,
             String prefix, MetadataProperty property, Object element,
-            Object... value) {
+            @jakarta.annotation.Nullable Object... value) throws IOException {
         addLineWithProperty(jg, prefix, property.getName(), element, value);
     }
 
@@ -364,31 +353,24 @@ public class Serializers {
      * @param element a {@link java.lang.Object} object.
      */
     public static void addLineWithNullProperty(JsonGenerator jg, String prefix,
-            String propertyName, Object element) {
-        try {
-            jg.writeStartArray();
-            //prefix
-            jg.writeString(prefix);
-            //key
-            String key = getElementName(element).
-                    orElseThrow(()
-                            -> {
-                        return new ElementNameMappingException(propertyName, element);
-                    });
-            if (propertyName == null) {
-                jg.writeString(key);
-            } else {
-                jg.writeString(key + "-" + propertyName);
-            }
-            //value
-            jg.writeString(NULL);
-            jg.writeEndArray();
-        } catch (IOException ex) {
-
-            log.error(
-                    "Caught exception while trying to write line with null property:",
-                    ex);
+            String propertyName, Object element) throws IOException {
+        jg.writeStartArray();
+        //prefix
+        jg.writeString(prefix);
+        //key
+        String key = getElementName(element).
+                orElseThrow(()
+                        -> {
+                    return new ElementNameMappingException(propertyName, element);
+                });
+        if (propertyName == null) {
+            jg.writeString(key);
+        } else {
+            jg.writeString(key + "-" + propertyName);
         }
+        //value
+        jg.writeString(NULL);
+        jg.writeEndArray();
     }
 
     /**
@@ -402,8 +384,8 @@ public class Serializers {
      * @param value a {@link java.lang.Object} object.
      */
     public static void addLineWithProperty(JsonGenerator jg, String prefix,
-            String propertyName, Object element,
-            Object... value) {
+            @jakarta.annotation.Nullable String propertyName, Object element,
+            @jakarta.annotation.Nullable Object... value) throws IOException {
         if (value == null || value.length == 0) {
 
             log.debug("Skipping null or empty values for {}",
@@ -417,32 +399,25 @@ public class Serializers {
                     element));
             return;
         }
-        try {
-            jg.writeStartArray();
-            //prefix
-            jg.writeString(prefix);
-            //key
-            String key = getElementName(element).
-                    orElseThrow(()
-                            -> {
-                        return new ElementNameMappingException(propertyName, element);
-                    });
-            if (propertyName == null) {
-                jg.writeString(key);
-            } else {
-                jg.writeString(key + "-" + propertyName);
-            }
-            //value
-            for (Object o : value) {
-                jg.writeObject(o);
-            }
-            jg.writeEndArray();
-        } catch (IOException ex) {
-
-            log.error(
-                    "Caught IO exception while trying to write line with property:",
-                    ex);
+        jg.writeStartArray();
+        //prefix
+        jg.writeString(prefix);
+        //key
+        String key = getElementName(element).
+                orElseThrow(()
+                        -> {
+                    return new ElementNameMappingException(propertyName, element);
+                });
+        if (propertyName == null) {
+            jg.writeString(key);
+        } else {
+            jg.writeString(key + "-" + propertyName);
         }
+        //value
+        for (Object o : value) {
+            jg.writeObject(o);
+        }
+        jg.writeEndArray();
     }
 
     /**
@@ -455,7 +430,7 @@ public class Serializers {
      * @param value a {@link java.lang.Object} object.
      */
     public static void addLine(JsonGenerator jg, String prefix, Object element,
-            Object... value) {
+            @jakarta.annotation.Nullable Object... value) throws IOException {
         addLineWithProperty(jg, prefix, null, element, value);
     }
 
@@ -564,36 +539,29 @@ public class Serializers {
      * @param oneLine a boolean.
      */
     public static void addSubElementStrings(JsonGenerator jg, String prefix,
-            Object element, String subElementName, List<?> subElements,
-            boolean oneLine) {
+            Object element, String subElementName, @jakarta.annotation.Nullable List<?> subElements,
+            boolean oneLine) throws IOException {
         if (checkForNull(element, subElements, subElementName)) {
             return;
         }
-        Serializers.getElementName(element).
-                ifPresent((elementName)
-                        -> {
-                    if (oneLine) {
-                        addLine(jg, prefix,
-                                elementName + "-" + subElementName,
-                                subElements.stream().
-                                        map((t)
-                                                -> {
-                                            return t.toString();
-                                        }).
-                                        collect(Collectors.joining("" + MZTabConstants.BAR)));
-                    } else {
-                        IntStream.range(0, subElements.
-                                size()).
-                                forEachOrdered(i
-                                        -> {
-                                    addLine(jg, prefix,
-                                            elementName + "-" + subElementName + "[" + (i + 1) + "]",
-                                            subElements.
-                                                    get(i));
-                                });
-                    }
-                });
-
+        // checkForNull guarantees a non-null list here
+        subElements = Objects.requireNonNull(subElements);
+        Optional<String> elementName = Serializers.getElementName(element);
+        if (elementName.isPresent()) {
+            if (oneLine) {
+                addLine(jg, prefix,
+                        elementName.get() + "-" + subElementName,
+                        subElements.stream().
+                                map((t) -> t.toString()).
+                                collect(Collectors.joining("" + MZTabConstants.BAR)));
+            } else {
+                for (int i = 0; i < subElements.size(); i++) {
+                    addLine(jg, prefix,
+                            elementName.get() + "-" + subElementName + "[" + (i + 1) + "]",
+                            subElements.get(i));
+                }
+            }
+        }
     }
 
     /**
@@ -607,7 +575,7 @@ public class Serializers {
      * @param subElement a {@link org.lifstools.mztab2.model.Parameter} object.
      */
     public static void addSubElementParameter(JsonGenerator jg, String prefix,
-            Object element, String subElementName, Parameter subElement) {
+            Object element, String subElementName, @jakarta.annotation.Nullable Parameter subElement) throws IOException {
         if (subElement == null) {
             String elementName = Serializers.getElementName(element).
                     orElse("undefined");
@@ -633,11 +601,13 @@ public class Serializers {
      * @param oneLine a boolean.
      */
     public static void addSubElementParameters(JsonGenerator jg, String prefix,
-            Object element, String subElementName, List<Parameter> subElements,
-            boolean oneLine) {
+            Object element, String subElementName, @jakarta.annotation.Nullable List<Parameter> subElements,
+            boolean oneLine) throws IOException {
         if (checkForNull(element, subElements, subElementName)) {
             return;
         }
+        // checkForNull guarantees a non-null list here
+        subElements = Objects.requireNonNull(subElements);
         addSubElementStrings(jg, prefix, element, subElementName,
                 subElements.stream().
                         map((parameter)
@@ -667,10 +637,12 @@ public class Serializers {
      */
     public static void addSubElementExtendedParameters(JsonGenerator jg,
             String prefix, Object element, String subElementName,
-            List<ExtendedParameter> subElements) {
+            @jakarta.annotation.Nullable List<ExtendedParameter> subElements) throws IOException {
         if (checkForNull(element, subElements, subElementName)) {
             return;
         }
+        // checkForNull guarantees a non-null list here
+        subElements = Objects.requireNonNull(subElements);
         addSubElementStrings(jg, prefix, element, subElementName,
                 Arrays.asList(subElements.stream().
                         map((parameter) -> new ParameterConverter().convert(parameter)).
@@ -693,10 +665,12 @@ public class Serializers {
      */
     public static void addSubElementReferences(JsonGenerator jg, String prefix,
             Object element, String subElementName, String referencedElementName,
-            List<Integer> ids) {
+            @jakarta.annotation.Nullable List<Integer> ids) throws IOException {
         if (checkForNull(element, ids, subElementName)) {
             return;
         }
+        // checkForNull guarantees a non-null list here
+        ids = Objects.requireNonNull(ids);
         addSubElementStrings(jg, prefix, element, subElementName,
                 ids.stream().
                         sorted(Comparator.nullsFirst(Comparator.naturalOrder())).
@@ -713,7 +687,7 @@ public class Serializers {
      * @param subElementName a {@link java.lang.String} object.
      * @return a boolean.
      */
-    public static boolean checkForNull(Object element, List<?> subElements,
+    public static boolean checkForNull(Object element, @jakarta.annotation.Nullable List<?> subElements,
             String subElementName) {
         String elementName = Serializers.getElementName(element).
                 orElse("undefined");
@@ -738,7 +712,7 @@ public class Serializers {
      * fails.
      */
     public static void writeString(String columnName, JsonGenerator jg,
-            String value) throws IOException {
+            @jakarta.annotation.Nullable String value) throws IOException {
         if (value == null) {
             jg.writeNullField(columnName);
         } else {
@@ -758,7 +732,7 @@ public class Serializers {
      * fails.
      */
     public static void writeString(IMZTabColumn column, JsonGenerator jg,
-            String value) throws IOException {
+            @jakarta.annotation.Nullable String value) throws IOException {
         writeString(column.getHeader(), jg, value);
     }
 
@@ -776,7 +750,7 @@ public class Serializers {
      */
     public static void writeObject(String columnName, JsonGenerator jg,
             SerializerProvider sp,
-            Object value) throws IOException {
+            @jakarta.annotation.Nullable Object value) throws IOException {
         if (value == null) {
             jg.writeNullField(columnName);
         } else {
@@ -822,7 +796,7 @@ public class Serializers {
      * @param elements a {@link java.util.List} object.
      */
     public static void writeAsNumberArray(IMZTabColumn column, JsonGenerator jg,
-            List<? extends Number> elements) {
+            List<? extends Number> elements) throws IOException {
         writeAsNumberArray(column.getHeader(), jg, elements);
     }
 
@@ -835,25 +809,19 @@ public class Serializers {
      * @param elements a {@link java.util.List} object.
      */
     public static void writeAsNumberArray(String columnName, JsonGenerator jg,
-            List<? extends Number> elements) {
-        try {
-            if (elements == null) {
+            List<? extends Number> elements) throws IOException {
+        if (elements == null) {
+            jg.writeNullField(columnName);
+        } else {
+            // decimals without exponent, infinity as NaN (#384)
+            String arrayElements = elements.stream().
+                    map(MZTabUtils::printNumber).
+                    collect(Collectors.joining("" + MZTabConstants.BAR));
+            if (arrayElements.isEmpty()) {
                 jg.writeNullField(columnName);
             } else {
-                // decimals without exponent, infinity as NaN (#384)
-                String arrayElements = elements.stream().
-                        map(MZTabUtils::printNumber).
-                        collect(Collectors.joining("" + MZTabConstants.BAR));
-                if (arrayElements.isEmpty()) {
-                    jg.writeNullField(columnName);
-                } else {
-                    jg.writeStringField(columnName, arrayElements);
-                }
+                jg.writeStringField(columnName, arrayElements);
             }
-        } catch (IOException ex) {
-            log.error(
-                    "Caught IO exception while trying to write as number array: ",
-                    ex);
         }
     }
 
@@ -867,7 +835,7 @@ public class Serializers {
      * @param elements a {@link java.util.List} object.
      */
     public static void writeAsStringArray(IMZTabColumn column, JsonGenerator jg,
-            List<String> elements) {
+            List<String> elements) throws IOException {
         writeAsStringArray(column.getHeader(), jg, elements);
     }
 
@@ -879,28 +847,24 @@ public class Serializers {
      * @param elements a {@link java.util.List} object.
      */
     public static void writeAsStringArray(JsonGenerator jg,
-            List<String> elements) {
-        try {
-            if (elements == null) {
+            List<String> elements) throws IOException {
+        if (elements == null) {
+            jg.writeNull();
+        } else {
+            String arrayElements = elements.stream().
+                    map((t)
+                            -> {
+                        if (t == null) {
+                            return MZTabConstants.NULL;
+                        }
+                        return t;
+                    }).
+                    collect(Collectors.joining("" + MZTabConstants.BAR));
+            if (arrayElements.isEmpty()) {
                 jg.writeNull();
             } else {
-                String arrayElements = elements.stream().
-                        map((t)
-                                -> {
-                            if (t == null) {
-                                return MZTabConstants.NULL;
-                            }
-                            return t;
-                        }).
-                        collect(Collectors.joining("" + MZTabConstants.BAR));
-                if (arrayElements.isEmpty()) {
-                    jg.writeNull();
-                } else {
-                    jg.writeString(arrayElements);
-                }
+                jg.writeString(arrayElements);
             }
-        } catch (IOException ex) {
-            log.error("Error while trying to write as string array:", ex);
         }
     }
 
@@ -913,28 +877,24 @@ public class Serializers {
      * @param elements a {@link java.util.List} object.
      */
     public static void writeAsStringArray(String columnName, JsonGenerator jg,
-            List<String> elements) {
-        try {
-            if (elements == null) {
+            List<String> elements) throws IOException {
+        if (elements == null) {
+            jg.writeNullField(columnName);
+        } else {
+            String arrayElements = elements.stream().
+                    map((t)
+                            -> {
+                        if (t == null) {
+                            return MZTabConstants.NULL;
+                        }
+                        return t;
+                    }).
+                    collect(Collectors.joining("" + MZTabConstants.BAR));
+            if (arrayElements.isEmpty()) {
                 jg.writeNullField(columnName);
             } else {
-                String arrayElements = elements.stream().
-                        map((t)
-                                -> {
-                            if (t == null) {
-                                return MZTabConstants.NULL;
-                            }
-                            return t;
-                        }).
-                        collect(Collectors.joining("" + MZTabConstants.BAR));
-                if (arrayElements.isEmpty()) {
-                    jg.writeNullField(columnName);
-                } else {
-                    jg.writeStringField(columnName, arrayElements);
-                }
+                jg.writeStringField(columnName, arrayElements);
             }
-        } catch (IOException ex) {
-            log.error("Error while trying to write as string array: ", ex);
         }
     }
 
@@ -984,7 +944,7 @@ public class Serializers {
      * fails.
      */
     public static void writeNumber(String columnName, JsonGenerator jg,
-            Double value) throws IOException {
+            @jakarta.annotation.Nullable Double value) throws IOException {
         if (value == null) {
             jg.writeNullField(columnName);
         } else {
@@ -1005,7 +965,7 @@ public class Serializers {
      * fails.
      */
     public static void writeNumber(IMZTabColumn column, JsonGenerator jg,
-            Double value) throws IOException {
+            @jakarta.annotation.Nullable Double value) throws IOException {
         writeNumber(column.getHeader(), jg, value);
     }
 
@@ -1035,7 +995,7 @@ public class Serializers {
      * @throws java.io.IOException if an operation on the JsonGenerator object
      * fails.
      */
-    public static void writeNumber(JsonGenerator jg, Double value) throws IOException {
+    public static void writeNumber(JsonGenerator jg, @jakarta.annotation.Nullable Double value) throws IOException {
         if (value == null) {
             jg.writeNull();
         } else if (value.isNaN() || value.isInfinite()) {
@@ -1102,7 +1062,7 @@ public class Serializers {
      * attribute {@link #CSV_SCHEMA_ATTRIBUTE} that start with the prefix, in
      * schema order, or an empty list if there is no such schema.
      */
-    static List<String> schemaColumns(SerializerProvider sp, String prefix) {
+    static List<String> schemaColumns(@jakarta.annotation.Nullable SerializerProvider sp, String prefix) {
         Object schema = sp == null ? null : sp.getAttribute(CSV_SCHEMA_ATTRIBUTE);
         if (!(schema instanceof CsvSchema)) {
             return Collections.emptyList();
@@ -1151,7 +1111,7 @@ public class Serializers {
      * JsonGenerator object fails.
      */
     public static void writeIndexedDoubles(String prefix,
-            JsonGenerator jg, SerializerProvider sp, List<Double> values) {
+            JsonGenerator jg, @jakarta.annotation.Nullable SerializerProvider sp, @jakarta.annotation.Nullable List<Double> values) {
         List<Double> nonNullValues = Optional.ofNullable(values).
                 orElse(Collections.emptyList());
         List<String> columns = schemaColumns(sp, prefix + "[");

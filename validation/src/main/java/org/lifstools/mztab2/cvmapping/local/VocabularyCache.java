@@ -1119,7 +1119,7 @@ public final class VocabularyCache {
      */
     private static void removeStaleTemporaries(Path parent) {
         Instant limit = Instant.now().minus(STALE_TEMPORARY);
-        try (DirectoryStream<Path> entries = Files.newDirectoryStream(parent, TEMPORARY + "*")) {
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(parent, TEMPORARY + "*")) { // nosemgrep: mztab-catch-only-logs best-effort cache hygiene only; stale temp folders accumulating has no correctness impact
             for (Path entry : entries) {
                 try {
                     if (Files.getLastModifiedTime(entry).toInstant().isBefore(limit)) {
@@ -1188,7 +1188,7 @@ public final class VocabularyCache {
     }
 
     private static void closeQuietly(InputStream in) {
-        try {
+        try { // nosemgrep: mztab-catch-only-logs textbook quiet-close; the download already completed, a close failure on a read stream is irrelevant
             in.close();
         } catch (IOException e) {
             LOG.debug("Closing a download failed: {}", e.getMessage());
@@ -1199,7 +1199,7 @@ public final class VocabularyCache {
         if (!Files.exists(folder)) {
             return;
         }
-        try (Stream<Path> files = Files.walk(folder)) {
+        try (Stream<Path> files = Files.walk(folder)) { // nosemgrep: mztab-catch-only-logs already logged at WARN with folder context; leftover temp folder only, no data loss
             for (Path p : files.sorted(Comparator.reverseOrder()).toList()) {
                 Files.deleteIfExists(p);
             }

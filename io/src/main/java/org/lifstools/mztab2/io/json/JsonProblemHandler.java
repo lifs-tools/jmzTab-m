@@ -81,6 +81,7 @@ class JsonProblemHandler extends DeserializationProblemHandler {
 
     /** A token that the deserializer can not take, e.g. a string where a list is expected. */
     @Override
+    @jakarta.annotation.Nullable
     public Object handleUnexpectedToken(DeserializationContext ctxt, JavaType targetType, JsonToken t,
         JsonParser p, String failureMsg) throws IOException {
         return mismatch(ctxt, p, expected(targetType), found(t, p));
@@ -88,6 +89,7 @@ class JsonProblemHandler extends DeserializationProblemHandler {
 
     /** A value for an object that can not be made from it, e.g. a string where a Parameter is expected. */
     @Override
+    @jakarta.annotation.Nullable
     public Object handleMissingInstantiator(DeserializationContext ctxt, Class<?> instClass,
         ValueInstantiator valueInsts, JsonParser p, String msg) throws IOException {
         return mismatch(ctxt, p, expected(ctxt.constructType(instClass)), found(p.currentToken(), p));
@@ -95,6 +97,7 @@ class JsonProblemHandler extends DeserializationProblemHandler {
 
     /** A string that is not a value of the type, e.g. "abc" for a number or an invalid URI. */
     @Override
+    @jakarta.annotation.Nullable
     public Object handleWeirdStringValue(DeserializationContext ctxt, Class<?> targetType,
         String valueToConvert, String failureMsg) throws IOException {
         return mismatch(ctxt, ctxt.getParser(), expected(ctxt.constructType(targetType)),
@@ -103,6 +106,7 @@ class JsonProblemHandler extends DeserializationProblemHandler {
 
     /** A number that is not a value of the type, e.g. a decimal for an integer. */
     @Override
+    @jakarta.annotation.Nullable
     public Object handleWeirdNumberValue(DeserializationContext ctxt, Class<?> targetType,
         Number valueToConvert, String failureMsg) throws IOException {
         return mismatch(ctxt, ctxt.getParser(), expected(ctxt.constructType(targetType)),
@@ -111,6 +115,7 @@ class JsonProblemHandler extends DeserializationProblemHandler {
 
     /** A value that the type rejected, e.g. a string that is not one of the values of an enum. */
     @Override
+    @jakarta.annotation.Nullable
     public Object handleInstantiationProblem(DeserializationContext ctxt, Class<?> instClass,
         Object argument, Throwable t) throws IOException {
         String found = argument instanceof String s ? "the string " + quote(s)
@@ -119,6 +124,7 @@ class JsonProblemHandler extends DeserializationProblemHandler {
         return mismatch(ctxt, ctxt.getParser(), expected(ctxt.constructType(instClass)), found);
     }
 
+    @jakarta.annotation.Nullable
     private Object mismatch(DeserializationContext ctxt, JsonParser p, String expected, String found)
         throws IOException {
         if (isObjectId(ctxt, p)) {
@@ -217,6 +223,7 @@ class JsonProblemHandler extends DeserializationProblemHandler {
     }
 
     /** A scalar type in words ("string", "integer", ...), or null for an object. */
+    @jakarta.annotation.Nullable
     private static String kind(Class<?> c) {
         if (c == String.class || c == Character.class || c == char.class) {
             return "string";

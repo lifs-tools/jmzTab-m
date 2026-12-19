@@ -62,7 +62,7 @@ public class MzTabValidatingWriter implements MzTabWriter<List<ValidationMessage
     private final Validator<MzTab> validator;
     private final boolean skipWriteOnValidationFailure;
     private final MzTabWriterDefaults writerDefaults;
-    private List<ValidationMessage> validationMessages = null;
+    private @jakarta.annotation.Nullable List<ValidationMessage> validationMessages = null;
 
     /**
      * Uses default structural validation based on writing and parsing the
@@ -152,6 +152,16 @@ public class MzTabValidatingWriter implements MzTabWriter<List<ValidationMessage
             } catch (IOException ex) {
                 LOGGER.error(
                     "Caught exception while trying to parse " + mzTabFile, ex);
+                // Report the failure as a validation message: returning an
+                // empty list here would report the file as valid even though
+                // validation never ran (#292 triage).
+                return List.of(new ValidationMessage().
+                    code("IO_ERROR").
+                    category(ValidationMessage.CategoryEnum.FORMAT).
+                    messageType(ValidationMessage.MessageTypeEnum.ERROR).
+                    message("I/O failure while writing and re-parsing the mzTab file for validation: "
+                        + ex.getMessage()).
+                    cause(ex.toString()));
             } finally {
                 if (mzTabFile != null && mzTabFile.exists()) {
                     if(!mzTabFile.delete()) {
@@ -159,7 +169,6 @@ public class MzTabValidatingWriter implements MzTabWriter<List<ValidationMessage
                     }
                 }
             }
-            return Collections.emptyList();
         }
     }
 

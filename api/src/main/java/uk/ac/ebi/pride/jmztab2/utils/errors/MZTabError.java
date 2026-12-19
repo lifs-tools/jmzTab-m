@@ -129,7 +129,7 @@ public class MZTabError implements Serializable {
         return sb.toString();
     }
 
-    public MZTabError location(ValidationLocation location) {
+    public MZTabError location(@jakarta.annotation.Nullable ValidationLocation location) {
         this.location = location;
         return this;
     }

@@ -94,6 +94,12 @@
                                      should-stop ifError INIT policy, which Error
                                      Prone rejects; FLOW is required -->
                                 <arg>--should-stop=ifError=FLOW</arg>
+                                <!-- raise javac's default 100-warning cap: without
+                                     this, NullAway findings beyond the first 100 are
+                                     silently truncated and progress cannot be
+                                     tracked (#292) -->
+                                <arg>-Xmaxwarns</arg>
+                                <arg>10000</arg>
                                 <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:WARN -XepOpt:NullAway:AnnotatedPackages=org.lifstools.mztab2,uk.ac.ebi.pride.jmztab2</arg>
                             </compilerArgs>
                         </configuration>
