@@ -38,6 +38,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.lifstools.mztab2.io.MzTabFileParser;
 import org.lifstools.mztab2.io.json.MzTabJsonWriter;
 import org.lifstools.mztab2.model.MzTab;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -64,6 +65,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class JsonSchemaDifferentialTest {
 
     private static final String SCHEMA_RESOURCE = "/schema/mzTab_2_1-M.json";
+
+    /** The vendored HUPO-PSI schema, loaded once for all test cases. */
+    private static final Schema SCHEMA = loadSchema();
 
     /**
      * The example files that declare mzTab-version 2.1.0-M, by resource
@@ -113,8 +117,15 @@ public class JsonSchemaDifferentialTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("examples2_1")
-    public void writtenJsonValidatesAgainstHupoPsiSchema(String example) throws Exception {        MzTabFileParser parser = new MzTabFileParser(extract(example));
-        parser.parse(System.err, MZTabErrorType.Level.Error, 500);
+    public void writtenJsonValidatesAgainstHupoPsiSchema(String example) throws Exception {
+        MzTabFileParser parser = new MzTabFileParser(extract(example));
+        MZTabErrorList parseErrors = parser.parse(System.err,
+            MZTabErrorType.Level.Error, 500);
+        // A regression that makes the parser drop a table would leave a
+        // smaller JSON that still validates, so the parse must be clean
+        // before the schema check means anything.
+        assertTrue(parseErrors.isEmpty(), () -> example + ": parse errors: "
+            + parseErrors.convertToValidationMessages());
         MzTab mzTab = parser.getMZTabFile();
         assertNotNull(mzTab, () -> example + ": no model parsed");
 
@@ -122,7 +133,7 @@ public class JsonSchemaDifferentialTest {
         JsonNode written = mapper.readTree(mapper.writeValueAsString(mzTab));
 
         List<String> problems = new ArrayList<>();
-        loadSchema().validate(written).forEach(error -> problems.add(
+        SCHEMA.validate(written).forEach(error -> problems.add(
             error.getInstanceLocation() + ": " + error.getMessage()));
         assertTrue(problems.isEmpty(), () -> example + ": " + problems.size()
             + " schema violations, first: " + problems.subList(0,
@@ -132,14 +143,20 @@ public class JsonSchemaDifferentialTest {
     /**
      * The oracle has teeth: the vendored schema must actually reject an
      * invalid document, so that the empty findings above mean conformance
-     * and not a no-op validator.
+     * and not a no-op validator. The violation must be the type check on
+     * mzTab-version itself, not some unrelated missing field.
      */
     @Test
     public void schemaRejectsAnInvalidDocument() throws Exception {
         ObjectMapper mapper = MzTabJsonWriter.createMapper();
         // mzTab-version is anyOf [string, null] in the schema
         JsonNode invalid = mapper.readTree("{\"metadata\": {\"mzTab-version\": 123}}");
-        assertFalse(loadSchema().validate(invalid).isEmpty(),
+        List<String> locations = new ArrayList<>();
+        SCHEMA.validate(invalid).forEach(error -> locations.add(
+            error.getInstanceLocation().toString()));
+        assertFalse(locations.isEmpty(),
             "the schema must reject a numeric mzTab-version");
+        assertTrue(locations.contains("/metadata/mzTab-version"),
+            () -> "expected a violation at /metadata/mzTab-version, got: " + locations);
     }
 }

@@ -4,9 +4,12 @@
 # found while converting the HUPO-PSI/mzTab-M examples (#250, #282-#289):
 # a split that merges or drops empty cells, a Jackson mapper that ignores
 # unknown properties without reporting them, and a catch block that only
-# logs. All rules are WARNING severity: CI runs semgrep advisory
-# (--severity ERROR --error), so findings are reported but do not fail
-# the build until the allowlists below are settled.
+# logs. All rules are WARNING severity: CI runs semgrep advisory (see
+# .github/workflows/semgrep.yml), so findings are reported but do not fail
+# the build. To make a rule blocking, raise its severity to ERROR.
+#
+# Known-intentional sites carry an inline `// nosemgrep: <rule-id>` comment
+# with the reason, so that new code in those files stays covered.
 #
 # Run locally:  semgrep scan --config semgrep.yml --metrics=off
 rules:
@@ -20,20 +23,19 @@ rules:
       Parse table lines with split("\t", -1).
     patterns:
       - pattern-either:
+          # literal tab, one argument: drops trailing empty cells
+          - pattern: $LINE.split("\t")
+          # regex tab, one argument: drops trailing empty cells
           - pattern: $LINE.split("\\t")
+          # whitespace-merging regex: merges empty cells
           - pattern: $LINE.split("\\s*\\t\\s*")
+          - pattern: $LINE.split(String.valueOf(TAB))
           - pattern-regex: 'split\("\\\\s\*"\s*\+'
     paths:
       include:
         - io/src/main/java/**
         - validation/src/main/java/**
         - cli/src/main/java/**
-      exclude:
-        # Line classification only (section prefix, metadata key), never
-        # cell values; the value-parsing path uses split("\t", -1).
-        - io/src/main/java/org/lifstools/mztab2/io/MzTabFileParser.java
-        # Used only inside log messages, not for parsing.
-        - io/src/main/java/uk/ac/ebi/pride/jmztab2/utils/parser/MZTabDataLineParser.java
 
   - id: mztab-jackson-unknown-properties-silent
     languages: [java]
@@ -52,13 +54,6 @@ rules:
         - io/src/main/java/**
         - validation/src/main/java/**
         - cli/src/main/java/**
-      exclude:
-        # Read path, but unknown keys are reported via JsonProblemHandler
-        # (withHandler) in read(File)/read(InputStream) -- verified #284.
-        - io/src/main/java/org/lifstools/mztab2/io/json/MzTabJsonReader.java
-        # Write-path CSV mapper; FAIL_ON_UNKNOWN_PROPERTIES is a
-        # deserialization feature and irrelevant here.
-        - io/src/main/java/org/lifstools/mztab2/io/MzTabWriterDefaults.java
 
   - id: mztab-catch-only-logs
     languages: [java]

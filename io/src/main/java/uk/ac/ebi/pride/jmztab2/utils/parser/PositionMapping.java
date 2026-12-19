@@ -42,7 +42,7 @@ public final class PositionMapping {
      * @param headerLine a {@link java.lang.String} object.
      */
     public PositionMapping(MZTabColumnFactory factory, String headerLine) {
-        this(factory, headerLine.split("\t"));
+        this(factory, headerLine.split("\t")); // nosemgrep: mztab-tab-split-unsafe trailing empty headers map to no column
     }
 
     /**

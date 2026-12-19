@@ -401,12 +401,12 @@ public class MzTabFileParser {
     private static final Pattern VERSION_2_1 = Pattern.compile("2\\.1\\.\\d+-M");
 
     private static boolean isMzTabVersionLine(String line) {
-        String[] items = line.split("\\s*" + TAB + "\\s*");
+        String[] items = line.split("\\s*" + TAB + "\\s*"); // nosemgrep: mztab-tab-split-unsafe classification only, never cell values
         return items.length > 1 && "mzTab-version".equals(items[1].trim());
     }
 
     private static boolean declares21(String line) {
-        String[] items = line.split("\\s*" + TAB + "\\s*");
+        String[] items = line.split("\\s*" + TAB + "\\s*"); // nosemgrep: mztab-tab-split-unsafe classification only, never cell values
         return items.length > 2 && VERSION_2_1.matcher(items[2].trim()).matches();
     }
 
@@ -416,7 +416,7 @@ public class MzTabFileParser {
      * any other unknown prefix.
      */
     private Section getSection(String line) {
-        String[] items = line.split("\\s*" + TAB + "\\s*");
+        String[] items = line.split("\\s*" + TAB + "\\s*"); // nosemgrep: mztab-tab-split-unsafe classification only, never cell values
         Section section = Section.findSection(items[0].trim());
         if (section == null) {
             return null;
@@ -443,7 +443,7 @@ public class MzTabFileParser {
         }
         switch (sectionEnum) {
             case MTD:
-                String[] items = line.split("\\s*" + TAB + "\\s*");
+                String[] items = line.split("\\s*" + TAB + "\\s*"); // nosemgrep: mztab-tab-split-unsafe classification only, never cell values
                 if (items.length > 1 && !items[1].trim().isEmpty()) {
                     lineIndex.recordMetadataKey(lineNumber, items[1].trim());
                 } else {
