@@ -684,6 +684,12 @@ public abstract class MZTabDataLineParser<T> extends MZTabLineParser {
      * {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#MZBoolean}
      * error.
      *
+     * <p>API-only since #508: no mzTab-M column is Boolean-typed, the optional
+     * columns that were (decoy peptide) are text now. This method is the only
+     * caller of {@link uk.ac.ebi.pride.jmztab2.utils.errors.FormatErrorType#MZBoolean},
+     * which therefore no longer occurs in a report; it is kept with the code
+     * for compatibility (see RELEASES.adoc, 2.1.0).
+     *
      * @param column SHOULD NOT be set to null
      * @param target SHOULD NOT be empty.
      * @return a {@link uk.ac.ebi.pride.jmztab2.model.MZBoolean} object.

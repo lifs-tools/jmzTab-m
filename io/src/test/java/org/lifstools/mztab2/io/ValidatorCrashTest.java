@@ -109,15 +109,16 @@ public class ValidatorCrashTest {
     @Test
     void optColumnValuesSurviveRoundTrip() throws IOException {
         String file = resource(GCXGC);
-        file = appendCell(file, "SFH\t", DECOY + "\t" + EMPAI);
+        file = appendCell(file, "SFH\t", EMPAI + "\t" + DECOY);
         file = appendCell(file, "SMF\t", "INF\t1");
 
         MzTabFileParser parser = parse(tempDir, file);
         assertNoParserFailure(parser);
 
         // #508/#505: values are stored verbatim, so writing and re-parsing
-        // preserves them - previously "INF" became "Infinity" and was
-        // re-rejected as Error-1019, "1" became "true" and Error-1025
+        // preserves them - previously the INF of the emPAI column became
+        // "Infinity" and was re-rejected with Error-1019, the 1 of the decoy
+        // column became "true" with Error-1025
         Path written = tempDir.resolve("roundtrip.mztab");
         new MzTabNonValidatingWriter().write(written, parser.getMZTabFile());
         MzTabFileParser second = parse(tempDir, Files.readString(written));
@@ -126,8 +127,8 @@ public class ValidatorCrashTest {
         assertTrue(errorsOf(second, FormatErrorType.Double).isEmpty(), messages(second));
         assertTrue(errorsOf(second, FormatErrorType.MZBoolean).isEmpty(), messages(second));
         List<OptColumnMapping> opt = second.getMZTabFile().getSmallMoleculeFeature().get(0).getOpt();
-        assertEquals("INF", added(opt, DECOY).getValue());
-        assertEquals("1", added(opt, EMPAI).getValue());
+        assertEquals("INF", added(opt, EMPAI).getValue());
+        assertEquals("1", added(opt, DECOY).getValue());
     }
 
     @Test

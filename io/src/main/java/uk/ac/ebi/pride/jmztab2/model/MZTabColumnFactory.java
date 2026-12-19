@@ -93,8 +93,11 @@ public class MZTabColumnFactory {
         section = Section.toHeaderSection(section);
 
         if (section == null) {
+            // #509: Section no longer has the mzTab 1.0 protein, peptide and
+            // PSM entries, so only the small molecule sections reach this
+            // factory, and an unknown or 1.0 section arrives as null.
             throw new IllegalArgumentException(
-                "Section should use Small_Molecule_Header, Small_Molecule_Feature_Header, or Small_Molecule_Evidence_Header (#509: the mzTab 1.0 sections were removed).");
+                "Section should use Small_Molecule_Header, Small_Molecule_Feature_Header, or Small_Molecule_Evidence_Header.");
         }
 
         MZTabColumnFactory factory = new MZTabColumnFactory(section);
