@@ -175,6 +175,117 @@ class MzTabUpgraderTest {
         assertEquals(List.of(), ofType(result, LogicalErrorType.UpgradeRefused));
     }
 
+    private static final String VERSION_LINE = "MTD\tmzTab-version\t2.0.0-M";
+    private static final String SMF_1_ABUNDANCE
+        = "SMF\t1\t1\tnull\t[M+H]1+\tnull\t650.6432\t1\t821.2341\t756.0000\t954.0000\t4.448784E-05\t";
+    private static final String SMF_1_INF
+        = "SMF\t1\t1\tnull\t[M+H]1+\tnull\t650.6432\t1\t821.2341\t756.0000\t954.0000\tINF\t";
+
+    private static List<String> codes(List<ValidationMessage> messages) {
+        return messages.stream().map(m -> MessageKey.of(m).code()).toList();
+    }
+
+    /**
+     * The exempted codes, exactly: the corpus test reuses these constants, so a code
+     * added by mistake would pass everything else (#472).
+     */
+    @Test
+    void exemptedWarningsAreExactlyTheLayoutAndNumberForms() {
+        assertEquals(Set.of("Warn-1041", "Warn-1054", "Warn-1055"), MzTabUpgrader.LAYOUT_WARNINGS);
+        assertEquals(Set.of("Warn-1056", "Warn-1057"), MzTabUpgrader.NUMBER_FORM_WARNINGS);
+    }
+
+    /**
+     * INF in the input (Warn-1056) does not stop a non-strict upgrade, and the value
+     * stays in the output as it was (#384, #472).
+     */
+    @Test
+    void infinityOfTheInputDoesNotStopTheUpgrade() throws IOException {
+        Path in = replace(copy(LIPIDOMICS_EXAMPLE), SMF_1_ABUNDANCE, SMF_1_INF);
+        Path out = dir.resolve("out.mzTab");
+        assertTrue(codes(errorsAndWarnings(in)).contains("Warn-1056"), "the fixture must give Warn-1056");
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        assertTrue(codes(result.inputWarnings()).contains("Warn-1056"), describe(result));
+        assertTrue(codes(errorsAndWarnings(out)).contains("Warn-1056"));
+        assertTrue(Files.readString(out, StandardCharsets.UTF_8).contains(SMF_1_INF), "INF is kept as it was");
+        assertEquals(List.of(), withoutLayoutWarnings(errorsAndWarnings(out)));
+    }
+
+    /**
+     * Whitespace after the ":" of a publication and around an e-mail address or an
+     * ORCID iD (Warn-1041) does not stop a non-strict upgrade (#472). Before #472,
+     * these cases needed {@link UpgradeOptions#allowWarnings()}.
+     */
+    @Test
+    void whitespaceAfterAColonAndAroundIdentifiersDoesNotStopTheUpgrade() throws IOException {
+        Path in = replace(copy(LIPIDOMICS_EXAMPLE), "pubmed:29039908 | doi:", "pubmed: 29039908 | doi:");
+        replace(in, VERSION_LINE + "\n", VERSION_LINE + "\n"
+            + "MTD\tcontact[1]-name\tAlice Example\n"
+            + "MTD\tcontact[1]-email\t alice@example.org\n"
+            + "MTD\tcontact[1]-orcid\t 0000-0002-1825-0097\n");
+        Path out = dir.resolve("out.mzTab");
+        // " | " (already in the fixture), ": ", the e-mail address and the ORCID iD
+        List<ValidationMessage> before = errorsAndWarnings(in);
+        long whitespace = codes(before).stream().filter("Warn-1041"::equals).count();
+        assertEquals(4, whitespace, () -> "Warn-1041 in the fixture: " + before);
+
+        UpgradeResult result = upgrader.upgrade(in, out, UpgradeOptions.defaults());
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        assertEquals(whitespace, codes(result.inputWarnings()).stream().filter("Warn-1041"::equals).count());
+        assertEquals(List.of(), withoutLayoutWarnings(errorsAndWarnings(out)));
+    }
+
+    /**
+     * A strict upgrade exempts no warning: the layout and number-form warnings of the
+     * lipidomics example refuse it, and the reason does not point to
+     * --upgradeAllowWarnings, which cannot be combined with --strict (#472).
+     */
+    @Test
+    void strictUpgradeRefusesTheExemptedWarnings() throws IOException {
+        Path in = copy(LIPIDOMICS_EXAMPLE);
+        Path out = dir.resolve("out.mzTab");
+
+        UpgradeResult result = upgrader.upgrade(in, out, new UpgradeOptions(false, List.of(), true));
+
+        assertEquals(UpgradeStatus.REFUSED, result.status(), describe(result));
+        assertFalse(Files.exists(out));
+        assertEquals(Optional.empty(), result.output());
+        assertEquals(List.of(), result.blockingMessages());
+        // the lipidomics example has no INF, so no Warn-1056; infinityOfTheInputDoesNotStopTheUpgrade covers it
+        assertEquals(Set.of("Warn-1041", "Warn-1054", "Warn-1055", "Warn-1057"),
+            Set.copyOf(codes(result.inputWarnings())));
+        List<MZTabError> reasons = ofType(result, LogicalErrorType.UpgradeRefused);
+        assertEquals(1, reasons.size(), describe(result));
+        assertTrue(reasons.get(0).getMessage().contains(MzTabUpgrader.STRICT_WARNINGS_REMAIN),
+            reasons.get(0).getMessage());
+        assertFalse(reasons.get(0).getMessage().contains("--upgradeAllowWarnings"), reasons.get(0).getMessage());
+        assertNoTempFiles(dir);
+    }
+
+    /** A strict upgrade still writes a file whose output has no warning (#472). */
+    @Test
+    void strictUpgradeWritesAFileWithoutWarnings() throws IOException {
+        Path in = copy(XCMS_EXAMPLE);
+        Path out = dir.resolve("out.mztab");
+
+        UpgradeResult result = upgrader.upgrade(in, out, new UpgradeOptions(false, List.of(), true));
+
+        assertEquals(UpgradeStatus.UPGRADED, result.status(), describe(result));
+        assertEquals(List.of(), result.inputWarnings());
+        assertEquals(List.of(), errorsAndWarnings(out));
+    }
+
+    @Test
+    void strictAndAllowWarningsCannotBeCombined() {
+        assertThrows(IllegalArgumentException.class, () -> new UpgradeOptions(true, List.of(), true));
+        assertFalse(UpgradeOptions.defaults().strict());
+        assertFalse(new UpgradeOptions(true, List.of()).strict());
+    }
+
     @Test
     void upgradesFileWithByteOrderMarkAndCrlf() throws IOException {
         Path in = copy(LIPIDOMICS_EXAMPLE);
