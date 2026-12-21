@@ -570,7 +570,7 @@
         <lombok.version>1.18.48</lombok.version>
         <!-- NullAway (#292), paired with the Error Prone version NullAway
              0.14.4 is built and tested against -->
-        <error-prone.version>2.52.0</error-prone.version>
+        <error-prone.version>2.54.0</error-prone.version>
         <nullaway.version>0.14.4</nullaway.version>
         <hamcrest.version>3.0</hamcrest.version>
         <!--<javax.validation.version>2.0.1.Final</javax.validation.version>-->
