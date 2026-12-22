@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "plotly.js-cartesian-dist-min": "4.3.1",
+    "plotly.js-cartesian-dist-min": "4.4.0",
     "smiles-drawer": "2.4.2"
   },
   "devDependencies": {
